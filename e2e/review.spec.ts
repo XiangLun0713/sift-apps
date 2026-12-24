@@ -127,3 +127,39 @@ test('a draft survives a restart', async ({ sift, page }) => {
   await sift.pick('Change sign-in');
   await expect(sift.brief.locator('.review')).toContainText('2 to check');
 });
+
+test('with a draft, right goes straight down the panel and never back up', async ({ sift, page }) => {
+  await sift.open((w) => {
+    // In the diff these lie between the places to read, which is what used to make the highlight jump.
+    w.answers.draft_review = {
+      comments: [30, 200, 390].map((line) => ({
+        path: 'src/long.ts',
+        line,
+        tag: 'S',
+        text: `about ${line}`,
+        why: 'w',
+      })),
+      dropped: [],
+      unread: [],
+    };
+  });
+  await sift.pick('Add a long table');
+  await sift.press('d');
+  await expect(sift.brief.locator('.review')).toContainText('3 to check');
+  const all = page.locator('#brief .reads>button');
+  await expect(all).toHaveCount(6);
+  const walk = async () => {
+    for (let i = 0; i < 6; i++) {
+      await sift.press('ArrowRight');
+      await expect(all.nth(i)).toHaveClass(/\bat\b/);
+      await expect(page.locator('#brief .reads>button.at')).toHaveCount(1);
+    }
+  };
+  await walk();
+  // Deciding on the comments does not change the way.
+  await all.nth(0).click();
+  for (const key of ['y', 'y', 'x']) await sift.press(key);
+  await expect(sift.brief.locator('.review')).toContainText('2 to post');
+  await all.nth(5).click();
+  await walk();
+});

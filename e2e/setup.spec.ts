@@ -96,7 +96,7 @@ test('settings are in the middle of the window, and no section changes their siz
     // Nothing sticks out sideways.
     expect(await panel.getByRole('tabpanel').evaluate((e) => e.scrollWidth - e.clientWidth)).toBe(0);
   }
-  await page.mouse.click(10, 500);
+  await page.getByRole('button', { name: 'Close settings' }).click({ position: { x: 10, y: 500 } });
   await expect(panel).toHaveCount(0);
 });
 
@@ -105,4 +105,22 @@ test('settings that cannot be read are explained instead of an empty window', as
     w.fails.settings = 'config.json: expected value at line 1';
   });
   await expect(page.locator('body')).toContainText('Sift could not read its settings');
+});
+
+test('organisations are one list with the chosen on top, and no row moves when you tick', async ({ sift }) => {
+  await sift.open((w) => {
+    w.setup_state.owners = ['aperture', 'globex', 'initech', 'acme', 'robin'];
+  });
+  await sift.press('Meta+,');
+  const panel = sift.dialog('Settings');
+  await panel.getByRole('tab', { name: 'Pull requests' }).click();
+  const rows = panel.locator('.owners label');
+  const order = ['acme', 'globex', 'aperture', 'initech', 'robin'];
+  await expect(rows).toHaveText(order);
+  const boxes = await rows.evaluateAll((all) => all.map((e) => e.getBoundingClientRect().toJSON()));
+  expect(new Set(boxes.map((b) => b.x)).size).toBe(1);
+  expect(new Set(boxes.map((b) => b.y)).size).toBe(order.length);
+  await rows.nth(3).click();
+  await expect(panel.getByLabel('initech')).toBeChecked();
+  await expect(rows).toHaveText(order);
 });

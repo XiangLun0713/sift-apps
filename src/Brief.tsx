@@ -1,6 +1,5 @@
-import { type ReactNode, type RefObject, useEffect, useState } from 'react';
+import { type ReactNode, useEffect, useState } from 'react';
 import type { Behind } from './api';
-import { Bars } from './Bars';
 import { age, Grain, num, Words } from './bits';
 import { Ghosts } from './Clamp';
 import { LeftToDo } from './Contents';
@@ -146,7 +145,6 @@ const Take = ({ text, open, basis, onOpen }: TakeProps) => (
   </details>
 );
 type Guide = {
-  pane: RefObject<HTMLElement | null>;
   stop: string;
   take: boolean;
   description: boolean;
@@ -357,15 +355,14 @@ export function Brief({
       {mine && ai && pr.raw.isDraft && pr.raw.state === 'OPEN' && pr.files && pr.files.length > 0 && (
         <LeftToDo key={`left ${pr.key}`} pr={pr} />
       )}
-      {!mine && pr.files && pr.files.length > 0 && (
+      {!mine && (ai || reading) && pr.files && pr.files.length > 0 && (
         <>
           <h2>
-            {ai || reading ? 'What to read' : 'The change'}
+            What to read
             <span>
               {reading ? `${num(reading.places.reduce((n, p) => n + p.lines, 0))} of ${num(pr.lines)} lines` : ''}
             </span>
           </h2>
-          <Bars pr={pr} pane={guide.pane} onJump={guide.onJump} />
           {!reading && ai && pr.raw.state === 'OPEN' && <Ghosts rows={3} />}
           {reading && reading.unread.length > 0 && (
             <Missing unread={reading.unread} total={pr.lines} onJump={(path) => guide.onJump(path, 0)} />

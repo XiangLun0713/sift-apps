@@ -1,7 +1,9 @@
 import { type RefObject, useEffect, useRef } from 'react';
 import { kindOf, type Pr } from './model';
 
-const TOTAL = 88;
+const TOTAL = 140;
+/** The headers that stay on top of the diff, in rem. */
+const HEADERS = 7.3;
 /** The whole diff as bars: bright to read, tall for code, short for the rest, amber for what Claude has not read. */
 export function Bars({
   pr,
@@ -45,7 +47,8 @@ export function Bars({
     const place = () => {
       if (!frame.current || !root.current) return;
       const box = d.getBoundingClientRect();
-      const [from, to] = [spot(box.top + 78), spot(box.bottom - 1)];
+      const rem = parseFloat(getComputedStyle(document.documentElement).fontSize);
+      const [from, to] = [spot(box.top + HEADERS * rem), spot(box.bottom - 1)];
       frame.current.hidden = from === null || to === null;
       if (from === null || to === null) return;
       const width = Math.max(7, to - from);

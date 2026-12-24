@@ -62,7 +62,9 @@ export function Owners({
   onChange(next: string[]): void;
 }) {
   const [text, setText] = useState('');
-  const all = [...new Set([...known, ...chosen])];
+  // The ones you had when this opened come first. They stay in place while you tick, so no row moves under the pointer.
+  const [first] = useState(chosen);
+  const all = [...new Set([...first, ...known, ...chosen])];
   const add = () => {
     const name = text.trim();
     if (/^[\w.-]+$/.test(name) && !chosen.includes(name)) onChange([...chosen, name]);

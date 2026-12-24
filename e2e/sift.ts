@@ -55,7 +55,10 @@ export class Sift {
 export const test = base.extend<{ sift: Sift }>({
   sift: async ({ page }, use) => {
     const wrong: string[] = [];
-    page.on('pageerror', (e) => wrong.push(String(e)));
+    page.on('pageerror', (e) => {
+      // Playwright's own check before a click fails like this in WebKit on a busy Mac. It is not from the app.
+      if (!e.stack?.includes('expectHitTarget')) wrong.push(`${e}\n${e.stack}`);
+    });
     page.on('console', (m) => {
       if (m.type() === 'error') wrong.push(m.text());
     });
