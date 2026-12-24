@@ -1,4 +1,4 @@
-import { Fragment, memo, useCallback, useEffect, useMemo, useState } from 'react';
+import { Fragment, memo, type ReactNode, useCallback, useEffect, useMemo, useState } from 'react';
 import { api, type Commit, type Extra, refOf } from './api';
 import { age, Chevron, num, Words } from './bits';
 import { CHUNK, fillGaps, oldLine, opens, type Range } from './expand';
@@ -393,6 +393,8 @@ type Props = {
   onWhole: (() => void) | null;
   whole: boolean;
   find: string;
+  /** The chart of the whole diff, which shows where you are in it. */
+  map: ReactNode;
 };
 export const isShut = (
   pr: Pr,
@@ -428,6 +430,7 @@ export function Diff({
   onWhole,
   whole,
   find,
+  map,
 }: Props) {
   const threads = useMemo(() => Map.groupBy(pr.raw.reviewThreads.nodes, (t) => t.path), [pr.raw]);
   const placesBy = useMemo(() => Map.groupBy(pr.reading?.places ?? [], (x) => x.path), [pr.reading]);
@@ -482,6 +485,7 @@ export function Diff({
           </button>
         </span>
       </div>
+      {!since && <div className="mapbar">{map}</div>}
       {since && !shown.length && !since.gone.length && (
         <p className="mid" style={{ padding: 26 }}>
           Nothing in this PR has changed since your review. The push only brought in work from other branches.

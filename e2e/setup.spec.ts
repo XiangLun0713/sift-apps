@@ -96,7 +96,7 @@ test('settings are in the middle of the window, and no section changes their siz
     // Nothing sticks out sideways.
     expect(await panel.getByRole('tabpanel').evaluate((e) => e.scrollWidth - e.clientWidth)).toBe(0);
   }
-  await page.mouse.click(10, 500);
+  await page.getByRole('button', { name: 'Close settings' }).click({ position: { x: 10, y: 500 } });
   await expect(panel).toHaveCount(0);
 });
 

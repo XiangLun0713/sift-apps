@@ -13,6 +13,7 @@ import {
   refOf,
   type Status,
 } from './api';
+import { Bars } from './Bars';
 import { Analysing, Brief, StackBrief, StackMap } from './Brief';
 import { CiFact, prefetchChecks, useChecks } from './ChecksList';
 import { Commits, Files, useCommits } from './Contents';
@@ -1671,7 +1672,6 @@ export function App({ config, onConfig }: AppProps) {
                 ai={ai}
                 mine={pr.author === me}
                 guide={{
-                  pane: diff,
                   stop,
                   take,
                   description,
@@ -1910,6 +1910,7 @@ export function App({ config, onConfig }: AppProps) {
                 since={since}
                 whole={whole}
                 find={find?.query ?? ''}
+                map={<Bars pr={pr} pane={diff} onJump={jump} />}
                 onWhole={canShorten ? () => setWhole((x) => !x) : null}
                 note={
                   past === undefined

@@ -124,3 +124,29 @@ test('opening a PR that Claude has not read starts one read, and a failure can b
   await expect(sift.brief).toContainText('Read just now.');
   expect(await sift.calls('brief')).toHaveLength(2);
 });
+
+test('the chart sits on the diff: a click goes there, its frame follows, and the panel stays still', async ({
+  sift,
+  page,
+}) => {
+  await sift.open();
+  await sift.pick('Add a long table');
+  await expect(sift.brief.locator('.sieve')).toHaveCount(0);
+  const bars = sift.diff.locator('.sieve');
+  await expect(bars).toBeVisible();
+  const frame = async () => (await bars.locator('.here').boundingBox())!;
+  const before = await frame();
+  const panel = () =>
+    page.locator('#brief h2, #brief .reads>button').evaluateAll((all) => all.map((e) => e.getBoundingClientRect().top));
+  const still = await panel();
+  await bars.locator('button').nth(100).click({ force: true });
+  await expect.poll(async () => (await frame()).x).toBeGreaterThan(before.x + 50);
+  // The header of a file must not slide under the chart.
+  const [chart, head] = [
+    await sift.diff.locator('.mapbar').boundingBox(),
+    await sift.diff.locator('.f', { hasText: 'long.ts' }).locator('.fh').boundingBox(),
+  ];
+  expect(Math.abs(chart!.y + chart!.height - head!.y)).toBeLessThanOrEqual(1);
+  await sift.press('ArrowRight');
+  expect(await panel()).toEqual(still);
+});

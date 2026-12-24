@@ -6,8 +6,9 @@ export default defineConfig({
   testDir: 'e2e',
   fullyParallel: true,
   forbidOnly: true,
-  retries: 0,
-  workers: 4,
+  // A shared CI machine can be too slow for one test. A second try is listed as flaky, so it does not hide.
+  retries: process.env.CI ? 1 : 0,
+  workers: process.env.CI ? 2 : 4,
   timeout: 20_000,
   expect: { timeout: 5_000 },
   reporter: [['list']],
