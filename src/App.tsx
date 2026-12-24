@@ -447,20 +447,24 @@ export function App({ config, onConfig }: AppProps) {
   };
   const noteCount = pr ? (drafts[pr.key]?.notes.length ?? 0) : 0;
   const claudes = pr ? undecided(drafts[pr.key]).length : 0;
-  /** "What to read", then the code Claude has not read. Drafted comments come before it, until each is kept or dropped. */
+  /** Straight down the panel: the comments of your draft, "What to read", then the code Claude has not read. */
   const guide = useMemo(() => {
-    if (!pr?.reading || pr.author === me || log || commit || claudes) return [];
-    const missing = new Set(pr.reading.unread.filter((u) => u.code).map((u) => u.path));
+    if (!pr || pr.author === me || log || commit || !(pr.reading || claudes)) return [];
+    const notes = drafts[pr.key]?.notes ?? [];
+    const missing = new Set(pr.reading?.unread.filter((u) => u.code).map((u) => u.path));
     return [
-      ...pr.reading.places.map((p) => ({ id: p.id, path: p.path })),
-      ...(pr.files ?? []).flatMap((f, i) => (missing.has(f.path) ? [{ id: `unread${i}`, path: f.path }] : [])),
-    ];
-  }, [pr, me, log, commit, claudes]);
+      // Those on the whole PR are shown above those on lines.
+      ...notes.filter((n) => !n.path),
+      ...notes.filter((n) => n.path),
+      ...(pr.reading?.places ?? []),
+      ...(pr.files ?? []).flatMap((f, n) => (missing.has(f.path) ? [{ id: `unread${n}`, path: f.path }] : [])),
+    ].map(({ id, path }) => ({ id, path }));
+  }, [pr, me, log, commit, claudes, drafts]);
   // The places that left and right walk through.
   useLayoutEffect(() => {
     if (guide.length) return setPlaces(guide.map((g) => g.id));
     // Without a list every change is a stop, in the order they are on screen.
-    const guided = !commit && (!!log || !!claudes);
+    const guided = !commit && !!log;
     setPlaces(
       [
         ...document.querySelectorAll(`#brief .card, ${guided ? '#diff [data-stop]' : '#diff [data-stop], #diff .hs'}`),
@@ -790,7 +794,7 @@ export function App({ config, onConfig }: AppProps) {
   };
   const goPlace = (id: string) => {
     const p = guide.find((x) => x.id === id) ?? pr?.reading?.places.find((x) => x.id === id);
-    if (pr && p) setFolds((old) => ({ ...old, [`${pr.key}|${p.path}`]: false }));
+    if (pr && p?.path) setFolds((old) => ({ ...old, [`${pr.key}|${p.path}`]: false }));
     setStop(id);
     reveal(id);
   };
