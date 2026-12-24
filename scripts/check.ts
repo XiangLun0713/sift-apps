@@ -1,4 +1,4 @@
-/** Everything that must hold before a change goes in. `--fast` leaves out the slow half, for the commit hook. */
+/** Everything that must hold before a change goes in. `--fast` leaves out the slow half, for the commit hook. `--web` and `--rust` are the halves CI runs. */
 import { join } from 'node:path';
 
 const root = join(import.meta.dir, '..');
@@ -9,12 +9,21 @@ const FAST: Job[] = [
   ['lint', ['bun', 'scripts/lint.ts']],
   ['rules', ['bun', 'scripts/rules.ts']],
   ['unit tests', ['bun', 'test', 'src', 'scripts']],
-  ['rust format', ['cargo', 'fmt', ...rust, '--check']],
 ];
-const SLOW: Job[] = [
-  ['rust', ['cargo', 'clippy', ...rust, '--all-targets', '--', '-D', 'warnings'], ['cargo', 'test', ...rust]],
-  ['screen tests', ['bunx', 'vite', 'build'], ['bunx', 'playwright', 'test']],
+const SCREEN: Job = ['screen tests', ['bunx', 'vite', 'build'], ['bunx', 'playwright', 'test']];
+const FORMAT: Job = ['rust format', ['cargo', 'fmt', ...rust, '--check']];
+/** Needs a Mac, because the app uses its alerts and menus. */
+const RUST: Job = [
+  'rust',
+  ['cargo', 'clippy', ...rust, '--all-targets', '--', '-D', 'warnings'],
+  ['cargo', 'test', ...rust],
 ];
+/** CI runs the two halves on different machines. Without a name, everything runs. */
+const PARTS: Record<string, Job[]> = {
+  '--fast': [...FAST, FORMAT],
+  '--web': [...FAST, SCREEN],
+  '--rust': [FORMAT, RUST],
+};
 
 async function run([name, ...steps]: Job) {
   const from = Date.now();
@@ -34,5 +43,7 @@ async function run([name, ...steps]: Job) {
   return true;
 }
 
-const done = await Promise.all((process.argv.includes('--fast') ? FAST : [...FAST, ...SLOW]).map(run));
+const part = process.argv[2];
+if (part && !(part in PARTS)) throw new Error(`There is no ${part}, only ${Object.keys(PARTS).join(', ')}`);
+const done = await Promise.all((part ? PARTS[part]! : [...FAST, FORMAT, RUST, SCREEN]).map(run));
 if (done.includes(false)) process.exit(1);
