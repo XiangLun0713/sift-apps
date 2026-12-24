@@ -1,0 +1,149 @@
+import { useEffect, useState } from 'react';
+import { api, refOf } from './api';
+import { type Check, type Checks, lasted, parts, tally } from './checks';
+import { keyOf, type Pr, type RawPr } from './model';
+import { PopFact } from './PopFact';
+
+const known = new Map<string, Checks>();
+const idOf = (raw: RawPr) => `${keyOf(raw)}@${raw.headRefOid}`;
+const id = (pr: Pr) => idOf(pr.raw);
+/** For the PR that comes next. */
+export function prefetchChecks(raw: RawPr) {
+  if (!known.has(idOf(raw)))
+    api.checks(refOf(raw)).then(
+      (c) => {
+        known.set(idOf(raw), c);
+      },
+      () => {},
+    );
+}
+
+/** Shows what is known at once, asks again whenever Sift has checked GitHub, and more often while something runs. */
+export function useChecks(pr: Pr | undefined, stamp: unknown): { checks: Checks | undefined; error: string } {
+  const [, draw] = useState(0);
+  const [error, setError] = useState('');
+  const key = pr && id(pr);
+  const running = !!key && !!known.get(key)?.all.some((c) => c.state === 'running');
+  useEffect(() => {
+    if (!pr || !key) return;
+    let live = true;
+    const load = () =>
+      api.checks(refOf(pr.raw)).then(
+        (c) => {
+          known.set(key, c);
+          if (live) {
+            setError('');
+            draw((n) => n + 1);
+          }
+        },
+        (e) => {
+          if (live) setError(String(e));
+        },
+      );
+    // Walking quickly through the list should not ask about every PR on the way.
+    const first = setTimeout(load, known.has(key) ? 600 : 150);
+    const again = running ? setInterval(load, 30_000) : undefined;
+    return () => {
+      live = false;
+      clearTimeout(first);
+      clearInterval(again);
+    };
+  }, [key, stamp, running]);
+  return { checks: key ? known.get(key) : undefined, error };
+}
+
+/** All checks at a glance. A single failure among many still gets a visible piece. */
+const CheckBar = ({ checks }: { checks: Checks | undefined }) => (
+  <span className="cbar" aria-hidden="true">
+    {checks?.all.length ? (
+      parts(checks.all).map((p) => <i key={p.state} className={p.state} style={{ flexGrow: p.count }} />)
+    ) : (
+      <i />
+    )}
+  </span>
+);
+
+type Props = {
+  tone: string;
+  label: string;
+  checks: Checks | undefined;
+  error: string;
+  at: number | null;
+  onLog(c: Check): void;
+  onRerun: (() => void) | null;
+};
+export const CiFact = ({ tone, label, checks, error, at, onLog, onRerun }: Props) => (
+  <PopFact
+    name="CI"
+    tone={tone}
+    value={label}
+    says={checks?.all.length ? `${label}, ${tally(checks.all)}` : label}
+    below={<CheckBar checks={checks} />}
+    className="checks"
+  >
+    {(hide) => (
+      <>
+        <p className="mid">
+          {checks
+            ? tally(checks.all) || 'No checks'
+            : error
+              ? `The checks could not be read. ${error}`
+              : 'Loading the checks'}
+        </p>
+        {checks?.all.map((c, i) => (
+          <button
+            type="button"
+            key={i}
+            className={`ch ${c.state}${c.job && c.job === at ? ' at' : ''}`}
+            onClick={() => {
+              hide();
+              onLog(c);
+            }}
+            title={c.job ? 'Show its log' : 'Open its page in the browser'}
+          >
+            <i />
+            <span className="t">
+              {c.name}
+              {c.workflow && <span className="dim"> {c.workflow}</span>}
+              {c.note && c.state !== 'passed' && <span className="mid note1">{c.note}</span>}
+            </span>
+            <span className="dim">
+              {[
+                c.required && c.state !== 'passed' && 'Required',
+                c.state === 'running'
+                  ? 'Running'
+                  : c.state === 'waiting'
+                    ? 'Needs approval'
+                    : c.state === 'cancelled'
+                      ? 'Cancelled'
+                      : c.state === 'skipped'
+                        ? 'Skipped'
+                        : lasted(c),
+              ]
+                .filter(Boolean)
+                .join(' · ')}
+              {!c.job && ' ↗'}
+            </span>
+          </button>
+        ))}
+        {!!checks?.older && (
+          <p className="dim">
+            {checks.older} {checks.older === 1 ? 'result' : 'results'} from earlier runs left out.
+          </p>
+        )}
+        {onRerun && (
+          <button
+            type="button"
+            className="btn sm"
+            onClick={() => {
+              hide();
+              onRerun();
+            }}
+          >
+            Run the failed ones again <kbd>R</kbd>
+          </button>
+        )}
+      </>
+    )}
+  </PopFact>
+);

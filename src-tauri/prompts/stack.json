@@ -1,0 +1,42 @@
+{
+ "type": "object",
+ "additionalProperties": false,
+ "required": [
+  "title",
+  "summary",
+  "start",
+  "think"
+ ],
+ "properties": {
+  "title": {
+   "type": "string"
+  },
+  "summary": {
+   "type": "string"
+  },
+  "start": {
+   "type": "array",
+   "minItems": 1,
+   "maxItems": 3,
+   "items": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+     "number",
+     "why"
+    ],
+    "properties": {
+     "number": {
+      "type": "integer"
+     },
+     "why": {
+      "type": "string"
+     }
+    }
+   }
+  },
+  "think": {
+   "type": "string"
+  }
+ }
+}

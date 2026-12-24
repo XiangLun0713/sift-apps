@@ -1,0 +1,3 @@
+#!/bin/sh
+# Quick checks on every commit. The rest runs on push and in CI.
+exec bun run check --fast

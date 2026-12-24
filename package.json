@@ -1,0 +1,36 @@
+{
+  "name": "sift",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "scripts": {
+    "dev": "tauri dev",
+    "ui": "vite",
+    "ui:build": "tsc --noEmit && vite build",
+    "app": "bun scripts/build.ts && bun scripts/install.ts",
+    "extension": "bun scripts/extension.ts",
+    "test": "bun test scripts src && cargo test --manifest-path src-tauri/Cargo.toml",
+    "lint": "bun scripts/lint.ts",
+    "check": "bun scripts/check.ts",
+    "fix": "biome check --write . ; cargo fmt --manifest-path src-tauri/Cargo.toml",
+    "test:ui": "vite build && playwright test",
+    "prepare": "git config core.hooksPath .githooks || true"
+  },
+  "dependencies": {
+    "@tauri-apps/api": "^2.13.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "^2.6.12",
+    "@playwright/test": "^1.66.1",
+    "@tauri-apps/cli": "^2.13.1",
+    "@types/bun": "^1.5.0",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.3.1",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.5"
+  },
+  "license": "MIT"
+}

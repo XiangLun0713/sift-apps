@@ -1,0 +1,20 @@
+{
+ "type": "object",
+ "additionalProperties": false,
+ "required": ["items"],
+ "properties": {
+  "items": {
+   "type": "array",
+   "maxItems": 6,
+   "items": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": ["kind", "what"],
+    "properties": {
+     "kind": { "type": "string", "enum": ["promised", "bot", "mismatch"] },
+     "what": { "type": "string" }
+    }
+   }
+  }
+ }
+}

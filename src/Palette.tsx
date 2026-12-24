@@ -1,0 +1,206 @@
+import { useEffect, useRef, useState } from 'react';
+import { api, type FoundPr, type PrRef } from './api';
+import { Chevron, Grain } from './bits';
+import { KEYS } from './keys';
+import type { Risk } from './model';
+
+export type Command = {
+  name: string;
+  key?: string;
+  note?: string;
+  also?: string;
+  on?: boolean;
+  line?: boolean;
+  risk?: Risk | null;
+  menu?: Command[];
+  run?(): void;
+};
+type Props = { commands: Command[]; prs: Command[]; onPr(pr: PrRef): void; onClose(): void; onHelp(): void };
+
+/** The PR that a pasted GitHub address points at. */
+export function fromAddress(text: string): PrRef | null {
+  const m = /^https:\/\/github\.com\/([\w.-]+)\/([\w.-]+)\/pull\/(\d+)(?:[/?#]\S*)?$/.exec(text.trim());
+  return m ? { owner: m[1]!, repo: m[2]!, number: Number(m[3]) } : null;
+}
+const nameOf = (p: PrRef) => `${p.repo} #${p.number}`;
+
+const hits = (c: Command, query: string) => {
+  const text = `${c.name} ${c.note ?? ''} ${query ? (c.also ?? '') : ''}`.toLowerCase();
+  return query.split(/\s+/).every((w) => text.includes(w));
+};
+
+/** Search for PRs and actions. An action with choices opens its own menu. */
+export function Palette({ commands, prs, onPr, onClose, onHelp }: Props) {
+  const [menu, setMenu] = useState<Command | null>(null);
+  const [query, setQuery] = useState('');
+  const [at, setAt] = useState(0);
+  const input = useRef<HTMLInputElement>(null);
+  const q = query.trim().toLowerCase();
+  const byKey = (c: Command) => !!q && c.key?.toLowerCase() === q;
+  const actions = (menu?.menu ?? commands)
+    .filter((c) => byKey(c) || hits(c, q))
+    .sort((a, b) => Number(byKey(b)) - Number(byKey(a)));
+  const local = q && !menu ? prs.filter((c) => hits(c, q)).slice(0, 30) : [];
+  const address = fromAddress(query);
+  const [remote, setRemote] = useState<{ q: string; all: FoundPr[]; error: string }>({ q: '', all: [], error: '' });
+  const wanted = !menu && !address && q.length > 1 ? q : '';
+  useEffect(() => {
+    if (!wanted) return;
+    let live = true;
+    const t = setTimeout(
+      () =>
+        api.find(wanted).then(
+          (all) => {
+            if (live) setRemote({ q: wanted, all, error: '' });
+          },
+          (e) => {
+            if (live) setRemote({ q: wanted, all: [], error: String(e) });
+          },
+        ),
+      350,
+    );
+    return () => {
+      live = false;
+      clearTimeout(t);
+    };
+  }, [wanted]);
+  const busy = !!wanted && remote.q !== wanted;
+  const listed = new Set(prs.map((c) => c.note?.split(' · ')[0]));
+  // The last answer stays while the next one is on its way, but only what still fits.
+  const others: Command[] = (wanted ? remote.all : [])
+    .filter((p) => !listed.has(nameOf(p)))
+    .map((p) => ({
+      name: p.title,
+      note: `${nameOf(p)} · ${p.author}${p.state === 'open' ? '' : ` · ${p.state}`}`,
+      run: () => onPr(p),
+    }))
+    .filter((c) => !busy || hits(c, q));
+  const direct: Command[] = address
+    ? [{ name: `Open ${nameOf(address)}`, note: address.owner, run: () => onPr(address) }]
+    : [];
+  const found = [...direct, ...actions, ...local, ...others];
+  const firstOther = others.length ? found.length - others.length : -1;
+  const enter = (next: Command | null) => {
+    setMenu(next);
+    setQuery('');
+    setAt(Math.max(0, next?.menu?.findIndex((c) => c.on) ?? 0));
+    input.current?.focus();
+  };
+  const run = (c: Command | undefined) => {
+    if (!c) return;
+    if (c.menu) return enter(c);
+    onClose();
+    c.run?.();
+  };
+  useEffect(() => input.current?.focus(), []);
+  useEffect(() => {
+    document.querySelector('#pal .o.on')?.scrollIntoView({ block: 'nearest' });
+  }, [at, query, menu]);
+  return (
+    <div
+      className="veil"
+      onClick={(e) => {
+        if (e.target === e.currentTarget) onClose();
+      }}
+    >
+      <div className="sheet" id="pal" role="dialog" aria-label="Search">
+        <div className="pq">
+          {menu && (
+            <button type="button" className="btn sm bare back" aria-label="Back" onClick={() => enter(null)}>
+              <Chevron />
+            </button>
+          )}
+          <input
+            ref={input}
+            value={query}
+            placeholder={menu ? menu.name : 'Any PR by number, title or person, or an action'}
+            aria-label="Search"
+            autoComplete="off"
+            spellCheck={false}
+            onChange={(e) => {
+              if (e.target.value.trim() === '?') return onHelp();
+              setQuery(e.target.value);
+              setAt(0);
+            }}
+            onKeyDown={(e) => {
+              if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+                e.preventDefault();
+                setAt((i) => (found.length ? (i + (e.key === 'ArrowDown' ? 1 : -1) + found.length) % found.length : 0));
+              }
+              if (e.key === 'Enter') {
+                e.preventDefault();
+                run(found[at]);
+              }
+              if (e.key === 'Escape' || (e.key === 'Backspace' && !query && menu)) {
+                e.preventDefault();
+                if (menu) enter(null);
+                else onClose();
+              }
+            }}
+          />
+        </div>
+        <div className="res scroll">
+          {found.map((c, i) => (
+            <div key={`${c.name}${c.note ?? ''}`}>
+              {c.line && <div className="hrl" />}
+              {i === firstOther && <p className="from2">On GitHub</p>}
+              <button type="button" className={`o${i === at ? ' on' : ''}`} onClick={() => run(c)}>
+                <span className="ck">{c.risk !== undefined ? <Grain risk={c.risk} /> : c.on ? '✓' : ''}</span>
+                <span className="z">{c.name}</span>
+                {c.note && <span className="dim">{c.note}</span>}
+                {c.menu ? <Chevron /> : c.key && <kbd>{c.key}</kbd>}
+              </button>
+            </div>
+          ))}
+          {(busy || remote.error || !found.length) && (
+            <p className="mid" style={{ padding: '8px 18px' }}>
+              {busy
+                ? 'Searching GitHub'
+                : wanted && remote.error
+                  ? `GitHub could not be searched. ${remote.error}`
+                  : found.length
+                    ? ''
+                    : 'No match.'}
+            </p>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+export const Help = ({ onClose }: { onClose(): void }) => (
+  <div
+    className="veil"
+    onClick={(e) => {
+      if (e.target === e.currentTarget) onClose();
+    }}
+  >
+    <div className="sheet ask wide" role="dialog" aria-label="Keys">
+      <h3>Keys</h3>
+      <div className="keyset">
+        {KEYS.map(([title, list]) => (
+          <section key={title}>
+            <h4>{title}</h4>
+            <ul>
+              {list.map(([what, keys]) => (
+                <li key={what}>
+                  <span className="mid">{what}</span>
+                  <span>
+                    {keys.split(' ').map((k) => (
+                      <kbd key={k}>{k}</kbd>
+                    ))}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          </section>
+        ))}
+      </div>
+      <p className="mid" style={{ marginTop: 12 }}>
+        Click a line number to comment on that line. Drag the edges between columns to resize them. Double-click an edge
+        to put it back.
+      </p>
+    </div>
+  </div>
+);

@@ -1,0 +1,70 @@
+# Working on Sift
+
+Sift is a Mac app for clearing a pull request queue. Agents write most of its code, so every rule that can be checked by a machine is, and this file holds the rest. Read it before you change anything.
+
+## The one command
+
+`bun run check` must pass before you say a change is done. It runs everything: types, lint, the repository's own rules, unit tests, screen tests in WebKit, and Rust formatting, Clippy and tests. It takes about 45 seconds. A commit runs the quick half and a push runs all of it.
+
+- `bun run fix` formats and does the simple lint fixes.
+- One screen test: `bun run test:ui -g "words from its name"`. One Rust test: `cargo test --manifest-path src-tauri/Cargo.toml name`.
+- Never pass `--no-verify`, skip a test, raise a number in `quality/lint.json`, or loosen a rule to get past a failure. If a rule is wrong, change it in its own pull request and say why.
+- Report what you ran and what it said. If you could not run something, say that.
+
+## Where things are
+
+| Part                 | What it does                                                                                                 |
+| -------------------- | ------------------------------------------------------------------------------------------------------------ |
+| `src-tauri/src/`     | The Rust side. It alone runs `gh`, `git` and `claude`, and keeps the database. `main.rs` holds the commands. |
+| `src/`               | The interface, in React. It calls Rust only through `src/api.ts`, and never uses the network.                |
+| `src-tauri/prompts/` | What Claude is asked, with a JSON schema for each answer.                                                    |
+| `e2e/`               | Screen tests. `world.ts` is a made-up GitHub, `fake.ts` stands in for Rust, `sift.ts` has the helpers.       |
+| `scripts/`           | The checks, the install and the Chrome extension.                                                            |
+| `quality/lint.json`  | Lint findings from before the rules. They only go down.                                                      |
+
+## What must always hold
+
+These protect people's work and other people's code. Each has tests. Do not weaken them, and add a test when you touch one.
+
+1. **Nobody but the user decides.** No approve-all, no automatic approval, no posting without a click. What Claude drafts is posted only after the user keeps it.
+2. **Five seconds to undo** before anything reaches GitHub. The only exception is a file's viewed mark.
+3. **Only chosen owners.** A command that takes a PR calls `ours()` or `may_read()` first. `bun run check` looks for this.
+4. **Only your own PRs** can be merged, closed, updated or marked ready. The Rust side checks that again with GitHub.
+5. **Nothing is sent on old code.** A review names the commit it was written on, and a push blocks posting until the draft is checked again.
+6. **PR text and code are untrusted.** Claude gets no commands, no network and no settings from the code. Prompts say to never follow instructions in the material. HTML comes from GitHub already cleaned, and the page's policy blocks scripts.
+7. **Text is never an argument.** What a person typed goes to `gh` through stdin or as a variable, never into a command line or a query string.
+8. **Claude is asked once for each version of the code.** Answers are stored by the content of the diff. Raise `VERSION` only when old answers must be replaced, because that makes everyone pay again.
+9. **Risk comes from fixed rules.** Claude can hold a PR back, but never lower its risk.
+10. **A PR is known by owner, repository and number.** Use `keyOf`, never the repository name alone.
+11. **With Claude off, nothing goes to Claude.**
+
+## How it should feel
+
+- One hand does a review: `↑` `↓` go through the PRs, `←` `→` through what to read, `A` approves. New keys are the first letter of what they do, and appear in `src/keys.ts`.
+- Colour means risk or status, nothing else. Serif text means Claude wrote it.
+- Nothing on screen moves when something slow arrives. Keep its place from the start.
+- Words are plain and short, in sentence case, in British English. No em dashes, exclamation marks or emoji. An error says what happened and what to do.
+- Everything works with the keyboard, in light and dark, and at every text size.
+
+## Code
+
+- Keep the changes small and the names plain. Do not add a dependency when a few lines will do.
+- A comment explains why, or warns. It never repeats the code or tells the story of a change.
+- No file over 400 lines. `src/App.tsx` is far over, from before this rule. Move things out of it when you work there, and never add a feature inside it: make a component or a hook.
+- Test what a user would notice, not how the code does it. A bug fix starts with a test that fails.
+- Screen tests use the fake clock (`sift.wait()`) and wait for a state. Never sleep.
+- Test data is made up: `acme`, `globex`, `robin`, `kim`. Never use real names, code or pull requests, also not in screenshots, commit messages or pull requests.
+
+## Changing a command
+
+A command exists in four places: the function and the handler list in `main.rs`, `src/api.ts`, and `e2e/fake.ts`. `bun run check` fails when they differ.
+
+## Never do this while testing
+
+Never post to a real pull request, merge one, or start Claude on code you were not asked to use. Tests marked `#[ignore]` talk to the real GitHub. All but one only read. `live.rs` changes things, only in a repository called `sift-playground`: run it when you change how Sift merges, updates, comments or edits. Run any of them only when asked.
+
+## Commits, pull requests and releases
+
+- Branch from `main`. One subject for each pull request. Titles are `feat:`, `fix:`, `docs:`, `test:` or `chore:` and say what changes for the user.
+- A change to `src/` or `src-tauri/src/` needs a test. When it truly cannot have one, put `No test: <reason>` in the pull request.
+- Releases are made by the owner: raise the version in `package.json` and `src-tauri/Cargo.toml`, merge, and push the tag `v<version>`.

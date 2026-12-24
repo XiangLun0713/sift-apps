@@ -1,0 +1,140 @@
+import { Words } from './bits';
+import type { TagStyle } from './config';
+import { type Draft, NoteCard, toReview, undecided, type Verdict, written } from './talk';
+
+export const VERDICTS: Record<Verdict, string> = {
+  APPROVE: 'Approve',
+  COMMENT: 'Comment',
+  REQUEST_CHANGES: 'Request changes',
+};
+
+type ListProps = { draft: Draft; stop: string; onNote(id: string): void; onPreview(): void; onDiscard(): void };
+/** The review you are putting together, above everything else in the brief. */
+export function ReviewList({ draft, stop, onNote, onPreview, onDiscard }: ListProps) {
+  const left = undecided(draft).length;
+  const lines = draft.notes.filter((n) => n.path);
+  const { claude } = draft;
+  return (
+    <div className="review">
+      <h2>
+        {claude ? 'Draft review' : 'Your review'}
+        <span>
+          {left ? `${left} to check` : `${written(draft).length} to post`} ·{' '}
+          <button type="button" onClick={onPreview}>
+            Preview
+          </button>{' '}
+          ·{' '}
+          <button type="button" onClick={onDiscard}>
+            Discard
+          </button>
+        </span>
+      </h2>
+      {claude && !draft.notes.length && <p className="mid">Claude read the code and found nothing to raise.</p>}
+      {draft.notes
+        .filter((n) => !n.path)
+        .map((n) => (
+          <NoteCard key={n.id} id={n.id} />
+        ))}
+      <div className="reads marks">
+        {lines.map((n) => (
+          <button
+            type="button"
+            key={n.id}
+            className={`${stop === n.id ? 'at' : ''}${n.keep === false ? ' out' : ''}`}
+            onClick={() => onNote(n.id)}
+          >
+            <span className={`tick${n.keep === false ? ' x' : !n.by || n.keep ? ' on' : ''}`} />
+            <span>
+              {n.tag && <b className="mono">[{n.tag}] </b>}
+              {n.text ? <Words>{n.text}</Words> : <span className="dim">Empty comment</span>}
+            </span>
+          </button>
+        ))}
+      </div>
+      {claude && claude.unread > 0 && (
+        <p className="mid">
+          Claude was not shown the changes in {claude.unread} {claude.unread === 1 ? 'file' : 'files'}, because GitHub
+          gives no text or the PR is too long.
+        </p>
+      )}
+      {claude && claude.dropped.length > 0 && (
+        <details>
+          <summary>
+            Dropped when checked<span>{claude.dropped.length}</span>
+          </summary>
+          {claude.dropped.map((d, i) => (
+            <div key={i} className="th">
+              <Words>{d.what}</Words>
+              <p>
+                <Words>{d.why}</Words>
+              </p>
+            </div>
+          ))}
+        </details>
+      )}
+    </div>
+  );
+}
+
+/** Built from the same data that is sent, so it cannot differ from what GitHub gets. */
+export function Preview({
+  draft,
+  tags,
+  name,
+  canPost,
+  onPost,
+  onClose,
+}: {
+  draft: Draft;
+  tags: TagStyle;
+  name: string;
+  canPost: boolean;
+  onPost(): void;
+  onClose(): void;
+}) {
+  const sent = toReview(draft, '', tags);
+  const left = undecided(draft).length;
+  return (
+    <div
+      className="veil"
+      onClick={(e) => {
+        if (e.target === e.currentTarget) onClose();
+      }}
+    >
+      <div className="sheet ask preview" role="dialog" aria-label="Preview">
+        <h3>
+          {VERDICTS[draft.verdict]} on {name}
+        </h3>
+        <div className="scroll">
+          {sent.body && (
+            <div className="th">
+              <pre>{sent.body}</pre>
+            </div>
+          )}
+          {sent.comments.map((c, i) => (
+            <div key={i} className="th">
+              <span className="mono dim">
+                {c.path}:{c.line}
+              </span>
+              <pre>{c.body}</pre>
+            </div>
+          ))}
+          {!sent.body && !sent.comments.length && <p className="mid">No comments.</p>}
+        </div>
+        {left > 0 && (
+          <p className="mid">
+            {left} drafted {left === 1 ? 'comment is' : 'comments are'} not checked yet and will not be posted.
+          </p>
+        )}
+        <div className="row2">
+          <button type="button" className="btn main" disabled={!canPost} onClick={onPost}>
+            Post <kbd>⌘⏎</kbd>
+          </button>
+          <button type="button" className="btn bare" onClick={onClose}>
+            Close <kbd>esc</kbd>
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}

@@ -1,0 +1,54 @@
+import { type RiskRules, RULES } from './model';
+
+export type Reading = 'all' | 'opened' | 'off';
+export type TagStyle = 'letters' | 'words' | 'none';
+/** The same fields as `Config` in Rust. */
+export type Config = {
+  owners: string[];
+  reading: Reading;
+  tags: TagStyle;
+  about: string;
+  language: string;
+  code: string;
+  risk: RiskRules | null;
+};
+export type Tool = 'ready' | 'missing' | 'out';
+/** `owners` holds your organisations first, then your own account. */
+export type SetupState = { gh: Tool; claude: Tool; login: string; owners: string[]; problem: string };
+
+export const READING: Record<Reading, { name: string; note: string }> = {
+  all: {
+    name: 'Every PR',
+    note: 'Claude reads each PR in your lists once, and again after a push. Everything is ready when you open it.',
+  },
+  opened: { name: 'When I open it', note: 'Claude reads a PR when you open it, in about 20 seconds.' },
+  off: { name: 'Off', note: 'Nothing is sent to Claude. Lists, diffs, reviews, checks and merging still work.' },
+};
+export const rulesOf = (c: Config): RiskRules => c.risk ?? RULES;
+
+export const toggled = (all: string[], one: string) =>
+  all.includes(one) ? all.filter((x) => x !== one) : [...all, one];
+
+export type Rule = { label: string; path: string };
+/** What is wrong with a rule, or null. An empty one is still being written. */
+export function wrongRule({ label, path }: Rule): string | null {
+  if (!label.trim() && !path.trim()) return null;
+  if (!label.trim()) return 'Give it a name';
+  if (!path.trim()) return 'Say which paths it is for';
+  try {
+    new RegExp(path);
+    return null;
+  } catch {
+    return 'This is not a valid expression';
+  }
+}
+/** The rules to save, or null while one of them is wrong. */
+export function rulesToSave(all: Rule[]): Rule[] | null {
+  if (all.some(wrongRule)) return null;
+  return all.map((r) => ({ label: r.label.trim(), path: r.path.trim() })).filter((r) => r.label);
+}
+
+/** PRs used to be stored without their owner. Settings from then get the first one. */
+export function withOwner(text: string, owner: string): string {
+  return text.replace(/"([\w.-]+#\d+(?:[|@][^"]*)?)":/g, (_, key: string) => `"${owner}/${key}":`);
+}

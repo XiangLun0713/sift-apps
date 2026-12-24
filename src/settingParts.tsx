@@ -1,0 +1,83 @@
+import { type ReactNode, useEffect, useState } from 'react';
+
+/** One setting: what it is on the left, the control on the right. `wide` puts the control below, for the large ones. */
+export const Row = ({
+  name,
+  note,
+  wide,
+  children,
+}: {
+  name: string;
+  note?: string;
+  wide?: boolean;
+  children: ReactNode;
+}) => (
+  <div className={`setrow${wide ? ' wide' : ''}`}>
+    <span>
+      {name}
+      {note && <small>{note}</small>}
+    </span>
+    <span className="ctl">{children}</span>
+  </div>
+);
+
+export const Switch = ({ name, on, onChange }: { name: string; on: boolean; onChange(on: boolean): void }) => (
+  <input
+    type="checkbox"
+    className="switch"
+    aria-label={name}
+    checked={on}
+    onChange={(e) => onChange(e.target.checked)}
+  />
+);
+
+type PickProps<T extends string> = { value: T; names: Record<T, string>; onPick(v: T): void };
+export const Pick = <T extends string>({ value, names, onPick }: PickProps<T>) => (
+  <span className="seg">
+    {(Object.keys(names) as T[]).map((k) => (
+      <button type="button" key={k} aria-pressed={value === k} onClick={() => onPick(k)}>
+        {names[k]}
+      </button>
+    ))}
+  </span>
+);
+
+type SizeProps = { value: number; min: number; name: string; onSize(n: number): void };
+export const Size = ({ value, min, name, onSize }: SizeProps) => (
+  <>
+    <input
+      type="range"
+      aria-label={name}
+      min={min}
+      max={18}
+      step={0.5}
+      value={value}
+      style={{ '--p': `${((value - min) / (18 - min)) * 100}%` } as React.CSSProperties}
+      onChange={(e) => onSize(Number(e.target.value))}
+    />
+    <output>{value} px</output>
+  </>
+);
+
+type FieldProps = { name: string; value: string; placeholder: string; onSave(v: string): void };
+/** Saves when you leave the box, so half a word is never used. */
+export function Field({ name, value, placeholder, onSave }: FieldProps) {
+  const [text, setText] = useState(value);
+  useEffect(() => setText(value), [value]);
+  return (
+    <input
+      type="text"
+      className="field"
+      aria-label={name}
+      value={text}
+      placeholder={placeholder}
+      onChange={(e) => setText(e.target.value)}
+      onKeyDown={(e) => {
+        if (e.key === 'Enter') e.currentTarget.blur();
+      }}
+      onBlur={() => {
+        if (text.trim() !== value) onSave(text.trim());
+      }}
+    />
+  );
+}

@@ -1,0 +1,1 @@
+{"type":"object","additionalProperties":false,"required":["comments"],"properties":{"comments":{"type":"array","items":{"type":"object","additionalProperties":false,"required":["number","text"],"properties":{"number":{"type":"integer"},"text":{"type":"string"}}}}}}

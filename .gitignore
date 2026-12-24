@@ -1,0 +1,13 @@
+node_modules/
+dist/
+data/
+*.local.*
+.env*
+.DS_Store
+mockup/data.local.js
+target/
+src-tauri/gen/
+dist-extension*/
+test-results/
+release/
+.private-names.local

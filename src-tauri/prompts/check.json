@@ -1,0 +1,1 @@
+{"type":"object","additionalProperties":false,"required":["bugs","hold"],"properties":{"bugs":{"type":"array","maxItems":5,"items":{"type":"object","additionalProperties":false,"required":["path","line","what"],"properties":{"path":{"type":"string"},"line":{"type":"integer"},"what":{"type":"string"}}}},"hold":{"type":"string"}}}

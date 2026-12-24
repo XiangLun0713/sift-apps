@@ -1,0 +1,1 @@
+{"type":"object","additionalProperties":false,"required":["verdicts"],"properties":{"verdicts":{"type":"array","items":{"type":"object","additionalProperties":false,"required":["number","holds","why","tag","line"],"properties":{"number":{"type":"integer"},"holds":{"type":"boolean"},"why":{"type":"string"},"tag":{"enum":["Q","S","M","R"]},"line":{"type":"integer"}}}}}}
