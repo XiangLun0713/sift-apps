@@ -25,10 +25,14 @@ const PARTS: Record<string, Job[]> = {
   '--rust': [FORMAT, RUST],
 };
 
+/** Inside a hook, git names its repository in the environment. Tests that use git would then work on this one. */
+export const withoutGit = (env: Record<string, string | undefined>) =>
+  Object.fromEntries(Object.entries(env).filter(([k]) => !k.startsWith('GIT_')));
+
 async function run([name, ...steps]: Job) {
   const from = Date.now();
   for (const step of steps) {
-    const p = Bun.spawn(step, { cwd: root, stdout: 'pipe', stderr: 'pipe' });
+    const p = Bun.spawn(step, { cwd: root, env: withoutGit(process.env), stdout: 'pipe', stderr: 'pipe' });
     const [out, err, code] = await Promise.all([
       new Response(p.stdout).text(),
       new Response(p.stderr).text(),
@@ -43,7 +47,9 @@ async function run([name, ...steps]: Job) {
   return true;
 }
 
-const part = process.argv[2];
-if (part && !(part in PARTS)) throw new Error(`There is no ${part}, only ${Object.keys(PARTS).join(', ')}`);
-const done = await Promise.all((part ? PARTS[part]! : [...FAST, FORMAT, RUST, SCREEN]).map(run));
-if (done.includes(false)) process.exit(1);
+if (import.meta.main) {
+  const part = process.argv[2];
+  if (part && !(part in PARTS)) throw new Error(`There is no ${part}, only ${Object.keys(PARTS).join(', ')}`);
+  const done = await Promise.all((part ? PARTS[part]! : [...FAST, FORMAT, RUST, SCREEN]).map(run));
+  if (done.includes(false)) process.exit(1);
+}
