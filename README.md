@@ -1,8 +1,38 @@
-# Sift
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/hero-dark.png">
+  <img src="docs/hero-light.png" alt="Sift, a Mac app with the review queue on the left, a summary with what to read in the middle, and the diff on the right">
+</picture>
 
-A Mac app for clearing your GitHub pull request queue. It lists what needs you, says how risky each change is and what to read first, and lets Claude draft review comments that you check before anything is posted.
+<p align="center">
+  <a href="https://github.com/XiangLun0713/sift-apps/releases/latest"><img src="https://img.shields.io/github/v/release/XiangLun0713/sift-apps?label=release&color=1b1b1d" alt="Latest release"></a>
+  <a href="https://github.com/XiangLun0713/sift-apps/actions/workflows/check.yml"><img src="https://img.shields.io/github/actions/workflow/status/XiangLun0713/sift-apps/check.yml?branch=main&label=checks" alt="Checks"></a>
+  <img src="https://img.shields.io/badge/macOS-14%2B-1b1b1d" alt="macOS 14 or later">
+  <a href="LICENSE"><img src="https://img.shields.io/badge/licence-MIT-1b1b1d" alt="MIT licence"></a>
+</p>
 
-![A pull request in Sift: the queue on the left, a summary with what to read in the middle, and the diff on the right](docs/review.png)
+<p align="center">
+  <a href="#install">Install</a> · <a href="#keys">Keys</a> · <a href="#what-it-sends-and-where">What it sends, and where</a> · <a href="#contributing">Contributing</a>
+</p>
+
+Sift is a Mac app for clearing your GitHub pull request queue. It lists what needs you, says how risky each change is and what to read first, and lets Claude draft review comments that you check before anything is posted.
+
+## Know where to look
+
+A summary, a risk rating with its reasons, and the few places worth reading. `←` and `→` take you through them, `A` approves, and `↓` goes on to the next one.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/read-dark.png">
+  <img src="docs/read-light.png" alt="A low-risk pull request with the reasons for its rating, three places to read, and the diff at the first of them">
+</picture>
+
+## Let Claude draft, and decide yourself
+
+Claude reads the whole code, checks each finding again, and writes in your tone. Keep, drop or edit every comment. **Nothing is posted before you do.**
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/draft-dark.png">
+  <img src="docs/draft-light.png" alt="Two comments drafted by Claude: one kept, one waiting to be kept, dropped or edited">
+</picture>
 
 ## Install
 
@@ -27,7 +57,7 @@ bun install && bun run app
 
 Sift asks three things: whether `gh` is ready, whose pull requests to show, and when Claude may read them. You can change all of it in Settings (`⌘,`).
 
-## What it does
+## Everything it does
 
 **Your queue**
 
@@ -58,9 +88,7 @@ Sift asks three things: whether `gh` is ready, whose pull requests to show, and 
 - "Fix in Claude Code" opens your checkout on that branch, in Terminal or Rex.
 - Alerts when one needs you: changes asked for, a new comment, failed checks, or ready to merge.
 
-![Two comments drafted by Claude, each with why, waiting to be kept, dropped or edited](docs/draft.png)
-
-### Keys
+## Keys
 
 | Key       |                                | Key         |                                      |
 | --------- | ------------------------------ | ----------- | ------------------------------------ |
@@ -73,7 +101,7 @@ Sift asks three things: whether `gh` is ready, whose pull requests to show, and 
 
 `?` shows all of them.
 
-### Open a PR from Chrome
+## Open a PR from Chrome
 
 Each release has `open-in-sift-extension.zip`. Unzip it, open `chrome://extensions`, turn on Developer mode, choose **Load unpacked** and pick the folder. Click the icon on a pull request to open it in Sift. It does nothing by itself.
 
