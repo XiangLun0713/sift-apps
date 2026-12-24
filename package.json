@@ -14,7 +14,8 @@
     "check": "bun scripts/check.ts",
     "fix": "biome check --write . ; cargo fmt --manifest-path src-tauri/Cargo.toml",
     "test:ui": "vite build && playwright test",
-    "prepare": "git config core.hooksPath .githooks || true"
+    "prepare": "git config core.hooksPath .githooks || true",
+    "pictures": "vite build && bun scripts/pictures/take.ts"
   },
   "dependencies": {
     "@tauri-apps/api": "^2.13.0",
