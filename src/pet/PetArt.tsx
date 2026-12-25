@@ -5,13 +5,7 @@ const LINE = '#17171a';
 const DARKER = `color-mix(in srgb,var(--pet) 72%,${LINE})`;
 const RED = '#d9503f';
 
-const Asleep = () => (
-  <g className="zz" fontWeight="700">
-    <text x="88" y="12" fontSize="14">
-      z
-    </text>
-  </g>
-);
+const Asleep = () => <path className="zz" d="M88 4h7l-7 8h7" fill="none" strokeWidth="2.2" />;
 
 const TAILS: Record<Built['tail'], ReactNode> = {
   curl: <Tail d="M20 46C6 46 4 32 9 24" outer={10} inner={5} />,
@@ -166,7 +160,7 @@ function FromParts({ look }: { look: Built }) {
 
 const at = (cells: string, x: number, y: number) => cells[y * WIDE + x]!;
 /** One path for each colour, with cells beside each other as one block. */
-function Cells({ cells, has }: { cells: string; has(x: number, y: number): boolean }) {
+export function Cells({ cells, has }: { cells: string; has(x: number, y: number): boolean }) {
   const paths = new Map<Ink, string>();
   for (let y = 0; y < HIGH; y++)
     for (let x = 0; x < WIDE; x++) {

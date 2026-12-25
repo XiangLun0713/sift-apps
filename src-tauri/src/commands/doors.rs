@@ -4,7 +4,7 @@ use crate::{
     app::{config, log},
     config::Config,
     feature,
-    store::{Door, Store, Suggestion},
+    store::{Door, Permission, Store, Suggestion},
 };
 use serde::Serialize;
 use tauri::{AppHandle, State};
@@ -14,7 +14,9 @@ feature![
     save_door,
     remove_door,
     suggestions,
-    decide_suggestion
+    decide_suggestion,
+    permissions,
+    answer_permission
 ];
 
 /// `program` is what an AI session has to start, with its own key behind it.
@@ -99,6 +101,30 @@ fn decide_suggestion(store: State<'_, Store>, id: i64, keep: bool) -> Result<boo
     store.decide(id, keep)
 }
 
+/// A question is about no PR, so it counts while its AI is let in for any owner of yours.
+fn still_asking(c: &Config, doors: &[Door], all: Vec<Permission>) -> Vec<Permission> {
+    let on = |q: &Permission| {
+        let door = doors.iter().find(|d| d.name.eq_ignore_ascii_case(&q.door));
+        door.is_some_and(|d| d.owners.iter().any(|o| c.has(o)))
+    };
+    all.into_iter().filter(on).collect()
+}
+
+#[tauri::command(async)]
+fn permissions(app: AppHandle, store: State<'_, Store>) -> Result<Vec<Permission>, String> {
+    Ok(still_asking(
+        &config(&app)?,
+        &store.doors()?,
+        store.permissions()?,
+    ))
+}
+
+/// Sift does nothing with the answer but pass it on.
+#[tauri::command(async)]
+fn answer_permission(store: State<'_, Store>, id: i64, yes: bool) -> Result<bool, String> {
+    store.answer(id, yes)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -150,5 +176,13 @@ mod tests {
         assert_eq!(all(&both), ["acme/web#1"]);
         s.save_door("Codex", &[], false).unwrap();
         assert!(all(&both).is_empty());
+
+        s.raise("Codex", "Install a package", "", "It pads")
+            .unwrap();
+        let asking =
+            |c: &Config| still_asking(c, &s.doors().unwrap(), s.permissions().unwrap()).len();
+        assert_eq!(asking(&both), 0);
+        s.save_door("Codex", &owners(&["acme"]), false).unwrap();
+        assert_eq!((asking(&both), asking(&config(&["globex"]))), (1, 0));
     }
 }

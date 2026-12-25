@@ -120,10 +120,10 @@ export const HELP: [string, [string, ...KeyId[]][]][] = [
     [
       ['Approve', 'approve'],
       ['Question: go to the next one, or have Claude write them', 'questions'],
-      ["Yes, it's fine, or keep a drafted comment", 'keep'],
+      ["Yes, it's fine, or keep a drafted comment, or allow an AI", 'keep'],
       ['Comment, or ask the author about a question', 'comment'],
       ['Draft a review with Claude', 'draft'],
-      ['Drop a drafted comment, or one to the author', 'drop'],
+      ['Drop a drafted comment, or one to the author, or refuse an AI', 'drop'],
       ['Edit a drafted comment', 'edit'],
       ['Post, or confirm', 'confirm'],
       ['Viewed: mark the file', 'viewed'],
