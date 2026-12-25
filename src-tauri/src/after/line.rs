@@ -145,6 +145,11 @@ pub fn judge(all: &[Named], merge: &str) -> State {
     let mut names: Vec<&String> = all.iter().flat_map(|c| c.checks.keys()).collect();
     names.sort();
     names.dedup();
+    // A PR that was rebased in is several commits, and all of them are the same merge.
+    let same = |i: usize, k: usize| {
+        let pr = |x: usize| all[x].by.as_ref().map(|b| &b.pr);
+        i == k || (pr(i).is_some() && pr(i) == pr(k))
+    };
     let (mut ours, mut sure, mut with) = (Vec::new(), true, Vec::new());
     let (mut theirs, mut first) = (Vec::new(), None);
     for name in names {
@@ -172,7 +177,7 @@ pub fn judge(all: &[Named], merge: &str) -> State {
         };
         if suspects.contains(&m) {
             ours.push(check);
-            sure &= good.is_some() && suspects.len() == 1;
+            sure &= good.is_some() && suspects.clone().all(|i| same(i, m));
             with.extend(
                 suspects
                     .filter(|i| *i != m)
@@ -180,7 +185,7 @@ pub fn judge(all: &[Named], merge: &str) -> State {
             );
         } else if bad > m {
             // The one that broke it is named only when it is the only one that can have.
-            let one = good.is_some() && suspects.len() == 1;
+            let one = good.is_some() && suspects.clone().all(|i| same(i, bad));
             first = first.or(all[bad].by.clone().filter(|_| one));
             theirs.push(check);
         }
@@ -300,6 +305,30 @@ mod tests {
             };
             assert_eq!((sure, with), (false, vec![by(other)]));
         }
+    }
+
+    #[test]
+    fn the_commits_of_one_rebased_pr_are_one_suspect() {
+        let mut all = line(&[
+            (24, &[("unit", Red)]),
+            (23, &[("unit", Red)]),
+            (22, &[]),
+            (21, &[("unit", Green)]),
+        ]);
+        all[2].by = Some(by(23));
+        let State::Broke { sure, with, .. } = judge(&all, "23") else {
+            panic!()
+        };
+        assert_eq!((sure, with.len()), (true, 0));
+        let State::Before { by: first, .. } = judge(&all, "24") else {
+            panic!()
+        };
+        assert_eq!(first, Some(by(23)));
+        all[2].by = None;
+        let State::Broke { sure, .. } = judge(&all, "23") else {
+            panic!()
+        };
+        assert!(!sure, "someone pushed without a PR");
     }
 
     #[test]

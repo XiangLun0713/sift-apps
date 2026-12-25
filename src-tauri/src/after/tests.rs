@@ -81,7 +81,7 @@ fn a_merge_is_found_on_the_branch_or_under_a_gap() {
 }
 
 #[test]
-fn the_newest_run_of_a_check_counts_and_a_pr_is_named_only_for_its_own_merge() {
+fn the_newest_run_of_a_check_counts_and_a_commit_names_the_pr_it_is_the_merge_of() {
     let run = |id: u64, end: Value| {
         json!({ "databaseId": id, "name": "unit", "status": "COMPLETED", "conclusion": end, "detailsUrl": format!("https://x/{id}"),
             "checkSuite": { "workflowRun": { "workflow": { "name": "CI" } } } })

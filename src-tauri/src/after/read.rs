@@ -77,16 +77,18 @@ pub(super) fn line(repo: &Value, commit: &str) -> Option<Line> {
 
 pub(super) fn with_names(commit: &Value) -> Named {
     let oid = s(&commit["oid"]);
-    let prs = nodes(&commit["associatedPullRequests"]);
-    let by = prs
-        .filter(|p| p["mergeCommit"]["oid"] == oid)
-        .find_map(|p| {
-            Some(By {
-                pr: named(p)?,
-                title: s(&p["title"]).into(),
-                who: p["author"]["login"].as_str().unwrap_or("ghost").into(),
-            })
-        });
+    // Of a PR that was rebased in, only the last commit is its merge commit.
+    let own = |p: &&Value| p["mergeCommit"]["oid"] == oid;
+    let merged = |p: &&Value| p["mergeCommit"]["oid"].is_string();
+    let prs = || nodes(&commit["associatedPullRequests"]);
+    let by = prs().find(own).or_else(|| prs().find(merged));
+    let by = by.and_then(|p| {
+        Some(By {
+            pr: named(p)?,
+            title: s(&p["title"]).into(),
+            who: p["author"]["login"].as_str().unwrap_or("ghost").into(),
+        })
+    });
     let found = &commit["statusCheckRollup"]["contexts"];
     let mut newest: BTreeMap<String, &Value> = BTreeMap::new();
     for c in nodes(found) {
