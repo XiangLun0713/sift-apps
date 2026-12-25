@@ -69,7 +69,7 @@ export function keysOf(s: Sift): Partial<Record<KeyId, (e: KeyboardEvent) => voi
 /** The actions in ⌘K. Only those that can do something now are listed. */
 export function commandsOf(s: Sift): Command[] {
   const { rows, moves, reading, review, own, pane, checked, sheet, look, claude } = s;
-  const { pr, view, stack, sorts, setSorts, flats, setFlats, running } = rows;
+  const { pr, view, stack, sorts, sortBy, flats, setFlats, running } = rows;
   const { acts, behind, canUpdate, canReopen } = own;
   const { draft, writes, stale } = review;
   const all: (Command | false | undefined)[] = [
@@ -161,12 +161,12 @@ export function commandsOf(s: Sift): Command[] {
     {
       name: 'Sort the list',
       note: SORTS[sorts[view]].toLowerCase(),
-      also: 'order risk unblocks updated newest oldest smallest largest groups',
+      also: 'order risk unblocks guess updated newest oldest smallest largest groups',
       menu: [
-        ...sortsOf(view).map(([k, name]) => ({
+        ...sortsOf(view, rows.known).map(([k, name]) => ({
           name,
           on: sorts[view] === k,
-          run: () => setSorts((o) => ({ ...o, [view]: k })),
+          run: () => sortBy(k),
         })),
         {
           name: 'Keep the groups',
@@ -208,6 +208,7 @@ export const everyPr = ({ queue, rows, moves }: Sift): Command[] =>
         risk: p.risk,
         run: () => {
           rows.setFocus(null);
+          rows.fit(null);
           rows.setView(v);
           rows.setOpen((o) => opening(o, v === 'mine' ? mineGroupOf(p) : i.group));
           moves.select(p.key);
