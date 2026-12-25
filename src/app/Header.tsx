@@ -1,0 +1,97 @@
+import { FocusBar } from '../FocusBar';
+import { FocusIcon, GearIcon, KeysIcon, SearchIcon, SyncIcon } from '../Icons';
+import { Key } from '../Key';
+import { keyLabel } from '../keys';
+import { Update } from '../Update';
+import type { Sift } from './useSift';
+
+/** The bar at the top. In focus mode it shows how far you are instead. */
+export function Header({ sift, synced }: { sift: Sift; synced: string }) {
+  const { queue, rows, moves, sheet, notices } = sift;
+  const { status, count } = queue;
+  if (rows.running)
+    return (
+      <FocusBar
+        focus={rows.running}
+        prs={new Map(queue.items.flatMap((i) => i.prs.map((p) => [p.key, p])))}
+        onStep={moves.step}
+        onClose={moves.leaveFocus}
+      />
+    );
+  const failed = queue.queue?.queue?.failed.length;
+  const stuck = status?.problem && !status.syncing;
+  return (
+    <header id="bar" data-tauri-drag-region>
+      <div className="lights" data-tauri-drag-region>
+        <div className="seg">
+          {(
+            [
+              ['queue', 'To review', count],
+              ['mine', 'Yours', queue.mine.length],
+            ] as const
+          ).map(([v, name, n]) => (
+            <button type="button" key={v} aria-pressed={rows.view === v} onClick={() => moves.show(v)}>
+              {name}
+              <b>{n}</b>
+            </button>
+          ))}
+        </div>
+      </div>
+      <button type="button" id="find" onClick={() => sheet.setPanel('search')}>
+        <SearchIcon />
+        <span>Search or jump to a PR</span>
+        <Key id="search" />
+      </button>
+      <div className="right">
+        <span className="h">
+          {failed
+            ? `${failed} PRs could not be read`
+            : status?.reading
+              ? `Claude is reading ${status.reading} ${status.reading === 1 ? 'PR' : 'PRs'}`
+              : ''}
+        </span>
+        <Update onSay={notices.say} />
+        <button
+          type="button"
+          className={`btn bare sync${status?.syncing ? ' on' : ''}`}
+          aria-label="Sync with GitHub"
+          data-tip={`${stuck ? `${status.problem} · ` : ''}Sync now ${keyLabel('sync')}`}
+          onClick={queue.sync}
+        >
+          <SyncIcon />
+          <span className={stuck ? 'minus' : ''}>
+            {status?.syncing ? 'Syncing' : `${status?.problem ? 'Sync failed, last' : 'Synced'} ${synced}`}
+          </span>
+        </button>
+        <button
+          type="button"
+          className="btn bare ico"
+          aria-label="Focus mode"
+          data-tip={`Focus mode ${keyLabel('focus')}`}
+          onClick={moves.startFocus}
+        >
+          <FocusIcon />
+        </button>
+        <button
+          type="button"
+          className="btn bare ico"
+          aria-label="Keyboard shortcuts"
+          data-tip={`Shortcuts ${keyLabel('help')}`}
+          onClick={() => sheet.setPanel('help')}
+        >
+          <KeysIcon />
+        </button>
+        <button
+          type="button"
+          className="btn bare ico"
+          aria-label="Settings"
+          data-tip={`Settings ${keyLabel('settings')}`}
+          aria-expanded={sheet.panel === 'settings'}
+          onClick={() => sheet.setPanel('settings')}
+        >
+          <GearIcon />
+        </button>
+      </div>
+    </header>
+  );
+}

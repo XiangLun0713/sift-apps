@@ -1,4 +1,4 @@
-import type { Item } from './model';
+import type { Item } from './groups';
 
 /** Until a time, or until the PR has another commit than this one. */
 export type Snooze = { until: number } | { commit: string };

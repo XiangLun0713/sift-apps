@@ -1,9 +1,11 @@
 import { type Focus, minutes, plan } from './focus';
-import type { Item, Pr } from './model';
+import type { Item } from './groups';
+import { Key } from './Key';
+import type { Pr } from './model';
 
 const Close = ({ onClose }: { onClose(): void }) => (
   <button type="button" className="btn bare" onClick={onClose}>
-    Close <kbd>esc</kbd>
+    Close <Key id="close" />
   </button>
 );
 
@@ -52,7 +54,7 @@ export function FocusEnd({ focus, done, left, onClose }: EndProps) {
         </p>
         <div className="times">
           <button type="button" style={{ minWidth: 0 }} onClick={onClose}>
-            Back to the queue <kbd>⏎</kbd>
+            Back to the queue <Key id="go" />
           </button>
         </div>
       </div>
@@ -71,10 +73,10 @@ export function FocusBar({ focus, prs, onStep, onClose }: BarProps) {
       </span>
       <span className="step kj">
         <button type="button" title="Previous PR" onClick={() => onStep(-1)}>
-          <kbd>↑</kbd>
+          <Key id="previousPr" />
         </button>
         <button type="button" title="Next PR" onClick={() => onStep(1)}>
-          <kbd>↓</kbd>
+          <Key id="nextPr" />
         </button>
       </span>
       <div className="bars">

@@ -1,0 +1,72 @@
+import { api } from '../api';
+import type { Config } from '../config';
+import { useChecked } from './useChecked';
+import { useClaude } from './useClaude';
+import { useDrafting } from './useDrafting';
+import { useDrafts } from './useDrafts';
+import { useLinks } from './useLinks';
+import { useLook } from './useLook';
+import { useMoves } from './useMoves';
+import { useNotices } from './useNotices';
+import { useOwn } from './useOwn';
+import { usePane } from './usePane';
+import { usePanel } from './usePanel';
+import { useQueue } from './useQueue';
+import { useReading } from './useReading';
+import { useRemarks } from './useRemarks';
+import { useReview } from './useReview';
+import { useRows } from './useRows';
+import { useScroll } from './useScroll';
+import { useSnooze } from './useSnooze';
+import { useThreads } from './useThreads';
+
+export type Sift = ReturnType<typeof useSift>;
+/** All of Sift's state, one part for each job. A part may only use the ones above it. */
+export function useSift(config: Config, onConfig: (next: Config) => Promise<void>) {
+  const ai = config.reading !== 'off';
+  const look = useLook();
+  const notices = useNotices();
+  const sheet = usePanel();
+  const queue = useQueue(config, notices);
+  const rows = useRows(queue);
+  const claude = useClaude(ai, queue, rows);
+  const drafts = useDrafts();
+  const scroll = useScroll();
+  const pane = usePane(rows, notices, sheet, scroll);
+  const checked = useChecked(queue, rows, pane, notices);
+  const own = useOwn(queue, rows, checked, sheet, notices);
+  const reading = useReading(queue, rows, drafts, pane, scroll, notices);
+  const remarks = useRemarks(queue, rows, notices);
+  const threads = useThreads(queue, rows, reading, own, remarks, notices);
+  const moves = useMoves(queue, rows, pane, reading, remarks, threads, sheet, notices);
+  const review = useReview(config, queue, rows, drafts, pane, reading, own, moves, sheet, notices);
+  const drafting = useDrafting(ai, queue, rows, drafts, review, notices);
+  const snooze = useSnooze(queue, rows, moves, sheet, notices);
+  useLinks(notices.say);
+  const github = () => {
+    if (rows.pr) api.browse(rows.pr.raw.url).catch(notices.say);
+  };
+  return {
+    config,
+    onConfig,
+    look,
+    notices,
+    sheet,
+    queue,
+    rows,
+    claude,
+    drafts,
+    scroll,
+    pane,
+    checked,
+    own,
+    reading,
+    remarks,
+    threads,
+    moves,
+    review,
+    drafting,
+    snooze,
+    github,
+  };
+}

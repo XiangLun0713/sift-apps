@@ -1,12 +1,13 @@
 import { useEffect, useRef, useState } from 'react';
 import { api, type FoundPr, type PrRef } from './api';
 import { Chevron, Grain } from './bits';
-import { KEYS } from './keys';
-import type { Risk } from './model';
+import { Key } from './Key';
+import { HELP, type KeyId, keyLabel } from './keys';
+import type { Risk } from './risk';
 
 export type Command = {
   name: string;
-  key?: string;
+  key?: KeyId;
   note?: string;
   also?: string;
   on?: boolean;
@@ -36,7 +37,7 @@ export function Palette({ commands, prs, onPr, onClose, onHelp }: Props) {
   const [at, setAt] = useState(0);
   const input = useRef<HTMLInputElement>(null);
   const q = query.trim().toLowerCase();
-  const byKey = (c: Command) => !!q && c.key?.toLowerCase() === q;
+  const byKey = (c: Command) => !!q && !!c.key && keyLabel(c.key).toLowerCase() === q;
   const actions = (menu?.menu ?? commands)
     .filter((c) => byKey(c) || hits(c, q))
     .sort((a, b) => Number(byKey(b)) - Number(byKey(a)));
@@ -148,7 +149,7 @@ export function Palette({ commands, prs, onPr, onClose, onHelp }: Props) {
                 <span className="ck">{c.risk !== undefined ? <Grain risk={c.risk} /> : c.on ? '✓' : ''}</span>
                 <span className="z">{c.name}</span>
                 {c.note && <span className="dim">{c.note}</span>}
-                {c.menu ? <Chevron /> : c.key && <kbd>{c.key}</kbd>}
+                {c.menu ? <Chevron /> : c.key && <Key id={c.key} />}
               </button>
             </div>
           ))}
@@ -179,16 +180,16 @@ export const Help = ({ onClose }: { onClose(): void }) => (
     <div className="sheet ask wide" role="dialog" aria-label="Keys">
       <h3>Keys</h3>
       <div className="keyset">
-        {KEYS.map(([title, list]) => (
+        {HELP.map(([title, list]) => (
           <section key={title}>
             <h4>{title}</h4>
             <ul>
-              {list.map(([what, keys]) => (
+              {list.map(([what, ...ids]) => (
                 <li key={what}>
                   <span className="mid">{what}</span>
                   <span>
-                    {keys.split(' ').map((k) => (
-                      <kbd key={k}>{k}</kbd>
+                    {ids.map((id) => (
+                      <Key key={id} id={id} />
                     ))}
                   </span>
                 </li>

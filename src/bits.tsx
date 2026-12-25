@@ -1,4 +1,4 @@
-import type { Risk } from './model';
+import type { Risk } from './risk';
 
 export const Chevron = () => (
   <svg className="chev" viewBox="0 0 8 12">

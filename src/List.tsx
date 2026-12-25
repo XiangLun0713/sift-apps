@@ -1,7 +1,6 @@
 import { ago, Chevron, Grain, num } from './bits';
 import {
   ACTIVE,
-  called,
   type Group,
   type Item,
   type MineGroup,
@@ -12,7 +11,9 @@ import {
   size,
   sortItems,
   updated,
-} from './model';
+} from './groups';
+import { Key } from './Key';
+import { called } from './model';
 
 export type View = 'queue' | 'mine';
 export type Section = { id: string; name: string | null; items: Item[] };
@@ -167,10 +168,10 @@ export function List(p: Props) {
           <span className="sp" />
           <span className="step kj">
             <button type="button" title="Previous PR" onClick={() => p.onStep(-1)}>
-              <kbd>↑</kbd>
+              <Key id="previousPr" />
             </button>
             <button type="button" title="Next PR" onClick={() => p.onStep(1)}>
-              <kbd>↓</kbd>
+              <Key id="nextPr" />
             </button>
           </span>
         </div>

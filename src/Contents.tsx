@@ -2,7 +2,8 @@ import { useEffect, useState } from 'react';
 import { api, type Commit, type Left, refOf } from './api';
 import { age, num, Words } from './bits';
 import { Ghosts } from './Clamp';
-import { type ChangedFile, kindOf, type Pr } from './model';
+import type { ChangedFile, Pr } from './model';
+import { kindOf } from './risk';
 
 /** Files under their folder, in the order of the diff. */
 export function byFolder(files: ChangedFile[]): { folder: string; files: ChangedFile[] }[] {

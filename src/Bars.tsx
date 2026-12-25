@@ -1,5 +1,6 @@
 import { type RefObject, useEffect, useRef } from 'react';
-import { kindOf, type Pr } from './model';
+import type { Pr } from './model';
+import { kindOf } from './risk';
 
 const TOTAL = 140;
 /** The headers that stay on top of the diff, in rem. */

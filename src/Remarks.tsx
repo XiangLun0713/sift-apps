@@ -3,6 +3,7 @@ import type { Remark } from './api';
 import { age } from './bits';
 import { Clamp } from './Clamp';
 import { Faces } from './Faces';
+import { Key } from './Key';
 import type { Image } from './mention';
 import { Write } from './Write';
 
@@ -115,7 +116,7 @@ export function Remarks({ all, sent, saying, canSay, onType, onImage, onOpen, on
           />
           <div>
             <button type="button" className="btn sm main" disabled={!saying.text.trim()} onClick={onSend}>
-              Comment <kbd>⌘⏎</kbd>
+              Comment <Key id="confirm" />
             </button>
             <button type="button" className="btn sm bare" onClick={onCancel}>
               Cancel

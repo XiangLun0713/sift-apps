@@ -1,4 +1,5 @@
-import { type ChangedFile, kindOf, type Pr } from './model';
+import type { ChangedFile, Pr } from './model';
+import { kindOf } from './risk';
 
 /** What Claude said about one PR, and which files it did not get to see. */
 export type Said = {
