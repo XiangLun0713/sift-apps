@@ -137,6 +137,32 @@ test('when GitHub does not answer, the stack says why', async ({ sift }) => {
   await expect(sift.brief).toContainText('Bad gateway');
 });
 
+test('merging the top of a stack names the layers that go along, and sends their commits', async ({ sift }) => {
+  const under = [{ number: 31, commit: 'c'.repeat(40) }];
+  await sift.open((w) => {
+    w.answers.merge_plan = {
+      way: 'direct',
+      methods: ['SQUASH'],
+      why: [],
+      warn: ['This also merges #31 Send the dates'],
+      base: 'main',
+      passed: 1,
+      failed: [],
+      running: [],
+      approved: ['kim'],
+      under: [{ number: 31, commit: 'c'.repeat(40) }],
+    };
+  });
+  await sift.yours();
+  await sift.pick('My ready change');
+  await sift.press('m');
+  await expect(sift.dialog('Merge')).toContainText('This also merges #31 Send the dates');
+  await sift.press('Meta+Enter');
+  expect(await sift.calls('merge')).toEqual([]);
+  await sift.wait();
+  await expect.poll(() => sift.calls('merge')).toMatchObject([{ way: 'direct', commit: 'a'.repeat(40), under }]);
+});
+
 test('the layout with the stack beside the brief shows the same layers there', async ({ sift, page }) => {
   await sift.open(tell);
   await sift.press('l');

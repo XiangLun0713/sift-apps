@@ -4,6 +4,7 @@ import type { Image } from '../mention';
 import type { PrRef } from './ref';
 
 export type Way = 'direct' | 'queue' | 'auto' | 'stop' | 'no';
+export type Under = { number: number; commit: string };
 export type Plan = {
   way: Way;
   methods: string[];
@@ -14,6 +15,8 @@ export type Plan = {
   failed: string[];
   running: string[];
   approved: string[];
+  /** The layers of a stack that merge along. */
+  under?: Under[];
 };
 export type Behind = { commits: number; base: string; can: boolean };
 export type Label = { name: string; color: string };
@@ -29,7 +32,8 @@ export const own = {
   behind: (pr: PrRef, branch: string) => invoke<Behind>('behind', { pr, branch }),
   updateBranch: (pr: PrRef, branch: string, commit: string) => invoke<void>('update_branch', { pr, branch, commit }),
   mergePlan: (pr: PrRef) => invoke<Plan>('merge_plan', { pr }),
-  merge: (pr: PrRef, way: Way, method: string, commit: string) => invoke<void>('merge', { pr, way, method, commit }),
+  merge: (pr: PrRef, way: Way, method: string, commit: string, under?: Under[]) =>
+    invoke<void>('merge', { pr, way, method, commit, under }),
   setDraft: (pr: PrRef, draft: boolean) => invoke<void>('set_draft', { pr, draft }),
   setOpen: (pr: PrRef, open: boolean) => invoke<void>('set_open', { pr, open }),
   handOff: (pr: PrRef, branch: string, blockers: string[]) => invoke<string>('hand_off', { pr, branch, blockers }),
