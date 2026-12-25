@@ -1,0 +1,5 @@
+{
+  "identifier": "pet",
+  "windows": ["pet"],
+  "permissions": ["core:event:allow-listen", "core:event:allow-unlisten"]
+}

@@ -7,6 +7,7 @@ import { guess } from './fake/guess';
 import { judgement } from './fake/judgement';
 import { open } from './fake/open';
 import { own } from './fake/own';
+import { pet } from './fake/pet';
 import { phone } from './fake/phone';
 import { plugins } from './fake/plugins';
 import { questions } from './fake/questions';
@@ -43,6 +44,7 @@ const PARTS: Part[] = [
   judgement,
   open,
   own,
+  pet,
   phone,
   plugins,
   questions,
