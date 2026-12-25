@@ -19,6 +19,8 @@ struct Mac {
     store: Arc<Store>,
     phones: Arc<Phones>,
     at: SocketAddr,
+    /// Its settings cannot be read.
+    lost: Arc<AtomicBool>,
     dir: PathBuf,
 }
 impl Mac {
@@ -30,10 +32,11 @@ impl Mac {
             store: Arc::new(Store::memory()),
             phones: Arc::default(),
             at: door.local_addr().unwrap(),
+            lost: Arc::default(),
             dir,
         };
         let tls = cert::server(&mac.dir).unwrap();
-        let (store, phones) = (mac.store.clone(), mac.phones.clone());
+        let (store, phones, lost) = (mac.store.clone(), mac.phones.clone(), mac.lost.clone());
         thread::spawn(move || {
             serve(&door, &tls, &AtomicBool::new(false), move |r| {
                 let page = |path: &str| {
@@ -45,7 +48,7 @@ impl Mac {
                 Desk {
                     store: &store,
                     phones: &phones,
-                    has: &|owner| owner == "acme",
+                    has: &|owner| (!lost.load(Ordering::SeqCst)).then_some(owner == "acme"),
                     page: &page,
                 }
                 .answer(&r)
@@ -213,6 +216,18 @@ fn a_phone_can_only_answer_questions_and_only_for_your_owners() {
             "{path}"
         );
     }
+}
+
+#[test]
+fn while_the_settings_cannot_be_read_the_phone_keeps_its_answers() {
+    let mac = Mac::new("lost");
+    let key = mac.pair();
+    let one = json!({ "answers": [answer("a", "acme/web#1", "fine")] });
+    mac.lost.store(true, Ordering::SeqCst);
+    assert_eq!(mac.send("POST", "/answers", &key, &one).0, 503);
+    mac.lost.store(false, Ordering::SeqCst);
+    assert_eq!(mac.send("POST", "/answers", &key, &one).0, 200);
+    assert_eq!(mac.store.new_answers().unwrap().len(), 1);
 }
 
 #[test]

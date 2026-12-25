@@ -22,6 +22,8 @@ const TRIES: u8 = 5;
 /// The files of the page. Nothing else can be asked for by name.
 const FILES: [&str; 5] = ["index.html", "index.js", "index.css", "sw.js", "icon.png"];
 const MOST_TEXT: usize = 10_000;
+/// An open page does this three times a minute, so it is not worth a line in the log.
+pub const FETCHED: &str = "fetched the queue";
 
 /// Eight digits that pair one phone. After five wrong tries it is worth nothing.
 pub struct Code {
@@ -62,8 +64,8 @@ pub struct Page {
 pub struct Desk<'a> {
     pub store: &'a Store,
     pub phones: &'a Phones,
-    /// Whether an owner is one you chose.
-    pub has: &'a dyn Fn(&str) -> bool,
+    /// Whether an owner is one you chose. `None` while the settings cannot be read.
+    pub has: &'a dyn Fn(&str) -> Option<bool>,
     pub page: &'a dyn Fn(&str) -> Option<Page>,
 }
 
@@ -174,7 +176,7 @@ impl Desk<'_> {
         match bag {
             Some(bag) => {
                 self.store.saw_phone(phone);
-                (Reply::json(200, bag), Some("fetched the queue".into()))
+                (Reply::json(200, bag), Some(FETCHED.into()))
             }
             // Sift has just started and the window is still packing.
             None => (Reply::status(503), None),
@@ -186,13 +188,19 @@ impl Desk<'_> {
         let Ok(HandedIn { answers }) = serde_json::from_slice(body) else {
             return (Reply::status(400), None);
         };
+        // Refusing them now would lose them, because the phone lets go of what it handed in.
+        let unknown = |a: &Answer| named(&a.pr).is_some_and(|pr| (self.has)(&pr.owner).is_none());
+        if answers.iter().any(unknown) {
+            let why = "answers have to wait, the settings cannot be read";
+            return (Reply::status(503), Some(why.into()));
+        }
         let good = |a: &Answer| {
             is_name(&a.id)
                 && is_name(&a.question)
                 && a.commit.len() <= 64
                 && a.commit.chars().all(|c| c.is_ascii_hexdigit())
                 && a.text.len() <= MOST_TEXT
-                && named(&a.pr).is_some_and(|pr| (self.has)(&pr.owner))
+                && named(&a.pr).is_some_and(|pr| (self.has)(&pr.owner) == Some(true))
         };
         // One that can never be right would come back for ever, so the phone may let go of all of them.
         let kept: Vec<Answer> = answers.into_iter().filter(|a| good(a)).collect();

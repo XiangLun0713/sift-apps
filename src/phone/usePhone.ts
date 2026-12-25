@@ -16,7 +16,9 @@ const SETTLE = 800;
 const s = (n: number, one: string) => `${n} ${one}${n === 1 ? '' : 's'}`;
 
 type Said = { told: boolean; questions: Question[] };
-type Last = { at: number; came: number; held: { pr: string; why: string }[] };
+type Last = { at: number; came: number };
+/** An answer that no longer fitted. `text` is what you typed on the phone, which is nowhere else any more. */
+type Held = { id: string; pr: string; why: string; text: string };
 
 export type Phone = ReturnType<typeof usePhone>;
 /** Keeps the queue packed while a phone is paired, and puts what a phone answered in your reviews. */
@@ -24,6 +26,8 @@ export function usePhone({ queue, drafts, questions, claude, rows, notices: { sa
   const { items, doneNow, ready } = queue;
   const [state, setState] = useState<PhoneState>();
   const [last, setLast] = useSetting<Last | null>('phoneLast', null);
+  /** Kept until you dismiss them. */
+  const [held, setHeld] = useSetting<Held[]>('phoneHeld', []);
   const [packed, setPacked] = useState<{ prs: number; questions: number; more: number }>();
   /** The PRs that could have questions and have none yet. */
   const [without, setWithout] = useState<Pr[]>([]);
@@ -47,14 +51,17 @@ export function usePhone({ queue, drafts, questions, claude, rows, notices: { sa
     return said;
   }, []);
 
-  // Questions written while you look at a PR belong in the bag too.
-  const told = `${rows.pr ? fileKey(rows.pr.raw) : ''} ${questions.told}`;
-  // biome-ignore lint/correctness/useExhaustiveDependencies: also for the next PR you look at
+  const on = !!state && (state.phones.length > 0 || !!state.pairing);
+  // Questions written while you look at a PR belong in the bag too. Only real news packs again, so that walking down the
+  // list costs nothing.
+  const written = questions.told && rows.pr ? fileKey(rows.pr.raw) : '';
   useEffect(() => {
-    if (!questions.told) return;
-    for (const [id, was] of known.current) if (!was.told) known.current.delete(id);
+    if (!on) return known.current.clear();
+    const old = [...known.current].filter(([id, was]) => written && !was.told && id.startsWith(`${written} `));
+    if (!old.length) return;
+    for (const [id] of old) known.current.delete(id);
     setLearnt((n) => n + 1);
-  }, [told, questions.told]);
+  }, [on, written]);
 
   const busy = useRef(false);
   const again = useRef(false);
@@ -69,7 +76,7 @@ export function usePhone({ queue, drafts, questions, claude, rows, notices: { sa
       if (!came.length) return;
       const now = latest.current;
       const draftsNow = { ...now.drafts };
-      const held: Last['held'] = [];
+      const back: Held[] = [];
       for (const a of came) {
         const pr = now.items.flatMap((i) => i.prs).find((p) => p.key === a.pr);
         const id = pr ? fileKey(pr.raw) : '';
@@ -79,9 +86,13 @@ export function usePhone({ queue, drafts, questions, claude, rows, notices: { sa
           fine: now.fine[id] ?? [],
           questions: pr ? (await questionsOf(pr)).questions : [],
         });
-        if (what === 'same' || !pr) continue;
-        if ('held' in what) held.push({ pr: a.pr, why: what.held });
-        else if ('fine' in what) questions.setFineOf(id, what.fine, true);
+        if (what === 'same') continue;
+        if ('held' in what) {
+          back.push({ id: a.id, pr: a.pr, why: what.held, text: a.text.trim() });
+          continue;
+        }
+        if (!pr) continue;
+        if ('fine' in what) questions.setFineOf(id, what.fine, true);
         else {
           const note = { ...what.note, id: `note${a.id.replace(/\W/g, '')}` };
           const commit = pr.raw.headRefOid;
@@ -90,10 +101,12 @@ export function usePhone({ queue, drafts, questions, claude, rows, notices: { sa
           drafts.change(a.pr, (d) => ({ ...d, notes: [...d.notes, note] }), commit);
         }
       }
+      // Before the database lets go of the words. An answer can come by twice when that fails.
+      if (back.length) setHeld((old) => [...old.filter((h) => !back.some((b) => b.id === h.id)), ...back]);
       await api.phoneTook(came.map((a) => a.id));
-      setLast({ at: Date.now(), came: came.length, held });
-      const back = held.length ? ` ${held.length} held back, see Phone in Settings.` : '';
-      say(`${s(came.length, 'answer')} came in from your phone.${back}`);
+      setLast({ at: Date.now(), came: came.length });
+      const more = back.length ? ` ${back.length} held back, see Phone in Settings.` : '';
+      say(`${s(came.length, 'answer')} came in from your phone.${more}`);
     } catch (e) {
       say(e);
     } finally {
@@ -119,7 +132,6 @@ export function usePhone({ queue, drafts, questions, claude, rows, notices: { sa
     return () => void off.then((f) => f());
   }, [ready, look]);
 
-  const on = !!state && (state.phones.length > 0 || !!state.pairing);
   // biome-ignore lint/correctness/useExhaustiveDependencies: packed again once Claude wrote questions
   useEffect(() => {
     if (!on || !ready) return;
@@ -155,6 +167,8 @@ export function usePhone({ queue, drafts, questions, claude, rows, notices: { sa
   return {
     state,
     last,
+    held,
+    dismiss: (id: string) => setHeld((old) => old.filter((h) => h.id !== id)),
     packed,
     without: claude.ai ? without.length : 0,
     asking,
@@ -167,7 +181,7 @@ export function usePhone({ queue, drafts, questions, claude, rows, notices: { sa
       try {
         for (const [i, { raw }] of without.entries()) {
           setAsking(without.length - i);
-          await api.questions(raw, false, doubtsOf(raw), 'once');
+          questions.learn(fileKey(raw), { said: await api.questions(raw, false, doubtsOf(raw), 'once') });
         }
       } catch (e) {
         say(e);

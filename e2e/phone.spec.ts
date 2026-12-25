@@ -78,8 +78,23 @@ test('an answer to older code is held back, and Sift says why', async ({ sift })
   await comeIn(sift, [answer(ASKED[0]!, 'ask', { commit: NEXT_HEAD })]);
   await expect(sift.toast).toContainText('1 held back');
   await openPhone(sift);
-  await expect(sift.brief.locator('.held')).toHaveText('web #13 Held back. The author has pushed new code since.');
+  await expect(sift.brief.locator('.held')).toContainText('web #13 The author has pushed new code since.');
   expect(await sift.calls('save_draft')).toEqual([]);
+});
+
+test('words typed on the phone are kept when the answer is held back, until you dismiss them', async ({ sift }) => {
+  await sift.open(paired);
+  await expect(sift.page.locator('#rows .row').first()).toBeVisible();
+  await comeIn(sift, [answer(ASKED[0]!, 'ask', { commit: NEXT_HEAD, text: 'Why not a constant?' })]);
+  await expect(sift.toast).toContainText('1 held back');
+  await comeIn(sift, [answer(ASKED[1]!, 'fine')]);
+  await expect(sift.toast).toContainText('1 answer came in from your phone.');
+  await sift.page.reload();
+  await expect(sift.page.locator('#rows .row').first()).toBeVisible();
+  await openPhone(sift);
+  await expect(sift.brief.locator('.held q')).toHaveText('Why not a constant?');
+  await sift.brief.getByRole('button', { name: 'Dismiss' }).click();
+  await expect(sift.brief.getByRole('heading', { name: 'Held back' })).toBeHidden();
 });
 
 test('the bag holds the open questions and only the lines they are about', async ({ sift }) => {
@@ -137,4 +152,29 @@ test('Claude writes the missing questions only when you press the button', async
   await expect.poll(asked).toBeGreaterThan(0);
   await sift.page.clock.runFor(1000);
   await expect(sift.brief).toContainText('5 questions about 2 pull requests');
+});
+
+test('A goes to a question that was written from the Phone page, and approves nothing', async ({ sift }) => {
+  await sift.open((w) => {
+    paired(w);
+    w.questions.all.push({ ...about(2, 'Is it the other one?'), path: 'src/other.ts' });
+    w.questions.told = false;
+  });
+  await sift.pick('Add a long table');
+  // Long enough to look up the PRs beside this one, and too short for its own questions to be asked.
+  await sift.page.clock.runFor(1000);
+  await openPhone(sift);
+  await sift.brief.getByRole('button', { name: /^Have Claude write questions for/ }).click();
+  await expect
+    .poll(async () => (await sift.calls('questions')).filter((c) => c.how !== 'never').length)
+    .toBeGreaterThan(1);
+  await expect(sift.brief.getByRole('button', { name: /^Have Claude write|^Claude is writing/ })).toBeHidden();
+  await sift.press('Escape');
+  await expect(sift.brief.locator('h1')).toHaveText('Add a long table');
+  await sift.press('ArrowDown');
+  await sift.hold('a', 2000);
+  await sift.wait();
+  await expect(sift.brief.locator('h1')).toHaveText('Same number elsewhere');
+  await expect(sift.brief).toContainText('0 of 1 answered');
+  expect(await sift.calls('review')).toEqual([]);
 });

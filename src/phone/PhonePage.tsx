@@ -10,7 +10,7 @@ const when = (ms: number) =>
 
 /** What is paired, what the phone holds, and how to add one. */
 export function PhonePage({ phone }: { phone: Phone }) {
-  const { state, packed, last, without, asking } = phone;
+  const { state, packed, last, held, without, asking } = phone;
   if (!state) return <h1>Phone</h1>;
   const { phones, address, problem } = state;
   return (
@@ -81,16 +81,24 @@ export function PhonePage({ phone }: { phone: Phone }) {
           <p>
             {s(last.came, 'answer')} came in {when(last.at)}.
           </p>
-          {last.held.length > 0 && (
-            <ul className="held">
-              {last.held.map((h, i) => (
-                // biome-ignore lint/suspicious/noArrayIndexKey: two answers can be held back for the same reason
-                <li key={i}>
-                  <b>{called(h.pr)}</b> Held back. {h.why}
-                </li>
-              ))}
-            </ul>
-          )}
+        </>
+      )}
+      {held.length > 0 && (
+        <>
+          <h2>Held back</h2>
+          <ul className="held">
+            {held.map((h) => (
+              <li key={h.id}>
+                <span>
+                  <b>{called(h.pr)}</b> {h.why}
+                  {h.text && <q>{h.text}</q>}
+                </span>
+                <button type="button" className="btn sm" onClick={() => phone.dismiss(h.id)}>
+                  Dismiss
+                </button>
+              </li>
+            ))}
+          </ul>
         </>
       )}
       <h2>{phones.length ? 'Add another phone' : 'Add a phone'}</h2>

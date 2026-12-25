@@ -18,7 +18,20 @@
   margin: 0;
 }
 .phonepage .held li {
-  padding: 4px 0;
+  display: flex;
+  justify-content: space-between;
+  align-items: start;
+  gap: 12px;
+  padding: 6px 0;
+}
+.phonepage .held .btn {
+  margin: 0;
+}
+.held q {
+  display: block;
+  margin-top: 4px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
 }
 .phoneside {
   padding: 24px;

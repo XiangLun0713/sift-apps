@@ -127,7 +127,7 @@ function answer({ pr, q }: Open, say: 'fine' | 'ask', text = '') {
 
 function question(o: Open, left: number): Kid[] {
   const { pr, q } = o;
-  const own = !q.comment && el('textarea', { id: 'words', rows: 3, value: words });
+  const own = !q.comment && el('textarea', { id: 'words', rows: 3, maxLength: 3000, value: words });
   const ask = button(`Ask ${pr.author}`, () => answer(o, 'ask', own ? own.value.trim() : ''));
   if (own) {
     ask.disabled = !words.trim();

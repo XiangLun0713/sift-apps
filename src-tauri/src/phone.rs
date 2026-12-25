@@ -167,12 +167,14 @@ fn listen(app: &AppHandle) -> Result<Arc<AtomicBool>, String> {
             let desk = Desk {
                 store: &app.state::<Store>(),
                 phones: &app.state::<Phones>(),
-                has: &|owner| owners.as_ref().is_ok_and(|c| c.has(owner)),
+                has: &|owner| owners.as_ref().ok().map(|c| c.has(owner)),
                 page: &page,
             };
             let (reply, news) = desk.answer(&request);
             if let Some(what) = news {
-                log(&app, &format!("phone: {what}"));
+                if what != desk::FETCHED {
+                    log(&app, &format!("phone: {what}"));
+                }
                 let _ = app.emit(NEWS, ());
                 // The last one may have left.
                 settle(&app);

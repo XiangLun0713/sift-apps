@@ -131,6 +131,8 @@ export function useQuestions(ai: boolean, { me }: QueueState, { pr }: Rows, { dr
     setFine: (name: string, yes: boolean) => setFineOf(id, name, yes),
     fine,
     setFineOf,
+    /** What was written elsewhere in Sift, so that no PR still shows what was known before. */
+    learn,
     marks,
   };
 }
