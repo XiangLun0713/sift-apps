@@ -2,6 +2,7 @@ import { useMemo } from 'react';
 import { api, refOf } from '../api';
 import type { Config } from '../config';
 import type { Spot } from '../Diff';
+import type { Guess } from '../judgement/useGuess';
 import { keyLabel } from '../keys';
 import { called, fileKey } from '../model';
 import type { LayoutState } from '../panels/useLayout';
@@ -35,6 +36,7 @@ export function useReview(
   { select, advance }: Moves,
   { setPanel }: PanelState,
   { say, setProblem, outbox }: Notices,
+  { decided }: Guess,
 ) {
   const draft = pr && drafts[pr.key];
   const writes = !!pr && !own && !doneNow[pr.key] && pr.raw.state === 'OPEN';
@@ -124,6 +126,7 @@ export function useReview(
           removeDraft(key);
           const marks = [...answers, ...marksOf(d)];
           if (marks.length) api.mark(refOf(raw), raw.headRefOid, marks).catch(say);
+          void decided(raw, d.verdict);
           const learnt = lessons(d);
           if (learnt.length) api.learn(learnt).catch(say);
           void api.checkNow();
