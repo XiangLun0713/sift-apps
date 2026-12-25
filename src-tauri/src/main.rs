@@ -26,6 +26,7 @@ mod same;
 mod setup;
 mod since;
 mod store;
+mod taste;
 mod threads;
 mod tone;
 mod update;

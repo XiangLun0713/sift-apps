@@ -2,7 +2,9 @@
 
 use crate::{
     app::{code_folder, config, log, may_read},
-    claude, code, draft, feature, github,
+    claude, code,
+    commands::judgement::your_taste,
+    draft, feature, github,
     store::Store,
     tone,
 };
@@ -32,12 +34,14 @@ fn at_desk<T>(
     let store = app.state::<Store>();
     let files = github::files(&store, pr)?;
     let tone = std::fs::read_to_string(tone_file(app)?).map_err(|e| e.to_string())?;
+    let taste = your_taste(app)?;
     let root = code_folder(app)?;
     let desk = draft::Desk {
         store: &store,
         trees: &app.state::<code::Trees>(),
         root: &root,
         tone: &tone,
+        taste: &taste,
     };
     let name = claude::name(pr);
     let tell = |step: &str| {

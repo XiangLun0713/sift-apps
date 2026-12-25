@@ -170,6 +170,9 @@ export const world = {
   /** What a phone handed in and the window has not taken yet. */
   phoneAnswers: [] as PhoneAnswer[],
   phoneYes: [] as PhoneYes[],
+  taste: [] as string[],
+  /** How many of Claude's comments you kept, changed or dropped. */
+  decided: 8,
   answers: {} as Record<string, unknown>,
   /** Commands that fail, with what they say. */
   fails: {} as Record<string, string>,

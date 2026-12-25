@@ -197,6 +197,7 @@ mod tests {
             include_str!("../prompts/verify.txt"),
             include_str!("../prompts/word.txt"),
             include_str!("../prompts/again.txt"),
+            include_str!("../prompts/taste.txt"),
         ] {
             assert!(p.contains("{language}"), "{}", &p[..60]);
             assert!(!fill(p, &Voice::default()).contains(['{', '}']));

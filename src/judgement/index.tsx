@@ -5,6 +5,7 @@ import { FoundList } from './FoundList';
 import { LatestGuesses, ScorePart } from './ScorePart';
 import { ScriptList } from './ScriptList';
 import { ScriptSheet } from './ScriptSheet';
+import { Taste } from './Taste';
 import { useMaking } from './useMaking';
 import './judgement.css';
 
@@ -51,6 +52,7 @@ export const judgement = feature({
         <>
           <h1>Your judgement</h1>
           <ScorePart score={sift.guess.score} />
+          <Taste ai={sift.config.reading !== 'off'} />
         </>
       ),
       code: () => (
