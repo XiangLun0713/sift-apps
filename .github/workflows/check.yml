@@ -6,8 +6,10 @@ on:
     branches: [main, v1]
 permissions:
   contents: read
+# A new push to a pull request stops its older run. Every merge gets a group of its own, because stopping one, or
+# letting a later one push it out of the queue, could lose the only run that fills the Rust cache.
 concurrency:
-  group: check-${{ github.ref }}
+  group: check-${{ github.event_name == 'pull_request' && github.ref || github.sha }}
   cancel-in-progress: true
 jobs:
   # Macs are scarce at GitHub, so one is asked for only when the Rust side can have changed.
