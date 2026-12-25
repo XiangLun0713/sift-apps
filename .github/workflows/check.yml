@@ -1,8 +1,9 @@
 name: check
 on:
   pull_request:
+  # Also fills the Rust cache that the pull requests into these branches start from.
   push:
-    branches: [main]
+    branches: [main, v1]
 permissions:
   contents: read
 concurrency:
@@ -35,7 +36,13 @@ jobs:
           persist-credentials: false
       - uses: oven-sh/setup-bun@v2
       - run: bun install --frozen-lockfile
+      - uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: webkit-${{ runner.os }}-${{ hashFiles('bun.lock') }}
+      # Takes half a minute. It hung once, and then the whole check waited for it.
       - run: bunx playwright install --with-deps webkit
+        timeout-minutes: 4
       - run: bun scripts/check.ts --web
   rust:
     needs: changed
@@ -50,6 +57,8 @@ jobs:
       - uses: Swatinem/rust-cache@v2
         with:
           workspaces: src-tauri
+          # A pull request can only read the cache of the branch it goes into, so saving its own helps nobody else.
+          save-if: ${{ github.event_name == 'push' }}
       - run: mkdir -p dist
       - run: bun scripts/check.ts --rust
   # The one check a merge needs. It fails unless every half passed, or was not needed.
