@@ -249,6 +249,35 @@ test('a yes from the watch can be undone on the Mac, and waits for the approval 
   expect(await sift.calls('review')).toHaveLength(1);
 });
 
+test('an approval you give while a yes from the watch is looked up keeps its five seconds', async ({ sift }) => {
+  await allRead(sift);
+  await allow(sift);
+  // After a restart the questions are asked for again. They come only once the test lets them.
+  await sift.page.addInitScript(() => {
+    const rust = (window as unknown as { __TAURI_INTERNALS__: { invoke(c: string, a?: object): Promise<unknown> } })
+      .__TAURI_INTERNALS__;
+    const { invoke } = rust;
+    const open = new Promise((go) => window.addEventListener('let-through', go));
+    rust.invoke = async (command, args) => {
+      if (command === 'questions') await open;
+      return invoke(command, args);
+    };
+  });
+  await sift.page.reload();
+  await sift.pick('Tidy the docs');
+  await sayYes(sift);
+  await expect.poll(() => sift.page.evaluate(() => window.__fake.world.phoneYes.length)).toBe(0);
+  await sift.press('a');
+  await expect(sift.page.getByText('Approving web #11')).toBeVisible();
+  await sift.page.evaluate(() => window.dispatchEvent(new Event('let-through')));
+  await sift.page.clock.runFor(1000);
+  await expect(sift.page.getByText('Approving web #11')).toBeVisible();
+  expect(await sift.calls('review')).toEqual([]);
+  await sift.wait();
+  await expect(sift.page.getByText('Approving web #12 from your watch')).toBeVisible();
+  expect(await sift.calls('review')).toHaveLength(1);
+});
+
 test('a yes for older code or a high risk is held back', async ({ sift }) => {
   await allRead(sift);
   await allow(sift);
