@@ -5,6 +5,7 @@ import { fetchDescription } from '../description';
 import type { Focus } from '../focus';
 import { needsYou, type View } from '../List';
 import { keyOf, nameOf } from '../model';
+import type { Trail } from '../reading-aids/useTrail';
 import { isPage, isRow } from '../shell/slots';
 import type { Shell } from '../shell/useShell';
 import type { Notices } from './useNotices';
@@ -23,6 +24,7 @@ export function useMoves(
   rows: Rows,
   { walk }: Shell,
   { reset: resetPane }: Pane,
+  { leave }: Trail,
   { reset: resetReading }: Reading,
   { known, fetchTalk }: RemarkState,
   { setReply }: Threads,
@@ -32,12 +34,13 @@ export function useMoves(
   const { view, setView, selected, setSelected, setFocus, running, ids, shown } = rows;
   const select = useCallback(
     (id: string) => {
+      leave(id);
       setSelected(id);
       setReply(null);
       resetReading();
       resetPane();
     },
-    [setSelected, setReply, resetReading, resetPane],
+    [leave, setSelected, setReply, resetReading, resetPane],
   );
   useEffect(() => {
     if (!selected && ids[0] && ready) select(ids.find((i) => !i.startsWith('stack:')) ?? ids[0]);
@@ -121,6 +124,8 @@ export function useMoves(
     const own = queue.queue?.mine.some((r) => keyOf(r) === key);
     setFocus(null);
     setView(own ? 'mine' : 'queue');
+    // It has to be in the list, also when it is not among what fits in your time.
+    if (!rows.fitted?.set.includes(key)) rows.fit(null);
     if (own || queue.queue?.asked.some((r) => keyOf(r) === key)) return select(key);
     api.one(ref).then((r) => {
       if (r) {

@@ -1,5 +1,6 @@
 import { aboutOf } from '../day/glance';
-import { merging } from '../groups';
+import { left, TimeChoice } from '../day/TimeChoice';
+import { merging, sortsOf } from '../groups';
 import { List } from '../List';
 import { ExtraGroups } from '../shell/ExtraGroups';
 import { PageList } from '../shell/PageList';
@@ -13,8 +14,11 @@ import type { Sift } from './useSift';
 const toggle = (list: string[], id: string) => (list.includes(id) ? list.filter((x) => x !== id) : [...list, id]);
 
 /** The word beside a PR in the list. The last one that applies wins. */
-const marksOf = ({ queue, own, drafts, drafting }: Sift): Record<string, string> =>
+const marksOf = ({ queue, guards, own, drafts, drafting }: Sift): Record<string, string> =>
   Object.fromEntries([
+    ...queue.items.flatMap((i) =>
+      i.prs.filter((p) => guards.hits(p).length).map((p) => [p.key, 'guarded line'] as const),
+    ),
     ...queue.items
       .filter((i) => i.group === 'later')
       .flatMap((i) => i.prs.map((p) => [p.key, untilWords(queue.snoozes[p.key]!, new Date(queue.now))] as const)),
@@ -29,8 +33,9 @@ const marksOf = ({ queue, own, drafts, drafting }: Sift): Record<string, string>
 /** The first column: the queue, your own PRs, or the settings pages. */
 export function ListColumn({ sift, features }: { sift: Sift; features: Features }) {
   const { queue, rows, moves, claude } = sift;
-  const { view, sorts, setSorts, flats, setFlats } = rows;
-  const { count, mine } = queue;
+  const { view, sorts, sortBy, fitted, flats, setFlats } = rows;
+  const { mine } = queue;
+  const { count, words } = left(rows.queued, queue.doneNow, !!fitted);
   const inDraft = mine.filter((i) => i.prs[0]!.raw.isDraft).length;
   const foot = <Strip sift={sift} features={features} />;
   if (isPage(rows.selected)) return <PageList sift={sift} features={features} foot={foot} />;
@@ -45,13 +50,16 @@ export function ListColumn({ sift, features }: { sift: Sift; features: Features 
       titles={claude.titles}
       about={(i) => (view === 'mine' ? '' : aboutOf(i, sorts.queue, rows.known))}
       sort={sorts[view]}
+      sorts={sortsOf(view, rows.known)}
       flat={flats[view]}
       count={view === 'mine' ? mine.length : count}
-      note={view === 'mine' ? `open, ${inDraft} in draft` : count === 1 ? 'needs your review' : 'need your review'}
+      note={view === 'mine' ? `open, ${inDraft} in draft` : words}
+      tools={view === 'queue' && <TimeChoice sift={sift} />}
+      empty={view === 'queue' && fitted ? `Nothing that is ready fits in ${fitted.time} minutes.` : ''}
       onOpen={(id) => rows.setOpen((o) => toggle(o, id))}
       onSelect={moves.select}
       onStep={moves.step}
-      onSort={(s) => setSorts((o) => ({ ...o, [view]: s }))}
+      onSort={sortBy}
       onFlat={(f) => setFlats((o) => ({ ...o, [view]: f }))}
       more={<ExtraGroups sift={sift} features={features} />}
       foot={foot}

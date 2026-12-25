@@ -1,7 +1,7 @@
 //! Claude's reading of a PR. Each answer is stored against the content of the diff, so a PR is read again
 //! only when its code changes: not for comments, checks, edits to the text, a merge from main, or a restart.
 
-use crate::{same::Same, store::Store};
+use crate::{questions, same::Same, store::Store};
 use serde_json::Value;
 use sha2::{Digest, Sha256};
 use std::{
@@ -57,12 +57,12 @@ pub fn brief_key(pr: &Value, code: &str) -> String {
 }
 
 /// A PR you open while the background is reading it waits for that answer, so nothing is paid for twice.
-struct Turn(String);
+pub struct Turn(String);
 static BUSY: Mutex<BTreeSet<String>> = Mutex::new(BTreeSet::new());
 static DONE: Condvar = Condvar::new();
 
 impl Turn {
-    fn take(key: &str) -> Self {
+    pub fn take(key: &str) -> Self {
         let mut busy = BUSY.lock().unwrap();
         while busy.contains(key) {
             busy = DONE.wait(busy).unwrap();
@@ -187,19 +187,26 @@ pub enum Ask {
 /// Stores what was said about one version of a diff for a later one with the same changes by the author. An
 /// answer that points at a line which is gone stays behind.
 pub fn carry(store: &Store, pr: &Value, was: &str, now: &str, same: &Same) {
-    let (was, now) = (hash(&[was]), hash(&[now]));
-    for kind in ["brief", "check", "left"] {
-        let (key, places): (fn(&Value, &str) -> String, _) = match kind {
-            "brief" => (brief_key, "read"),
-            "check" => (check_key, "bugs"),
-            _ => (left_key, ""),
-        };
-        let known = store.get(&key(pr, &was));
+    let keys = |files: &str| {
+        let code = hash(&[files]);
+        [
+            (brief_key(pr, &code), "/said/read"),
+            (check_key(pr, &code), "/said/bugs"),
+            (questions::key(pr, files), "/questions"),
+            // Points at no lines.
+            (left_key(pr, &code), "/none"),
+        ]
+    };
+    for ((old, places), (new, _)) in keys(was).into_iter().zip(keys(now)) {
+        let known = store.get(&old);
         let Some(mut said) = known.and_then(|k| serde_json::from_str::<Value>(&k).ok()) else {
             continue;
         };
-        if places.is_empty() || same.place(&mut said["said"][places]).is_some() {
-            let _ = store.put(&key(pr, &now), &said.to_string());
+        if said
+            .pointer_mut(places)
+            .is_none_or(|p| same.place(p).is_some())
+        {
+            let _ = store.put(&new, &said.to_string());
         }
     }
 }

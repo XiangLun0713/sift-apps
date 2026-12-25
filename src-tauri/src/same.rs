@@ -158,10 +158,19 @@ impl Same {
         for mut p in all {
             let file = p["path"].as_str().and_then(|f| self.moves.get(f));
             // A place that never was in the diff is not shown, and must not start to be.
-            let Some(to) = file.zip(p["line"].as_u64()).and_then(|(f, l)| f.get(&l)) else {
+            let Some(((file, line), to)) =
+                (file.zip(p["line"].as_u64())).and_then(|(f, l)| Some(((f, l), f.get(&l)?)))
+            else {
                 continue;
             };
-            p["line"] = (*to)?.into();
+            let to = (*to)?;
+            // Every line of it must have moved along, or the answer is partly about other code.
+            let more = p["lines"].as_u64().unwrap_or(1).max(1) - 1;
+            let mut rest = file.range(line..=line.saturating_add(more));
+            if rest.any(|(l, now)| *now != Some(to + l - line)) {
+                return None;
+            }
+            p["line"] = to.into();
             list.push(p);
         }
         Some(())
@@ -245,5 +254,10 @@ mod tests {
         assert_eq!(place(53), Some(None));
         // Main changed the very line, so the answer is about code that is gone.
         assert_eq!(place(16), None);
+        let long = |lines: u64| {
+            let mut p = json!([{ "path": "a.ts", "line": 13, "lines": lines }]);
+            s.place(&mut p).is_some()
+        };
+        assert!(long(3) && !long(4));
     }
 }

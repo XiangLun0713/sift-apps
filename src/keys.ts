@@ -12,6 +12,9 @@ const TABLE = {
   previousPlace: key('←', 'arrowleft'),
   nextPlace: key('→', 'arrowright'),
   scroll: key('Space', ' '),
+  previousLine: key('⇧↑', '⇧arrowup'),
+  nextLine: key('⇧↓', '⇧arrowdown'),
+  goBack: key('⇧B', '⇧b'),
   queue: key('1', '1', '⌘1'),
   mine: key('2', '2', '⌘2'),
   search: key('⌘K', '⌘k'),
@@ -33,7 +36,8 @@ const TABLE = {
   take: key('T', 't'),
   description: key('B', 'b'),
   whole: key('W', 'w'),
-  log: key('L', 'l'),
+  guard: key('⇧G', '⇧g'),
+  log: key('⇧L', '⇧l'),
   rerun: key('R', 'r'),
 
   merge: key('M', 'm'),
@@ -44,6 +48,7 @@ const TABLE = {
   sync: key('⌘R', '⌘r'),
   settings: key('⌘,', '⌘,'),
   github: key('G', 'g'),
+  layouts: key('L', 'l'),
   list: key('\\', '\\'),
   smaller: key('⌘−', '⌘-'),
   larger: key('⌘+', '⌘+', '⌘='),
@@ -60,13 +65,32 @@ export type KeyId = keyof typeof TABLE;
 export const KEYS: Record<KeyId, Key> = TABLE;
 const ALL = Object.entries(KEYS) as [KeyId, Key][];
 
+/** The keys the user can change: the ones pressed alone. Arrows, Space, ⏎, esc and keys with ⌘ always stay. */
+export type Keymap = Partial<Record<KeyId, string>>;
+const isPlain = (press: string) => press.length === 1 && press !== ' ';
+export const PLAIN: Keymap = Object.fromEntries(
+  ALL.flatMap(([id, k]) => (k.in ? [] : k.press.filter(isPlain).map((press) => [id, press]))),
+);
+let chosen = PLAIN;
+/** From now on these are the plain keys, for what is pressed and for every label. */
+export const applyKeys = (map: Keymap) => {
+  chosen = map;
+};
+
+/** How a plain key is written on a button. */
+export const written = (press: string) => (press.toUpperCase().length === 1 ? press.toUpperCase() : press);
 /** A key as people read it. */
-export const keyLabel = (id: KeyId) => KEYS[id].label;
+export function keyLabel(id: KeyId) {
+  const own = KEYS[id].in ? undefined : chosen[id];
+  return own ? written(own) : KEYS[id].label;
+}
 
 /** The key that was pressed. The snooze question has keys of its own. */
 export function pressed(e: Pick<KeyboardEvent, 'key' | 'metaKey' | 'shiftKey'>, place?: Key['in']): KeyId | undefined {
   const press = `${e.metaKey ? '⌘' : ''}${e.key.toLowerCase()}`;
-  const find = (p: string) => ALL.find(([, k]) => k.in === place && k.press.includes(p))?.[0];
+  const has = (id: KeyId, k: Key, p: string) =>
+    !place && isPlain(p) ? chosen[id] === p : k.in === place && k.press.includes(p);
+  const find = (p: string) => ALL.find(([id, k]) => has(id, k, p))?.[0];
   // Shift only matters to a key that asks for it.
   return (e.shiftKey ? find(`⇧${press}`) : undefined) ?? find(press);
 }
@@ -78,6 +102,8 @@ export const HELP: [string, [string, ...KeyId[]][]][] = [
     [
       ['Previous or next PR', 'previousPr', 'nextPr'],
       ['Previous or next place to read', 'previousPlace', 'nextPlace'],
+      ['Previous or next line', 'previousLine', 'nextLine'],
+      ['Back to the line you left', 'goBack'],
       ['Scroll the diff', 'scroll'],
       ['PRs to review, or yours', 'queue', 'mine'],
       ['Search for any PR or action', 'search'],
@@ -106,6 +132,7 @@ export const HELP: [string, [string, ...KeyId[]][]][] = [
       ["Claude's take", 'take'],
       ["Body: the author's description", 'description'],
       ['Whole diff, or only what matters', 'whole'],
+      ['Guard the line you are on, or stop', 'guard'],
       ['Log of the first failed check', 'log'],
       ['Run failed checks again', 'rerun'],
     ],
@@ -126,6 +153,7 @@ export const HELP: [string, [string, ...KeyId[]][]][] = [
       ['Sync with GitHub', 'sync'],
       ['Settings', 'settings'],
       ['Open on GitHub', 'github'],
+      ['Layout', 'layouts'],
       ['Hide or show the list', 'list'],
       ['Smaller or larger text', 'smaller', 'larger'],
       ['All keys', 'help'],

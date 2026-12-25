@@ -92,6 +92,7 @@ fn keep(
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::questions;
     use serde_json::json;
 
     const WAS: &str = "@@ -10,6 +10,7 @@ fn a\n one\n two\n three\n+mine\n four\n five\n six";
@@ -145,26 +146,37 @@ mod tests {
             let bugs = json!({ "said": { "bugs": [{ "path": "a.ts", "line": 13, "what": "b" }], "hold": "" } });
             let check = |files: &str| claude::check_key(&pr("b", ""), &claude::hash(&[files]));
             store.put(&check(&was), &bugs.to_string()).unwrap();
+            let asked =
+                json!({ "questions": [{ "path": "a.ts", "line": 13, "lines": 1 }], "lost": 0 });
+            let questions = |files: &str| questions::key(&pr("b", ""), files);
+            store.put(&questions(&was), &asked.to_string()).unwrap();
             keep(&store, &pr("b", "COMMENTED"), now, before, |oid| {
                 assert_eq!(oid, old);
                 merged.clone()
             });
             let line = |key: &str, list: &str| {
                 let said: Value = serde_json::from_str(&store.get(key)?).unwrap();
-                said["said"][list][0]["line"].as_u64()
+                said.pointer(list)?[0]["line"].as_u64()
             };
             (
-                line(&claude::key(&pr("b", ""), now), "read"),
-                line(&check(now), "bugs"),
+                line(&claude::key(&pr("b", ""), now), "/said/read"),
+                line(&check(now), "/said/bugs"),
+                line(&questions(now), "/questions"),
             )
         };
-        assert_eq!(kept(&now, Some(&old), Ok(true)), (Some(53), Some(53)));
+        assert_eq!(
+            kept(&now, Some(&old), Ok(true)),
+            (Some(53), Some(53), Some(53))
+        );
         // A PR that left the queue after your review is known by the commit you reviewed.
-        assert_eq!(kept(&now, None, Ok(true)), (Some(53), Some(53)));
-        assert_eq!(kept(&now, Some(&old), Ok(false)), (None, None));
-        assert_eq!(kept(&now, Some(&old), Err("offline".into())), (None, None));
+        assert_eq!(kept(&now, None, Ok(true)), (Some(53), Some(53), Some(53)));
+        assert_eq!(kept(&now, Some(&old), Ok(false)), (None, None, None));
+        assert_eq!(
+            kept(&now, Some(&old), Err("offline".into())),
+            (None, None, None)
+        );
         let edited = now.replace("+mine", "+yours");
-        assert_eq!(kept(&edited, Some(&old), Ok(true)), (None, None));
+        assert_eq!(kept(&edited, Some(&old), Ok(true)), (None, None, None));
     }
 
     #[test]
