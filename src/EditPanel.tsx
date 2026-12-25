@@ -1,8 +1,9 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useEffectEvent, useRef, useState } from 'react';
 import { api, type EditNow, type Label, type PrRef, type Reviewer } from './api';
 import { changes, isEmpty, type Wanted } from './edit';
 import { Key } from './Key';
 import { type Image, used } from './mention';
+import { Sheet } from './Sheet';
 import { Write } from './Write';
 
 const who = (r: Reviewer) => `${r.team ? 'team ' : ''}${r.name}`;
@@ -23,9 +24,16 @@ export function EditPanel({ pr, name, onSave, onClose, onSay }: Props) {
   const [query, setQuery] = useState('');
   const [found, setFound] = useState<{ labels: Label[]; people: Reviewer[] }>();
   const sure = useRef(false);
+  const title = useRef<HTMLInputElement>(null);
+  const ready = !!want;
+  useEffect(() => {
+    if (ready) title.current?.focus();
+  }, [ready]);
+  const load = useEffectEvent(() => api.editNow(pr));
+  const find = useEffectEvent((text: string) => api.editFind(pr, text));
   useEffect(() => {
     let live = true;
-    api.editNow(pr).then(
+    load().then(
       (n) => {
         if (live) {
           setNow(n);
@@ -46,7 +54,7 @@ export function EditPanel({ pr, name, onSave, onClose, onSay }: Props) {
     let live = true;
     const t = setTimeout(
       () =>
-        api.editFind(pr, text).then(
+        find(text).then(
           (f) => {
             if (live) setFound(f);
           },
@@ -88,11 +96,10 @@ export function EditPanel({ pr, name, onSave, onClose, onSay }: Props) {
   const labels = found?.labels.filter((l) => !want?.labels.some((x) => x.name === l.name)) ?? [];
   const people = found?.people.filter((r) => !want?.asked.some((x) => same(x, r))) ?? [];
   return (
-    <div
-      className="veil"
-      onMouseDown={(e) => {
-        if (e.target === e.currentTarget) close();
-      }}
+    <Sheet
+      name="Edit the PR"
+      className="ask preview edit"
+      onClose={close}
       onKeyDown={(e) => {
         if (e.key === 'Escape') {
           e.preventDefault();
@@ -107,112 +114,110 @@ export function EditPanel({ pr, name, onSave, onClose, onSay }: Props) {
         }
       }}
     >
-      <div className="sheet ask preview edit" role="dialog" aria-label="Edit the PR">
-        <h3>Edit {name}</h3>
-        {error && <p className="minus">{error}</p>}
-        {!want && !error && <p className="mid">Getting it from GitHub</p>}
-        {want && (
-          <div className="scroll">
-            <label>
-              Title
-              <input autoFocus value={want.title} onChange={(e) => set({ title: e.target.value })} />
-            </label>
-            <div className="lab">
-              <span>Description</span>
-              <div>
-                <Write
-                  rows={10}
-                  aria-label="Description"
-                  value={want.body}
-                  onText={(body) => set({ body })}
-                  images={images}
-                  onImage={(i) => setImages((o) => [...o, i])}
-                />
-              </div>
-            </div>
-            <div className="chips">
-              <span className="dim">Labels</span>
-              {want.labels.map((l) => (
-                <button
-                  type="button"
-                  key={l.name}
-                  title="Remove"
-                  onClick={() => set({ labels: want.labels.filter((x) => x !== l) })}
-                >
-                  <i style={{ background: `#${l.color}` }} />
-                  {l.name} ×
-                </button>
-              ))}
-              {!want.labels.length && <span className="mid">None</span>}
-            </div>
-            <div className="chips">
-              <span className="dim">Reviewers</span>
-              {want.asked.map((r) => (
-                <button
-                  type="button"
-                  key={who(r)}
-                  title="Remove"
-                  onClick={() => set({ asked: want.asked.filter((x) => x !== r) })}
-                >
-                  {who(r)} ×
-                </button>
-              ))}
-              {!want.asked.length && <span className="mid">None</span>}
-            </div>
-            {again.length > 0 && (
-              <div className="chips">
-                <span className="dim">Ask again</span>
-                {again.map((r) => (
-                  <button type="button" key={r.name} className="add" onClick={() => addPerson(r)}>
-                    + {r.name} <span className="dim">{r.note}</span>
-                  </button>
-                ))}
-              </div>
-            )}
-            <label>
-              Add
-              <input
-                value={query}
-                placeholder="A label, person or team"
-                spellCheck={false}
-                autoComplete="off"
-                onChange={(e) => setQuery(e.target.value)}
-                onKeyDown={(e) => {
-                  if (e.key !== 'Enter' || e.metaKey || e.nativeEvent.isComposing) return;
-                  e.preventDefault();
-                  if (people[0] && !labels.length) addPerson(people[0]);
-                  else if (labels[0] && !people.length) addLabel(labels[0]);
-                }}
+      <h3>Edit {name}</h3>
+      {error && <p className="minus">{error}</p>}
+      {!want && !error && <p className="mid">Getting it from GitHub</p>}
+      {want && (
+        <div className="scroll">
+          <label>
+            Title
+            <input ref={title} value={want.title} onChange={(e) => set({ title: e.target.value })} />
+          </label>
+          <div className="lab">
+            <span>Description</span>
+            <div>
+              <Write
+                rows={10}
+                aria-label="Description"
+                value={want.body}
+                onText={(body) => set({ body })}
+                images={images}
+                onImage={(i) => setImages((o) => [...o, i])}
               />
-            </label>
-            {found && (
-              <div className="chips finds">
-                {labels.map((l) => (
-                  <button type="button" key={l.name} className="add" onClick={() => addLabel(l)}>
-                    <i style={{ background: `#${l.color}` }} />
-                    {l.name}
-                  </button>
-                ))}
-                {people.map((r) => (
-                  <button type="button" key={who(r)} className="add" onClick={() => addPerson(r)}>
-                    {who(r)}
-                    {r.note && r.note !== r.name && <span className="dim"> {r.note}</span>}
-                  </button>
-                ))}
-                {!labels.length && !people.length && <span className="mid">Nothing found</span>}
-              </div>
-            )}
+            </div>
           </div>
-        )}
-        <div className="go">
-          <button type="button" className="btn bare" onClick={close}>
-            Close <Key id="close" />
-          </button>
-          <button type="button" className="btn main" disabled={!dirty || !want?.title.trim()} onClick={save}>
-            Save <Key id="confirm" />
-          </button>
+          <div className="chips">
+            <span className="dim">Labels</span>
+            {want.labels.map((l) => (
+              <button
+                type="button"
+                key={l.name}
+                title="Remove"
+                onClick={() => set({ labels: want.labels.filter((x) => x !== l) })}
+              >
+                <i style={{ background: `#${l.color}` }} />
+                {l.name} ×
+              </button>
+            ))}
+            {!want.labels.length && <span className="mid">None</span>}
+          </div>
+          <div className="chips">
+            <span className="dim">Reviewers</span>
+            {want.asked.map((r) => (
+              <button
+                type="button"
+                key={who(r)}
+                title="Remove"
+                onClick={() => set({ asked: want.asked.filter((x) => x !== r) })}
+              >
+                {who(r)} ×
+              </button>
+            ))}
+            {!want.asked.length && <span className="mid">None</span>}
+          </div>
+          {again.length > 0 && (
+            <div className="chips">
+              <span className="dim">Ask again</span>
+              {again.map((r) => (
+                <button type="button" key={r.name} className="add" onClick={() => addPerson(r)}>
+                  + {r.name} <span className="dim">{r.note}</span>
+                </button>
+              ))}
+            </div>
+          )}
+          <label>
+            Add
+            <input
+              value={query}
+              placeholder="A label, person or team"
+              spellCheck={false}
+              autoComplete="off"
+              onChange={(e) => setQuery(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key !== 'Enter' || e.metaKey || e.nativeEvent.isComposing) return;
+                e.preventDefault();
+                if (people[0] && !labels.length) addPerson(people[0]);
+                else if (labels[0] && !people.length) addLabel(labels[0]);
+              }}
+            />
+          </label>
+          {found && (
+            <div className="chips finds">
+              {labels.map((l) => (
+                <button type="button" key={l.name} className="add" onClick={() => addLabel(l)}>
+                  <i style={{ background: `#${l.color}` }} />
+                  {l.name}
+                </button>
+              ))}
+              {people.map((r) => (
+                <button type="button" key={who(r)} className="add" onClick={() => addPerson(r)}>
+                  {who(r)}
+                  {r.note && r.note !== r.name && <span className="dim"> {r.note}</span>}
+                </button>
+              ))}
+              {!labels.length && !people.length && <span className="mid">Nothing found</span>}
+            </div>
+          )}
         </div>
+      )}
+      <div className="go">
+        <button type="button" className="btn bare" onClick={close}>
+          Close <Key id="close" />
+        </button>
+        <button type="button" className="btn main" disabled={!dirty || !want?.title.trim()} onClick={save}>
+          Save <Key id="confirm" />
+        </button>
       </div>
-    </div>
+    </Sheet>
   );
 }

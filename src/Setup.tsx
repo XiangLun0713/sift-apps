@@ -155,8 +155,8 @@ export function Setup({ config, onDone }: { config: Config; onDone(next: Config)
           you check before anything is posted.
         </p>
         {!state && !error && (
-          <p className="mid" role="status">
-            Looking for gh and Claude Code
+          <p className="mid">
+            <output>Looking for gh and Claude Code</output>
           </p>
         )}
         {state && (

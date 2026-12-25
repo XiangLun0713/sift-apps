@@ -3,6 +3,7 @@ import { api, type Extra, type Reaction, refOf, type Remark } from '../api';
 import { type Image, used } from '../mention';
 import { called, fileKey, keyOf, type RawPr } from '../model';
 import type { Saying } from '../Remarks';
+import { keep } from '../same';
 import type { Notices } from './useNotices';
 import type { QueueState } from './useQueue';
 import type { Rows } from './useRows';
@@ -10,12 +11,12 @@ import type { Rows } from './useRows';
 type Writing = NonNullable<Saying>;
 export type RemarkState = ReturnType<typeof useRemarks>;
 /** The conversation on the whole PR: what was said, reactions, and the comment you are writing there. */
-export function useRemarks({ queue }: QueueState, { pr }: Rows, { setProblem, outbox }: Notices) {
+export function useRemarks({ checked }: QueueState, { pr }: Rows, { setProblem, outbox }: Notices) {
   /** Reactions, suggestions and comments, by PR, kept so that coming back shows them at once. */
   const [talkOf, setTalkOf] = useState<Record<string, { all: Extra[]; remarks: Remark[] }>>({});
   const fetchTalk = (raw: RawPr) =>
     api.talk(refOf(raw)).then(
-      (x) => setTalkOf((o) => ({ ...o, [keyOf(raw)]: { all: x.extras, remarks: x.remarks } })),
+      (x) => setTalkOf((o) => keep(o, { ...o, [keyOf(raw)]: { all: x.extras, remarks: x.remarks } })),
       () => {},
     );
   const extras = pr ? talkOf[pr.key] : undefined;
@@ -28,7 +29,7 @@ export function useRemarks({ queue }: QueueState, { pr }: Rows, { setProblem, ou
     const t = setTimeout(() => void fetchTalk(raw), talkOf[pr.key] ? 600 : 150);
     return () => clearTimeout(t);
     // eslint-disable-next-line react-hooks/exhaustive-deps -- the same
-  }, [version, queue]);
+  }, [version, checked]);
 
   const flipFace = (comment: string, content: string) => {
     const flip = <T extends { id: string; reactions: Reaction[] }>(e: T): T => {

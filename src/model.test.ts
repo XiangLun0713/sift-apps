@@ -84,6 +84,8 @@ test('each PR goes to the group that says what to do', () => {
   expect(groupOf(pr(1, { ...review('old'), ...alone }))).toBe('again');
   expect(groupOf(pr(1, { ...review('old'), ...alone, isDraft: true }))).toBe('author');
   expect(groupOf(pr(1, { ...review('o1'), ...alone }))).toBe('team');
+  // Rust says that the author changed their code since. Nobody has to ask again.
+  expect(groupOf(pr(1, { ...alone, changedSince: true }))).toBe('again');
   const thread = (...who: string[]) => ({
     ...alone,
     reviewThreads: {

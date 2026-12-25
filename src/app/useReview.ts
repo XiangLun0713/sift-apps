@@ -1,9 +1,11 @@
 import { useMemo } from 'react';
 import { api, refOf } from '../api';
 import type { Config } from '../config';
-import type { Spot } from '../Diff';
+import type { Spot } from '../diff/File';
+import type { Guess } from '../judgement/useGuess';
 import { keyLabel } from '../keys';
 import { called, fileKey } from '../model';
+import type { LayoutState } from '../panels/useLayout';
 import { lessons } from '../review';
 import { type Draft, type Note, type Side, toReview, undecided, type Verdict, written } from '../talk';
 import { marksOf } from '../work';
@@ -24,6 +26,7 @@ export function useReview(
   config: Config,
   { doneNow, setDone }: QueueState,
   { pr, setView, setFocus }: Rows,
+  { turn }: LayoutState,
   { drafts, change: changeAny, remove: removeDraft, restore }: Drafts,
   { stop, setStop }: Pane,
   { reveal, unfold }: Reading,
@@ -31,6 +34,7 @@ export function useReview(
   { select, advance }: Moves,
   { setPanel }: PanelState,
   { say, setProblem, outbox }: Notices,
+  { decided }: Guess,
 ) {
   const draft = pr && drafts[pr.key];
   const writes = !!pr && !own && !doneNow[pr.key] && pr.raw.state === 'OPEN';
@@ -44,6 +48,7 @@ export function useReview(
   const add = (path: string | null, line: number, side: Side) => {
     if (!pr || !writes) return;
     if (stale) return oldCode();
+    if (!path) turn('brief');
     const here = draft?.notes.find((n) => n.path === path && n.line === line && n.side === side);
     if (here) return document.querySelector<HTMLTextAreaElement>(`#${here.id} textarea`)?.focus();
     const note: Note = { id: `note${Date.now().toString(36)}`, path, line, side, tag: null, text: '' };
@@ -110,6 +115,7 @@ export function useReview(
           removeDraft(key);
           const marks = marksOf(d);
           if (marks.length) api.mark(refOf(raw), raw.headRefOid, marks).catch(say);
+          void decided(raw, d.verdict);
           const learnt = lessons(d);
           if (learnt.length) api.learn(learnt).catch(say);
           void api.checkNow();

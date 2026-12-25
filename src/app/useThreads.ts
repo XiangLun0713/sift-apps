@@ -1,6 +1,7 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { api, type Extra, refOf } from '../api';
 import type { Person } from '../mention';
+import { keep } from '../same';
 import type { Reply } from '../talk';
 import type { Notices } from './useNotices';
 import type { Own } from './useOwn';
@@ -12,7 +13,7 @@ import type { Rows } from './useRows';
 export type Threads = ReturnType<typeof useThreads>;
 /** The threads on lines of code: answering, resolving, and taking a suggestion into your own PR. */
 export function useThreads(
-  { queue, me, setResolved }: QueueState,
+  { checked, me, setResolved }: QueueState,
   { pr }: Rows,
   { reveal, unfold }: Reading,
   { acts }: Own,
@@ -22,27 +23,27 @@ export function useThreads(
   const [reply, setReply] = useState<Reply | null>(null);
   const [replies, setReplies] = useState<Record<string, string[]>>({});
   const [people, setPeople] = useState<Person[]>([]);
-  // News from GitHub can bring people you have not met, so each one asks again.
   useEffect(() => {
     api.people().then(
       (p) => {
-        if (p.length) setPeople(p);
+        if (p.length) setPeople((old) => keep(old, p));
       },
       () => {},
     );
-  }, [queue]);
-  const near = pr
-    ? [
-        ...new Set(
-          [
-            pr.author,
-            ...pr.raw.reviewThreads.nodes.flatMap((t) => t.comments.nodes.map((c) => c.author?.login)),
-            ...pr.raw.latestReviews.nodes.map((r) => r.author?.login),
-            ...(extras?.remarks.filter((r) => !r.bot).map((r) => r.who) ?? []),
-          ].filter((x) => x !== undefined && x !== me) as string[],
-        ),
-      ]
-    : [];
+  }, [checked]);
+  const near = useMemo(() => {
+    if (!pr) return [];
+    return [
+      ...new Set(
+        [
+          pr.author,
+          ...pr.raw.reviewThreads.nodes.flatMap((t) => t.comments.nodes.map((c) => c.author?.login)),
+          ...pr.raw.latestReviews.nodes.map((r) => r.author?.login),
+          ...(extras?.remarks.filter((r) => !r.bot).map((r) => r.who) ?? []),
+        ].filter((x) => x !== undefined && x !== me) as string[],
+      ),
+    ];
+  }, [pr, extras, me]);
   const threadOf = (id: string) => pr?.raw.reviewThreads.nodes.find((x) => x.id === id);
   const onThread = (id: string) => {
     unfold(threadOf(id)?.path);

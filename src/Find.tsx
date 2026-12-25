@@ -1,4 +1,4 @@
-import { type RefObject, useEffect, useRef, useState } from 'react';
+import { type RefObject, useEffect, useEffectEvent, useRef, useState } from 'react';
 import { num } from './bits';
 
 const LIMIT = 2000;
@@ -34,6 +34,7 @@ function search(pane: HTMLElement, query: string): Range[] {
 }
 
 type Props = {
+  name: string;
   pane: RefObject<HTMLElement | null>;
   query: string;
   again: number;
@@ -43,7 +44,7 @@ type Props = {
   onClose(): void;
   step: RefObject<(by: 1 | -1) => void>;
 };
-export function Find({ pane, query, again, onQuery, onGo, onWhole, onClose, step }: Props) {
+export function Find({ name, pane, query, again, onQuery, onGo, onWhole, onClose, step }: Props) {
   const [found, setFound] = useState<Range[]>([]);
   const [at, setAt] = useState(-1);
   const box = useRef<HTMLInputElement>(null);
@@ -65,18 +66,20 @@ export function Find({ pane, query, again, onQuery, onGo, onWhole, onClose, step
   useEffect(() => {
     box.current?.focus();
     box.current?.select();
+    // eslint-disable-next-line react-hooks/exhaustive-effect-dependencies -- asking for the search again brings you back to its box
   }, [again]);
   // Typing goes to the first match from where you are reading.
-  useEffect(() => {
-    const e = pane.current;
-    if (!e) return;
-    const list = search(e, query);
+  const start = useEffectEvent((e: HTMLElement, want: string) => {
+    const list = search(e, want);
     setFound(list);
     paint('find', list);
     const top = e.getBoundingClientRect().top + 60;
     const here = list.findIndex((r) => r.getBoundingClientRect().bottom > top);
     go(list, list.length ? Math.max(0, here) : -1);
-  }, [query]);
+  });
+  useEffect(() => {
+    if (pane.current) start(pane.current, query);
+  }, [query, pane]);
   // Folding, opening lines or another PR changes what there is to find, without moving you.
   useEffect(() => {
     const e = pane.current;
@@ -101,7 +104,7 @@ export function Find({ pane, query, again, onQuery, onGo, onWhole, onClose, step
       watch.disconnect();
       cancelAnimationFrame(frame);
     };
-  }, [query]);
+  }, [query, pane]);
   useEffect(
     () => () => {
       paint('find', []);
@@ -112,12 +115,12 @@ export function Find({ pane, query, again, onQuery, onGo, onWhole, onClose, step
 
   const many = found.length >= LIMIT;
   return (
-    <div id="finder" role="search">
+    <search id="finder">
       <input
         ref={box}
         value={query}
-        placeholder="Find in the diff"
-        aria-label="Find in the diff"
+        placeholder={name}
+        aria-label={name}
         spellCheck={false}
         autoComplete="off"
         onChange={(e) => onQuery(e.target.value)}
@@ -169,6 +172,6 @@ export function Find({ pane, query, again, onQuery, onGo, onWhole, onClose, step
       <button type="button" className="btn sm bare" title="Close (esc)" aria-label="Close" onClick={onClose}>
         ✕
       </button>
-    </div>
+    </search>
   );
 }

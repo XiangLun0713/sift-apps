@@ -1,9 +1,12 @@
 import { Fragment, type ReactNode } from 'react';
-import { Analysing, Brief, StackBrief } from '../Brief';
+import { Brief } from '../Brief';
+import { Analysing } from '../brief/Analysing';
+import { StackBrief } from '../brief/StackBrief';
 import { CiFact } from '../ChecksList';
 import { Commits, Files } from '../Contents';
+import { SealLine } from '../judgement/SealLine';
 import type { Pr } from '../model';
-import { BotRemarks, Remarks } from '../Remarks';
+import { BotRemarks } from '../Remarks';
 import { ReviewList } from '../ReviewPanel';
 import { Sections } from '../shell/Sections';
 import type { Features } from './useFeatures';
@@ -59,20 +62,6 @@ function PrBrief({ sift, pr, sections }: { sift: Sift; pr: Pr; sections: ReactNo
       onThread={sift.threads.onThread}
       onGithub={sift.github}
       sections={sections}
-      remarks={
-        <Remarks
-          key={`remarks ${pr.key}`}
-          all={extras?.remarks}
-          sent={remarks.said}
-          saying={remarks.saying}
-          canSay={pr.raw.state === 'OPEN'}
-          onType={remarks.onType}
-          onImage={remarks.onImage}
-          onOpen={remarks.openSay}
-          onSend={remarks.sendSay}
-          onCancel={() => remarks.closeSay(pr.key)}
-        />
-      }
       bots={<BotRemarks key={`bots ${pr.key}`} all={extras?.remarks} />}
       analysis={
         unread && (
@@ -96,6 +85,7 @@ function PrBrief({ sift, pr, sections }: { sift: Sift; pr: Pr; sections: ReactNo
             onPick={pane.showCommit}
           />
           <Files pr={pr} viewed={reading.viewed} onJump={reading.jump} />
+          {!own.own && pr.raw.state === 'OPEN' && <SealLine sealed={sift.guess.of(pr.raw)} />}
         </Fragment>
       }
       ci={(tone, label) => (
