@@ -11,6 +11,7 @@ import { queue } from './api/queue';
 import { reading } from './api/reading';
 import { search } from './api/search';
 import { sift } from './api/sift';
+import { stack } from './api/stack';
 import { talking } from './api/talking';
 import { uses } from './api/uses';
 import { work } from './api/work';
@@ -25,6 +26,7 @@ export type { FoundPr, Queue } from './api/queue';
 export type { Commit, Left } from './api/reading';
 export { type PrRef, refFrom, refOf } from './api/ref';
 export type { Status } from './api/sift';
+export type { Stack, StackLayer } from './api/stack';
 export type { Extra, Reaction, Remark } from './api/talking';
 export type { Found, Use } from './api/uses';
 export type { Mark, StoredDrafts } from './api/work';
@@ -42,6 +44,7 @@ export const api = {
   ...reading,
   ...search,
   ...sift,
+  ...stack,
   ...talking,
   ...uses,
   ...work,

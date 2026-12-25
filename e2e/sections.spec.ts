@@ -174,18 +174,24 @@ test('going to a place in the code leaves the open log where it is', async ({ si
   await expect(under(sift)).toContainText('It broke here');
 });
 
-test('a stack shows where this PR sits, and takes you to the others', async ({ sift, page }) => {
+test('a stack is one section, the first of all, and takes you to the others', async ({ sift, page }) => {
   await sift.open((w) => {
-    const top = w.queue.queue.asked.find((p) => p.number === 13)!;
-    top.baseRefName = 'feat/11';
+    const [low, top] = [11, 13].map((n) => w.queue.queue.asked.find((p) => p.number === n)!);
+    top!.baseRefName = 'feat/11';
+    w.answers.stack_layers = {
+      base: 'main',
+      layers: [low, top].map((pr) => ({ pr, behind: 0 })),
+      forks: false,
+    };
   });
   await page.locator('#rows .row', { hasText: 'Stack of 2' }).click();
   await sift.press('ArrowDown');
   await sift.press('ArrowDown');
   await expect(sift.brief.locator('h1')).toHaveText('Change sign-in');
+  await expect.poll(() => names(sift)).toEqual(['Stack', 'Check log', 'Comments', USES]);
   await expect(title(sift, 'Stack')).toContainText('2 of 2');
   await title(sift, 'Stack').click();
-  await expect(section(sift, 'Stack').locator('.layers .t')).toHaveText(['Change sign-in', 'Tidy the docs']);
+  await expect(section(sift, 'Stack').locator('.layers b')).toHaveText(['Change sign-in', 'Tidy the docs']);
   await section(sift, 'Stack')
     .getByRole('button', { name: /Tidy the docs/ })
     .click();

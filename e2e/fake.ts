@@ -10,6 +10,7 @@ import { queue } from './fake/queue';
 import { reading } from './fake/reading';
 import { search } from './fake/search';
 import { sift } from './fake/sift';
+import { stack } from './fake/stack';
 import { talking } from './fake/talking';
 import { uses } from './fake/uses';
 import { work } from './fake/work';
@@ -41,6 +42,7 @@ const PARTS: Part[] = [
   reading,
   search,
   sift,
+  stack,
   talking,
   uses,
   work,

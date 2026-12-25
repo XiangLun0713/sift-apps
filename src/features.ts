@@ -7,9 +7,10 @@ import { phone } from './phone';
 import { plugins } from './plugins';
 import { questions } from './questions/feature';
 import { readingAids } from './reading-aids/feature';
+import { stack } from './stack';
 
 /**
  * One line for each feature. A feature itself imports from `feature.ts`, never from here, or neither could load.
- * Reading aids are last: their sections come with the files, and then push nothing down.
+ * The stack comes before the other sections. Reading aids are last: their sections come with the files, and then push nothing down.
  */
-export const FEATURES: Feature[] = [day, questions, keyboard, judgement, panels, phone, plugins, readingAids];
+export const FEATURES: Feature[] = [day, stack, questions, keyboard, judgement, panels, phone, plugins, readingAids];
