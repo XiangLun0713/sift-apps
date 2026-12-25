@@ -16,7 +16,7 @@ button,input,textarea{font:inherit;color:inherit}button{background:none;border:0
 :focus-visible{outline:2px solid var(--ink);outline-offset:2px;border-radius:5px}
 h1,h2,h3,p,ul{margin:0;padding:0}dialog{margin:0;padding:0;border:0;color:inherit}ul{list-style:none}
 .mono{font-family:var(--mono)}.mid{color:var(--mid)}.dim{color:var(--dim)}.sp{flex:1}
-kbd{font:500 .85rem/1.35 var(--sans);min-width:1.3em;padding:0 .3em;text-align:center;border-radius:4px;background:light-dark(#0000000f,#ffffff17);opacity:.75;display:inline-block}
+kbd{font:500 .85rem/1.35 var(--sans);min-width:1.3em;padding:0 .3em;text-align:center;border-radius:4px;background:light-dark(#0000000f,#ffffff17);opacity:.9;display:inline-block}
 .scroll{overflow:hidden auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:var(--line) transparent}
 
 /* title bar */
@@ -24,7 +24,7 @@ kbd{font:500 .85rem/1.35 var(--sans);min-width:1.3em;padding:0 .3em;text-align:c
   .lights{display:flex;gap:8px;padding-left:86px;align-items:center}.lights>i.none{width:12px;height:12px;border-radius:50%;background:#ff5f57}.lights>i:nth-child(2){background:#febc2e}.lights>i:nth-child(3){background:#28c840}
 .seg{display:inline-flex;gap:2px;padding:2px;border-radius:8px;background:var(--hover)}.lights .seg{margin-left:16px}
 .seg button{padding:.25em .8em;border-radius:6px;color:var(--mid);font-weight:500;white-space:nowrap}.seg button[aria-pressed=true]{background:var(--raise);color:var(--ink);box-shadow:0 0 0 .5px var(--line),0 1px 2px #0002}.seg b{font-weight:500;color:var(--dim);margin-left:.4em;font-variant-numeric:tabular-nums}
-#find{justify-self:center;width:min(440px,100%);display:flex;align-items:center;gap:8px;padding:.35em .8em;border-radius:8px;background:var(--hover);color:var(--dim)}#find:hover{background:var(--sel)}#find span{flex:1}
+#find{justify-self:center;width:min(440px,100%);display:flex;align-items:center;gap:8px;padding:.35em .8em;border-radius:8px;background:var(--hover);color:var(--dim)}#find:hover{background:var(--sel)}#find span{flex:1}#find kbd{color:var(--mid)}
 .right{display:flex;align-items:center;gap:10px;padding-right:12px;color:var(--dim);white-space:nowrap}.right .h{margin-right:6px}
 .btn{display:inline-flex;align-items:center;gap:.6em;height:2.2rem;padding:0 .9em;border-radius:8px;font-weight:550;white-space:nowrap;color:var(--ink);background:var(--raise);box-shadow:0 0 0 .5px var(--line),0 1px 2px #00000024}
 .btn:hover{filter:brightness(light-dark(.97,1.15))}.btn:active{transform:scale(.98)}.btn[disabled]{opacity:.4;pointer-events:none}
@@ -82,7 +82,10 @@ details{border-top:1px solid var(--line);margin-top:19px}details+details{margin-
 .prog{display:flex;align-items:center;gap:11px;width:100%;height:2.2rem;white-space:nowrap}.prog i{flex:1;height:3px;border-radius:2px;background:var(--line);overflow:hidden;position:relative}.prog i::after{content:"";position:absolute;inset:0;background:var(--ink);transform-origin:left;transform:scaleX(var(--v,0));transition:transform .7s}
 
 /* diff: always side by side */
-.dh{position:sticky;top:0;z-index:4;display:flex;gap:8px;align-items:center;padding:0 14px;height:2.9rem;background:var(--src);border-bottom:1px solid var(--line);color:var(--mid);white-space:nowrap}.dh>b{color:var(--ink);font-weight:600}
+.dh{position:sticky;top:0;z-index:4;display:flex;gap:8px;align-items:center;padding:0 14px;height:2.9rem;background:var(--src);border-bottom:1px solid var(--line);color:var(--mid);white-space:nowrap}.dh>b{color:var(--ink);font-weight:600;overflow:hidden;text-overflow:ellipsis}.dh>:is(button,.step,b+span){flex:none}
+/* A narrow column keeps what can be pressed. */
+@container (max-width:24rem){.dh{gap:6px;padding:0 10px}.dh>b+span,.dh .pos,.dh>.btn kbd{display:none}}
+
 .step{display:flex;align-items:center;gap:2px}.step button{padding:.2em .4em;border-radius:6px}.step button:hover{background:var(--hover);color:var(--ink)}.step .pos{min-width:4.6em;text-align:center;font-variant-numeric:tabular-nums}
 .f{border-bottom:1px solid var(--line)}
 .fh{position:sticky;top:2.9rem;z-index:3;display:flex;gap:12px;align-items:center;padding:0 14px;height:2.6rem;background:var(--src);border-bottom:1px solid var(--hair)}.fold{flex:1;display:flex;gap:10px;align-items:center;height:100%;overflow:hidden}
@@ -235,7 +238,7 @@ summary,.grp,.pf>dt,.pf .c>button{cursor:pointer}summary:hover{color:var(--ink)}
 /* other AIs: what they suggest, and who may come in */
 .hints article{padding:11px 0 12px;border-top:1px solid var(--line)}.hints{margin-top:16px}.hints .now{box-shadow:-10px 0 var(--sel),10px 0 var(--sel);background:var(--sel)}.hints pre,.connect pre,.exactly{margin:6px 0;padding:7px 10px;border-radius:7px;background:var(--src);white-space:pre-wrap;overflow-wrap:anywhere}.words{white-space:pre-wrap;overflow-wrap:anywhere}
 .spot{padding:8px 0 14px}.spot h3,.spot p{padding:4px 14px;font:600 1rem var(--sans);overflow-wrap:anywhere}.at1{background:var(--sel);box-shadow:inset 3px 0 var(--ink)}
-.can li{display:flex;gap:12px;padding:3px 0}.can b{width:4em;font-weight:600}.can{margin-top:12px}.door p{margin:6px 0}.connect{padding:17px 20px;max-width:60rem}.connect section+p{margin-top:21px}
+.can li{display:flex;gap:12px;padding:3px 0}.can b{flex:none;width:4em;font-weight:600}.can{margin-top:12px}.door p{margin:6px 0}.connect{padding:17px 20px;max-width:60rem}.connect section+p{margin-top:21px}
 /* your own PRs: the digest, the nudge, and the reviews asked for and given */
 .digest{width:100%;min-height:15em;margin-top:11px;padding:8px 10px;border-radius:8px;border:1px solid var(--line);background:var(--src);resize:vertical;outline:0;line-height:1.45}.digest:focus{border-color:var(--mid)}.sb .acts{display:flex;gap:6px;margin-top:9px}.next{margin-top:14px;color:var(--mid)}.next b{color:var(--ink);font-weight:600}
 .given{margin-top:14px}.given dt{color:var(--mid)}.given dd{display:flex;align-items:center;gap:9px;height:1.6rem;margin:3px 0 0}.given i{height:.6rem;border-radius:3px;background:var(--ink)}.given b{flex:none;font-weight:600}

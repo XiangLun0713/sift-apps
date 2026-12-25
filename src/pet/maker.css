@@ -8,6 +8,9 @@
   max-width: 46rem;
   padding: 20px 24px 28px;
 }
+.petmaker .seg {
+  flex-wrap: wrap;
+}
 .petmaker output {
   display: block;
 }
