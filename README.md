@@ -65,7 +65,7 @@ Sift asks three things: whether `gh` is ready, whose pull requests to show, and 
 - A fast lane for low-risk changes with green checks and no bugs found by a second read.
 - Focus mode: say how much time you have, and Sift fills it.
 - Snooze until tomorrow or the next push. The menu bar shows how many are waiting.
-- `⌘K` finds any pull request in your organisations, and every action.
+- `⌘K` finds any pull request in your organisations, every action, and any line in the diffs of your lists. Narrow it with `risk:high`, `from:kim`, `checks:failing` or `file:auth`, or ask in plain words and Claude writes the filters.
 
 **Reviewing**
 

@@ -1,8 +1,8 @@
 import { merging, mineGroupOf, SORTS, sortsOf } from '../groups';
 import type { KeyId } from '../keys';
 import { opening } from '../List';
-import { called } from '../model';
 import type { Command } from '../Palette';
+import type { Here } from '../search/results';
 import { onceDrawn } from './useScroll';
 import type { Sift } from './useSift';
 
@@ -199,20 +199,19 @@ export function commandsOf(s: Sift): Command[] {
   return all.filter((c) => !!c);
 }
 
-/** Every PR in the list, for ⌘K. */
-export const everyPr = ({ queue, rows, moves }: Sift): Command[] =>
+/** Every PR in your lists, for ⌘K. */
+export const everyPr = ({ queue, rows, moves, goTo }: Sift): Here[] =>
   ([['queue', queue.items] as const, ['mine', queue.mine] as const] as const).flatMap(([v, all]) =>
     all.flatMap((i) =>
-      i.prs.map((p) => ({
-        name: p.title,
-        note: `${called(p.key)} · ${p.author}`,
-        risk: p.risk,
-        run: () => {
+      i.prs.map((pr) => ({
+        pr,
+        go: (spot) => {
           rows.setFocus(null);
           rows.fit(null);
           rows.setView(v);
-          rows.setOpen((o) => opening(o, v === 'mine' ? mineGroupOf(p) : i.group));
-          moves.select(p.key);
+          rows.setOpen((o) => opening(o, v === 'mine' ? mineGroupOf(pr) : i.group));
+          moves.select(pr.key);
+          goTo(spot ? { ...spot, key: pr.key } : null);
         },
       })),
     ),

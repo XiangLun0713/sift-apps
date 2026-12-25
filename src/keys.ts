@@ -107,7 +107,7 @@ export const HELP: [string, [string, ...KeyId[]][]][] = [
       ['Back to the line you left', 'goBack'],
       ['Scroll the diff', 'scroll'],
       ['PRs to review, or yours', 'queue', 'mine'],
-      ['Search for any PR or action', 'search'],
+      ['Search for any PR, code or action', 'search'],
       ['Find in the diff', 'find'],
       ['Next or previous match', 'nextMatch', 'previousMatch'],
     ],

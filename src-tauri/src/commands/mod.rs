@@ -11,6 +11,7 @@ mod phone;
 mod questions;
 mod queue;
 mod reading;
+mod search;
 mod sift;
 mod talking;
 mod work;
@@ -29,6 +30,7 @@ const FEATURES: &[Feature] = &[
     questions::FEATURE,
     queue::FEATURE,
     reading::FEATURE,
+    search::FEATURE,
     sift::FEATURE,
     talking::FEATURE,
     work::FEATURE,
