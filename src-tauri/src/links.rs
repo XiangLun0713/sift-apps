@@ -42,8 +42,9 @@ pub enum Spot {
     },
 }
 
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq, Eq, Serialize)]
 pub struct Link {
+    #[serde(flatten)]
     pub pr: PrRef,
     pub spot: Option<Spot>,
 }
@@ -105,6 +106,19 @@ impl Link {
             spot: Some(spot),
         })
     }
+}
+
+/// More than anybody has open, so a page cannot fill the window.
+const MOST: usize = 50;
+
+/// All open tabs in one link: `sift://prs/acme/web/1+globex/web/2/comment/7`. One bad part refuses them all.
+pub fn several(link: &str) -> Option<Vec<Link>> {
+    let all: Option<Vec<Link>> = link
+        .strip_prefix("sift://prs/")?
+        .split('+')
+        .map(|one| Link::from_sift(&format!("sift://pr/{one}")))
+        .collect();
+    all.filter(|a| a.len() <= MOST)
 }
 
 impl From<PrRef> for Link {
@@ -276,6 +290,25 @@ mod tests {
             assert_eq!(Link::from_sift(&link), None, "{link}");
         }
         assert_eq!(Link::from_sift("sift://pr/acme/../1/comment/7"), None);
+    }
+
+    #[test]
+    fn reads_all_tabs_or_none() {
+        let all = several("sift://prs/acme/web/1+globex/web/2/comment/7").unwrap();
+        let names: Vec<String> = all.iter().map(Link::to_string).collect();
+        assert_eq!(
+            names,
+            ["sift://pr/acme/web/1", "sift://pr/globex/web/2/comment/7"]
+        );
+        assert_eq!(
+            serde_json::to_value(&all[1]).unwrap(),
+            json!({ "owner": "globex", "repo": "web", "number": 2, "spot": { "kind": "comment", "id": "7" } })
+        );
+        let many = vec!["acme/web/1"; MOST + 1].join("+");
+        for no in ["", "acme/web/1+", "acme/web/1+x", &many] {
+            assert_eq!(several(&format!("sift://prs/{no}")), None, "{no}");
+        }
+        assert_eq!(several("sift://pr/acme/web/1"), None);
     }
 
     #[test]

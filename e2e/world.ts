@@ -16,7 +16,7 @@ import type {
 } from '../src/api';
 import type { Question } from '../src/api/questions';
 import type { Config, SetupState } from '../src/config';
-import type { Spot } from '../src/links/address';
+import type { Address, Spot } from '../src/links/address';
 import type { ChangedFile, RawPr } from '../src/model';
 
 export const ME = 'robin';
@@ -154,6 +154,8 @@ export const world = {
     opened: null as { owner: string; repo: string; number: number } | null,
     spot: null as Spot | null,
     opens: 0,
+    pile: [] as Address[],
+    piles: 0,
     syncing: false,
     synced_at: 1_767_600_000,
     version: '1.0.0',

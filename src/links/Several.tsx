@@ -1,52 +1,60 @@
-import { useEffect, useRef } from 'react';
 import { api } from '../api';
 import type { Sift } from '../app/useSift';
-import { Key } from '../Key';
 import { called, keyOf, nameOf } from '../model';
-import { Sheet } from '../Sheet';
 import { type Address, toAddress } from './address';
 import { owned } from './owned';
-import type { usePaste } from './usePaste';
+import { Picks } from './Picks';
+import type { usePile } from './usePile';
 
-const SPOT = { comment: 'A comment', 'line comment': 'A comment on a line', review: 'A review' };
-const place = ({ spot }: Address) =>
-  !spot ? '' : spot.kind === 'file' ? 'A file' : spot.kind === 'commit' ? 'A commit' : SPOT[spot.kind];
+const SPOT = {
+  comment: 'A comment',
+  'line comment': 'A comment on a line',
+  review: 'A review',
+  file: 'A file',
+  commit: 'A commit',
+};
 
-type Props = { sift: Sift; own: ReturnType<typeof usePaste>; onClose(): void };
-/** The PRs you pasted, to pick one. One that Sift may not show opens on GitHub instead. */
-export function Several({ sift: { config, queue, notices }, own: { several, open }, onClose }: Props) {
-  const first = useRef<HTMLButtonElement>(null);
-  useEffect(() => first.current?.focus(), []);
+type Props = { sift: Sift; own: ReturnType<typeof usePile>; onClose(): void };
+/** The PRs that came in together, to go through one by one. One that Sift may not show opens on GitHub instead. */
+export function Several({ sift: { config, queue, notices }, own: { pile, open, drop }, onClose }: Props) {
   const go = (at: Address) => {
     onClose();
+    drop(at);
     if (owned(config, at)) open(at);
     else api.browse(toAddress(at)).catch(notices.say);
   };
+  const lost = pile.length === 1 && !owned(config, pile[0]!);
   return (
-    <Sheet name="Pasted links" className="ask" onClose={onClose}>
-      <h3>{several.length === 1 ? 'Sift does not show this PR' : `${several.length} PRs in what you pasted`}</h3>
-      <div className="picks">
-        {several.map((at, i) => {
-          const key = nameOf(at.owner, at.repo, at.number);
-          const title = queue.wanted.find((r) => keyOf(r) === key)?.title;
-          return (
-            <button type="button" key={key} ref={i ? undefined : first} onClick={() => go(at)}>
-              <span>
-                {called(key)}
-                {title && ` · ${title}`}
-              </span>
-              <span className="dim">
-                {owned(config, at) ? place(at) : `${at.owner} is not in Settings. Opens on GitHub.`}
-              </span>
-            </button>
-          );
-        })}
-      </div>
-      <div className="go">
-        <button type="button" className="btn bare" onClick={onClose}>
-          Close <Key id="close" />
+    <Picks
+      label="Links"
+      title={lost ? 'Sift does not show this PR' : `${pile.length} ${pile.length === 1 ? 'PR' : 'PRs'} to open`}
+      picks={pile.map((at) => {
+        const key = nameOf(at.owner, at.repo, at.number);
+        const title = queue.wanted.find((r) => keyOf(r) === key)?.title;
+        return {
+          id: key,
+          name: `${called(key)}${title ? ` · ${title}` : ''}`,
+          note: owned(config, at)
+            ? at.spot
+              ? SPOT[at.spot.kind]
+              : undefined
+            : `${at.owner} is not in Settings. Opens on GitHub.`,
+          run: () => go(at),
+        };
+      })}
+      more={
+        <button
+          type="button"
+          className="btn bare"
+          onClick={() => {
+            onClose();
+            drop();
+          }}
+        >
+          Forget {pile.length === 1 ? 'it' : 'them all'}
         </button>
-      </div>
-    </Sheet>
+      }
+      onClose={onClose}
+    />
   );
 }

@@ -45,7 +45,6 @@ mod write;
 
 use app::{Shared, config, follow_link, log, open_pr, reveal, test_alert_now};
 use claude::Reader;
-use links::Link;
 use std::{thread, time::Duration};
 use store::Store;
 use tauri::Manager;
@@ -94,12 +93,8 @@ fn main() {
 
             let handle = app.handle().clone();
             app.deep_link().on_open_url(move |event| {
-                if let Some(link) = event
-                    .urls()
-                    .iter()
-                    .find_map(|u| Link::from_sift(u.as_str()))
-                {
-                    follow_link(&handle, link);
+                for url in event.urls() {
+                    follow_link(&handle, url.as_str());
                 }
             });
             let handle = app.handle().clone();

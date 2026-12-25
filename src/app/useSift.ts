@@ -1,9 +1,10 @@
-import { api, type StoredDrafts } from '../api';
+import type { StoredDrafts } from '../api';
 import { useClashes } from '../clash/useClashes';
 import type { Config } from '../config';
 import { useGuess } from '../judgement/useGuess';
 import { useScripts } from '../judgement/useScripts';
 import { useScriptStop } from '../judgement/useScriptStop';
+import { useWhy } from '../links/useWhy';
 import { useLayout } from '../panels/useLayout';
 import { useAnswers } from '../questions/useAnswers';
 import { useQuestions } from '../questions/useQuestions';
@@ -85,9 +86,7 @@ export function useSift(config: Config, onConfig: (next: Config) => Promise<void
   const drafting = useDrafting(ai, queue, rows, drafts, review, notices);
   const snooze = useSnooze(queue, rows, moves, sheet, notices);
   useLinks(config, moves, notices);
-  const github = () => {
-    if (rows.pr) api.browse(rows.pr.raw.url).catch(notices.say);
-  };
+  const why = useWhy(rows, sheet, notices);
   return {
     config,
     onConfig,
@@ -121,6 +120,7 @@ export function useSift(config: Config, onConfig: (next: Config) => Promise<void
     hold,
     drafting,
     snooze,
-    github,
+    github: why.github,
+    why,
   };
 }

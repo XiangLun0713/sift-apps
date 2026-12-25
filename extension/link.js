@@ -25,3 +25,29 @@ export function link(address) {
     url.pathname.match(/^\/([\w-][\w.-]{0,99})\/([\w-][\w.-]{0,99})\/pull\/([1-9]\d{0,9})(\/.*)?$/);
   return m ? `sift://pr/${m[1]}/${m[2]}/${m[3]}${place(m[4] ?? '', url.hash)}` : null;
 }
+
+/** Sift takes no more than this at once. */
+export const MOST = 50;
+
+/** One Sift link for all the PRs in these addresses, once each, and the addresses it is about. */
+export function links(addresses) {
+  const found = new Map();
+  for (const address of addresses) {
+    const end = link(address)?.slice('sift://pr/'.length);
+    if (!end) continue;
+    const key = end.split('/', 3).join('/').toLowerCase();
+    // Two tabs of one PR: the one that is open at a comment or a file says more.
+    if (!found.has(key) || found.get(key).split('/').length === 3) found.set(key, end);
+  }
+  const all = [...found].slice(0, MOST);
+  const taken = new Set(all.map(([key]) => key));
+  return {
+    count: all.length,
+    left: found.size - all.length,
+    to: all.length ? `sift://prs/${all.map(([, end]) => end).join('+')}` : null,
+    has: (address) => {
+      const end = link(address)?.slice('sift://pr/'.length);
+      return !!end && taken.has(end.split('/', 3).join('/').toLowerCase());
+    },
+  };
+}
