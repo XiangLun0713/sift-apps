@@ -150,7 +150,7 @@ test('the keys inside a log follow the ones you chose', async ({ sift, page }) =
   });
   await sift.pick('Change sign-in');
   await page.clock.runFor(1_000);
-  await sift.press('l');
+  await sift.press('Shift+L');
   await expect(under(sift)).toContainText('1 of 2');
   await sift.press('j');
   await expect(under(sift)).toContainText('2 of 2');
