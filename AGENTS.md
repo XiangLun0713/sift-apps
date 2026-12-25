@@ -4,7 +4,7 @@ Sift is a Mac app for clearing a pull request queue. Agents write most of its co
 
 ## The one command
 
-`bun run check` must pass before you say a change is done. It runs everything: types, lint, the repository's own rules, unit tests, screen tests in WebKit, and Rust formatting, Clippy and tests. It takes about 45 seconds. A commit runs the quick half and a push runs all of it.
+`bun run check` must pass before you say a change is done. It runs everything: types, lint, the repository's own rules, unit tests, screen tests in WebKit, and Rust formatting, Clippy and tests. It takes about 45 seconds. A commit runs the quick half and a push runs all of it. Away from a Mac, a push runs what it can and names what it left to GitHub.
 
 - `bun run fix` formats and does the simple lint fixes.
 - `bun run pictures` makes the README pictures again, in light and dark. Run it when a screen in them changes. The story in them is made up, in `scripts/pictures/story.ts`.
