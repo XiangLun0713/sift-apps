@@ -1,6 +1,7 @@
 import { feature } from '../feature';
 import { PetIcon } from '../Icons';
 import { pageOf } from '../shell/slots';
+import { PetMaker } from './PetMaker';
 import { PetPage } from './PetPage';
 import { PetWindow } from './PetWindow';
 import { type PetState, usePet } from './usePet';
@@ -26,6 +27,8 @@ export const pet = feature<PetState>({
       <PetIcon />
     </button>
   ),
-  pages: (_, own) => [{ id: 'pet', name: 'Pet', brief: () => <PetPage own={own} /> }],
+  pages: (_, own) => [
+    { id: 'pet', name: 'Pet', brief: () => <PetPage own={own} />, code: () => <PetMaker own={own.pets} /> },
+  ],
   over: (_, own) => own.shown && <PetWindow own={own} />,
 });

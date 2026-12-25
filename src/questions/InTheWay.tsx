@@ -1,4 +1,5 @@
 import { type ReactNode, useMemo, useState, useSyncExternalStore } from 'react';
+import { refOf } from '../api';
 import type { Sift } from '../app/useSift';
 import { num } from '../bits';
 import { fileKey, type Pr } from '../model';
@@ -30,6 +31,8 @@ export function InTheWay({ sift, pr }: { sift: Sift; pr: Pr }) {
   if (failed || pr.ci === 'failing')
     way(failed ? `${count(failed, 'check')} failed` : 'The checks failed', checked.firstLog);
   if (open.length) way(count(open.length, 'open thread'), () => threads.onThread(open[0]!.id));
+  for (const c of sift.clashes.of(pr.key))
+    way(`Clashes with #${c.other.n}`, () => sift.moves.openRef(refOf(c.other.raw)));
   if (left.length) way(`${count(left.length, 'question')} left`, next);
   const names = all ? unopened : unopened.slice(0, FEW);
   return (

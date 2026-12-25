@@ -1,4 +1,5 @@
 import { after } from './after';
+import { clash } from './clash';
 import { day } from './day/TimeChoice';
 import { doors } from './doors';
 import type { Feature } from './feature';
@@ -22,6 +23,7 @@ export const FEATURES: Feature[] = [
   day,
   after,
   stack,
+  clash,
   own,
   open,
   questions,

@@ -1,8 +1,10 @@
 /** A made-up GitHub for the screen tests. Never put real names, code or pull requests here. */
 import type {
   BranchLook,
+  Clash,
   Door,
   Merged,
+  Permission,
   PhoneAnswer,
   PhoneState,
   PhoneYes,
@@ -188,6 +190,8 @@ export const world = {
   phoneYes: [] as PhoneYes[],
   /** Your PRs after their merge. */
   merged: [] as Merged[],
+  /** Pairs of PRs that the Mac could not merge one after the other. */
+  clashes: [] as Clash[],
   taste: [] as string[],
   /** How many of Claude's comments you kept, changed or dropped. */
   decided: 8,
@@ -197,6 +201,7 @@ export const world = {
   /** Pushed branches without a PR, and what every one of them holds. */
   branches: [] as Pushed[],
   look: { commits: [], files: [], template: '' } as BranchLook,
+  permissions: [] as Permission[],
   scars: { back: [] as unknown[], looked: 0, waiting: 2 },
   answers: {} as Record<string, unknown>,
   /** Commands that fail, with what they say. */
