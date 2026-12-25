@@ -15,5 +15,5 @@
     "skipLibCheck": true,
     "types": ["bun"]
   },
-  "include": ["src", "scripts", "e2e", "playwright.config.ts"]
+  "include": ["src", "scripts", "e2e", "phone", "playwright.config.ts"]
 }

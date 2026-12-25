@@ -16,6 +16,7 @@ mod live;
 mod menu;
 mod notify;
 mod own;
+mod phone;
 mod poll;
 mod pr;
 mod questions;
@@ -50,6 +51,7 @@ fn main() {
         .manage(Shared::default())
         .manage(Reader::default())
         .manage(code::Trees::default())
+        .manage(phone::Phones::default())
         .invoke_handler(commands::run)
         .on_window_event(|window, event| {
             // Closing the window keeps the menu bar count running.
@@ -81,6 +83,7 @@ fn main() {
                 None => open_pr(&handle, pr, "alert"),
             });
             poll::start(app.handle().clone());
+            phone::settle(app.handle());
             let has = |arg: &str| std::env::args().any(|a| a == arg);
             log(
                 app.handle(),

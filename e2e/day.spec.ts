@@ -85,6 +85,34 @@ test('when nothing fits, the list says so', async ({ sift, page }) => {
   await expect(page.locator('#rows')).toHaveText('Nothing that is ready fits in 20 minutes.');
 });
 
+test('walking past many PRs does not ask for each, and stopping at one seals them', async ({ sift, page }) => {
+  await sift.open((w: World) => {
+    const made = Array.from({ length: 30 }, (_, i) =>
+      pull(100 + i, `Change number ${i}`, [file(`src/a${i}.ts`, ['x'])]),
+    );
+    w.queue.queue.asked = made.map((m) => m.pr);
+    w.files = Object.fromEntries(made.map((m) => [`acme/web#${m.pr.number}@${m.pr.headRefOid}`, m.files]));
+    w.queue.briefs = Object.fromEntries(made.map((m) => [`acme/web#${m.pr.number}`, brief()]));
+  });
+  await page.locator('#rows .row').first().click();
+  await expect(sift.brief.locator('.seal')).toHaveText('Sift has sealed its guess.');
+  await page.clock.runFor(1_000);
+  await page.clock.pauseAt(new Date('2026-01-07T10:00:00Z'));
+  const before = (await sift.calls('guesses')).length;
+  const passed = new Set<string>();
+  for (let i = 0; i < 20; i++) {
+    await sift.press('ArrowDown');
+    passed.add((await page.locator('#rows [aria-current=true] .t').textContent())!);
+  }
+  expect(passed.size).toBe(20);
+  expect(await sift.calls('guesses')).toHaveLength(before);
+  await page.clock.runFor(1_000);
+  const after = (await sift.calls('guesses')).slice(before) as { prs: { looked: boolean }[] }[];
+  expect(after).toHaveLength(1);
+  expect(after[0]!.prs).toHaveLength(20);
+  expect(after[0]!.prs.every((p) => p.looked)).toBe(true);
+});
+
 test('with 80 PRs, some in stacks, the arrow keys reach every one', async ({ sift, page }) => {
   await sift.open((w: World) => {
     const made = Array.from({ length: 80 }, (_, i) =>

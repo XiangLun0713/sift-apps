@@ -6,7 +6,9 @@ use tauri::{Wry, ipc::Invoke};
 mod checks;
 mod drafting;
 mod guess;
+mod judgement;
 mod own;
+mod phone;
 mod questions;
 mod queue;
 mod reading;
@@ -25,7 +27,9 @@ const FEATURES: &[Feature] = &[
     checks::FEATURE,
     drafting::FEATURE,
     guess::FEATURE,
+    judgement::FEATURE,
     own::FEATURE,
+    phone::FEATURE,
     questions::FEATURE,
     queue::FEATURE,
     reading::FEATURE,

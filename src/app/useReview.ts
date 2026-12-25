@@ -1,10 +1,10 @@
 import { useMemo } from 'react';
-import { api, refOf } from '../api';
+import { api, type Mark, refOf } from '../api';
 import type { Config } from '../config';
 import type { Spot } from '../Diff';
 import type { Guess } from '../judgement/useGuess';
 import { keyLabel } from '../keys';
-import { called, fileKey } from '../model';
+import { called, fileKey, type Pr } from '../model';
 import type { LayoutState } from '../panels/useLayout';
 import type { QuestionState } from '../questions/useQuestions';
 import { lessons } from '../review';
@@ -57,13 +57,13 @@ export function useReview(
     change((d) => ({ ...d, notes: [...d.notes, { ...note, id: `note${Date.now().toString(36)}` }] }));
     return true;
   };
-  const add = (path: string | null, line: number, side: Side) => {
+  const add = (path: string | null, line: number, side: Side, text = '') => {
     if (!pr || !writes) return;
     if (stale) return oldCode();
     if (!path) turn('brief');
     const here = draft?.notes.find((n) => n.path === path && n.line === line && n.side === side);
     if (here) return document.querySelector<HTMLTextAreaElement>(`#${here.id} textarea`)?.focus();
-    put({ path, line, side, tag: null, text: '' });
+    put({ path, line, side, tag: null, text });
   };
   const edit = (id: string, c: Partial<Note>) =>
     change((d) => ({ ...d, notes: d.notes.map((n) => (n.id === id ? { ...n, ...c } : n)) }));
@@ -113,18 +113,16 @@ export function useReview(
       back: () => restore(key, draft),
     });
   };
-  const post = (d: Draft, what: string) => {
-    if (!pr || !writes) return;
-    const { key, raw } = pr;
+  const send = ({ key, raw }: Pr, d: Draft, what: string, answered: Mark[], from = '') => {
     const id = fileKey(raw);
     setProblem('');
     setDone((o) => ({ ...o, [id]: what }));
     outbox.queue({
-      label: `${what === 'Approved' ? 'Approving' : 'Reviewing'} ${called(key)}`,
+      label: `${what === 'Approved' ? 'Approving' : 'Reviewing'} ${called(key)}${from}`,
       send: () =>
         api.review(refOf(raw), toReview(d, raw.headRefOid, config.tags)).then(() => {
           removeDraft(key);
-          const marks = [...answers, ...marksOf(d)];
+          const marks = [...answered, ...marksOf(d)];
           if (marks.length) api.mark(refOf(raw), raw.headRefOid, marks).catch(say);
           void decided(raw, d.verdict);
           const learnt = lessons(d);
@@ -138,8 +136,15 @@ export function useReview(
         select(key);
       },
     });
-    advance(key);
   };
+  const post = (d: Draft, what: string) => {
+    if (!pr || !writes) return;
+    send(pr, d, what, answers);
+    advance(pr.key);
+  };
+  /** You said yes on the watch. What you look at here stays, because you may be reading something else. */
+  const approveAway = (to: Pr, answered: Mark[]) =>
+    send(to, { verdict: 'APPROVE', notes: [] }, 'Approved', answered, ' from your watch');
   const approve = () => {
     if (writes && !draft) post({ verdict: 'APPROVE', notes: [] }, 'Approved');
   };
@@ -169,6 +174,7 @@ export function useReview(
     editNote,
     discard,
     approve,
+    approveAway,
     postDraft,
   };
 }

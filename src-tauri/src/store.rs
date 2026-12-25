@@ -11,6 +11,8 @@ use std::{
 /// How many days `used` may run behind. Telling the day costs one write of the document.
 const FRESH: u32 = 1;
 
+mod past;
+
 pub struct Store {
     db: Mutex<Connection>,
     /// What was read since the last `keep_what_is_used`, so that reading itself never writes.
@@ -36,6 +38,7 @@ impl Store {
             create table if not exists mark (id integer primary key, at integer not null default (unixepoch()), pr text not null, code text not null, what text not null, note text)",
         )?;
         db.execute_batch(crate::guess::TABLE)?;
+        db.execute_batch(crate::phone::TABLES)?;
         // Answers were once stored under the repository's name, which can change.
         for kind in ["brief:1:", "check:1:"] {
             db.execute(
