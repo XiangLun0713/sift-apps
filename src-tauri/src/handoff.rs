@@ -114,7 +114,7 @@ fn rex() -> Option<PathBuf> {
 }
 
 /// One word of a shell command, whatever it holds.
-fn quoted(word: &str) -> String {
+pub fn quoted(word: &str) -> String {
     format!("'{}'", word.replace('\'', r"'\''"))
 }
 

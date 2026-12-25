@@ -1,14 +1,28 @@
+import { useEffect } from 'react';
+import type { Sift } from '../app/useSift';
 import { feature } from '../feature';
 import { FoundList } from './FoundList';
+import { LatestGuesses, ScorePart } from './ScorePart';
 import { ScriptList } from './ScriptList';
 import { ScriptSheet } from './ScriptSheet';
 import { useMaking } from './useMaking';
 import './judgement.css';
 
+/** Opening a PR seals the guess about it, before anything you do on it, such as writing a script, could reach it. */
+function useLook({ rows: { pr }, guess: { look } }: Sift) {
+  useEffect(() => {
+    if (pr) look(pr);
+  }, [pr, look]);
+}
+function useJudgement(sift: Sift) {
+  useLook(sift);
+  return useMaking(sift);
+}
+
 /** What Sift takes from your own decisions. */
 export const judgement = feature({
   id: 'judgement',
-  use: useMaking,
+  use: useJudgement,
   keys: (_, making) => ({ script: making.fromComment }),
   actions: (sift, making) => [
     !!sift.rows.pr && {
@@ -36,14 +50,12 @@ export const judgement = feature({
       brief: () => (
         <>
           <h1>Your judgement</h1>
-          <p className="mid">
-            A comment you keep making can become a script. It looks at every new line, holds a PR back when it finds
-            something, and has your comment ready.
-          </p>
+          <ScorePart score={sift.guess.score} />
         </>
       ),
       code: () => (
         <div className="judge">
+          <LatestGuesses score={sift.guess.score} />
           <ScriptList sift={sift} making={making} />
         </div>
       ),

@@ -37,6 +37,7 @@ impl Store {
             create table if not exists draft (pr text primary key, value text not null);
             create table if not exists mark (id integer primary key, at integer not null default (unixepoch()), pr text not null, code text not null, what text not null, note text)",
         )?;
+        db.execute_batch(crate::guess::TABLE)?;
         // Answers were once stored under the repository's name, which can change.
         for kind in ["brief:1:", "check:1:"] {
             db.execute(
@@ -50,7 +51,7 @@ impl Store {
         })
     }
 
-    fn db(&self) -> MutexGuard<'_, Connection> {
+    pub fn db(&self) -> MutexGuard<'_, Connection> {
         self.db.lock().unwrap()
     }
 

@@ -1,6 +1,12 @@
 .judge {
-  padding: 4px 26px 40px;
-  max-width: 52rem;
+  padding: 4px 24px 40px;
+  max-width: 60rem;
+}
+.judge > section {
+  margin-top: 34px;
+}
+.judge h2 + .mid {
+  margin: 6px 0 10px;
 }
 .scr {
   display: grid;

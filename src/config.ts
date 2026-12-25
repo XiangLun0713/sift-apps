@@ -19,9 +19,12 @@ export type SetupState = { gh: Tool; claude: Tool; login: string; owners: string
 export const READING: Record<Reading, { name: string; note: string }> = {
   all: {
     name: 'Every PR',
-    note: 'Claude reads each PR in your lists once, and again after a push. Everything is ready when you open it.',
+    note: 'Claude reads each PR in your lists once, and again after a push. Questions about a riskier PR follow when you open it.',
   },
-  opened: { name: 'When I open it', note: 'Claude reads a PR when you open it, in about 20 seconds.' },
+  opened: {
+    name: 'When I open it',
+    note: 'Claude reads a PR when you open it, in about 20 seconds. For a riskier one it then writes questions.',
+  },
   off: { name: 'Off', note: 'Nothing is sent to Claude. Lists, diffs, reviews, checks and merging still work.' },
 };
 export const rulesOf = (c: Config): RiskRules => c.risk ?? RULES;

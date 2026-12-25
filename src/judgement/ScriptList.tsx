@@ -19,6 +19,10 @@ export function ScriptList({ sift, making }: { sift: Sift; making: Making }) {
           </button>
         </span>
       </h2>
+      <p className="mid">
+        A comment you keep making can become a script. It looks at every new line, holds a PR back when it finds
+        something, and has your comment ready.
+      </p>
       {!scripts.all.length && (
         <p className="mid">
           None yet. Leave a comment on a line, then press <Key id="script" />.
