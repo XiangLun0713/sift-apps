@@ -10,15 +10,15 @@ for(const p of PRS){
 const P=id=>PRS.find(p=>p.id==id),O=id=>[NEWPR,...OWN].find(p=>p.id==id);
 
 // ---- keys. One table, so every label, the keyboard page and the handler agree
-const KEYDEF={fine:'y',ask:'c',approve:'a',send:'s',skip:'n',whole:'w',peek:'i',ways:'x',layouts:'l',rule:'k',guard:'b',back:'[',undo:'z',mins:'m',pet:'p',git:'g',day:'t',desk:'d',judge:'j',openpr:'o',tour:'?'};
-const NAME={fine:'It’s fine',ask:'Ask the author',approve:'Approve',send:'Send comments',skip:'Next pull request',whole:'See the whole change',peek:'Who uses this',ways:'What’s in the way',layouts:'Layouts and panels',rule:'Never say it again',guard:'Guard this line',back:'Back to the last line',undo:'Undo the last send',mins:'How long have you got',pet:'Pet window',git:'Go to GitHub',day:'Your day',desk:'Your desk',judge:'Your judgement',openpr:'Open a pull request',tour:'All 53 ideas'};
+const KEYDEF={fine:'y',ask:'c',approve:'a',send:'s',skip:'n',whole:'w',peek:'i',ways:'x',layouts:'l',rule:'k',guard:'b',back:'[',undo:'z',mins:'m',settings:',',list:'\\',pet:'p',git:'g',yours:'2',you:'1',judge:'j',openpr:'o',tour:'?'};
+const NAME={fine:'It’s fine',ask:'Ask the author',approve:'Approve',send:'Send comments',skip:'Next pull request',whole:'See the whole change',peek:'Who uses this',ways:'What’s in the way',layouts:'Layout',rule:'Never say it again',guard:'Guard this line',back:'Back to the last line',undo:'Undo the last send',mins:'How long have you got',pet:'Show or hide the pet',git:'Go to GitHub',you:'PRs to review',yours:'Your own PRs',settings:'Settings',list:'Hide or show the list',judge:'Your judgement',openpr:'Open a pull request',tour:'All 53 ideas'};
 const KEYSETS={Sift:{},Vim:{skip:'j',undo:'u',ask:'i',layouts:'w'},Gmail:{skip:'j',approve:'e',ask:'r'}};
 const swapKey=(m,a,k)=>{const o=Object.keys(m).find(x=>m[x]==k);if(o)m[o]=m[a];m[a]=k;return m};
 const kb=a=>`<kbd>${esc(S.map[a].toUpperCase())}</kbd>`;
 
 // ---- everything that can change
-const fresh=()=>({view:'desk',id:466,sel:466,q:{},ans:{},notes:{},seen:{},done:{},out:[],mins:0,order:'unblocks',pile:null,comp:null,open:null,own:{},opened:false,plan:null,yes:{},
-  pet:false,level:{review:'Speak',mine:'Speak',other:'Count'},map:{...KEYDEF},set:'Sift',lay:{},mine:[],hist:[],guards:{'src/orders/submit.ts|return send(order);':1},rules:[],
+const fresh=()=>({tab:'you',at:{k:'pr',id:466},page:null,col:1,w1:290,w2:410,preset:'today',frame:'three',secs:null,openSec:{},pin:{},id:466,q:{},ans:{},notes:{},seen:{},done:{},out:[],mins:0,planned:null,wsure:0,order:'unblocks',pile:null,comp:null,open:null,own:{},opened:false,plan:null,yes:{},
+  petm:'window',petwas:'window',petat:'list',petout:false,pets:[],petid:1,stay:false,min:false,cnt:0,level:{review:'Speak',mine:'Speak',other:'Count'},map:{...KEYDEF},set:'Sift',lay:{},mine:[],hist:[],guards:{'src/orders/submit.ts|return send(order);':1},rules:[],
   lid:false,phone:'off',bag:[],term:[['out','Connected to Sift. I can read and suggest.']],sug:{},vac:false,score:[...PAST],taste:[...TASTE],hub:{},plugs:[],code:PLUGS[0].c,plug:0});
 let S=fresh();
 const RANK={unblocks:[466,471,451,482,490,479,475],unsure:[482,471,451,466,490,475,479]};
@@ -48,4 +48,4 @@ function dlg(name,html,o={}){dlgNow=name;$('dlg').innerHTML=`<div class="dh"><h2
 const timers={};let note='',nt;
 function toast(){const o=S.out.at(-1);$('toast').innerHTML=o?`<div><span>${o.text}${S.out.length>1?`, and ${S.out.length-1} more waiting`:''}</span><button data-a="undo">Undo ${kb('undo')}</button></div><i style="animation-duration:${Math.max(0,o.end-Date.now())}ms"></i>`:note?`<div><span style="padding:10px 10px 10px 0">${note}</span></div>`:''}
 const tell=t=>{note=t;clearTimeout(nt);toast();nt=setTimeout(()=>{note='';toast()},4500)};
-function queue(o){o.end=Date.now()+5000;o.k=Date.now()+Math.random();S.out.push(o);timers[o.k]=setTimeout(()=>{S.out=S.out.filter(x=>x.k!=o.k);toast();if(!S.comp)$('keys').querySelector('[data-a=undo]')?.remove()},5000);note='';toast()}
+function queue(o){o.end=Date.now()+5000;o.k=Date.now()+Math.random();S.out.push(o);timers[o.k]=setTimeout(()=>{S.out=S.out.filter(x=>x.k!=o.k);toast();if(!S.comp)0},5000);note='';toast()}
