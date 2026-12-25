@@ -3,19 +3,20 @@
   "private": true,
   "version": "1.0.0",
   "type": "module",
+  "packageManager": "bun@1.5.0",
   "scripts": {
     "dev": "tauri dev",
-    "ui": "vite",
-    "ui:build": "tsc --noEmit && vite build",
+    "ui": "bun scripts/ui.ts dev",
+    "ui:build": "tsrs --noEmit && bun scripts/ui.ts build",
     "app": "bun scripts/build.ts && bun scripts/install.ts",
     "extension": "bun scripts/extension.ts",
     "test": "bun test scripts src && cargo test --manifest-path src-tauri/Cargo.toml",
     "lint": "bun scripts/lint.ts",
     "check": "bun scripts/check.ts",
     "fix": "biome check --write . ; cargo fmt --manifest-path src-tauri/Cargo.toml",
-    "test:ui": "vite build && playwright test",
+    "test:ui": "bun scripts/ui.ts build && playwright test",
     "prepare": "git config core.hooksPath .githooks || true",
-    "pictures": "vite build && bun scripts/pictures/take.ts"
+    "pictures": "bun scripts/ui.ts build && bun scripts/pictures/take.ts"
   },
   "dependencies": {
     "@tauri-apps/api": "^2.13.0",
@@ -29,9 +30,7 @@
     "@types/bun": "^1.5.0",
     "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
-    "@vitejs/plugin-react": "^6.3.1",
-    "typescript": "^7.1.2",
-    "vite": "^8.4.5"
+    "tsrs": "^7.1.0"
   },
   "license": "MIT"
 }
