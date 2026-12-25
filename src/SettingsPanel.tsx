@@ -4,8 +4,8 @@ import type { Config, SetupState, TagStyle } from './config';
 import { Key } from './Key';
 import { keyLabel } from './keys';
 import { RiskRules } from './RiskRules';
-import { Owners, ReadingChoice } from './Setup';
 import { Field, Pick, Row, Size, Switch } from './settingParts';
+import { Owners, ReadingChoice } from './Setup';
 
 const TAGS: Record<TagStyle, string> = { none: 'Nothing', letters: '[S]', words: 'Suggestion:' };
 

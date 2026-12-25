@@ -27,7 +27,6 @@ export function useChecks(pr: Pr | undefined, stamp: unknown): { checks: Checks 
   const key = pr && id(pr);
   const running = !!key && !!known.get(key)?.all.some((c) => c.state === 'running');
   const ask = useEffectEvent(() => api.checks(refOf(pr!.raw)));
-  // biome-ignore lint/correctness/useExhaustiveDependencies: a new stamp means that Sift has just checked GitHub
   useEffect(() => {
     if (!key) return;
     let live = true;
@@ -52,6 +51,7 @@ export function useChecks(pr: Pr | undefined, stamp: unknown): { checks: Checks 
       clearTimeout(first);
       clearInterval(again);
     };
+    // eslint-disable-next-line react-hooks/exhaustive-effect-dependencies -- a new stamp means that Sift has just checked GitHub
   }, [key, stamp, running]);
   return { checks: key ? known.get(key) : undefined, error };
 }

@@ -63,10 +63,10 @@ export function Find({ name, pane, query, again, onQuery, onGo, onWhole, onClose
     if (n) go(found, at < 0 ? (by > 0 ? 0 : n - 1) : (at + by + n) % n);
   };
 
-  // biome-ignore lint/correctness/useExhaustiveDependencies: asking for the search again brings you back to its box
   useEffect(() => {
     box.current?.focus();
     box.current?.select();
+    // eslint-disable-next-line react-hooks/exhaustive-effect-dependencies -- asking for the search again brings you back to its box
   }, [again]);
   // Typing goes to the first match from where you are reading.
   const start = useEffectEvent((e: HTMLElement, want: string) => {

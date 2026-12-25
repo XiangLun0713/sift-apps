@@ -10,7 +10,7 @@ import { outOfFastLane } from '../reading-aids/guard';
 import type { Guards } from '../reading-aids/useGuards';
 import { keep } from '../same';
 import { useSetting } from '../settings';
-import { type Snoozes, settle } from '../snooze';
+import { settle, type Snoozes } from '../snooze';
 import { useFiles } from './useFiles';
 import type { Notices } from './useNotices';
 

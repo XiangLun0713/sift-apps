@@ -77,7 +77,7 @@ export function Diff({
   const threads = useMemo(() => Map.groupBy(pr.raw.reviewThreads.nodes, (t) => t.path), [pr.raw]);
   const placesBy = useMemo(() => Map.groupBy(stops, (x) => x.path), [stops]);
   const { raw } = pr;
-  // biome-ignore lint/correctness/useExhaustiveDependencies: the text depends on the commit alone, and a new function draws every file again
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- the text depends on the commit alone, and a new function draws every file again
   const read = useCallback((path: string) => api.fileText(raw, path), [raw.headRefOid]);
   const wanted = find.toLowerCase();
   const spotsBy = useMemo(() => Map.groupBy(spots, (s) => s.path), [spots]);

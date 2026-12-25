@@ -47,6 +47,7 @@ export function PetWindow({ own }: { own: PetState }) {
   const [drag, setDrag] = useState<{ x: number; y: number; to?: Docked } | null>(null);
   const [, look] = useReducer((n: number) => n + 1, 0);
   // The columns come and go with the layout and with the settings pages, so this looks each time.
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- it stops by itself, because it only sets a column that changed
   useLayoutEffect(() => {
     const now = drag ? null : columnOf(spot.place);
     if (now !== column) setColumn(now);

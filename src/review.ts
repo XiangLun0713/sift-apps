@@ -37,18 +37,16 @@ function put(note: Note, files: ChangedFile[], line: number | null): Note {
 export function toNotes(raw: RawDraft, files: ChangedFile[], id: string): Note[] {
   const index = new Map(files.map((f, i) => [f.path, i]));
   return raw.comments
-    .map(
-      (c, i): Note => ({
-        id: `${id}-${i}`,
-        path: c.path,
-        line: c.line,
-        side: 'RIGHT',
-        tag: c.tag,
-        text: plain(c.text),
-        by: 'claude',
-        why: c.why,
-      }),
-    )
+    .map((c, i): Note => ({
+      id: `${id}-${i}`,
+      path: c.path,
+      line: c.line,
+      side: 'RIGHT',
+      tag: c.tag,
+      text: plain(c.text),
+      by: 'claude',
+      why: c.why,
+    }))
     .map((n) => put(n, files, n.line))
     .map((n) => ({ ...n, was: marked(n) }))
     .sort(

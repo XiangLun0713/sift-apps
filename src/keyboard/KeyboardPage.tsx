@@ -3,7 +3,7 @@ import { Grain } from '../bits';
 import { KEYS, PLAIN, written } from '../keys';
 import type { Risk } from '../risk';
 import { holdFor } from '../shell/hold';
-import { ACTIONS, holderOf, nameOf, PRESETS, plain, presetOf } from './keymap';
+import { ACTIONS, holderOf, nameOf, plain, presetOf, PRESETS } from './keymap';
 import type { Keyboard } from './useKeyboard';
 import './keyboard.css';
 

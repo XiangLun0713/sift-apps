@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test';
-import { SUMS, same } from './gh';
+import { same, SUMS } from './gh';
 
 test('a changed download of gh is refused', () => {
   const bytes = new TextEncoder().encode('gh');
