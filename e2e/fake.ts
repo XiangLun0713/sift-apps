@@ -4,6 +4,7 @@ import { guess } from './fake/guess';
 import { judgement } from './fake/judgement';
 import { own } from './fake/own';
 import { phone } from './fake/phone';
+import { plugins } from './fake/plugins';
 import { questions } from './fake/questions';
 import { queue } from './fake/queue';
 import { reading } from './fake/reading';
@@ -34,6 +35,7 @@ const PARTS: Part[] = [
   judgement,
   own,
   phone,
+  plugins,
   questions,
   queue,
   reading,

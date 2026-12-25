@@ -5,6 +5,7 @@ import { guess } from './api/guess';
 import { judgement } from './api/judgement';
 import { own } from './api/own';
 import { phone } from './api/phone';
+import { plugins } from './api/plugins';
 import { questions } from './api/questions';
 import { queue } from './api/queue';
 import { reading } from './api/reading';
@@ -18,6 +19,7 @@ export type { Decision, Opened, Score, Sealed, ToGuess } from './api/guess';
 export type { KnownPr } from './api/judgement';
 export type { Behind, EditNow, Label, Plan, Reviewer, Way } from './api/own';
 export type { PhoneAnswer, PhoneState, PhoneYes } from './api/phone';
+export type { Part, Plugin, Seen } from './api/plugins';
 export type { Question, Questions, Unsure } from './api/questions';
 export type { FoundPr, Queue } from './api/queue';
 export type { Commit, Left } from './api/reading';
@@ -34,6 +36,7 @@ export const api = {
   ...judgement,
   ...own,
   ...phone,
+  ...plugins,
   ...questions,
   ...queue,
   ...reading,
