@@ -6,8 +6,9 @@ use crate::{
     pr::PrRef,
     store::Store,
 };
+use serde::{Deserialize, Serialize, de::IgnoredAny};
 use serde_json::{Value, json};
-use tauri::{AppHandle, State};
+use tauri::{AppHandle, State, ipc::Response};
 
 feature![
     queue,
@@ -23,30 +24,50 @@ feature![
 
 /// The last queue GitHub gave, so the window is never empty while a check runs.
 #[tauri::command(async)]
-fn queue(store: State<'_, Store>) -> Value {
-    let queue = store
-        .get("queue")
-        .and_then(|q| serde_json::from_str::<Value>(&q).ok());
-    let (mut briefs, mut checks) = (serde_json::Map::new(), serde_json::Map::new());
-    let prs = |k: &str| {
-        queue
-            .as_ref()
-            .and_then(|q| q[k].as_array().cloned())
-            .unwrap_or_default()
-    };
-    let known = |key: String| store.get(&key).and_then(|v| serde_json::from_str(&v).ok());
-    for pr in prs("asked").iter().chain(&prs("mine")) {
-        let Some(files) = github::known_files(&store, pr) else {
+fn queue(store: State<'_, Store>) -> Response {
+    Response::new(known(&store))
+}
+
+/// What names a PR and its code. The rest of the queue goes to the interface as it is stored.
+#[derive(Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct Named {
+    repository: Value,
+    number: u64,
+    head_ref_oid: String,
+}
+#[derive(Default, Deserialize)]
+#[serde(default)]
+struct Lists {
+    asked: Vec<Named>,
+    mine: Vec<Named>,
+}
+
+/// Puts the answer together from the stored texts, because taking them apart and writing them again took most
+/// of the time. Each is still checked, so a broken one is left out and cannot spoil the others.
+fn known(store: &Store) -> String {
+    let stored = store.get("queue").and_then(|text| {
+        let lists: Lists = serde_json::from_str(&text).ok()?;
+        Some((text, lists))
+    });
+    let (queue, lists) = stored.unwrap_or_else(|| ("null".into(), Lists::default()));
+    let (mut briefs, mut checks) = (Vec::new(), Vec::new());
+    for pr in lists.asked.iter().chain(&lists.mine) {
+        let pr = json!(pr);
+        let Some(code) = github::known_code(store, &pr) else {
             continue;
         };
-        if let Some(b) = known(claude::key(pr, &files)) {
-            briefs.insert(claude::name(pr), b);
-        }
-        if let Some(c) = known(claude::check_key(pr, &files)) {
-            checks.insert(claude::name(pr), c);
-        }
+        let name = json!(claude::name(&pr));
+        let entry = |key: String| {
+            let text = store.get(&key)?;
+            serde_json::from_str::<IgnoredAny>(&text).ok()?;
+            Some(format!("{name}:{text}"))
+        };
+        briefs.extend(entry(claude::brief_key(&pr, &code)));
+        checks.extend(entry(claude::check_key(&pr, &code)));
     }
-    json!({ "queue": queue, "briefs": briefs, "checks": checks })
+    let (briefs, checks) = (briefs.join(","), checks.join(","));
+    format!(r#"{{"queue":{queue},"briefs":{{{briefs}}},"checks":{{{checks}}}}}"#)
 }
 
 #[tauri::command(async)]
@@ -93,4 +114,44 @@ fn files_at(store: State<'_, Store>, pr: Value, oid: String) -> Result<String, S
 #[tauri::command(async)]
 fn file_text(pr: Value, path: String) -> Result<String, String> {
     github::file_text(&pr, &path)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn pr(number: u64) -> Value {
+        json!({ "repository": { "name": "web", "owner": { "login": "acme" } }, "number": number,
+            "headRefOid": "one", "title": "“Quotes” and \\" })
+    }
+
+    #[test]
+    fn the_list_comes_with_what_claude_said_and_reads_no_diff_twice() {
+        let s = Store::memory();
+        let queue =
+            json!({ "me": "robin", "asked": [pr(1), pr(2)], "mine": [pr(3)], "failed": [] });
+        s.put("queue", &queue.to_string()).unwrap();
+        s.put("files:acme/web#1@one", "[1]").unwrap();
+        s.put("files:acme/web#3@one", "[3]").unwrap();
+        s.put(&claude::key(&pr(1), "[1]"), r#"{"said":1}"#).unwrap();
+        s.put(&claude::key(&pr(3), "[3]"), "{ broken").unwrap();
+        let check = claude::check_key(&pr(3), &claude::hash(&["[3]"]));
+        s.put(&check, r#"{"said":3}"#).unwrap();
+        let want = json!({ "queue": queue, "briefs": { "acme/web#1": { "said": 1 } },
+            "checks": { "acme/web#3": { "said": 3 } } });
+        let read = || serde_json::from_str::<Value>(&known(&s)).unwrap();
+        assert_eq!(read(), want);
+        // From now on the hash is enough.
+        s.put("files:acme/web#1@one", "not looked at").unwrap();
+        assert_eq!(read(), want);
+    }
+
+    #[test]
+    fn without_a_queue_the_answer_is_empty() {
+        let s = Store::memory();
+        let empty = r#"{"queue":null,"briefs":{},"checks":{}}"#;
+        assert_eq!(known(&s), empty);
+        s.put("queue", "{ broken").unwrap();
+        assert_eq!(known(&s), empty);
+    }
 }

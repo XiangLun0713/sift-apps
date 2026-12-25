@@ -1,4 +1,4 @@
-import { api } from '../api';
+import { api, type StoredDrafts } from '../api';
 import type { Config } from '../config';
 import { useHold } from '../shell/useHold';
 import { useShell } from '../shell/useShell';
@@ -24,7 +24,7 @@ import { useThreads } from './useThreads';
 
 export type Sift = ReturnType<typeof useSift>;
 /** All of Sift's state, one part for each job. A part may only use the ones above it. */
-export function useSift(config: Config, onConfig: (next: Config) => Promise<void>) {
+export function useSift(config: Config, onConfig: (next: Config) => Promise<void>, stored: StoredDrafts) {
   const ai = config.reading !== 'off';
   const look = useLook();
   const shell = useShell();
@@ -33,7 +33,7 @@ export function useSift(config: Config, onConfig: (next: Config) => Promise<void
   const queue = useQueue(config, notices);
   const rows = useRows(queue);
   const claude = useClaude(ai, queue, rows);
-  const drafts = useDrafts();
+  const drafts = useDrafts(stored, notices);
   const scroll = useScroll();
   const pane = usePane(rows, notices, sheet, scroll);
   const checked = useChecked(queue, rows, pane, notices);

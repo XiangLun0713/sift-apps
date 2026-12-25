@@ -3,6 +3,7 @@ import { mkdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { type Browser, type Page, webkit } from '@playwright/test';
 import { fakeScript } from '../../e2e/fake';
+import { show } from '../ui';
 import { closeUp, hero, THEMES, type Theme } from './art';
 import { story } from './story';
 
@@ -62,14 +63,11 @@ async function take(browser: Browser, theme: Theme, icon: string) {
 
 mkdirSync(join(root, 'docs'), { recursive: true });
 const icon = data(readFileSync(join(root, 'src-tauri/icons/128x128@2x.png')), 'image/png');
-const server = Bun.spawn(['bunx', 'vite', 'preview', '--port', String(PORT), '--strictPort'], {
-  cwd: root,
-  stdout: 'ignore',
-});
+const server = show(PORT);
 const browser = await webkit.launch();
 try {
   await Promise.all(THEMES.map((t) => take(browser, t, icon)));
 } finally {
   await browser.close();
-  server.kill();
+  await server.stop(true);
 }
