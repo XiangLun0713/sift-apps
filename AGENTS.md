@@ -56,6 +56,15 @@ These protect people's work and other people's code. Each has tests. Do not weak
 - Screen tests use the fake clock (`sift.wait()`) and wait for a state. Never sleep.
 - Test data is made up: `acme`, `globex`, `robin`, `kim`. Never use real names, code or pull requests, also not in screenshots, commit messages or pull requests.
 
+## Ask once, then build
+
+When the same input must always give the same answer, a script gives it, not Claude. Write the script the third time the question comes up.
+
+- Try it on past cases before anyone relies on it, and write down what it caught and its false alarms.
+- When it is not sure, it says so and never guesses.
+- It may hold a pull request back. It may never wave one through.
+- Keep asking Claude when the answer needs taste, intent or context from outside the code.
+
 ## Changing a command
 
 A command exists in four places: the function and the handler list in `main.rs`, `src/api.ts`, and `e2e/fake.ts`. `bun run check` fails when they differ.
@@ -66,6 +75,6 @@ Never post to a real pull request, merge one, or start Claude on code you were n
 
 ## Commits, pull requests and releases
 
-- Branch from `main`. One subject for each pull request. Titles are `feat:`, `fix:`, `docs:`, `test:` or `chore:` and say what changes for the user.
+- Branch from `main`, or from `v1` for a task in `V1.md`. One subject for each pull request. Titles are `feat:`, `fix:`, `docs:`, `test:` or `chore:` and say what changes for the user.
 - A change to `src/` or `src-tauri/src/` needs a test. When it truly cannot have one, put `No test: <reason>` in the pull request.
 - Releases are made by the owner: raise the version in `package.json` and `src-tauri/Cargo.toml`, merge, and push the tag `v<version>`.
