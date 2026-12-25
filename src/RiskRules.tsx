@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { type Config, type Rule, rulesOf, rulesToSave, wrongRule } from './config';
-import { RULES } from './model';
+import { RULES } from './risk';
 
 type Line = Rule & { id: number };
 let next = 0;

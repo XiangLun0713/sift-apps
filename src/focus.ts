@@ -1,4 +1,5 @@
-import { ACTIVE, type Item, type Pr, sortItems } from './model';
+import { ACTIVE, type Item, sortItems } from './groups';
+import type { Pr } from './model';
 import type { Row } from './patch';
 import type { Place } from './reading';
 

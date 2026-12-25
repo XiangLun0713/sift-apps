@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { api, refOf } from './api';
 import { type Check, type Checks, lasted, parts, tally } from './checks';
+import { Key } from './Key';
 import { keyOf, type Pr, type RawPr } from './model';
 import { PopFact } from './PopFact';
 
@@ -140,7 +141,7 @@ export const CiFact = ({ tone, label, checks, error, at, onLog, onRerun }: Props
               onRerun();
             }}
           >
-            Run the failed ones again <kbd>R</kbd>
+            Run the failed ones again <Key id="rerun" />
           </button>
         )}
       </>
