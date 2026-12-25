@@ -10,6 +10,7 @@ mod queue;
 mod reading;
 mod sift;
 mod talking;
+mod work;
 
 pub struct Feature {
     pub commands: &'static [&'static str],
@@ -24,6 +25,7 @@ const FEATURES: &[Feature] = &[
     reading::FEATURE,
     sift::FEATURE,
     talking::FEATURE,
+    work::FEATURE,
     crate::menu::FEATURE,
     crate::update::FEATURE,
 ];

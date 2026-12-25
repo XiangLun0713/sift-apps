@@ -69,6 +69,7 @@ pub fn poll(app: &AppHandle) {
         .as_ref()
         .ok()
         .and_then(|q| serde_json::from_str(q).ok());
+    app.state::<Store>().keep_what_is_used();
     let reached = done.is_ok();
     if let (true, Ok(now)) = (reached, SystemTime::now().duration_since(UNIX_EPOCH)) {
         let _ = app.state::<Store>().put(SYNCED, &now.as_secs().to_string());
