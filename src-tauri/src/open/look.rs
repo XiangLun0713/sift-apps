@@ -1,0 +1,116 @@
+//! What a PR from a branch would hold: its files, its commits, and the template of the repository.
+
+use super::{Branch, is_branch};
+use crate::{github, store::Store};
+use serde::{Deserialize, Serialize};
+use serde_json::Value;
+
+/// GitHub stops at this many files here and does not say so.
+const MOST: usize = 300;
+const TEMPLATES: &str =
+    "query($o:String!,$r:String!){repository(owner:$o,name:$r){pullRequestTemplates{body}}}";
+
+#[derive(Debug, Deserialize)]
+struct Compared {
+    commits: Vec<Commit>,
+    files: Vec<Value>,
+}
+
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct Commit {
+    oid: String,
+    /// The whole message.
+    text: String,
+}
+
+#[derive(Debug, Serialize)]
+pub struct Look {
+    /// The oldest first.
+    commits: Vec<Commit>,
+    /// Null when there are too many to show.
+    files: Option<Vec<Value>>,
+    template: String,
+}
+
+/// With one template there is nothing to choose. With several, GitHub does not say which is meant.
+fn the_template(found: &Value) -> String {
+    let all = found["data"]["repository"]["pullRequestTemplates"].as_array();
+    match all.map(Vec::as_slice) {
+        Some([one]) => one["body"].as_str().unwrap_or_default().into(),
+        _ => String::new(),
+    }
+}
+
+fn from(compared: Compared, template: String) -> Look {
+    Look {
+        commits: compared.commits,
+        files: (compared.files.len() < MOST).then_some(compared.files),
+        template,
+    }
+}
+
+/// Stores the files as those of PR 0 at this commit, so that all that reads a PR can read them too.
+pub fn look(store: &Store, at: &Branch, base: &str, commit: &str) -> Result<Look, String> {
+    if !github::is_commit(commit) || !is_branch(base) {
+        return Err("This is not a branch".into());
+    }
+    let url = format!(
+        "repos/{}/{}/compare/{}...{commit}",
+        at.owner,
+        at.repo,
+        github::encode(base)
+    );
+    let said = github::gh(&[
+        "api",
+        &url,
+        "--jq",
+        "{commits:[.commits[]|{oid:.sha,text:.commit.message}],files:[.files[]|{path:.filename,status,add:.additions,del:.deletions,patch}]}",
+    ])
+    .map_err(|e| match e.contains("404") {
+        true => format!("There is no branch {base} to compare with"),
+        false => e,
+    })?;
+    let compared = serde_json::from_str(&said).map_err(|e| e.to_string())?;
+    let template = github::graphql(TEMPLATES, &[("o", &at.owner), ("r", &at.repo)])
+        .map(|found| the_template(&found))
+        .unwrap_or_default();
+    let look = from(compared, template);
+    if let Some(files) = &look.files {
+        let text = Value::Array(files.clone()).to_string();
+        store.put(&github::files_key_of(&at.pr(0), commit), &text)?;
+    }
+    Ok(look)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use serde_json::json;
+
+    #[test]
+    fn a_template_is_used_only_when_there_is_one() {
+        let with = |all: Value| {
+            the_template(&json!({ "data": { "repository": { "pullRequestTemplates": all } } }))
+        };
+        assert_eq!(with(json!([{ "body": "## Why" }])), "## Why");
+        assert_eq!(with(json!([{ "body": "a" }, { "body": "b" }])), "");
+        assert_eq!(with(Value::Null), "");
+    }
+
+    #[test]
+    fn a_list_that_github_cut_off_is_not_taken_for_all_files() {
+        let look = |n: usize| {
+            let files = vec![json!({}); n];
+            from(
+                Compared {
+                    commits: vec![],
+                    files,
+                },
+                String::new(),
+            )
+            .files
+        };
+        assert_eq!(look(2).map(|f| f.len()), Some(2));
+        assert!(look(MOST).is_none());
+    }
+}

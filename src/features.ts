@@ -5,6 +5,7 @@ import { doors } from './doors';
 import type { Feature } from './feature';
 import { judgement } from './judgement';
 import { keyboard } from './keyboard';
+import { open } from './open';
 import { own } from './own';
 import { panels } from './panels/feature';
 import { pet } from './pet';
@@ -24,6 +25,7 @@ export const FEATURES: Feature[] = [
   stack,
   clash,
   own,
+  open,
   questions,
   keyboard,
   judgement,

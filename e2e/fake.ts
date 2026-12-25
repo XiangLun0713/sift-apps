@@ -5,6 +5,7 @@ import { doors } from './fake/doors';
 import { drafting } from './fake/drafting';
 import { guess } from './fake/guess';
 import { judgement } from './fake/judgement';
+import { open } from './fake/open';
 import { own } from './fake/own';
 import { phone } from './fake/phone';
 import { plugins } from './fake/plugins';
@@ -40,6 +41,7 @@ const PARTS: Part[] = [
   drafting,
   guess,
   judgement,
+  open,
   own,
   phone,
   plugins,
