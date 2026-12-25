@@ -2,9 +2,11 @@ import { useMemo } from 'react';
 import { api, refOf } from '../api';
 import type { Config } from '../config';
 import type { Spot } from '../Diff';
+import type { Guess } from '../judgement/useGuess';
 import { keyLabel } from '../keys';
 import { called, fileKey } from '../model';
 import type { LayoutState } from '../panels/useLayout';
+import type { QuestionState } from '../questions/useQuestions';
 import { lessons } from '../review';
 import { type Draft, type Note, type Side, toReview, undecided, type Verdict, written } from '../talk';
 import { marksOf } from '../work';
@@ -28,11 +30,13 @@ export function useReview(
   { turn }: LayoutState,
   { drafts, change: changeAny, remove: removeDraft, restore }: Drafts,
   { stop, setStop }: Pane,
+  { marks: answers }: QuestionState,
   { reveal, unfold }: Reading,
   { own }: Own,
   { select, advance }: Moves,
   { setPanel }: PanelState,
   { say, setProblem, outbox }: Notices,
+  { decided }: Guess,
 ) {
   const draft = pr && drafts[pr.key];
   const writes = !!pr && !own && !doneNow[pr.key] && pr.raw.state === 'OPEN';
@@ -43,14 +47,23 @@ export function useReview(
   };
   const oldCode = () => say(`The author pushed. ${keyLabel('draft')} checks your draft against the new code.`);
 
+  /** Puts a comment in your review, unless it cannot have one now. */
+  const put = (note: Omit<Note, 'id'>) => {
+    if (!pr || !writes) return false;
+    if (stale) {
+      oldCode();
+      return false;
+    }
+    change((d) => ({ ...d, notes: [...d.notes, { ...note, id: `note${Date.now().toString(36)}` }] }));
+    return true;
+  };
   const add = (path: string | null, line: number, side: Side) => {
     if (!pr || !writes) return;
     if (stale) return oldCode();
     if (!path) turn('brief');
     const here = draft?.notes.find((n) => n.path === path && n.line === line && n.side === side);
     if (here) return document.querySelector<HTMLTextAreaElement>(`#${here.id} textarea`)?.focus();
-    const note: Note = { id: `note${Date.now().toString(36)}`, path, line, side, tag: null, text: '' };
-    change((d) => ({ ...d, notes: [...d.notes, note] }));
+    put({ path, line, side, tag: null, text: '' });
   };
   const edit = (id: string, c: Partial<Note>) =>
     change((d) => ({ ...d, notes: d.notes.map((n) => (n.id === id ? { ...n, ...c } : n)) }));
@@ -77,8 +90,8 @@ export function useReview(
         : 'All checked, nothing kept',
     );
   };
-  const editNote = () => {
-    const n = draft?.notes.find((x) => x.id === stop) ?? undecided(draft)[0];
+  const editNote = (id = stop) => {
+    const n = draft?.notes.find((x) => x.id === id) ?? undecided(draft)[0];
     if (!n) return;
     goNote(n.id);
     onceDrawn(() =>
@@ -111,8 +124,9 @@ export function useReview(
       send: () =>
         api.review(refOf(raw), toReview(d, raw.headRefOid, config.tags)).then(() => {
           removeDraft(key);
-          const marks = marksOf(d);
+          const marks = [...answers, ...marksOf(d)];
           if (marks.length) api.mark(refOf(raw), raw.headRefOid, marks).catch(say);
+          void decided(raw, d.verdict);
           const learnt = lessons(d);
           if (learnt.length) api.learn(learnt).catch(say);
           void api.checkNow();
@@ -145,6 +159,7 @@ export function useReview(
     stale,
     canPost,
     spots,
+    put,
     add,
     edit,
     remove,

@@ -10,12 +10,12 @@ import type { Rows } from './useRows';
 export type Checked = ReturnType<typeof useChecked>;
 /** The checks of the PR you are on: which failed, their logs, and running them again. */
 export function useChecked(
-  { queue }: QueueState,
+  { checked }: QueueState,
   { pr }: Rows,
   { log, showLog, closeLog }: Pane,
   { say, setProblem, outbox }: Notices,
 ) {
-  const { checks, error } = useChecks(pr, queue);
+  const { checks, error } = useChecks(pr, checked);
   const failing = checks?.all.filter((c) => c.state === 'failed' || c.state === 'cancelled') ?? [];
   const firstLog = () => {
     if (log) return closeLog();

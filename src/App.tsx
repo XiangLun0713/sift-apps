@@ -6,7 +6,7 @@ import { Header } from './app/Header';
 import { ListColumn } from './app/ListColumn';
 import { Notices } from './app/Notices';
 import { Panels } from './app/Panels';
-import { talkOf } from './app/talk';
+import { useTalkOf } from './app/talk';
 import { useFeatures } from './app/useFeatures';
 import { useKeys } from './app/useKeys';
 import { useSift } from './app/useSift';
@@ -25,11 +25,12 @@ export function App({ config, drafts, onConfig }: Props) {
   const features = useFeatures(sift);
   useKeys(sift, features);
   useWalk(sift, features);
+  const talk = useTalkOf(sift);
   const { look, queue, rows, layout } = sift;
   const { widths, setWidths } = look;
   const synced = syncedWords(queue.status?.synced_at ?? null, new Date(queue.now));
   return (
-    <TalkContext value={talkOf(sift)}>
+    <TalkContext value={talk}>
       <Header sift={sift} synced={synced} />
       <main
         id="app"

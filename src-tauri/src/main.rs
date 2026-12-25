@@ -9,6 +9,7 @@ mod draft;
 mod edit;
 mod find;
 mod github;
+mod guess;
 mod handoff;
 #[cfg(test)]
 mod live;
@@ -19,7 +20,9 @@ mod poll;
 mod pr;
 mod questions;
 mod read;
+mod same;
 mod setup;
+mod since;
 mod store;
 mod threads;
 mod tone;

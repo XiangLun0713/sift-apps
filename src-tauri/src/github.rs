@@ -3,12 +3,14 @@
 use crate::{
     claude,
     pr::{PrRef, is_name},
+    since,
     store::Store,
 };
 use base64::{Engine, engine::general_purpose::STANDARD};
 use serde::Deserialize;
 use serde_json::{Value, json};
 use std::{
+    collections::BTreeSet,
     io::Write,
     path::PathBuf,
     process::{Command, Output, Stdio},
@@ -217,7 +219,7 @@ fn s(v: &Value) -> &str {
     v.as_str().unwrap_or_default()
 }
 
-fn known_files(store: &Store, pr: &Value) -> Option<String> {
+pub fn known_files(store: &Store, pr: &Value) -> Option<String> {
     store.get(&files_key(pr))
 }
 
@@ -398,6 +400,19 @@ fn needs_you_again(pr: &Value, me: &str) -> bool {
         })
 }
 
+/// Marks the PRs with news since your review. Of those after the first `sure`, the others stay away.
+fn come_back(asked: Vec<Value>, sure: usize, news: &BTreeSet<usize>) -> Vec<Value> {
+    (asked.into_iter().enumerate())
+        .filter(|(i, _)| *i < sure || news.contains(i))
+        .map(|(i, mut pr)| {
+            if news.contains(&i) {
+                pr["changedSince"] = true.into();
+            }
+            pr
+        })
+        .collect()
+}
+
 /// Reads the queue and your own PRs, then the files of every PR that is new or was pushed to.
 /// `scope` limits it to your owners.
 pub fn sync(store: &Store, scope: &str) -> Result<String, String> {
@@ -414,24 +429,40 @@ pub fn sync(store: &Store, scope: &str) -> Result<String, String> {
         )
     });
     let ((me, mut asked), (_, mine)) = (asked?, mine?);
-    asked.extend(before?.1.into_iter().filter(|p| needs_you_again(p, &me)));
+    let (again, rest): (Vec<Value>, Vec<Value>) =
+        (before?.1.into_iter()).partition(|p| needs_you_again(p, &me));
+    asked.extend(again);
+    // These come back only when the author's own code changed, which takes their files to tell.
+    let sure = asked.len();
+    asked.extend(rest.into_iter().filter(|p| since::reviewed(p).is_some()));
+    let heads = since::heads(store);
     let all: Vec<&Value> = asked.iter().chain(&mine).collect();
     let (next, failed) = (AtomicUsize::new(0), Mutex::new(Vec::new()));
+    let news = Mutex::new(BTreeSet::new());
     thread::scope(|t| {
         for _ in 0..6 {
             t.spawn(|| {
-                while let Some(pr) = all.get(next.fetch_add(1, Ordering::Relaxed)) {
-                    if let Err(e) = files(store, pr) {
-                        failed
-                            .lock()
-                            .unwrap()
-                            .push(format!("#{}: {e}", pr["number"]));
+                loop {
+                    let i = next.fetch_add(1, Ordering::Relaxed);
+                    let Some(pr) = all.get(i) else { break };
+                    match files(store, pr) {
+                        Ok(now) => {
+                            since::keep_answers(store, pr, &now, heads.get(&claude::name(pr)));
+                            if i < asked.len() && since::changed(store, pr, &now) {
+                                news.lock().unwrap().insert(i);
+                            }
+                        }
+                        Err(e) => {
+                            let what = format!("#{}: {e}", pr["number"]);
+                            failed.lock().unwrap().push(what);
+                        }
                     }
                 }
             });
         }
     });
     let failed = failed.into_inner().unwrap();
+    let asked = come_back(asked, sure, &news.into_inner().unwrap());
     let doc = json!({ "me": me, "asked": asked, "mine": mine, "failed": failed }).to_string();
     store.put("queue", &doc)?;
     Ok(doc)
@@ -561,6 +592,14 @@ mod tests {
         )));
         assert!(!needs(pr("COMMENTED", "old", false, vec![me, bot])));
         assert!(!needs(pr("COMMENTED", "old", false, vec![lee])));
+    }
+
+    #[test]
+    fn a_pr_you_commented_on_comes_back_with_news_only() {
+        let pr = |n: u64| json!({ "number": n });
+        let back = come_back(vec![pr(1), pr(2), pr(3), pr(4)], 2, &BTreeSet::from([1, 3]));
+        let new = |n: u64| json!({ "number": n, "changedSince": true });
+        assert_eq!(back, [pr(1), new(2), new(4)]);
     }
 
     #[test]
