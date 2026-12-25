@@ -96,6 +96,7 @@ fn the_door_has_no_way_to_github() {
         "write::",
         "own::",
         "after::",
+        "clash::",
         "edit::",
         "threads::",
         "commands::",

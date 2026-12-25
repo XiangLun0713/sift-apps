@@ -1,5 +1,6 @@
 import { after } from './fake/after';
 import { checks } from './fake/checks';
+import { clash } from './fake/clash';
 import { doors } from './fake/doors';
 import { drafting } from './fake/drafting';
 import { guess } from './fake/guess';
@@ -34,6 +35,7 @@ export type Part = (world: World, tools: Tools) => Record<string, (args: Args) =
 const PARTS: Part[] = [
   after,
   checks,
+  clash,
   doors,
   drafting,
   guess,
