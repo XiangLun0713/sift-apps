@@ -15,6 +15,8 @@ export type Hold = ReturnType<typeof useHold>;
 export function useHold(
   { pr }: Rows,
   { writes, draft, canPost, approve, postDraft }: Review,
+  /** Shows a guarded line that this PR changes, once, in place of approving. True when it did. */
+  stopped: () => boolean,
   { panel, setPanel }: PanelState,
   { say }: Notices,
 ) {
@@ -24,7 +26,8 @@ export function useHold(
   const by = useRef('');
   const send = draft ? postDraft : approve;
   const ready = draft ? canPost : writes;
-  const ms = pr && (!draft || draft.verdict === 'APPROVE') ? holdFor(pr.risk) : 0;
+  const approves = !draft || draft.verdict === 'APPROVE';
+  const ms = pr && approves ? holdFor(pr.risk) : 0;
   const latest = useRef(send);
   latest.current = send;
   const stop = useCallback(() => {
@@ -40,6 +43,7 @@ export function useHold(
   hint.current = explain;
   const start = (what: string) => {
     if (timer.current) return;
+    if (ready && approves && stopped()) return;
     // Sending also says why something cannot be sent.
     if (!ready || !ms) return send();
     by.current = what;
@@ -79,7 +83,11 @@ export function useHold(
   const about = `${pr ? fileKey(pr.raw) : ''} ${ms} ${ready}`;
   // biome-ignore lint/correctness/useExhaustiveDependencies: it closes because this changed
   useEffect(() => () => setPanel((p) => (p === 'approve' ? null : p)), [about, setPanel]);
-  const ask = () => (ms && ready ? setPanel('approve') : send());
+  const ask = () => {
+    if (ready && approves && stopped()) return;
+    if (ms && ready) setPanel('approve');
+    else send();
+  };
   return {
     on,
     ms,
