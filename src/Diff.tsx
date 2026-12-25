@@ -4,10 +4,12 @@ import { age, Chevron, num, Words } from './bits';
 import { CHUNK, fillGaps, oldLine, opens, type Range } from './expand';
 import { Faces } from './Faces';
 import { excerpt } from './focus';
+import { Key } from './Key';
 import { mechanicalFile } from './mechanical';
-import { type ChangedFile, kindOf, type Pr, type RawPr } from './model';
+import type { ChangedFile, Pr, RawPr } from './model';
 import { type Line, tokens, toRows } from './patch';
 import type { Place } from './reading';
+import { kindOf } from './risk';
 import { type Since, sinceRows } from './since';
 import { NoteCard, ReplyBox, TalkContext, useTalk } from './talk';
 
@@ -460,7 +462,7 @@ export function Diff({
   const files = (n: number) => `${n} ${n === 1 ? 'file' : 'files'}`;
   const flip = onWhole && (
     <button type="button" className="btn sm" onClick={onWhole}>
-      {whole ? 'Show less' : 'Show the whole diff'} <kbd>W</kbd>
+      {whole ? 'Show less' : 'Show the whole diff'} <Key id="whole" />
     </button>
   );
   const seen = pr.files.filter((f) => viewed[`${pr.key}|${f.path}`]).length;
@@ -477,11 +479,11 @@ export function Diff({
         {flip}
         <span className="step">
           <button type="button" title="Previous" onClick={() => onHop(-1)}>
-            <kbd>←</kbd>
+            <Key id="previousPlace" />
           </button>
           <span className="pos">{position}</span>
           <button type="button" title="Next" onClick={() => onHop(1)}>
-            <kbd>→</kbd>
+            <Key id="nextPlace" />
           </button>
         </span>
       </div>
@@ -596,15 +598,15 @@ export function CommitView({ pr, commit, position, find, onHop, onStep, onReady,
         </button>
         <span className="step">
           <button type="button" title="Previous" onClick={() => onHop(-1)}>
-            <kbd>←</kbd>
+            <Key id="previousPlace" />
           </button>
           <span className="pos">{position}</span>
           <button type="button" title="Next" onClick={() => onHop(1)}>
-            <kbd>→</kbd>
+            <Key id="nextPlace" />
           </button>
         </span>
         <button type="button" className="btn sm bare" onClick={onClose}>
-          Close <kbd>esc</kbd>
+          Close <Key id="close" />
         </button>
       </div>
       <div className="about">

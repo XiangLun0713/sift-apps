@@ -4,7 +4,9 @@ import { age, Grain, num, Words } from './bits';
 import { Ghosts } from './Clamp';
 import { LeftToDo } from './Contents';
 import { useDescription } from './description';
-import { blockers, called, type Item, type Pr } from './model';
+import { blockers, type Item } from './groups';
+import { Key } from './Key';
+import { called, type Pr } from './model';
 import { PopFact } from './PopFact';
 import { heldBack, type StackSaid, type Unread } from './reading';
 import { ReplyBox, useTalk } from './talk';
@@ -135,7 +137,7 @@ const Take = ({ text, open, basis, onOpen }: TakeProps) => (
     <summary>
       Claude's take
       <span>
-        <kbd>T</kbd>
+        <Key id="take" />
       </span>
     </summary>
     <p className="say tk">
@@ -161,6 +163,7 @@ export function Brief({
   guide,
   review,
   ci,
+  sections,
   remarks,
   bots,
   contents,
@@ -176,6 +179,7 @@ export function Brief({
   guide: Guide;
   review: ReactNode;
   ci(tone: string, label: string): ReactNode;
+  sections: ReactNode;
   remarks: ReactNode;
   bots: ReactNode;
   contents: ReactNode;
@@ -405,11 +409,12 @@ export function Brief({
           )}
         </>
       )}
+      {sections}
       <details open={guide.description} onToggle={(e) => guide.onDescription(e.currentTarget.open)}>
         <summary>
           Description
           <span>
-            by {pr.author} <kbd>B</kbd>
+            by {pr.author} <Key id="description" />
           </span>
         </summary>
         {guide.description && <Description key={pr.key} pr={pr} />}
@@ -455,12 +460,12 @@ export function Brief({
           )}
           {!behind && (
             <button type="button" className="btn sm unseen" disabled>
-              Update <kbd>U</kbd>
+              Update <Key id="update" />
             </button>
           )}
           {onUpdate && (
             <button type="button" className="btn sm" onClick={onUpdate}>
-              Update <kbd>U</kbd>
+              Update <Key id="update" />
             </button>
           )}
         </div>

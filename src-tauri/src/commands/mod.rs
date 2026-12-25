@@ -1,0 +1,51 @@
+//! What the interface can ask for. Each feature lists its own commands with `feature!`, in the file that
+//! holds them, and has one line here.
+
+use tauri::{Wry, ipc::Invoke};
+
+mod checks;
+mod drafting;
+mod own;
+mod queue;
+mod reading;
+mod sift;
+mod talking;
+mod work;
+
+pub struct Feature {
+    pub commands: &'static [&'static str],
+    pub run: fn(Invoke<Wry>) -> bool,
+}
+
+const FEATURES: &[Feature] = &[
+    checks::FEATURE,
+    drafting::FEATURE,
+    own::FEATURE,
+    queue::FEATURE,
+    reading::FEATURE,
+    sift::FEATURE,
+    talking::FEATURE,
+    work::FEATURE,
+    crate::menu::FEATURE,
+    crate::update::FEATURE,
+];
+
+/// Lists the commands of a feature. `bun run check` fails for a command that is on no list.
+#[macro_export]
+macro_rules! feature {
+    ($($command:ident),+ $(,)?) => {
+        pub const FEATURE: $crate::commands::Feature = $crate::commands::Feature {
+            commands: &[$(stringify!($command)),+],
+            run: tauri::generate_handler![$($command),+],
+        };
+    };
+}
+
+/// False for a command that no feature has, which Tauri then refuses.
+pub fn run(invoke: Invoke<Wry>) -> bool {
+    let name = invoke.message.command();
+    match FEATURES.iter().find(|f| f.commands.contains(&name)) {
+        Some(feature) => (feature.run)(invoke),
+        None => false,
+    }
+}

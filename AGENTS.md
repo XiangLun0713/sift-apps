@@ -14,14 +14,15 @@ Sift is a Mac app for clearing a pull request queue. Agents write most of its co
 
 ## Where things are
 
-| Part                 | What it does                                                                                                 |
-| -------------------- | ------------------------------------------------------------------------------------------------------------ |
-| `src-tauri/src/`     | The Rust side. It alone runs `gh`, `git` and `claude`, and keeps the database. `main.rs` holds the commands. |
-| `src/`               | The interface, in React. It calls Rust only through `src/api.ts`, and never uses the network.                |
-| `src-tauri/prompts/` | What Claude is asked, with a JSON schema for each answer.                                                    |
-| `e2e/`               | Screen tests. `world.ts` is a made-up GitHub, `fake.ts` stands in for Rust, `sift.ts` has the helpers.       |
-| `scripts/`           | The checks, the install and the Chrome extension.                                                            |
-| `quality/lint.json`  | Lint findings from before the rules. They only go down.                                                      |
+| Part                 | What it does                                                                                                                                   |
+| -------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
+| `src-tauri/src/`     | The Rust side. It alone runs `gh`, `git` and `claude`, and keeps the database. `commands/` holds the commands, by feature.                     |
+| `src/`               | The interface, in React. It calls Rust only through `src/api.ts`, which has a part for each feature in `src/api/`, and never uses the network. |
+| `src/app/`           | The main screen: one hook of state for each job, put together in `useSift.ts`, and one component for each column.                              |
+| `src-tauri/prompts/` | What Claude is asked, with a JSON schema for each answer.                                                                                      |
+| `e2e/`               | Screen tests. `world.ts` is a made-up GitHub, `fake.ts` stands in for Rust with a part for each feature in `fake/`, `sift.ts` has the helpers. |
+| `scripts/`           | The checks, the install and the Chrome extension.                                                                                              |
+| `quality/lint.json`  | Lint findings from before the rules. They only go down.                                                                                        |
 
 ## What must always hold
 
@@ -51,7 +52,7 @@ These protect people's work and other people's code. Each has tests. Do not weak
 
 - Keep the changes small and the names plain. Do not add a dependency when a few lines will do.
 - A comment explains why, or warns. It never repeats the code or tells the story of a change.
-- No file over 400 lines. `src/App.tsx` is far over, from before this rule. Move things out of it when you work there, and never add a feature inside it: make a component or a hook.
+- No file over 400 lines. `src/App.tsx` only puts the parts of the window together. Never add a feature inside it: make a component or a hook. A new feature gets a folder of its own and one line in `src/features.ts`.
 - Test what a user would notice, not how the code does it. A bug fix starts with a test that fails.
 - Screen tests use the fake clock (`sift.wait()`) and wait for a state. Never sleep.
 - Test data is made up: `acme`, `globex`, `robin`, `kim`. Never use real names, code or pull requests, also not in screenshots, commit messages or pull requests.
@@ -67,7 +68,7 @@ When the same input must always give the same answer, a script gives it, not Cla
 
 ## Changing a command
 
-A command exists in four places: the function and the handler list in `main.rs`, `src/api.ts`, and `e2e/fake.ts`. `bun run check` fails when they differ.
+A command exists in four places: the function and the `feature!` list in the Rust file that holds it, the feature's part in `src/api/`, and its answer in `e2e/fake/`. A new feature adds one line to `src-tauri/src/commands/mod.rs`, `src/api.ts` and `e2e/fake.ts`. `bun run check` fails when they differ, and when two features use one name.
 
 ## Never do this while testing
 

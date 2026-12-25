@@ -1,0 +1,20 @@
+import type { Part } from '../fake';
+
+export const queue: Part = (world, { keyOf }) => ({
+  queue: () => world.queue,
+  one: (a) => [...world.queue.queue.asked, ...world.queue.queue.mine].find((p) => keyOf(p) === keyOf(a.pr)) ?? null,
+  find_prs: () => [],
+  people: () => [{ login: 'kim', name: 'Kim' }],
+  description: () => world.description,
+  known_description: () => null,
+  files: (a) => {
+    const pr = a.pr as unknown as { headRefOid: string };
+    const known =
+      Object.entries(world.files).find(([k]) => k === `${keyOf(pr)}@${pr.headRefOid}`) ??
+      Object.entries(world.files).find(([k]) => k.startsWith(`${keyOf(pr)}@`));
+    return JSON.stringify(known?.[1] ?? []);
+  },
+  files_at: (a) =>
+    JSON.stringify(Object.entries(world.files).find(([k]) => k === `${keyOf(a.pr)}@${a.oid}`)?.[1] ?? []),
+  file_text: () => Array.from({ length: 500 }, (_, i) => `line ${i + 1}`).join('\n'),
+});

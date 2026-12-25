@@ -1,5 +1,6 @@
 import { Words } from './bits';
 import type { TagStyle } from './config';
+import { Key } from './Key';
 import { type Draft, NoteCard, toReview, undecided, type Verdict, written } from './talk';
 
 export const VERDICTS: Record<Verdict, string> = {
@@ -128,10 +129,10 @@ export function Preview({
         )}
         <div className="row2">
           <button type="button" className="btn main" disabled={!canPost} onClick={onPost}>
-            Post <kbd>⌘⏎</kbd>
+            Post <Key id="confirm" />
           </button>
           <button type="button" className="btn bare" onClick={onClose}>
-            Close <kbd>esc</kbd>
+            Close <Key id="close" />
           </button>
         </div>
       </div>

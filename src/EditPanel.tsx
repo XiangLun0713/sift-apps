@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { api, type EditNow, type Label, type PrRef, type Reviewer } from './api';
 import { changes, isEmpty, type Wanted } from './edit';
+import { Key } from './Key';
 import { type Image, used } from './mention';
 import { Write } from './Write';
 
@@ -205,10 +206,10 @@ export function EditPanel({ pr, name, onSave, onClose, onSay }: Props) {
         )}
         <div className="go">
           <button type="button" className="btn bare" onClick={close}>
-            Close <kbd>esc</kbd>
+            Close <Key id="close" />
           </button>
           <button type="button" className="btn main" disabled={!dirty || !want?.title.trim()} onClick={save}>
-            Save <kbd>⌘⏎</kbd>
+            Save <Key id="confirm" />
           </button>
         </div>
       </div>

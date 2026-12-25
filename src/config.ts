@@ -1,4 +1,4 @@
-import { type RiskRules, RULES } from './model';
+import { type RiskRules, RULES } from './risk';
 
 export type Reading = 'all' | 'opened' | 'off';
 export type TagStyle = 'letters' | 'words' | 'none';
