@@ -1,20 +1,20 @@
-import type { ContextType } from 'react';
+import { type ContextType, useState } from 'react';
 import type { Extra } from '../api';
-import type { TalkContext } from '../talk';
+import { steady } from '../same';
+import type { Note, TalkContext } from '../talk';
 import type { Sift } from './useSift';
 
+type Talk = ContextType<typeof TalkContext>;
 const NO_EXTRAS: Extra[] = [];
+const NO_NOTES: Note[] = [];
 
-/** What the comments in the diff and the brief need, wherever they stand. */
-export function talkOf({
-  config,
-  notices,
-  pane,
-  own,
-  remarks,
-  threads,
-  review,
-}: Sift): ContextType<typeof TalkContext> {
+/** What the comments in the diff and the brief need. The same object until it says something new, because every file draws again for a new one. */
+export function useTalkOf(sift: Sift): Talk {
+  const [give] = useState(() => steady<Talk>());
+  return give(talkOf(sift));
+}
+
+function talkOf({ config, notices, pane, own, remarks, threads, review }: Sift): Talk {
   return {
     people: threads.people,
     near: threads.near,
@@ -24,7 +24,7 @@ export function talkOf({
     apply: own.acts ? threads.applySuggestion : null,
     canComment: review.writes && !review.stale,
     tags: config.tags,
-    notes: review.draft?.notes ?? [],
+    notes: review.draft?.notes ?? NO_NOTES,
     stop: pane.stop,
     decide: review.decide,
     reply: threads.reply,

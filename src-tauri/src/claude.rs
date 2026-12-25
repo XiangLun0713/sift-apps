@@ -1,7 +1,7 @@
 //! Claude's reading of a PR. Each answer is stored against the content of the diff, so a PR is read again
-//! only when its code changes: not for comments, checks, edits to the text, or a restart.
+//! only when its code changes: not for comments, checks, edits to the text, a merge from main, or a restart.
 
-use crate::store::Store;
+use crate::{same::Same, store::Store};
 use serde_json::Value;
 use sha2::{Digest, Sha256};
 use std::{
@@ -140,6 +140,10 @@ pub fn second_read(
     }
 }
 
+fn left_key(pr: &Value, code: &str) -> String {
+    format!("left:{VERSION}:#{}:{code}", pr["number"])
+}
+
 /// What Claude thinks is left to do on your own draft. It runs once for each version of the code, and again
 /// only when you ask, because the description and the comments can change by themselves.
 pub fn left(
@@ -149,7 +153,7 @@ pub fn left(
     talk: impl Fn() -> Result<String, String>,
     how: Ask,
 ) -> Result<Option<Value>, String> {
-    let key = format!("left:{VERSION}:#{}:{}", pr["number"], hash(&[files]));
+    let key = left_key(pr, &hash(&[files]));
     let known = store.get(&key).and_then(|k| serde_json::from_str(&k).ok());
     if how == Ask::Never || (how == Ask::Once && known.is_some()) {
         return Ok(known);
@@ -178,6 +182,26 @@ pub enum Ask {
     /// When nothing is stored yet.
     Once,
     Again,
+}
+
+/// Stores what was said about one version of a diff for a later one with the same changes by the author. An
+/// answer that points at a line which is gone stays behind.
+pub fn carry(store: &Store, pr: &Value, was: &str, now: &str, same: &Same) {
+    let (was, now) = (hash(&[was]), hash(&[now]));
+    for kind in ["brief", "check", "left"] {
+        let (key, places): (fn(&Value, &str) -> String, _) = match kind {
+            "brief" => (brief_key, "read"),
+            "check" => (check_key, "bugs"),
+            _ => (left_key, ""),
+        };
+        let known = store.get(&key(pr, &was));
+        let Some(mut said) = known.and_then(|k| serde_json::from_str::<Value>(&k).ok()) else {
+            continue;
+        };
+        if places.is_empty() || same.place(&mut said["said"][places]).is_some() {
+            let _ = store.put(&key(pr, &now), &said.to_string());
+        }
+    }
 }
 
 /// A stack is described from what was said about its PRs, and again only when that changes.
