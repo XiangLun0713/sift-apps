@@ -34,7 +34,7 @@ export function useHold(
   }, []);
   const explain = () =>
     say(
-      `Hold ${keyLabel(draft ? 'confirm' : 'approve')} to approve. ${pr?.risk ? `The risk is ${pr.risk}.` : 'The risk is not known yet.'}`,
+      `Hold ${draft ? 'the button' : keyLabel('approve')} to approve. ${pr?.risk ? `The risk is ${pr.risk}.` : 'The risk is not known yet.'}`,
     );
   const hint = useRef(explain);
   hint.current = explain;
@@ -58,7 +58,7 @@ export function useHold(
       if (timer.current) hint.current();
       stop();
     };
-    // While ⌘ is down a Mac never tells that another key came up, so any other key ends the hold too.
+    // Once ⌘ is pressed a Mac no longer tells that A came up, so any other key ends the hold too.
     const other = (e: KeyboardEvent) => {
       if (e.code !== by.current) stop();
     };
@@ -79,20 +79,22 @@ export function useHold(
   const about = `${pr ? fileKey(pr.raw) : ''} ${ms} ${ready}`;
   // biome-ignore lint/correctness/useExhaustiveDependencies: it closes because this changed
   useEffect(() => () => setPanel((p) => (p === 'approve' ? null : p)), [about, setPanel]);
+  const ask = () => (ms && ready ? setPanel('approve') : send());
   return {
     on,
     ms,
     /** The button, held or clicked. `what` is the key that holds it, if one does. */
     start,
-    /** A is only for a PR without a draft, and ⌘⏎ only for one with. */
+    /** A is only for a PR without a draft. */
     approve: (what: string) => {
       if (!draft) start(what);
     },
-    post: (what: string) => {
-      if (draft) start(what);
+    /** ⌘⏎ is only for a draft. It asks, because a Mac does not tell when ⏎ comes up while ⌘ is down. */
+    post: () => {
+      if (draft) ask();
     },
     /** For a press that cannot be held, such as an action in ⌘K: it asks once more instead. */
-    ask: () => (ms && ready ? setPanel('approve') : send()),
+    ask,
     confirm: () => {
       setPanel(null);
       send();

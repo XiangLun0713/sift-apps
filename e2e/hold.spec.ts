@@ -89,15 +89,13 @@ async function draftApproval(sift: Sift) {
   await sift.actions.getByRole('button', { name: 'Approve', exact: true }).click();
 }
 
-test('a draft that approves takes the same hold, with ⌘⏎, on the button and in the preview', async ({ sift, page }) => {
+test('a draft that approves takes the same hold on its button, also in the preview', async ({ sift, page }) => {
   await draftApproval(sift);
-  await sift.press('Meta+Enter');
-  await expect(sift.toast).toContainText('Hold ⌘⏎ to approve. The risk is high.');
   await sift.actions.getByRole('button', { name: /^Post/ }).click();
+  await expect(sift.toast).toContainText('Hold the button to approve. The risk is high.');
   await page.locator('.review').getByRole('button', { name: 'Preview' }).click();
   const post = sift.dialog('Preview').getByRole('button', { name: /^Post/ });
   await post.click();
-  await sift.press('Meta+Enter');
   await expect(sift.dialog('Preview')).toBeVisible();
   expect(await sent(sift)).toEqual([]);
   await post.hover();
@@ -107,12 +105,27 @@ test('a draft that approves takes the same hold, with ⌘⏎, on the button and 
   await expect.poll(() => sent(sift)).toEqual([13]);
 });
 
-test('holding ⌘⏎ posts a draft that approves', async ({ sift, page }) => {
+test('⌘⏎ on a draft that approves asks first, and only a second press answers', async ({ sift, page }) => {
   await draftApproval(sift);
   await page.keyboard.down('Meta');
-  await sift.hold('Enter', 1_500);
+  // A key that is down already is sent again and again while it is held.
+  for (let i = 0; i < 5; i++) await page.keyboard.down('Enter');
+  await page.clock.runFor(3_000);
+  await expect(sift.dialog('Approve')).toContainText('Approve this high-risk PR?');
+  expect(await sent(sift)).toEqual([]);
+  await page.keyboard.up('Enter');
+  await page.keyboard.press('Enter');
   await page.keyboard.up('Meta');
   await expect.poll(() => sent(sift)).toEqual([13]);
+});
+
+test('⌘⏎ in the preview asks too', async ({ sift, page }) => {
+  await draftApproval(sift);
+  await page.locator('.review').getByRole('button', { name: 'Preview' }).click();
+  await sift.press('Meta+Enter');
+  await expect(sift.dialog('Preview')).toHaveCount(0);
+  await expect(sift.dialog('Approve')).toBeVisible();
+  expect(await sent(sift)).toEqual([]);
 });
 
 test('a draft with another verdict posts at once', async ({ sift }) => {

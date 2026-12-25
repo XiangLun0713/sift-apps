@@ -3,7 +3,7 @@ import { Key } from '../Key';
 import { called } from '../model';
 import { written } from '../talk';
 
-/** Asks once more, for whoever approves a riskier PR without holding a key or the button. */
+/** Asks once more, for a riskier PR that is approved without holding A or the button. */
 export function ApprovePanel({ sift: { hold, rows, review, sheet } }: { sift: Sift }) {
   const { pr } = rows;
   if (!pr) return null;

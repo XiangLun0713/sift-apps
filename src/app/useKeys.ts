@@ -46,7 +46,7 @@ function press(e: KeyboardEvent, s: Sift, features: Features) {
         else if (reply) s.threads.sendReply();
         else if (saying && on(e, '#remarks *')) sendSay();
         else if (panel === 'approve') s.hold.confirm();
-        else s.hold.post(e.code);
+        else s.hold.post();
       },
       larger: () => s.look.resize(0.5),
       smaller: () => s.look.resize(-0.5),
