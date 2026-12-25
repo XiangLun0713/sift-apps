@@ -3,6 +3,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { api, type Queue, type Status } from '../api';
 import { type Config, rulesOf } from '../config';
 import { ACTIVE, type Item, toItems } from '../groups';
+import type { Scripts } from '../judgement/useScripts';
 import { fileKey, keyOf, link, type RawPr, toPr } from '../model';
 import type { RawBrief } from '../reading';
 import { outOfFastLane } from '../reading-aids/guard';
@@ -14,7 +15,7 @@ import type { Notices } from './useNotices';
 
 export type QueueState = ReturnType<typeof useQueue>;
 /** Everything GitHub and Claude have said about your PRs, as the items of the list. */
-export function useQueue(config: Config, { say }: Notices, { hits }: Guards) {
+export function useQueue(config: Config, { say }: Notices, { hits }: Guards, { all: scripts }: Scripts) {
   const rules = useMemo(() => rulesOf(config), [config]);
   const [queue, setQueue] = useState<Queue>();
   const [status, setStatus] = useState<Status>();
@@ -67,10 +68,11 @@ export function useQueue(config: Config, { say }: Notices, { hits }: Guards) {
             rules,
             queue?.briefs[keyOf(r)] ?? guestBrief[fileKey(r)] ?? null,
             queue?.checks[keyOf(r)] ?? null,
+            scripts,
           );
         }),
       ),
-    [me, files, queue, resolved, guestBrief, rules],
+    [me, files, queue, resolved, guestBrief, rules, scripts],
   );
   // A PR you reviewed stays done until its author pushes again.
   const doneNow = useMemo(

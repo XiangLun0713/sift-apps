@@ -5,6 +5,7 @@ use tauri::{Wry, ipc::Invoke};
 
 mod checks;
 mod drafting;
+mod judgement;
 mod own;
 mod questions;
 mod queue;
@@ -21,6 +22,7 @@ pub struct Feature {
 const FEATURES: &[Feature] = &[
     checks::FEATURE,
     drafting::FEATURE,
+    judgement::FEATURE,
     own::FEATURE,
     questions::FEATURE,
     queue::FEATURE,

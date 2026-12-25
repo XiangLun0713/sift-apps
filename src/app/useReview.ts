@@ -41,12 +41,12 @@ export function useReview(
   };
   const oldCode = () => say(`The author pushed. ${keyLabel('draft')} checks your draft against the new code.`);
 
-  const add = (path: string | null, line: number, side: Side) => {
+  const add = (path: string | null, line: number, side: Side, text = '') => {
     if (!pr || !writes) return;
     if (stale) return oldCode();
     const here = draft?.notes.find((n) => n.path === path && n.line === line && n.side === side);
     if (here) return document.querySelector<HTMLTextAreaElement>(`#${here.id} textarea`)?.focus();
-    const note: Note = { id: `note${Date.now().toString(36)}`, path, line, side, tag: null, text: '' };
+    const note: Note = { id: `note${Date.now().toString(36)}`, path, line, side, tag: null, text };
     change((d) => ({ ...d, notes: [...d.notes, note] }));
   };
   const edit = (id: string, c: Partial<Note>) =>

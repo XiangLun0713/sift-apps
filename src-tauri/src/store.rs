@@ -11,6 +11,8 @@ use std::{
 /// How many days `used` may run behind. Telling the day costs one write of the document.
 const FRESH: u32 = 1;
 
+mod past;
+
 pub struct Store {
     db: Mutex<Connection>,
     /// What was read since the last `keep_what_is_used`, so that reading itself never writes.

@@ -213,6 +213,24 @@ fn files_key(pr: &Value) -> String {
     )
 }
 
+/// The same name for a PR that is known by its parts.
+pub fn files_key_of(pr: &PrRef, commit: &str) -> String {
+    format!("files:{}/{}#{}@{commit}", pr.owner, pr.repo, pr.number)
+}
+
+/// The other way round.
+pub fn from_files_key(key: &str) -> Option<(PrRef, String)> {
+    let (name, commit) = key.strip_prefix("files:")?.split_once('@')?;
+    let (repo, number) = name.split_once('#')?;
+    let (owner, repo) = repo.split_once('/')?;
+    let pr = PrRef {
+        owner: owner.into(),
+        repo: repo.into(),
+        number: number.parse().ok()?,
+    };
+    Some((pr, commit.into()))
+}
+
 fn s(v: &Value) -> &str {
     v.as_str().unwrap_or_default()
 }

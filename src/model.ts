@@ -1,3 +1,4 @@
+import { foundBy, type Script } from './judgement/script';
 import { type RawBrief, type RawCheck, type Reading, toReading } from './reading';
 import { areasOf, type Risk, type RiskRules, rate } from './risk';
 
@@ -91,13 +92,15 @@ export function toPr(
   rules: RiskRules,
   brief: RawBrief | null = null,
   check: RawCheck | null = null,
+  scripts: Script[] = [],
 ): Pr {
   const reviewers = raw.reviewRequests.nodes.map((n) => n.requestedReviewer).filter((r) => r !== null);
   const roll = raw.commits.nodes[0]?.commit.statusCheckRollup?.state;
   const last = raw.viewerLatestReview;
   const title = raw.title.replace(/`/g, '').replace(/^(\[\d+\/\d+\] )?\w+(\([^)]*\))?!?:\s*/, '') || raw.title;
+  const key = keyOf(raw);
   return {
-    key: keyOf(raw),
+    key,
     raw,
     repo: raw.repository.name,
     n: raw.number,
@@ -120,7 +123,7 @@ export function toPr(
     parent: null,
     areas: files ? areasOf(files, rules) : [],
     reading: files && brief ? toReading(brief, files, check) : null,
-    ...(files ? rate(files, rules) : { risk: null, why: [] }),
+    ...(files ? rate(files, rules, foundBy(scripts, key.split('#')[0]!, files)) : { risk: null, why: [] }),
   };
 }
 

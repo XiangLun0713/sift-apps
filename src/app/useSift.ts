@@ -1,5 +1,7 @@
 import { api, type StoredDrafts } from '../api';
 import type { Config } from '../config';
+import { useScriptStop } from '../judgement/useScriptStop';
+import { useScripts } from '../judgement/useScripts';
 import { useGuards } from '../reading-aids/useGuards';
 import { useStop } from '../reading-aids/useStop';
 import { useTrail } from '../reading-aids/useTrail';
@@ -34,7 +36,8 @@ export function useSift(config: Config, onConfig: (next: Config) => Promise<void
   const notices = useNotices();
   const sheet = usePanel();
   const guards = useGuards();
-  const queue = useQueue(config, notices, guards);
+  const scripts = useScripts();
+  const queue = useQueue(config, notices, guards, scripts);
   const rows = useRows(queue);
   const claude = useClaude(ai, queue, rows);
   const drafts = useDrafts(stored, notices);
@@ -49,7 +52,8 @@ export function useSift(config: Config, onConfig: (next: Config) => Promise<void
   const moves = useMoves(queue, rows, shell, pane, trail, reading, remarks, threads, sheet, notices);
   const review = useReview(config, queue, rows, drafts, pane, reading, own, moves, sheet, notices);
   const stop = useStop(rows, guards, pane, reading, trail, scroll, notices);
-  const hold = useHold(rows, review, stop, sheet, notices);
+  const scriptStop = useScriptStop(rows, review.draft, scripts, pane, reading, trail, scroll, notices);
+  const hold = useHold(rows, review, () => stop() || scriptStop(), sheet, notices);
   const drafting = useDrafting(ai, queue, rows, drafts, review, notices);
   const snooze = useSnooze(queue, rows, moves, sheet, notices);
   useLinks(notices.say);
@@ -64,6 +68,7 @@ export function useSift(config: Config, onConfig: (next: Config) => Promise<void
     notices,
     sheet,
     guards,
+    scripts,
     queue,
     rows,
     claude,
