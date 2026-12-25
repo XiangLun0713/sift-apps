@@ -27,6 +27,7 @@ mod store;
 mod threads;
 mod tone;
 mod update;
+mod uses;
 mod write;
 
 use app::{Shared, config, follow_link, log, open_pr, reveal, test_alert_now};

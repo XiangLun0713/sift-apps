@@ -12,6 +12,7 @@ mod queue;
 mod reading;
 mod sift;
 mod talking;
+mod uses;
 mod work;
 
 pub struct Feature {
@@ -29,6 +30,7 @@ const FEATURES: &[Feature] = &[
     reading::FEATURE,
     sift::FEATURE,
     talking::FEATURE,
+    uses::FEATURE,
     work::FEATURE,
     crate::menu::FEATURE,
     crate::update::FEATURE,

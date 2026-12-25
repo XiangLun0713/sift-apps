@@ -37,6 +37,7 @@ const TABLE = {
   description: key('B', 'b'),
   whole: key('W', 'w'),
   guard: key('⇧G', '⇧g'),
+  inspect: key('I', 'i'),
   log: key('⇧L', '⇧l'),
   rerun: key('R', 'r'),
 
@@ -132,6 +133,7 @@ export const HELP: [string, [string, ...KeyId[]][]][] = [
       ["Claude's take", 'take'],
       ["Body: the author's description", 'description'],
       ['Whole diff, or only what matters', 'whole'],
+      ['Inspect a name: who else uses it', 'inspect'],
       ['Guard the line you are on, or stop', 'guard'],
       ['Log of the first failed check', 'log'],
       ['Run failed checks again', 'rerun'],

@@ -6,6 +6,8 @@ const names = (sift: Sift) =>
   sift.brief.locator('.st').evaluateAll((all) => all.map((e) => e.childNodes[1]?.textContent));
 const section = (sift: Sift, name: string) => sift.brief.locator('.sec', { hasText: name });
 const title = (sift: Sift, name: string) => section(sift, name).locator('.st');
+/** Comes with the files of a PR that changes a name, so it stands last and pushes nothing down. */
+const USES = 'Who else uses it';
 const under = (sift: Sift) => sift.page.locator('#under');
 
 const failed = (name: string, job: number | null): Check => ({
@@ -36,10 +38,10 @@ const broken = (w: World) => {
 test('sections move with the keyboard, and stay in that order after a restart', async ({ sift, page }) => {
   await sift.open();
   await sift.pick('Change sign-in');
-  expect(await names(sift)).toEqual(['Check log', 'Comments']);
+  expect(await names(sift)).toEqual(['Check log', 'Comments', USES]);
   await title(sift, 'Comments').focus();
   await sift.press('Alt+ArrowUp');
-  await expect.poll(() => names(sift)).toEqual(['Comments', 'Check log']);
+  await expect.poll(() => names(sift)).toEqual(['Comments', 'Check log', USES]);
   await expect(title(sift, 'Comments')).toBeFocused();
   // At the end of the list there is nowhere to go, and the PR stays the same.
   await sift.press('Alt+ArrowUp');
@@ -64,11 +66,11 @@ test('a section is dragged by its name: beside another one, or under the code', 
   await expect(section(sift, 'Check log')).toHaveClass(/drop/);
   await sift.press('Escape');
   await page.mouse.up();
-  expect(await names(sift)).toEqual(['Check log', 'Comments']);
+  expect(await names(sift)).toEqual(['Check log', 'Comments', USES]);
   await grab();
   await page.mouse.move(log.x + 60, log.y + 4, { steps: 4 });
   await page.mouse.up();
-  await expect.poll(() => names(sift)).toEqual(['Comments', 'Check log']);
+  await expect.poll(() => names(sift)).toEqual(['Comments', 'Check log', USES]);
   // Letting go is no click, so it is still open.
   await expect(comments).toHaveAttribute('aria-expanded', 'true');
   await grab();

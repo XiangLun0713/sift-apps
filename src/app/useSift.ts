@@ -5,6 +5,7 @@ import { useLayout } from '../panels/useLayout';
 import { useGuards } from '../reading-aids/useGuards';
 import { useStop } from '../reading-aids/useStop';
 import { useTrail } from '../reading-aids/useTrail';
+import { useUses } from '../reading-aids/useUses';
 import { useHold } from '../shell/useHold';
 import { useShell } from '../shell/useShell';
 import { useChecked } from './useChecked';
@@ -51,6 +52,7 @@ export function useSift(config: Config, onConfig: (next: Config) => Promise<void
   const remarks = useRemarks(queue, rows, notices);
   const threads = useThreads(queue, rows, reading, own, remarks, notices);
   const moves = useMoves(queue, rows, shell, pane, trail, reading, remarks, threads, sheet, notices);
+  const uses = useUses(rows, layout, shell, pane, trail, notices);
   const review = useReview(config, queue, rows, layout, drafts, pane, reading, own, moves, sheet, notices, guess);
   const stop = useStop(rows, guards, pane, reading, trail, scroll, notices);
   const hold = useHold(rows, layout, review, stop, sheet, notices);
@@ -83,6 +85,7 @@ export function useSift(config: Config, onConfig: (next: Config) => Promise<void
     remarks,
     threads,
     moves,
+    uses,
     review,
     hold,
     drafting,
