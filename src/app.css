@@ -84,7 +84,7 @@ details{border-top:1px solid var(--line);margin-top:19px}details+details{margin-
 /* diff: always side by side */
 .dh{position:sticky;top:0;z-index:4;display:flex;gap:8px;align-items:center;padding:0 14px;height:2.9rem;background:var(--src);border-bottom:1px solid var(--line);color:var(--mid);white-space:nowrap}.dh>b{color:var(--ink);font-weight:600;overflow:hidden;text-overflow:ellipsis}.dh>:is(button,.step,b+span){flex:none}
 /* A narrow column keeps what can be pressed. */
-@container (max-width:24rem){.dh>b+span,.dh .pos{display:none}}
+@container (max-width:24rem){.dh{gap:6px;padding:0 10px}.dh>b+span,.dh .pos,.dh>.btn kbd{display:none}}
 
 .step{display:flex;align-items:center;gap:2px}.step button{padding:.2em .4em;border-radius:6px}.step button:hover{background:var(--hover);color:var(--ink)}.step .pos{min-width:4.6em;text-align:center;font-variant-numeric:tabular-nums}
 .f{border-bottom:1px solid var(--line)}
