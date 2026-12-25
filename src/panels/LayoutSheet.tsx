@@ -2,8 +2,10 @@ import { useEffect, useRef } from 'react';
 import type { Sift } from '../app/useSift';
 import { sheetOf } from '../feature';
 import { LayoutIcon } from '../Icons';
-import { keyLabel, pressed } from '../keys';
+import { type KeyId, keyLabel, pressed } from '../keys';
 import { LAYOUT_IDS, LAYOUTS } from './layouts';
+
+const STEPS: Partial<Record<KeyId, 1 | -1>> = { previousPlace: -1, previousPr: -1, nextPlace: 1, nextPr: 1 };
 
 /** The names of the layouts, each with a drawing of it. A number, or the arrows and ⏎, picks one. */
 export function LayoutSheet({ sift: { layout }, onClose }: { sift: Sift; onClose(): void }) {
@@ -12,8 +14,8 @@ export function LayoutSheet({ sift: { layout }, onClose }: { sift: Sift; onClose
     layout.choose(id);
     onClose();
   };
-  const latest = useRef(pick);
-  latest.current = pick;
+  const latest = useRef({ pick, onClose });
+  latest.current = { pick, onClose };
   useEffect(() => {
     const all = () => [...(tiles.current?.querySelectorAll('button') ?? [])];
     all()
@@ -22,18 +24,19 @@ export function LayoutSheet({ sift: { layout }, onClose }: { sift: Sift; onClose
     const down = (e: KeyboardEvent) => {
       if (e.metaKey || e.ctrlKey || e.altKey || e.repeat) return;
       const id = LAYOUT_IDS[Number(e.key) - 1];
-      const by = { ArrowLeft: -1, ArrowUp: -1, ArrowRight: 1, ArrowDown: 1 }[e.key];
-      if (id) latest.current(id);
+      const key = pressed(e);
+      const by = key && STEPS[key];
+      if (id) latest.current.pick(id);
       else if (by) {
         const at = all().indexOf(document.activeElement as HTMLButtonElement);
         all()[(at + by + LAYOUT_IDS.length) % LAYOUT_IDS.length]?.focus();
-      } else if (pressed(e) === 'layouts') onClose();
+      } else if (key === 'layouts') latest.current.onClose();
       else return;
       e.preventDefault();
     };
     addEventListener('keydown', down);
     return () => removeEventListener('keydown', down);
-  }, [onClose]);
+  }, []);
   return (
     // biome-ignore lint/a11y/noStaticElementInteractions: a press beside the sheet closes it, and esc does the same
     // biome-ignore lint/a11y/useKeyWithClickEvents: esc is handled for the whole window
