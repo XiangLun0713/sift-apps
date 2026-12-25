@@ -37,6 +37,7 @@ test('K turns a comment into a script, tried on past PRs before it is kept', asy
   const kept = sift.diff.getByRole('article', { name: 'Name it after what it holds' });
   await expect(kept).toContainText('web #12 · 6 lines');
   await page.reload();
+  await expect(page.locator('#app')).toBeVisible();
   await openPage(sift);
   await kept.getByRole('button', { name: 'Remove' }).click();
   await expect(sift.diff).toContainText('None yet');

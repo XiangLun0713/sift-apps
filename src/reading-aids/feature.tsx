@@ -6,8 +6,12 @@ import { neighbour, pathOf, textOf } from './rows';
 import { useBack } from './useBack';
 
 /** Guards the line, or stops guarding it. */
-export function guardRow({ rows, guards, notices }: Sift, row: HTMLElement | null) {
+export function guardRow({ rows, guards, notices, layout, pane }: Sift, row: HTMLElement | null) {
   const { pr } = rows;
+  if (pr && layout.hidesCode) {
+    pane.showCode();
+    return notices.say('Here is the code. Pick the line, then guard it.');
+  }
   if (!pr || !row) return notices.say('There is no line to guard here');
   if (row.dataset.guard) {
     guards.remove(row.dataset.guard);

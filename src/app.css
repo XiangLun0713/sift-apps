@@ -31,13 +31,14 @@ kbd{font:500 .85rem/1.35 var(--sans);min-width:1.3em;padding:0 .3em;text-align:c
 .btn.main{background:var(--ink);color:var(--win);box-shadow:none}.btn.bare{background:none;box-shadow:none;color:var(--mid)}.btn.bare:hover{background:var(--hover);color:var(--ink)}.btn.sm{height:1.9rem;padding:0 .7em;font-size:.92rem;border-radius:7px}
 
 /* columns */
-#app{position:relative;display:grid;grid-template-columns:var(--w1) var(--w2) minmax(0,1fr);min-height:0}
-#app.nolist{grid-template-columns:var(--w2) minmax(0,1fr)}#app.nolist #list,#app.nolist [data-grip="1"]{display:none}
+/* --c1 and --c2 are your widths, less when the window is too narrow for them, so the code always shows. */
+#app{--c1:min(var(--w1),30vw);--c2:min(var(--w2),100vw - var(--c1) - 320px);position:relative;display:grid;grid-template:"list mid code" minmax(0,1fr)/var(--c1) var(--c2) minmax(0,1fr);min-height:0}
+#app.nolist{--c1:0px}#app.nolist #list,#app.nolist [data-grip="1"]{display:none}#list{grid-area:list}#mid{grid-area:mid}#code{grid-area:code}#side{grid-area:side}#tabs{grid-area:tabs}
 #list{background:var(--side);border-right:1px solid var(--line);display:grid;grid-template-rows:auto minmax(0,1fr) auto;min-height:0}#lhead{padding:0 8px 5px}#rows{padding:0 8px 24px}
 #mid{display:grid;grid-template-rows:minmax(0,1fr) auto;min-height:0;border-right:1px solid var(--line)}
 #code{display:grid;grid-template-rows:minmax(0,1fr) auto;min-height:0}#diff,.fd{background:var(--src);min-height:0;container-type:inline-size}
 .grip{position:absolute;top:0;bottom:0;width:9px;margin-left:-5px;cursor:col-resize;z-index:9;touch-action:none}.grip::after{content:"";position:absolute;inset:0 4px;background:var(--ink);opacity:0;transition:opacity .12s}.grip:hover::after,.grip.on::after,.grip:focus-visible::after{opacity:.5}.grip:focus-visible{outline:0}
-.grip[data-grip="1"]{left:var(--w1)}.grip[data-grip="2"]{left:calc(var(--w1) + var(--w2))}.nolist .grip[data-grip="2"]{left:var(--w2)}
+.grip[data-grip="1"]{left:var(--c1)}.grip[data-grip="2"]{left:calc(var(--c1) + var(--c2))}
 
 /* list */
 .tot{padding:14px 8px 0 11px;display:flex;flex-wrap:wrap;align-items:baseline;gap:0 .6em}.tot b{font-size:1.85rem;line-height:1;font-weight:600;letter-spacing:-.03em;font-variant-numeric:tabular-nums}.tot span{color:var(--mid)}
@@ -215,3 +216,16 @@ summary,.grp,.pf>dt,.pf .c>button{cursor:pointer}summary:hover{color:var(--ink)}
 .logv{display:grid;grid-template-rows:auto minmax(0,1fr)}.lh{display:flex;flex-wrap:wrap;gap:2px 8px;align-items:center;padding:5px 14px;border-bottom:1px solid var(--line);color:var(--mid)}.lh>b{color:var(--ink);font-weight:600}.ls:focus-visible{outline-offset:-2px;border-radius:0}.ls>.mid,.nolog{padding:12px 14px}.nolog .btn{margin-top:8px}
 .layers{display:grid;gap:1px;margin:0 -10px}.layers button{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:.7em;align-items:center;padding:6px 10px;border-radius:7px;cursor:pointer}.layers button:hover{background:var(--hover)}.layers [aria-current=true]{background:var(--sel)}.layers .t{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .shots{display:grid;grid-template-columns:repeat(auto-fit,minmax(11rem,1fr));gap:12px}.shots figure{margin:0}.shots img{display:block;max-width:100%;border-radius:6px;border:1px solid var(--line)}.shots figcaption{font-size:.92rem;color:var(--mid);margin-top:4px}
+/* the layouts. Only the user picks one, so nothing here depends on the PR. */
+#side{display:grid;grid-template-rows:auto minmax(0,1fr);min-height:0;border-right:1px solid var(--line)}#side .sh{gap:8px;min-height:2.9rem;padding:0 14px;border-bottom:1px solid var(--line)}#side .sh b{font-weight:600}#side .sb{padding:8px 20px 14px}#side .sb.fill{padding:0;background:var(--src)}
+[data-layout=fast]#app{grid-template:"list mid" minmax(0,42fr) "list code" minmax(0,58fr)/var(--c1) minmax(0,1fr)}
+[data-layout=deep]#app{grid-template:"list code mid" minmax(0,1fr)/var(--c1) minmax(0,1fr) var(--c2)}[data-layout=deep] #mid{border-right:0;border-left:1px solid var(--line)}#app[data-layout=deep] [data-grip="2"]{left:calc(100% - var(--c2))}
+[data-layout=red]#app{grid-template:"list side code" minmax(0,56fr) "list side mid" minmax(0,44fr)/var(--c1) minmax(0,45fr) minmax(0,55fr)}[data-layout=red] #mid{border-top:1px solid var(--line)}
+:is([data-layout=stack],[data-layout=talk])#app{grid-template:"list side code" minmax(0,36fr) "list mid code" minmax(0,64fr)/var(--c1) var(--c2) minmax(0,1fr)}:is([data-layout=stack],[data-layout=talk],[data-layout=corner]) #side .sh{background:var(--win)}:is([data-layout=stack],[data-layout=talk]) #side,[data-layout=fast] #mid{border-bottom:1px solid var(--line)}
+[data-layout=corner]#app{grid-template:"list tabs" auto "list pane" minmax(0,1fr) "list act" auto/var(--c1) minmax(0,1fr)}[data-layout=corner] #mid{display:contents}[data-layout=corner] :is(#brief,#code,#side){grid-area:pane}[data-layout=corner] #act{grid-area:act}#tabs{padding:8px 14px;border-bottom:1px solid var(--line)}
+/* hidden but still laid out, so each part keeps its place */
+[data-layout=corner]:not([data-tab=brief]) #brief,[data-layout=corner]:not([data-tab=code]) #code,[data-layout=corner]:not([data-tab=talk]) #side{visibility:hidden}
+:is([data-layout=fast],[data-layout=red],[data-layout=corner]) :is(#mid,#side){border-right:0}[data-layout=red] #side{border-right:1px solid var(--line)}:is([data-layout=fast],[data-layout=red],[data-layout=corner]) [data-grip="2"]{display:none}:is([data-layout=fast],[data-layout=corner]) #brief>*{max-width:46rem}:is([data-layout=fast],[data-layout=red]) #under{height:min(24vh,14rem)}
+.lays{width:min(760px,92vw);max-height:82vh;overflow-y:auto}.lays>div{display:grid;grid-template-columns:repeat(auto-fill,minmax(9rem,1fr));gap:8px;margin-top:14px}.lays button{display:grid;align-content:start;gap:3px;padding:10px;border-radius:9px;background:var(--hover);cursor:pointer}.lays button:hover{background:var(--sel)}.lays [aria-pressed=true]{background:var(--sel);box-shadow:inset 0 0 0 1.5px var(--ink)}.lays .n{display:flex;justify-content:space-between}.lays .n b{font-weight:600}
+.mini{display:grid;gap:2px;height:54px;margin-bottom:5px;grid-template:"l m c"/2fr 3fr 5fr}.mini i{border-radius:2px;background:var(--dim);opacity:.45}.mini i:nth-child(1){grid-area:l}.mini i:nth-child(2){grid-area:m}.mini i:nth-child(3){grid-area:c;opacity:.85}.mini i:nth-child(4){grid-area:s;display:none;background:var(--ink)}:is(.mini.red,.mini.stack,.mini.talk) i{display:block}
+.mini.fast{grid-template:"l m" 2fr "l c" 3fr/2fr 8fr}.mini.deep{grid-template:"l c m"/2fr 5fr 3fr}.mini.red{grid-template:"l s c" 3fr "l s m" 2fr/2fr 3.5fr 4.5fr}:is(.mini.stack,.mini.talk){grid-template:"l s c" 2fr "l m c" 3fr/2fr 3fr 5fr}.mini.corner{grid-template:"l c"/3fr 7fr}.mini.corner i:nth-child(2){display:none}
