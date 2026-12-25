@@ -37,6 +37,7 @@ export function installFake(world: World) {
       sessionStorage.setItem('fake.settings', JSON.stringify(a.next));
     },
     setup_state: () => world.setup_state,
+    sign_in: () => ({ code: 'AB12-CD34', copied: true }),
     learn_from_past: () => 3,
     newer_version: () => null,
     status: () => world.status,
@@ -109,6 +110,7 @@ export function installFake(world: World) {
     'browse',
     'test_alert',
     'set_at_login',
+    'stop_sign_in',
   ])
     answers[quiet] = () => null;
 

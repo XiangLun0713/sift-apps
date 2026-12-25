@@ -872,6 +872,8 @@ fn main() {
             settings,
             save_settings,
             setup_state,
+            setup::sign_in,
+            setup::stop_sign_in,
             learn_from_past,
             update::newer_version,
             update::install_update

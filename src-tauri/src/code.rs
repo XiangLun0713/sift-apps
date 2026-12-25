@@ -3,7 +3,7 @@
 //! The code is someone else's, so nothing in it may take effect: links become plain files, and settings
 //! that Claude Code would act on are never written to disk.
 
-use crate::{github, pr};
+use crate::{github, handoff::quoted, pr};
 use serde_json::Value;
 use std::{
     fs,
@@ -86,7 +86,7 @@ impl Trees {
 fn git(dir: &Path, args: &[&str]) -> Result<String, String> {
     let login = format!(
         "credential.helper=!{} auth git-credential",
-        github::program()?.display()
+        quoted(&github::program()?.to_string_lossy())
     );
     let out = Command::new("/usr/bin/git")
         .current_dir(dir)
