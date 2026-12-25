@@ -6,6 +6,7 @@ import { own } from './api/own';
 import { questions } from './api/questions';
 import { queue } from './api/queue';
 import { reading } from './api/reading';
+import { search } from './api/search';
 import { sift } from './api/sift';
 import { talking } from './api/talking';
 import { work } from './api/work';
@@ -28,6 +29,7 @@ export const api = {
   ...questions,
   ...queue,
   ...reading,
+  ...search,
   ...sift,
   ...talking,
   ...work,
