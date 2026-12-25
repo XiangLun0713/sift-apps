@@ -123,7 +123,14 @@ fn with_doubts(mut questions: Vec<Value>, unsure: &[Unsure], shown: &Shown) -> V
     questions
 }
 
-/// What Claude is asked. `places` is what the first read said to look at, and may be null.
+/// The places the first read of this code said to look at, or null when there was none.
+fn first_read(store: &Store, pr: &Value, files: &str) -> Value {
+    let brief = store.get(&claude::key(pr, files));
+    let brief: Option<Value> = brief.and_then(|b| serde_json::from_str(&b).ok());
+    brief.map_or(Value::Null, |mut b| b["said"]["read"].take())
+}
+
+/// What Claude is asked. `places` may be null.
 fn material(
     pr: &Value,
     files: &[Value],
@@ -154,7 +161,6 @@ pub fn questions(
     pr: &Value,
     files: &str,
     own: bool,
-    places: &Value,
     unsure: &[Unsure],
     how: Ask,
 ) -> Result<(Value, bool), String> {
@@ -182,7 +188,8 @@ pub fn questions(
     if list.is_empty() {
         return Err("This PR has no changed files".into());
     }
-    let (text, unread) = material(pr, &list, own, places, unsure);
+    let first = first_read(store, pr, files);
+    let (text, unread) = material(pr, &list, own, &first, unsure);
     let answer = claude::ask(
         "opus",
         Place::Nowhere,
@@ -278,8 +285,7 @@ mod tests {
     fn the_same_code_is_never_asked_about_twice() {
         let store = stored(json!([]));
         for how in [Ask::Never, Ask::Once] {
-            let (done, asked) =
-                questions(&store, &pr(), &files(), false, &Value::Null, &[], how).unwrap();
+            let (done, asked) = questions(&store, &pr(), &files(), false, &[], how).unwrap();
             assert_eq!((asked, &done["told"]), (false, &json!(true)));
         }
     }
@@ -290,16 +296,7 @@ mod tests {
             json!([{ "path": "src/cart.ts", "line": 9, "lines": 2, "question": "q?", "why": "w", "comment": "c" }]),
         );
         let doubts = [doubt(10), doubt(51), doubt(30)];
-        let (done, asked) = questions(
-            &store,
-            &pr(),
-            &files(),
-            false,
-            &Value::Null,
-            &doubts,
-            Ask::Once,
-        )
-        .unwrap();
+        let (done, asked) = questions(&store, &pr(), &files(), false, &doubts, Ask::Once).unwrap();
         let all = done["questions"].as_array().unwrap();
         assert!(!asked && all.len() == 2, "{done:#}");
         assert_eq!(
@@ -315,18 +312,20 @@ mod tests {
     #[test]
     fn with_claude_off_the_authors_doubts_still_show() {
         let store = Store::memory();
-        let (done, asked) = questions(
-            &store,
-            &pr(),
-            &files(),
-            false,
-            &Value::Null,
-            &[doubt(10)],
-            Ask::Never,
-        )
-        .unwrap();
+        let (done, asked) =
+            questions(&store, &pr(), &files(), false, &[doubt(10)], Ask::Never).unwrap();
         assert_eq!((asked, &done["told"]), (false, &json!(false)));
         assert_eq!(done["questions"].as_array().unwrap().len(), 1);
+    }
+
+    #[test]
+    fn the_places_come_from_the_first_read_of_the_same_code() {
+        let store = Store::memory();
+        let places = json!([{ "path": "src/cart.ts", "line": 9, "lines": 1, "why": "w" }]);
+        let brief = json!({ "said": { "read": places } }).to_string();
+        store.put(&claude::key(&pr(), &files()), &brief).unwrap();
+        assert_eq!(first_read(&store, &pr(), &files()), places);
+        assert_eq!(first_read(&store, &pr(), "[]"), Value::Null);
     }
 
     #[test]
@@ -368,7 +367,7 @@ mod tests {
             let store = Store::memory();
             let pr = github::one(&PrRef::parse(&format!("sift://pr/{name}")).unwrap()).unwrap();
             let files = github::files(&store, &pr).unwrap();
-            let done = questions(&store, &pr, &files, false, &Value::Null, &[], Ask::Once);
+            let done = questions(&store, &pr, &files, false, &[], Ask::Once);
             println!("{name}: {:#}", done.unwrap().0);
         }
     }
