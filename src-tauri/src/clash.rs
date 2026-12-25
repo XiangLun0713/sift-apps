@@ -131,6 +131,12 @@ fn pair_key((a, b): Pair) -> String {
     format!("clash:{}", two.join("+"))
 }
 
+/// How often a pair was tried without a result.
+fn failures(store: &Store, pair: Pair) -> u32 {
+    let kept = store.get(&format!("failed:{}", pair_key(pair)));
+    kept.and_then(|n| n.parse().ok()).unwrap_or(0)
+}
+
 /// Where a PR left its branch.
 fn fork(store: &Store, p: &Open) -> Result<String, String> {
     let key = format!("fork:{}@{}", p.pr, p.head());
@@ -183,12 +189,26 @@ fn try_new(store: &Store, trees: &Trees, root: &Path, new: &[Pair]) -> Result<()
     oids.sort();
     oids.dedup();
     let dir = trees.bring(root, &one.pr, &oids)?;
+    let tried = try_each(store, new, |pair| {
+        let (a, b) = (sides.get(pair.0.head())?, sides.get(pair.1.head())?);
+        Some(trial::try_both(&dir, &tip, a, b))
+    });
+    problem.map_or(tried, Err)
+}
+
+/// Keeps the result of each pair. One that fails does not hold up the others, and is told at the end.
+fn try_each(
+    store: &Store,
+    new: &[Pair],
+    trial: impl Fn(&Pair) -> Option<Result<Vec<String>, String>>,
+) -> Result<(), String> {
+    let mut problem = None;
     for pair in new {
-        let (Some(a), Some(b)) = (sides.get(pair.0.head()), sides.get(pair.1.head())) else {
-            continue;
-        };
-        let files = trial::try_both(&dir, &tip, a, b)?;
-        store.put(&pair_key(*pair), &json!(files).to_string())?;
+        match trial(pair) {
+            Some(Ok(files)) => store.put(&pair_key(*pair), &json!(files).to_string())?,
+            Some(Err(e)) => problem = Some(format!("{} and {}: {e}", pair.0.pr, pair.1.pr)),
+            None => {}
+        }
     }
     problem.map_or(Ok(()), Err)
 }
@@ -219,6 +239,8 @@ fn round(
     let pairs = pairs(&open);
     let mut new: Vec<Pair> = pairs.clone();
     new.retain(|p| store.get(&pair_key(*p)).is_none());
+    // Otherwise the same failing pairs would come first at every check, and the rest never.
+    new.sort_by_cached_key(|p| failures(store, *p));
     new.truncate(AT_ONCE);
     let mut by_branch: BTreeMap<_, Vec<Pair>> = BTreeMap::new();
     for p in &new {
@@ -226,6 +248,10 @@ fn round(
     }
     // One repository that cannot be reached must not hide what is known of the others.
     let tried: Vec<_> = by_branch.values().map(|all| try_new(all)).collect();
+    for p in new.iter().filter(|p| store.get(&pair_key(**p)).is_none()) {
+        let times = failures(store, *p) + 1;
+        store.put(&format!("failed:{}", pair_key(*p)), &times.to_string())?;
+    }
     store.put(KEY, &json!(found(store, &pairs)).to_string())?;
     tried.into_iter().collect::<Result<Vec<_>, _>>()?;
     Ok(new.len())
@@ -253,105 +279,4 @@ pub fn follow(app: &AppHandle, queue: &Value) {
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-    use std::cell::RefCell;
-
-    /// One PR into a branch, with the files it changes.
-    fn pr(store: &Store, number: u64, base: &str, files: &[(&str, &str)]) -> Value {
-        let oid = format!("{number:040x}");
-        let files: Vec<Value> = (files.iter())
-            .map(|(path, status)| json!({ "path": path, "status": status }))
-            .collect();
-        let name = format!("files:acme/web#{number}@{oid}");
-        store.put(&name, &json!(files).to_string()).unwrap();
-        json!({ "repository": { "name": "web", "owner": { "login": "acme" } }, "number": number,
-            "baseRefName": base, "headRefOid": oid, "mergeable": "MERGEABLE" })
-    }
-    fn numbers(pair: &Pair) -> (u64, u64) {
-        (pair.0.pr.number, pair.1.pr.number)
-    }
-
-    #[test]
-    fn only_prs_that_can_clash_are_tried() {
-        let store = Store::memory();
-        let m = "modified";
-        let mut stuck = pr(&store, 6, "main", &[("a.ts", m)]);
-        stuck["mergeable"] = "CONFLICTING".into();
-        let one = pr(&store, 1, "main", &[("a.ts", m), ("src/x.ts", m)]);
-        let queue = json!({ "mine": [one.clone(), stuck], "asked": [
-            one,
-            pr(&store, 2, "main", &[("a.ts", m)]),
-            pr(&store, 3, "main", &[("b.ts", m)]),
-            pr(&store, 4, "dates", &[("a.ts", m)]),
-            pr(&store, 5, "main", &[("src", "added")]),
-        ] });
-        let open = open(&store, &queue);
-        let all: Vec<_> = pairs(&open).iter().map(numbers).collect();
-        assert_eq!(all, [(1, 2), (1, 5)]);
-    }
-
-    #[test]
-    fn a_renamed_file_rules_nothing_out() {
-        let of = |path: &str, status: &str| {
-            touched(&json!([{ "path": path, "status": status }]).to_string()).unwrap()
-        };
-        assert!(may_clash(
-            &of("new.ts", "renamed"),
-            &of("old.ts", "modified")
-        ));
-        assert!(!may_clash(
-            &of("new.ts", "added"),
-            &of("old.ts", "modified")
-        ));
-    }
-
-    #[test]
-    fn a_pair_is_tried_once_until_one_of_them_changes() {
-        let store = Store::memory();
-        let files = [("a.ts", "modified")];
-        let (one, two) = (pr(&store, 1, "main", &files), pr(&store, 2, "main", &files));
-        let tried = RefCell::new(Vec::new());
-        let go = |queue: Value| {
-            round(&store, &queue, |new| {
-                for p in new {
-                    tried.borrow_mut().push(numbers(p));
-                    store.put(&pair_key(*p), r#"["a.ts"]"#)?;
-                }
-                Ok(())
-            })
-        };
-        assert_eq!(go(json!({ "asked": [one, two] })), Ok(1));
-        assert_eq!(go(json!({ "asked": [two, one] })), Ok(0));
-        assert_eq!(known(&store)[0].files, ["a.ts"]);
-        let oid = "b".repeat(40);
-        let mut pushed = one.clone();
-        pushed["headRefOid"] = (&*oid).into();
-        let name = format!("files:acme/web#1@{oid}");
-        store
-            .put(&name, r#"[{"path":"a.ts","status":"modified"}]"#)
-            .unwrap();
-        assert_eq!(go(json!({ "asked": [pushed, two] })), Ok(1));
-        assert_eq!(tried.borrow().len(), 2);
-        assert_eq!(go(json!({ "asked": [two] })), Ok(0));
-        assert!(known(&store).is_empty(), "one of them is closed");
-    }
-
-    #[test]
-    fn a_failed_trial_is_no_result() {
-        let store = Store::memory();
-        let files = [("a.ts", "modified")];
-        let queue =
-            json!({ "asked": [pr(&store, 1, "main", &files), pr(&store, 2, "main", &files)] });
-        let failed = round(&store, &queue, |_| Err("offline".into()));
-        assert_eq!(failed, Err("offline".into()));
-        assert!(known(&store).is_empty());
-        assert_eq!(
-            round(&store, &queue, |new| {
-                assert_eq!(new.len(), 1);
-                Ok(())
-            }),
-            Ok(1)
-        );
-    }
-}
+mod tests;
