@@ -1,12 +1,13 @@
 import { useEffect, useRef } from 'react';
 import { type KeyId, pressed } from '../keys';
 import { keysOf } from './actions';
+import type { Features } from './useFeatures';
 import type { Sift } from './useSift';
 
 const on = (e: KeyboardEvent, what: string) => e.target instanceof HTMLElement && e.target.matches(what);
 
 /** Decides who gets a key: a text box, the sheet that is open, focus mode, or the PR. */
-function press(e: KeyboardEvent, s: Sift) {
+function press(e: KeyboardEvent, s: Sift, features: Features) {
   const id = pressed(e);
   const { panel, setPanel } = s.sheet;
   const { outbox } = s.notices;
@@ -71,7 +72,7 @@ function press(e: KeyboardEvent, s: Sift) {
   }
   // On a button reached with Tab, these two press it.
   if ((id === 'go' || id === 'scroll') && on(e, 'button,summary')) return;
-  const run = keysOf(s)[id];
+  const run = { ...keysOf(s), ...features.keys() }[id];
   if (run) {
     e.preventDefault();
     run(e);
@@ -79,11 +80,11 @@ function press(e: KeyboardEvent, s: Sift) {
 }
 
 /** One listener for the whole window, always with the newest state. */
-export function useKeys(sift: Sift) {
-  const latest = useRef(sift);
-  latest.current = sift;
+export function useKeys(sift: Sift, features: Features) {
+  const latest = useRef({ sift, features });
+  latest.current = { sift, features };
   useEffect(() => {
-    const down = (e: KeyboardEvent) => press(e, latest.current);
+    const down = (e: KeyboardEvent) => press(e, latest.current.sift, latest.current.features);
     addEventListener('keydown', down);
     return () => removeEventListener('keydown', down);
   }, []);

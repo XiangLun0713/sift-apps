@@ -8,10 +8,12 @@ import { Preview } from '../ReviewPanel';
 import { Settings } from '../SettingsPanel';
 import { commandsOf, everyPr } from './actions';
 import { SnoozePanel } from './SnoozePanel';
+import type { Features } from './useFeatures';
 import type { Sift } from './useSift';
 
+type Props = { sift: Sift; features: Features; synced: string };
 /** The sheets over the window. At most one of them is open. */
-export function Panels({ sift, synced }: { sift: Sift; synced: string }) {
+export function Panels({ sift, features, synced }: Props) {
   const { sheet, rows, queue, moves, own, review, config, notices } = sift;
   const { panel, setPanel } = sheet;
   const { pr, focus, running } = rows;
@@ -20,7 +22,7 @@ export function Panels({ sift, synced }: { sift: Sift; synced: string }) {
     <>
       {panel === 'search' && (
         <Palette
-          commands={commandsOf(sift)}
+          commands={[...commandsOf(sift), ...features.actions()]}
           prs={everyPr(sift)}
           onPr={(p) => {
             notices.say(`Opening ${p.repo} #${p.number}`);
@@ -69,6 +71,7 @@ export function Panels({ sift, synced }: { sift: Sift; synced: string }) {
         <EditPanel pr={refOf(pr.raw)} name={called(pr.key)} onClose={close} onSay={notices.say} onSave={own.save} />
       )}
       {panel === 'snooze' && <SnoozePanel snooze={sift.snooze} onClose={close} />}
+      {features.sheets}
       {panel === 'help' && <Help onClose={close} />}
       {panel === 'settings' && <SettingsSheet sift={sift} synced={synced} />}
     </>
