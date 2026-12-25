@@ -1,5 +1,7 @@
 import { Fragment, type ReactNode } from 'react';
-import { Analysing, Brief, StackBrief } from '../Brief';
+import { Brief } from '../Brief';
+import { Analysing } from '../brief/Analysing';
+import { StackBrief } from '../brief/StackBrief';
 import { CiFact } from '../ChecksList';
 import { Commits, Files } from '../Contents';
 import type { Pr } from '../model';

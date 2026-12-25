@@ -106,9 +106,9 @@ export function KeyBoard({ keys, busy }: { keys: Keyboard; busy: boolean }) {
         ))}
       </div>
       <div className="keysaid">
-        <span className="mid" role="status">
+        <output className="mid">
           {picked ? 'Or click it above. esc leaves it as it is.' : said || 'Click a key to change what it does.'}
-        </span>
+        </output>
         {picked
           ? !PLAIN[picked] &&
             map[picked] && (

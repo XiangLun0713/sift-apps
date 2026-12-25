@@ -1,4 +1,4 @@
-import { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
+import { createContext, useCallback, useContext, useEffect, useEffectEvent, useRef, useState } from 'react';
 import type { Extra } from './api';
 import { Words } from './bits';
 import type { TagStyle } from './config';
@@ -121,9 +121,10 @@ export function NoteCard({ id }: { id: string }) {
   const { notes, stop, tags, decide, edit, remove } = useTalk();
   const n = notes.find((x) => x.id === id);
   const box = useRef<HTMLTextAreaElement>(null);
+  const empty = useEffectEvent(() => !n?.text);
   useEffect(() => {
-    if (!n?.text) box.current?.focus({ preventScroll: true });
-  }, [id]);
+    if (empty()) box.current?.focus({ preventScroll: true });
+  }, []);
   if (!n) return null;
   return (
     <div
@@ -203,7 +204,7 @@ export function ReplyBox() {
   const box = useRef<HTMLTextAreaElement>(null);
   useEffect(() => box.current?.focus({ preventScroll: true }), []);
   return (
-    <div className="rep" onClick={(e) => e.stopPropagation()}>
+    <div className="rep">
       <Write box={box} value={reply?.text ?? ''} placeholder="Reply" aria-label="Reply" onText={typeReply} />
       <div>
         <button type="button" className="btn sm main" disabled={!reply?.text.trim()} onClick={sendReply}>

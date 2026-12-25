@@ -1,7 +1,7 @@
 import { useMemo } from 'react';
 import { api, refOf } from '../api';
 import type { Config } from '../config';
-import type { Spot } from '../Diff';
+import type { Spot } from '../diff/File';
 import { keyLabel } from '../keys';
 import { called, fileKey } from '../model';
 import type { LayoutState } from '../panels/useLayout';

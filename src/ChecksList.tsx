@@ -1,7 +1,8 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useEffectEvent, useState } from 'react';
 import { api, refOf } from './api';
 import { type Check, type Checks, lasted, parts, tally } from './checks';
 import { Key } from './Key';
+import { keyed } from './keyed';
 import { keyOf, type Pr, type RawPr } from './model';
 import { PopFact } from './PopFact';
 
@@ -25,11 +26,13 @@ export function useChecks(pr: Pr | undefined, stamp: unknown): { checks: Checks 
   const [error, setError] = useState('');
   const key = pr && id(pr);
   const running = !!key && !!known.get(key)?.all.some((c) => c.state === 'running');
+  const ask = useEffectEvent(() => api.checks(refOf(pr!.raw)));
+  // biome-ignore lint/correctness/useExhaustiveDependencies: a new stamp means that Sift has just checked GitHub
   useEffect(() => {
-    if (!pr || !key) return;
+    if (!key) return;
     let live = true;
     const load = () =>
-      api.checks(refOf(pr.raw)).then(
+      ask().then(
         (c) => {
           known.set(key, c);
           if (live) {
@@ -91,10 +94,10 @@ export const CiFact = ({ tone, label, checks, error, at, onLog, onRerun }: Props
               ? `The checks could not be read. ${error}`
               : 'Loading the checks'}
         </p>
-        {checks?.all.map((c, i) => (
+        {keyed(checks?.all ?? [], (c) => `${c.job} ${c.workflow} ${c.name}`).map(([key, c]) => (
           <button
             type="button"
-            key={i}
+            key={key}
             className={`ch ${c.state}${c.job && c.job === at ? ' at' : ''}`}
             onClick={() => {
               hide();

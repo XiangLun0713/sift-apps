@@ -51,20 +51,23 @@ export function fillGaps(base: Row[], { all, text, opened, old, tail }: Source):
     hide(to, gap);
   };
   let last = 0;
-  base.forEach((r, i) => {
+  for (const [i, r] of base.entries()) {
     if (!('gap' in r)) {
       out.push(r);
       at = r.at;
       last = r.right?.new ?? last;
-      return;
+      continue;
     }
     const rest = base.slice(i + 1);
     const end = rest.findIndex((x) => 'gap' in x);
     const next = rest.slice(0, end < 0 ? undefined : end).find((x) => !('gap' in x) && x.right);
     // Only removed lines follow, so there is no telling how much lies between.
-    if (!next || 'gap' in next) return void out.push(r);
+    if (!next || 'gap' in next) {
+      out.push(r);
+      continue;
+    }
     put(r.gap, last + 1, next.right!.new - 1);
-  });
+  }
   if (tail && base.length) put('', last + 1, text ? text.length : null, true);
   return out;
 }
