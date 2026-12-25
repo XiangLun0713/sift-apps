@@ -1,11 +1,13 @@
 /** Everything the interface can ask of the Rust side. Each feature has its own part in `src/api/`, and one line here. */
 import { after } from './api/after';
 import { checks } from './api/checks';
+import { clash } from './api/clash';
 import { doors } from './api/doors';
 import { drafting } from './api/drafting';
 import { guess } from './api/guess';
 import { judgement } from './api/judgement';
 import { links } from './api/links';
+import { open } from './api/open';
 import { own } from './api/own';
 import { phone } from './api/phone';
 import { plugins } from './api/plugins';
@@ -20,10 +22,12 @@ import { uses } from './api/uses';
 import { work } from './api/work';
 
 export type { AfterState, By, FailedCheck, Merged } from './api/after';
-export type { Door, Suggestion } from './api/doors';
+export type { Clash } from './api/clash';
+export type { Door, Permission, Suggestion } from './api/doors';
 export type { Decision, Opened, Score, Sealed, ToGuess } from './api/guess';
 export type { KnownPr, Later, ScarsPage, Suggested, TastePage } from './api/judgement';
 export type { LinkPlace } from './api/links';
+export type { Branch, BranchLook, NewPr, Pushed } from './api/open';
 export type { Behind, EditNow, Given, Label, Plan, Reviewer, Way } from './api/own';
 export type { PhoneAnswer, PhoneState, PhoneYes } from './api/phone';
 export type { Part, Plugin, Seen } from './api/plugins';
@@ -40,11 +44,13 @@ export type { Mark, StoredDrafts } from './api/work';
 export const api = {
   ...after,
   ...checks,
+  ...clash,
   ...doors,
   ...drafting,
   ...guess,
   ...judgement,
   ...links,
+  ...open,
   ...own,
   ...phone,
   ...plugins,

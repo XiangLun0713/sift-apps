@@ -14,6 +14,12 @@ export const doors: Part = (world) => ({
     return null;
   },
   suggestions: () => world.suggestions,
+  permissions: () => world.permissions,
+  answer_permission: (a) => {
+    const before = world.permissions.length;
+    world.permissions = world.permissions.filter((q) => q.id !== a.id);
+    return world.permissions.length < before;
+  },
   decide_suggestion: (a) => {
     const before = world.suggestions.length;
     world.suggestions = world.suggestions.filter((s) => s.id !== a.id);

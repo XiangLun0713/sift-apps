@@ -1,0 +1,9 @@
+{
+ "type": "object",
+ "additionalProperties": false,
+ "required": ["title", "body"],
+ "properties": {
+  "title": { "type": "string", "maxLength": 120 },
+  "body": { "type": "string" }
+ }
+}

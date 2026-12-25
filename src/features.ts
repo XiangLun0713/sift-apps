@@ -1,10 +1,12 @@
 import { after } from './after';
+import { clash } from './clash';
 import { day } from './day/TimeChoice';
 import { doors } from './doors';
 import type { Feature } from './feature';
 import { judgement } from './judgement';
 import { keyboard } from './keyboard';
 import { links } from './links/feature';
+import { open } from './open';
 import { own } from './own';
 import { panels } from './panels/feature';
 import { pet } from './pet';
@@ -22,7 +24,9 @@ export const FEATURES: Feature[] = [
   day,
   after,
   stack,
+  clash,
   own,
+  open,
   questions,
   keyboard,
   judgement,

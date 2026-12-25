@@ -5,8 +5,8 @@ import { minutes } from '../focus';
 import { ACTIVE, groupOf, sortItems } from '../groups';
 import { called, type Pr } from '../model';
 import { useSetting } from '../settings';
-import { cleanPets, type Pet, STARTERS } from './look';
 import { type Kind, type Level, type News, newsOf, type Standing, standing } from './news';
+import { usePets } from './usePets';
 
 export const PLACES = { list: 'List', brief: 'Brief', code: 'Code', float: 'Floating' };
 export type Place = keyof typeof PLACES;
@@ -29,10 +29,7 @@ export function usePet({ queue, own, moves }: Sift) {
     mine: 'speak',
     other: 'count',
   });
-  const [stored, setPets] = useSetting<Pet[]>('pets', STARTERS);
-  const pets = useMemo(() => cleanPets(stored), [stored]);
-  const [id, setId] = useSetting('pet.id', 1);
-  const pet = pets.find((p) => p.id === id) ?? pets[0]!;
+  const pets = usePets();
 
   const [said, setSaid] = useState<Said | null>(null);
   /** Goes up each time it speaks, also when the words are the same. */
@@ -115,9 +112,6 @@ export function usePet({ queue, own, moves }: Sift) {
     levels,
     setLevel: (kind: Kind, level: Level) => setLevels((o) => ({ ...o, [kind]: level })),
     pets,
-    setPets,
-    pet,
-    pick: setId,
     said: now,
     says,
     hush: () => setSaid(null),

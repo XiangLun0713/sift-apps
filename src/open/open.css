@@ -1,0 +1,54 @@
+.selfcheck {
+  margin-top: 6px;
+}
+.selfcheck li {
+  border-top: 1px solid var(--hair);
+}
+.selfcheck li,
+.selfcheck button {
+  display: grid;
+  gap: 2px;
+  width: 100%;
+  padding: 7px 0;
+  text-align: start;
+  overflow-wrap: anywhere;
+}
+.selfcheck li:has(button) {
+  padding: 0;
+}
+.selfcheck .w {
+  font: 1.05rem / 1.4 var(--serif);
+}
+.selfcheck button:hover .w {
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+.selfcheck .p {
+  font-size: 0.88rem;
+  color: var(--dim);
+}
+.onecommit {
+  padding: 3px 0;
+  overflow-wrap: anywhere;
+}
+.bywhom {
+  min-height: 1.45em;
+}
+.offers {
+  min-height: 2em;
+}
+.edit .check input {
+  width: 1.2em;
+  height: 1.2em;
+  margin: 0.15em 0;
+}
+.price {
+  min-height: 1.45em;
+  margin-top: 12px;
+}
+.owncheck .btn + p {
+  margin-top: 6px;
+}
+.sheet .owncheck {
+  margin-top: 12px;
+}

@@ -89,6 +89,7 @@ Sift asks three things: whether `gh` is ready, whose pull requests to show, and 
 
 - Codex, Gemini CLI, Claude Code or any AI that speaks MCP can read your queue and hand in review comments, under **Settings, AI sessions**. Each is off until you turn it on, for the organisations you choose.
 - A comment must quote code that is in the diff, or Sift refuses it. You keep or drop each one. No AI can approve, post or merge through Sift.
+- It can also stop and ask you to allow something, such as running a command. Your answer goes back to it, and Sift does nothing else with it.
 
 **Your own pull requests**
 

@@ -1,5 +1,17 @@
 /** A made-up GitHub for the screen tests. Never put real names, code or pull requests here. */
-import type { Door, Merged, PhoneAnswer, PhoneState, PhoneYes, Score, Suggestion } from '../src/api';
+import type {
+  BranchLook,
+  Clash,
+  Door,
+  Merged,
+  Permission,
+  PhoneAnswer,
+  PhoneState,
+  PhoneYes,
+  Pushed,
+  Score,
+  Suggestion,
+} from '../src/api';
 import type { Question } from '../src/api/questions';
 import type { Config, SetupState } from '../src/config';
 import type { Spot } from '../src/links/address';
@@ -180,12 +192,18 @@ export const world = {
   phoneYes: [] as PhoneYes[],
   /** Your PRs after their merge. */
   merged: [] as Merged[],
+  /** Pairs of PRs that the Mac could not merge one after the other. */
+  clashes: [] as Clash[],
   taste: [] as string[],
   /** How many of Claude's comments you kept, changed or dropped. */
   decided: 8,
   /** Other AIs, and what they suggested. */
   doors: { program: '/Applications/Sift.app/Contents/MacOS/sift', all: [] as Door[] },
   suggestions: [] as Suggestion[],
+  /** Pushed branches without a PR, and what every one of them holds. */
+  branches: [] as Pushed[],
+  look: { commits: [], files: [], template: '' } as BranchLook,
+  permissions: [] as Permission[],
   scars: { back: [] as unknown[], looked: 0, waiting: 2 },
   answers: {} as Record<string, unknown>,
   /** Commands that fail, with what they say. */
