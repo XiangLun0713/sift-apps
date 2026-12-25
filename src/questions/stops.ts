@@ -1,3 +1,4 @@
+import type { Mark } from '../api';
 import type { Question, Unsure } from '../api/questions';
 import type { RawPr } from '../model';
 import type { Place, Stop } from '../reading';
@@ -5,6 +6,14 @@ import type { Place, Stop } from '../reading';
 /** One question on one version of the code, as an answer remembers it. Only a number, so that no words of it are kept. */
 export const nameOf = (q: Question) =>
   [...`${q.path}:${q.line}:${q.question}`].reduce((n, c) => (n * 31 + c.codePointAt(0)!) >>> 0, 7).toString(36);
+
+/** A question that was fine is a comment Claude would have sent and you did not want. */
+export const finesOf = (questions: Question[], fine: string[]): Mark[] =>
+  questions.flatMap((q) =>
+    q.comment && fine.includes(nameOf(q))
+      ? [{ what: 'drop', note: { path: q.path, was: q.comment, text: q.comment } }]
+      : [],
+  );
 
 const DOUBT = /^\s*(?:unsure|not sure)\b[\s:,.]*/i;
 /**

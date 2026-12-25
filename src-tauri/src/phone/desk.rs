@@ -1,10 +1,12 @@
-//! What a phone can ask of this Mac: the page itself, pairing, the packed queue, and handing in answers.
+//! What a phone can ask of this Mac: the page itself, pairing, the packed queue, handing in answers, and a yes to a PR
+//! that the Mac offers to the watch.
 
 use super::{
     Phones,
     http::{Reply, Request},
     kept::Answer,
     random,
+    yes::{Said, Yes},
 };
 use crate::{
     pr::{PrRef, is_name},
@@ -96,7 +98,7 @@ impl Desk<'_> {
     pub fn answer(&self, r: &Request) -> (Reply, Option<String>) {
         match (&*r.method, &*r.path) {
             ("POST", "/pair") => self.pair(&r.body),
-            ("GET", "/bag") | ("POST", "/answers") => {
+            ("GET", "/bag") | ("POST", "/answers" | "/yes") => {
                 let phone = r.key.as_deref().map(hash);
                 match phone.as_ref().and_then(|k| self.store.phone_with(k)) {
                     // The phone throws away what it holds when it hears this.
@@ -107,6 +109,7 @@ impl Desk<'_> {
                             told.then(|| "told that it is unpaired".into()),
                         )
                     }
+                    Some(_) if r.path == "/yes" => self.yes(&r.body),
                     Some(_) if r.method == "POST" => self.hand_in(&r.body),
                     Some(id) => self.bag(id),
                 }
@@ -181,6 +184,27 @@ impl Desk<'_> {
             // Sift has just started and the window is still packing.
             None => (Reply::status(503), None),
         }
+    }
+
+    /// Only for what this Mac offers at this moment. The window approves, after a look of its own.
+    fn yes(&self, body: &[u8]) -> (Reply, Option<String>) {
+        let Ok(said) = serde_json::from_slice::<Said>(body) else {
+            return (Reply::status(400), None);
+        };
+        let Some(pr) = named(&said.pr).filter(|_| is_name(&said.id)) else {
+            return (Reply::status(400), None);
+        };
+        match (self.has)(&pr.owner) {
+            Some(true) => {}
+            Some(false) => return (Reply::status(409), None),
+            None => return (Reply::status(503), None),
+        }
+        let yes = Yes {
+            pr,
+            commit: said.commit,
+        };
+        let (reply, news) = self.phones.offers.lock().unwrap().say(said.id, &yes);
+        (reply, news.then(|| "said yes to a PR".into()))
     }
 
     /// Takes in answers and does nothing else with them. The window puts them in your review.

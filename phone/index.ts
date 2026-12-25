@@ -88,7 +88,8 @@ function pairing(): Kid[] {
     inputMode: 'numeric',
     autocomplete: 'one-time-code',
     maxLength: 9,
-    value: location.hash.slice(1).replace(/\D/g, ''),
+    // What follows the dot is for the app.
+    value: location.hash.slice(1).split('.')[0]!.replace(/\D/g, ''),
   });
   const form = el(
     'form',

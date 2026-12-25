@@ -1,10 +1,10 @@
 import { useMemo } from 'react';
-import { api, refOf } from '../api';
+import { api, type Mark, refOf } from '../api';
 import type { Config } from '../config';
 import type { Spot } from '../Diff';
 import type { Guess } from '../judgement/useGuess';
 import { keyLabel } from '../keys';
-import { called, fileKey } from '../model';
+import { called, fileKey, type Pr } from '../model';
 import type { LayoutState } from '../panels/useLayout';
 import type { QuestionState } from '../questions/useQuestions';
 import { lessons } from '../review';
@@ -113,18 +113,16 @@ export function useReview(
       back: () => restore(key, draft),
     });
   };
-  const post = (d: Draft, what: string) => {
-    if (!pr || !writes) return;
-    const { key, raw } = pr;
+  const send = ({ key, raw }: Pr, d: Draft, what: string, answered: Mark[], from = '') => {
     const id = fileKey(raw);
     setProblem('');
     setDone((o) => ({ ...o, [id]: what }));
     outbox.queue({
-      label: `${what === 'Approved' ? 'Approving' : 'Reviewing'} ${called(key)}`,
+      label: `${what === 'Approved' ? 'Approving' : 'Reviewing'} ${called(key)}${from}`,
       send: () =>
         api.review(refOf(raw), toReview(d, raw.headRefOid, config.tags)).then(() => {
           removeDraft(key);
-          const marks = [...answers, ...marksOf(d)];
+          const marks = [...answered, ...marksOf(d)];
           if (marks.length) api.mark(refOf(raw), raw.headRefOid, marks).catch(say);
           void decided(raw, d.verdict);
           const learnt = lessons(d);
@@ -138,8 +136,15 @@ export function useReview(
         select(key);
       },
     });
-    advance(key);
   };
+  const post = (d: Draft, what: string) => {
+    if (!pr || !writes) return;
+    send(pr, d, what, answers);
+    advance(pr.key);
+  };
+  /** You said yes on the watch. What you look at here stays, because you may be reading something else. */
+  const approveAway = (to: Pr, answered: Mark[]) =>
+    send(to, { verdict: 'APPROVE', notes: [] }, 'Approved', answered, ' from your watch');
   const approve = () => {
     if (writes && !draft) post({ verdict: 'APPROVE', notes: [] }, 'Approved');
   };
@@ -169,6 +174,7 @@ export function useReview(
     editNote,
     discard,
     approve,
+    approveAway,
     postDraft,
   };
 }

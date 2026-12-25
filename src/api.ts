@@ -14,7 +14,7 @@ import { work } from './api/work';
 
 export type { Decision, Opened, Score, Sealed, ToGuess } from './api/guess';
 export type { Behind, EditNow, Label, Plan, Reviewer, Way } from './api/own';
-export type { PhoneAnswer, PhoneState } from './api/phone';
+export type { PhoneAnswer, PhoneState, PhoneYes } from './api/phone';
 export type { Question, Questions, Unsure } from './api/questions';
 export type { FoundPr, Queue } from './api/queue';
 export type { Commit, Left } from './api/reading';

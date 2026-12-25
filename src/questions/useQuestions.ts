@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
-import { api, type Mark } from '../api';
+import { api } from '../api';
 import type { Question, Questions } from '../api/questions';
 import type { Drafts } from '../app/useDrafts';
 import type { QueueState } from '../app/useQueue';
@@ -10,7 +10,7 @@ import { fileKey, type Pr, type RawPr } from '../model';
 import { firstInView } from '../reading-aids/rows';
 import { useSetting } from '../settings';
 import type { Note } from '../talk';
-import { doubtsOf, nameOf, stopsOf } from './stops';
+import { doubtsOf, finesOf, nameOf, stopsOf } from './stops';
 
 /** Passing a PR on the way to another should not cost a read. */
 const STAY = 1500;
@@ -147,9 +147,9 @@ export function useQuestions(
       const next = [...old.filter((x) => x !== name), ...(yes ? [name] : [])];
       return Object.fromEntries([...Object.entries(rest), [of, next] as const].slice(-KEPT));
     });
-  /** A question that was fine is a comment Claude would have sent and you did not want. */
-  const marks = all.flatMap((q): Mark[] =>
-    q.answer === 'fine' && q.comment ? [{ what: 'drop', note: { path: q.path, was: q.comment, text: q.comment } }] : [],
+  const marks = finesOf(
+    all.filter((q) => !q.note),
+    fine[id] ?? [],
   );
   return {
     all,

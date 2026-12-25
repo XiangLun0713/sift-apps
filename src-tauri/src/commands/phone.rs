@@ -3,7 +3,7 @@
 use crate::{
     app::{log, ours},
     feature,
-    phone::{self, Answer, Code, Packed, Paired, Phones},
+    phone::{self, Answer, Code, Packed, Paired, Phones, ReadPr, Yes},
     store::Store,
 };
 use serde::Serialize;
@@ -22,7 +22,8 @@ feature![
     phone_unpair,
     phone_pack,
     phone_answers,
-    phone_took
+    phone_took,
+    phone_yes
 ];
 
 fn seconds(t: SystemTime) -> u64 {
@@ -40,6 +41,7 @@ struct PhoneState {
     phones: Vec<Paired>,
     /// Null until there is a certificate for the name this Mac has now.
     address: Option<String>,
+    print: Option<String>,
     pairing: Option<Pairing>,
     problem: Option<String>,
 }
@@ -56,6 +58,7 @@ fn phone_state(
         phones: store.phones()?,
         problem: address.as_ref().err().cloned().or_else(|| state.problem()),
         address: address.ok().flatten(),
+        print: phone::print(&app),
         pairing: code.as_ref().filter(|c| c.holds()).map(|c| Pairing {
             digits: c.digits.clone(),
             until: seconds(c.until),
@@ -99,18 +102,20 @@ fn phone_unpair(app: AppHandle, store: State<'_, Store>, id: i64) -> Result<(), 
     Ok(())
 }
 
-/// `more` counts the PRs without questions, which are not in the bag.
+/// `more` counts the PRs without questions, which are not in the bag. `read` are those you answered everything about.
 #[tauri::command(async)]
 fn phone_pack(
     app: AppHandle,
     state: State<'_, Phones>,
     prs: Vec<Packed>,
     more: usize,
+    read: Vec<ReadPr>,
 ) -> Result<(), String> {
-    for p in &prs {
-        ours(&app, &p.pr)?;
+    for pr in prs.iter().map(|p| &p.pr).chain(read.iter().map(|r| &r.pr)) {
+        ours(&app, pr)?;
     }
-    let bag = json!({ "at": seconds(SystemTime::now()), "prs": prs, "more": more });
+    let bag = json!({ "at": seconds(SystemTime::now()), "prs": prs, "more": more, "read": read });
+    state.offers.lock().unwrap().renew(&read);
     *state.bag.lock().unwrap() = Some(bag.to_string());
     Ok(())
 }
@@ -123,4 +128,10 @@ fn phone_answers(store: State<'_, Store>) -> Result<Vec<Answer>, String> {
 #[tauri::command(async)]
 fn phone_took(store: State<'_, Store>, ids: Vec<String>) -> Result<(), String> {
     store.took_answers(&ids)
+}
+
+/// What you approved on the watch. The window gets each one once.
+#[tauri::command(async)]
+fn phone_yes(state: State<'_, Phones>) -> Vec<Yes> {
+    state.offers.lock().unwrap().take()
 }

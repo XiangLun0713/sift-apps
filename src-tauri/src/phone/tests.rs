@@ -192,7 +192,7 @@ fn without_a_key_or_after_unpairing_there_is_nothing() {
     assert_eq!(mac.store.new_answers().unwrap(), []);
 }
 
-/// The rule that nobody but you decides: a phone has no word for approving, commenting or merging.
+/// The rule that nobody but you decides: an answer has no word for approving, commenting or merging.
 #[test]
 fn a_phone_can_only_answer_questions_and_only_for_your_owners() {
     let mac = Mac::new("only");
@@ -209,7 +209,7 @@ fn a_phone_can_only_answer_questions_and_only_for_your_owners() {
     let others: Vec<Value> = others.iter().map(|pr| answer("a", pr, "fine")).collect();
     mac.send("POST", "/answers", &key, &json!({ "answers": others }));
     assert_eq!(mac.store.new_answers().unwrap(), []);
-    for path in ["/review", "/approve", "/settings", "/../sift.db"] {
+    for path in ["/review", "/approve", "/yes", "/settings", "/../sift.db"] {
         assert!(
             mac.send("POST", path, &key, &json!({})).0 >= 400
                 && mac.send("GET", path, &key, &json!({})).0 >= 400,
@@ -273,4 +273,80 @@ fn only_the_network_you_are_on_gets_in() {
     ] {
         assert_eq!(near(who.parse().unwrap()), is, "{who}");
     }
+}
+
+/// What the window packs for a PR you have read.
+fn read(number: u64, risk: &str, checks: &str, stays: Option<&str>) -> ReadPr {
+    let pr = json!({ "owner": "acme", "repo": "web", "number": number });
+    let read =
+        json!({ "pr": pr, "commit": "abc123", "risk": risk, "checks": checks, "stays": stays });
+    serde_json::from_value(read).unwrap()
+}
+fn yes(id: &str, pr: &str) -> Value {
+    json!({ "id": id, "pr": pr, "commit": "abc123" })
+}
+
+#[test]
+fn a_yes_counts_only_for_what_the_mac_offers_and_never_for_a_high_risk() {
+    let mac = Mac::new("yes");
+    let key = mac.pair();
+    let say = |body: &Value| mac.send("POST", "/yes", &key, body).0;
+    let took = || mac.phones.offers.lock().unwrap().take();
+    assert_eq!(say(&yes("a", "acme/web#1")), 409);
+    mac.phones.offers.lock().unwrap().renew(&[
+        read(1, "low", "passing", None),
+        read(2, "high", "passing", None),
+        read(3, "medium", "running", None),
+        read(4, "low", "passing", Some("It changes a line you guard.")),
+        read(5, "unknown", "passing", None),
+    ]);
+    for (i, pr) in ["#2", "#3", "#4", "#5", "#6"].iter().enumerate() {
+        assert_eq!(
+            say(&yes(&format!("n{i}"), &format!("acme/web{pr}"))),
+            409,
+            "{pr}"
+        );
+    }
+    let mut older = yes("b", "acme/web#1");
+    older["commit"] = "def456".into();
+    assert_eq!(say(&older), 409);
+    assert_eq!(say(&yes("c", "globex/web#1")), 409);
+    let mut more = yes("d", "acme/web#1");
+    more["merge"] = true.into();
+    assert_eq!(say(&more), 400);
+    assert_eq!(
+        mac.send("POST", "/yes", "wrong", &yes("e", "acme/web#1")).0,
+        401
+    );
+    assert_eq!(took(), []);
+
+    assert_eq!(say(&yes("f", "acme/web#1")), 200);
+    assert_eq!(took().len(), 1);
+}
+
+#[test]
+fn a_yes_that_comes_twice_counts_once_also_when_you_undid_it() {
+    let mac = Mac::new("twice");
+    let key = mac.pair();
+    let offer = || {
+        let one = [read(1, "low", "passing", None)];
+        mac.phones.offers.lock().unwrap().renew(&one);
+    };
+    offer();
+    let send = || mac.send("POST", "/yes", &key, &yes("a", "acme/web#1")).0;
+    assert_eq!((send(), send()), (200, 200));
+    assert_eq!(mac.phones.offers.lock().unwrap().take().len(), 1);
+    // Undone on the Mac, so it is offered again. The old yes must not count for that.
+    offer();
+    assert_eq!(send(), 200);
+    assert_eq!(mac.phones.offers.lock().unwrap().take(), []);
+}
+
+#[test]
+fn the_print_is_that_of_the_certificate_and_of_no_other() {
+    let (one, two) = (Mac::new("print"), Mac::new("print2"));
+    let print = cert::print(&one.dir).unwrap();
+    assert_eq!(print.len(), 43);
+    assert_ne!(Some(print), cert::print(&two.dir));
+    assert_eq!(cert::print(&folder("none")), None);
 }

@@ -13,7 +13,7 @@ const pr = (n: number, names: string[], commit = 'a1'): PackedPr => ({
   summary: '',
   questions: names.map((name) => ({ name, path: 'a.ts', line: 1, question: 'q?', why: '', comment: 'c', code: [] })),
 });
-const bag = (...prs: PackedPr[]): Bag => ({ at: 1, prs, more: 0 });
+const bag = (...prs: PackedPr[]): Bag => ({ at: 1, prs, more: 0, read: [] });
 const given = (question: string, at = 0, over: Partial<Given> = {}): Given => ({
   id: question,
   pr: 'acme/web#1',

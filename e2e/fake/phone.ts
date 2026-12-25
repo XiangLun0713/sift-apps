@@ -16,6 +16,7 @@ export const phone: Part = (world) => ({
     return null;
   },
   phone_pack: () => null,
+  phone_yes: () => world.phoneYes.splice(0),
   phone_answers: () => world.phoneAnswers,
   phone_took: (a) => {
     world.phoneAnswers = world.phoneAnswers.filter((x) => !(a.ids as string[]).includes(x.id));
