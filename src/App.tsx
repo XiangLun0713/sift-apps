@@ -26,28 +26,14 @@ import { Find } from './Find';
 import { FocusBar, FocusEnd, FocusStart } from './FocusBar';
 import type { Focus } from './focus';
 import { Grip } from './Grip';
+import { ACTIVE, blockers, type Item, merging, mineGroupOf, SORTS, type Sort, toItems } from './groups';
 import { FocusIcon, GearIcon, KeysIcon, SearchIcon, SyncIcon } from './Icons';
+import { Key } from './Key';
+import { type KeyId, keyLabel, pressed } from './keys';
 import { isStack, List, OPEN_AT_FIRST, rowIds, sections, type View } from './List';
 import { LogView } from './LogView';
 import { type Person, used } from './mention';
-import {
-  ACTIVE,
-  blockers,
-  type ChangedFile,
-  called,
-  type Item,
-  keyOf,
-  link,
-  merging,
-  mineGroupOf,
-  nameOf,
-  type Pr,
-  type RawPr,
-  SORTS,
-  type Sort,
-  toItems,
-  toPr,
-} from './model';
+import { type ChangedFile, called, keyOf, link, nameOf, type Pr, type RawPr, toPr } from './model';
 import { OwnPanel } from './OwnPanel';
 import { type Command, Help, Palette } from './Palette';
 import { BotRemarks, Remarks, type Saying } from './Remarks';
@@ -733,7 +719,7 @@ export function App({ config, onConfig }: AppProps) {
       ...Object.fromEntries(i.prs.map((p) => [p.key, push ? { commit: p.raw.headRefOid } : { until }])),
     }));
     say(
-      `${isStack(i) ? 'The stack sleeps' : 'It sleeps'} until ${push ? 'the next push' : whenWords(new Date())}. S wakes it.`,
+      `${isStack(i) ? 'The stack sleeps' : 'It sleeps'} until ${push ? 'the next push' : whenWords(new Date())}. ${keyLabel('snooze')} wakes it.`,
     );
     advance(last);
   };
@@ -820,7 +806,7 @@ export function App({ config, onConfig }: AppProps) {
     });
   const add: React.ContextType<typeof TalkContext>['add'] = (path, line, side) => {
     if (!pr || !writes) return;
-    if (stale) return say('The author pushed. D checks your draft against the new code.');
+    if (stale) return say(`The author pushed. ${keyLabel('draft')} checks your draft against the new code.`);
     const here = draft?.notes.find((n) => n.path === path && n.line === line && n.side === side);
     if (here) return document.querySelector<HTMLTextAreaElement>(`#${here.id} textarea`)?.focus();
     const note: Note = { id: `note${Date.now().toString(36)}`, path, line, side, tag: null, text: '' };
@@ -880,7 +866,7 @@ export function App({ config, onConfig }: AppProps) {
         commit,
       );
       return notes.length
-        ? `${notes.length} ${notes.length === 1 ? 'comment' : 'comments'} to check. Y or X takes you to the first.`
+        ? `${notes.length} ${notes.length === 1 ? 'comment' : 'comments'} to check. ${keyLabel('keep')} or ${keyLabel('drop')} takes you to the first.`
         : 'Claude found nothing to raise';
     });
   };
@@ -899,7 +885,11 @@ export function App({ config, onConfig }: AppProps) {
     if (next) return goNote(next.id);
     if (at < 0) return say('No drafted comments left to check');
     const kept = written({ ...draft, notes: draft.notes.map((n) => (n.id === id ? { ...n, keep } : n)) }).length;
-    say(kept ? `All checked. ⌘⏎ posts ${kept} ${kept === 1 ? 'comment' : 'comments'}.` : 'All checked, nothing kept');
+    say(
+      kept
+        ? `All checked. ${keyLabel('confirm')} posts ${kept} ${kept === 1 ? 'comment' : 'comments'}.`
+        : 'All checked, nothing kept',
+    );
   };
   const openEdit = () => {
     if (acts) setPanel('edit');
@@ -969,7 +959,7 @@ export function App({ config, onConfig }: AppProps) {
     if (writes && !draft) post({ verdict: 'APPROVE', notes: [] }, 'Approved');
   };
   const postDraft = () => {
-    if (stale) return say('The author pushed. D checks your draft against the new code.');
+    if (stale) return say(`The author pushed. ${keyLabel('draft')} checks your draft against the new code.`);
     setPanel(null);
     if (draft && canPost) post(draft, draft.verdict === 'APPROVE' ? 'Approved' : 'Reviewed');
   };
@@ -1166,7 +1156,7 @@ export function App({ config, onConfig }: AppProps) {
     if (!canUpdate)
       return say(
         behind.commits
-          ? 'GitHub cannot update it, because the changes conflict. H opens Claude Code.'
+          ? `GitHub cannot update it, because the changes conflict. ${keyLabel('handOff')} opens Claude Code.`
           : `It already has everything from ${behind.base}`,
       );
     act(mineOpen, `Merging ${behind.base} into`, `Updated from ${behind.base}`, () =>
@@ -1221,151 +1211,118 @@ export function App({ config, onConfig }: AppProps) {
 
   const press = useRef<(e: KeyboardEvent) => void>(() => {});
   press.current = (e) => {
-    const k = e.key.toLowerCase();
-    if (e.metaKey && k === 'k') {
+    const id = pressed(e);
+    const typing = (e.target as HTMLElement).matches?.('input,textarea');
+    const everywhere: Partial<Record<KeyId, () => void>> = {
+      search: () => setPanel('search'),
+      settings: () => setPanel('settings'),
+      sync,
+      ...(panel ? {} : { queue: () => show('queue'), mine: () => show('mine') }),
+      // In a text box, ⌘Z belongs to the text.
+      ...(!e.shiftKey && outbox.label && !typing ? { undo: outbox.undo } : {}),
+      find: openFind,
+      nextMatch: () => findStep.current(1),
+      previousMatch: () => findStep.current(-1),
+      confirm: () =>
+        panel === 'own'
+          ? confirmOwn()
+          : reply
+            ? sendReply()
+            : saying && (e.target as HTMLElement).closest?.('#remarks')
+              ? sendSay()
+              : postDraft(),
+      larger: () => resize(0.5),
+      smaller: () => resize(-0.5),
+      resetText: () => resize(0),
+    };
+    const at = e.metaKey && id ? everywhere[id] : undefined;
+    if (at) {
       e.preventDefault();
-      return setPanel('search');
+      return at();
     }
-    if (e.metaKey && k === ',') {
+    if (id === 'close') {
+      if (e.target instanceof HTMLTextAreaElement) {
+        e.target.blur();
+        if (reply && !reply.text.trim()) setReply(null);
+        if (pr && saying && !saying.text.trim()) closeSay(pr.key);
+        return;
+      }
+      // Search handles Esc itself, because it may only go back a level.
+      if (panel === 'search') return;
+      if (panel) return setPanel(null);
+      if (find) return setFind(null);
+      return log || commit ? closeLog() : leaveFocus();
+    }
+    if (panel === 'snooze') {
+      const until = pressed(e, 'snooze');
+      if (!until) return;
       e.preventDefault();
-      return setPanel('settings');
+      return snooze(until === 'untilPush');
     }
-    if (e.metaKey && k === 'r') {
-      e.preventDefault();
-      return sync();
-    }
-    if (e.metaKey && (k === '1' || k === '2') && !panel) {
-      e.preventDefault();
-      return show(k === '1' ? 'queue' : 'mine');
-    }
-    // In a text box, ⌘Z belongs to the text.
-    if (
-      e.metaKey &&
-      !e.shiftKey &&
-      k === 'z' &&
-      outbox.label &&
-      !(e.target instanceof HTMLElement && e.target.matches('input,textarea'))
-    ) {
-      e.preventDefault();
-      return outbox.undo();
-    }
-    if (e.metaKey && k === 'f') {
-      e.preventDefault();
-      return openFind();
-    }
-    if (e.metaKey && k === 'g') {
-      e.preventDefault();
-      return findStep.current(e.shiftKey ? -1 : 1);
-    }
-    if (e.metaKey && k === 'enter') {
-      e.preventDefault();
-      return panel === 'own'
-        ? confirmOwn()
-        : reply
-          ? sendReply()
-          : saying && (e.target as HTMLElement).closest?.('#remarks')
-            ? sendSay()
-            : postDraft();
-    }
-    if (k === 'escape' && e.target instanceof HTMLTextAreaElement) {
-      e.target.blur();
-      if (reply && !reply.text.trim()) setReply(null);
-      if (pr && saying && !saying.text.trim()) closeSay(pr.key);
-      return;
-    }
-    if (e.metaKey && ['=', '+', '-', '0'].includes(k)) {
-      e.preventDefault();
-      return resize(k === '0' ? 0 : k === '-' ? -0.5 : 0.5);
-    }
-    // Search handles Esc itself, because it may only go back a level.
-    if (k === 'escape')
-      return panel === 'search'
-        ? undefined
-        : panel
-          ? setPanel(null)
-          : find
-            ? setFind(null)
-            : log || commit
-              ? closeLog()
-              : leaveFocus();
-    if (panel === 'snooze' && !e.metaKey && (k === '1' || k === '2')) {
-      e.preventDefault();
-      return snooze(k === '2');
-    }
-    if (
-      panel === 'search' ||
-      panel === 'help' ||
-      panel === 'preview' ||
-      panel === 'own' ||
-      panel === 'snooze' ||
-      panel === 'edit' ||
-      panel === 'settings' ||
-      e.metaKey ||
-      e.ctrlKey ||
-      e.altKey ||
-      (e.target instanceof HTMLElement && e.target.matches('input:not([type=checkbox]),textarea,select'))
-    )
-      return;
+    if (panel || !id || e.metaKey || e.ctrlKey || e.altKey) return;
+    if (e.target instanceof HTMLElement && e.target.matches('input:not([type=checkbox]),textarea,select')) return;
     if (focus === 'asking') return;
     if (running && !running.set[running.at]) {
-      if (k === 'enter') leaveFocus();
-      if (k === 'z') outbox.undo();
-      if (k === 'arrowup') step(-1);
+      if (id === 'go') leaveFocus();
+      if (id === 'undo') outbox.undo();
+      if (id === 'previousPr') step(-1);
       return;
     }
     // On a button reached with Tab, these two press it.
-    if ((k === 'enter' || k === ' ') && e.target instanceof HTMLElement && e.target.matches('button,summary')) return;
+    if ((id === 'go' || id === 'scroll') && e.target instanceof HTMLElement && e.target.matches('button,summary'))
+      return;
     const pane = diff.current;
-    const keys: Record<string, () => void> = {
-      arrowdown: () => step(1),
-      arrowup: () => step(-1),
-      arrowright: () => hop(1),
-      arrowleft: () => hop(-1),
-      v: viewFile,
-      g: github,
-      a: approve,
-      t: showTake,
-      m: () => {
+    const keys: Partial<Record<KeyId, () => void>> = {
+      nextPr: () => step(1),
+      previousPr: () => step(-1),
+      nextPlace: () => hop(1),
+      previousPlace: () => hop(-1),
+      viewed: viewFile,
+      github,
+      approve,
+      take: showTake,
+      merge: () => {
         if (acts) openOwn();
         else if (canReopen) reopen();
       },
-      u: update,
-      h: handOff,
-      d: startDraft,
-      y: () => decide(true),
-      x: () => decide(false),
-      e: () => {
+      update,
+      handOff,
+      draft: startDraft,
+      keep: () => decide(true),
+      drop: () => decide(false),
+      edit: () => {
         if (acts) openEdit();
         else editNote();
       },
-      b: () => setDescription((x) => !x),
-      c: () => {
+      description: () => setDescription((x) => !x),
+      comment: () => {
         if (writes) add(null, 0, 'RIGHT');
         else if (pr?.raw.state === 'OPEN') openSay();
       },
-      z: outbox.undo,
-      '?': () => setPanel('help'),
-      '\\': () => setList((x) => !x),
-      f: () => {
+      undo: outbox.undo,
+      help: () => setPanel('help'),
+      list: () => setList((x) => !x),
+      focus: () => {
         if (!focus) startFocus();
       },
-      l: firstLog,
-      r: rerun,
-      s: askSnooze,
-      w: () => {
+      log: firstLog,
+      rerun,
+      snooze: askSnooze,
+      whole: () => {
         if (log) setWholeLog((x) => !x);
         else if (canShorten && !commit) setWhole((x) => !x);
       },
-      1: () => show('queue'),
-      2: () => show('mine'),
-      ' ': () => pane?.scrollBy({ top: (e.shiftKey ? -0.8 : 0.8) * pane.clientHeight }),
-      enter: () => {
+      queue: () => show('queue'),
+      mine: () => show('mine'),
+      scroll: () => pane?.scrollBy({ top: (e.shiftKey ? -0.8 : 0.8) * pane.clientHeight }),
+      go: () => {
         if (stack) select(stack.prs[0]!.key);
       },
     };
-    if (keys[k]) {
+    const run = keys[id];
+    if (run) {
       e.preventDefault();
-      keys[k]();
+      run();
     }
   };
   // Your own scrolling always wins.
@@ -1402,104 +1359,84 @@ export function App({ config, onConfig }: AppProps) {
   }, [text, code, widths, theme]);
 
   const synced = syncedWords(status?.synced_at ?? null, new Date(now));
-  const commands: Command[] = [
-    ...(writes && !draft ? [{ name: 'Approve', key: 'A', run: approve }] : []),
-    ...(writes && ai && (stale || !draft?.claude)
-      ? [
-          {
-            name: stale ? 'Check the draft against the new code' : 'Draft a review with Claude',
-            key: 'D',
-            also: 'comments',
-            run: startDraft,
-          },
-        ]
-      : []),
-    ...(writes ? [{ name: 'Comment on the whole PR', key: 'C', run: () => add(null, 0, 'RIGHT') }] : []),
-    ...(acts && pr
-      ? [
-          {
-            name: pr.raw.isDraft ? 'Mark ready for review' : merging(pr.raw) ? 'Stop merging' : 'Merge',
-            key: 'M',
-            run: openOwn,
-          },
-          { name: 'Fix in Claude Code', key: 'H', also: 'rex terminal hand', run: handOff },
-        ]
-      : []),
-    ...(canUpdate
-      ? [{ name: `Update the branch from ${behind.base}`, key: 'U', also: 'merge main sync behind', run: update }]
-      : []),
-    ...(pr && !writes && pr.raw.state === 'OPEN'
-      ? [{ name: 'Comment on the whole PR', key: 'C', run: () => openSay() }]
-      : []),
-    ...(acts
-      ? [
-          {
-            name: 'Edit the title, description, labels or reviewers',
-            key: 'E',
-            also: 'rename request review',
-            run: openEdit,
-          },
-        ]
-      : []),
-    ...(acts && pr && !pr.raw.isDraft ? [{ name: 'Turn back into a draft', run: toDraft }] : []),
-    ...(acts ? [{ name: 'Close without merging', also: 'abandon', run: close }] : []),
-    ...(canReopen ? [{ name: 'Reopen', key: 'M', run: reopen }] : []),
-    ...(pr?.reading || (stack && stacks[stack.id])
-      ? [
-          {
-            name: "Claude's take",
-            key: 'T',
-            also: 'opinion think',
-            run: () => {
-              if (!take) showTake();
-            },
-          },
-        ]
-      : []),
-    ...(pr
-      ? [
-          {
-            name: 'Show the commits',
-            also: 'history',
-            run: () => {
-              setCommitsOpen(true);
-              requestAnimationFrame(() =>
-                requestAnimationFrame(() =>
-                  document.querySelector('.commits')?.closest('details')?.scrollIntoView({ block: 'start' }),
-                ),
-              );
-            },
-          },
-        ]
-      : []),
-    ...(pr
-      ? [
-          { name: 'Open on GitHub', key: 'G', run: github },
-          { name: 'Mark the file viewed', key: 'V', run: viewFile },
-        ]
-      : []),
-    ...(failing.length
-      ? [
-          {
-            name: log ? 'Close the log' : 'Log of the first failed check',
-            key: 'L',
-            also: 'ci checks error',
-            run: firstLog,
-          },
-        ]
-      : []),
-    ...(canRerun ? [{ name: 'Run failed checks again', key: 'R', also: 'ci rerun retry', run: rerun }] : []),
-    ...(canShorten && !log && !commit
-      ? [{ name: whole ? 'Show less of the diff' : 'Show the whole diff', key: 'W', run: () => setWhole((x) => !x) }]
-      : []),
-    ...(pr ? [{ name: 'Find in the diff', key: '⌘F', also: 'search text', run: openFind }] : []),
-    ...(view === 'queue' && selected
-      ? [{ name: 'Snooze, or wake', key: 'S', also: 'later tomorrow hide', run: askSnooze }]
-      : []),
-    { name: 'Next place to read', key: '→', run: () => hop(1) },
-    { name: 'Previous place to read', key: '←', run: () => hop(-1) },
-    { name: 'Next PR', key: '↓', run: () => step(1) },
-    { name: 'Previous PR', key: '↑', run: () => step(-1) },
+  const offered: (Command | false | undefined)[] = [
+    writes && !draft && { name: 'Approve', key: 'approve', run: approve },
+    writes &&
+      ai &&
+      (stale || !draft?.claude) && {
+        name: stale ? 'Check the draft against the new code' : 'Draft a review with Claude',
+        key: 'draft',
+        also: 'comments',
+        run: startDraft,
+      },
+    writes && { name: 'Comment on the whole PR', key: 'comment', run: () => add(null, 0, 'RIGHT') },
+    acts && {
+      name: pr.raw.isDraft ? 'Mark ready for review' : merging(pr.raw) ? 'Stop merging' : 'Merge',
+      key: 'merge',
+      run: openOwn,
+    },
+    acts && { name: 'Fix in Claude Code', key: 'handOff', also: 'rex terminal hand', run: handOff },
+    canUpdate && {
+      name: `Update the branch from ${behind.base}`,
+      key: 'update',
+      also: 'merge main sync behind',
+      run: update,
+    },
+    pr &&
+      !writes &&
+      pr.raw.state === 'OPEN' && { name: 'Comment on the whole PR', key: 'comment', run: () => openSay() },
+    acts && {
+      name: 'Edit the title, description, labels or reviewers',
+      key: 'edit',
+      also: 'rename request review',
+      run: openEdit,
+    },
+    acts && !pr.raw.isDraft && { name: 'Turn back into a draft', run: toDraft },
+    acts && { name: 'Close without merging', also: 'abandon', run: close },
+    canReopen && { name: 'Reopen', key: 'merge', run: reopen },
+    !!(pr?.reading || (stack && stacks[stack.id])) && {
+      name: "Claude's take",
+      key: 'take',
+      also: 'opinion think',
+      run: () => {
+        if (!take) showTake();
+      },
+    },
+    pr && {
+      name: 'Show the commits',
+      also: 'history',
+      run: () => {
+        setCommitsOpen(true);
+        requestAnimationFrame(() =>
+          requestAnimationFrame(() =>
+            document.querySelector('.commits')?.closest('details')?.scrollIntoView({ block: 'start' }),
+          ),
+        );
+      },
+    },
+    pr && { name: 'Open on GitHub', key: 'github', run: github },
+    pr && { name: 'Mark the file viewed', key: 'viewed', run: viewFile },
+    failing.length > 0 && {
+      name: log ? 'Close the log' : 'Log of the first failed check',
+      key: 'log',
+      also: 'ci checks error',
+      run: firstLog,
+    },
+    canRerun && { name: 'Run failed checks again', key: 'rerun', also: 'ci rerun retry', run: rerun },
+    canShorten &&
+      !log &&
+      !commit && {
+        name: whole ? 'Show less of the diff' : 'Show the whole diff',
+        key: 'whole',
+        run: () => setWhole((x) => !x),
+      },
+    pr && { name: 'Find in the diff', key: 'find', also: 'search text', run: openFind },
+    view === 'queue' &&
+      !!selected && { name: 'Snooze, or wake', key: 'snooze', also: 'later tomorrow hide', run: askSnooze },
+    { name: 'Next place to read', key: 'nextPlace', run: () => hop(1) },
+    { name: 'Previous place to read', key: 'previousPlace', run: () => hop(-1) },
+    { name: 'Next PR', key: 'nextPr', run: () => step(1) },
+    { name: 'Previous PR', key: 'previousPr', run: () => step(-1) },
     {
       name: 'Sort the list',
       note: SORTS[sorts[view]].toLowerCase(),
@@ -1518,16 +1455,17 @@ export function App({ config, onConfig }: AppProps) {
         },
       ],
     },
-    { name: running ? 'Leave focus mode' : 'Start focus mode', key: 'F', run: running ? leaveFocus : startFocus },
-    { name: 'Sync with GitHub', key: '⌘R', also: 'check now refresh reload', run: sync },
-    { name: 'Show PRs to review', key: '1', run: () => show('queue') },
-    { name: 'Show your PRs', key: '2', run: () => show('mine') },
-    { name: 'Hide or show descriptions', key: 'B', run: () => setDescription((x) => !x) },
-    { name: 'Hide or show the list', key: '\\', run: () => setList((x) => !x) },
+    { name: running ? 'Leave focus mode' : 'Start focus mode', key: 'focus', run: running ? leaveFocus : startFocus },
+    { name: 'Sync with GitHub', key: 'sync', also: 'check now refresh reload', run: sync },
+    { name: 'Show PRs to review', key: 'queue', run: () => show('queue') },
+    { name: 'Show your PRs', key: 'mine', run: () => show('mine') },
+    { name: 'Hide or show descriptions', key: 'description', run: () => setDescription((x) => !x) },
+    { name: 'Hide or show the list', key: 'list', run: () => setList((x) => !x) },
     { name: 'Switch light and dark', also: 'theme', run: flip },
-    { name: 'Settings', key: '⌘,', also: 'text size theme login alerts', run: () => setPanel('settings') },
-    { name: 'Show all keys', key: '?', run: () => setPanel('help') },
+    { name: 'Settings', key: 'settings', also: 'text size theme login alerts', run: () => setPanel('settings') },
+    { name: 'Show all keys', key: 'help', run: () => setPanel('help') },
   ];
+  const commands = offered.filter((c) => !!c);
   const everyPr: Command[] = (
     [
       ['queue', items],
@@ -1589,7 +1527,7 @@ export function App({ config, onConfig }: AppProps) {
           <button type="button" id="find" onClick={() => setPanel('search')}>
             <SearchIcon />
             <span>Search or jump to a PR</span>
-            <kbd>⌘K</kbd>
+            <Key id="search" />
           </button>
           <div className="right">
             <span className="h">
@@ -1604,7 +1542,7 @@ export function App({ config, onConfig }: AppProps) {
               type="button"
               className={`btn bare sync${status?.syncing ? ' on' : ''}`}
               aria-label="Sync with GitHub"
-              data-tip={`${status?.problem && !status.syncing ? `${status.problem} · ` : ''}Sync now ⌘R`}
+              data-tip={`${status?.problem && !status.syncing ? `${status.problem} · ` : ''}Sync now ${keyLabel('sync')}`}
               onClick={sync}
             >
               <SyncIcon />
@@ -1616,7 +1554,7 @@ export function App({ config, onConfig }: AppProps) {
               type="button"
               className="btn bare ico"
               aria-label="Focus mode"
-              data-tip="Focus mode F"
+              data-tip={`Focus mode ${keyLabel('focus')}`}
               onClick={startFocus}
             >
               <FocusIcon />
@@ -1625,7 +1563,7 @@ export function App({ config, onConfig }: AppProps) {
               type="button"
               className="btn bare ico"
               aria-label="Keyboard shortcuts"
-              data-tip="Shortcuts ?"
+              data-tip={`Shortcuts ${keyLabel('help')}`}
               onClick={() => setPanel('help')}
             >
               <KeysIcon />
@@ -1634,7 +1572,7 @@ export function App({ config, onConfig }: AppProps) {
               type="button"
               className="btn bare ico"
               aria-label="Settings"
-              data-tip="Settings ⌘,"
+              data-tip={`Settings ${keyLabel('settings')}`}
               aria-expanded={panel === 'settings'}
               onClick={() => setPanel('settings')}
             >
@@ -1767,7 +1705,7 @@ export function App({ config, onConfig }: AppProps) {
                   className={`btn${!pr.raw.isDraft || !blockers(pr).length ? ' main' : ''}`}
                   onClick={openOwn}
                 >
-                  {pr.raw.isDraft ? 'Mark ready' : merging(pr.raw) ? 'Stop merging' : 'Merge'} <kbd>M</kbd>
+                  {pr.raw.isDraft ? 'Mark ready' : merging(pr.raw) ? 'Stop merging' : 'Merge'} <Key id="merge" />
                 </button>
                 <button
                   type="button"
@@ -1775,13 +1713,13 @@ export function App({ config, onConfig }: AppProps) {
                   title="Open Claude Code on this PR, in your own checkout"
                   onClick={handOff}
                 >
-                  Fix in Claude Code <kbd>H</kbd>
+                  Fix in Claude Code <Key id="handOff" />
                 </button>
               </>
             )}
             {canReopen && (
               <button type="button" className="btn main" onClick={reopen}>
-                Reopen <kbd>M</kbd>
+                Reopen <Key id="merge" />
               </button>
             )}
             {pr && drafting[pr.key] && (
@@ -1793,7 +1731,7 @@ export function App({ config, onConfig }: AppProps) {
             {writes && !draft && (
               <>
                 <button type="button" className="btn main" onClick={approve}>
-                  Approve <kbd>A</kbd>
+                  Approve <Key id="approve" />
                 </button>
                 {ai && !drafting[pr.key] && (
                   <button
@@ -1805,11 +1743,11 @@ export function App({ config, onConfig }: AppProps) {
                     <span>
                       Draft<span className="roomy"> review</span> with Claude
                     </span>{' '}
-                    <kbd>D</kbd>
+                    <Key id="draft" />
                   </button>
                 )}
                 <button type="button" className="btn" onClick={() => add(null, 0, 'RIGHT')}>
-                  Comment <kbd>C</kbd>
+                  Comment <Key id="comment" />
                 </button>
               </>
             )}
@@ -1818,7 +1756,7 @@ export function App({ config, onConfig }: AppProps) {
                 <span className="mid">The author pushed after this draft.</span>
                 <span className="sp" />
                 <button type="button" className="btn main" onClick={startDraft}>
-                  Check it again <kbd>D</kbd>
+                  Check it again <Key id="draft" />
                 </button>
               </>
             )}
@@ -1838,7 +1776,7 @@ export function App({ config, onConfig }: AppProps) {
                 </div>
                 <span className="sp" />
                 <button type="button" className="btn main" disabled={!canPost} onClick={postDraft}>
-                  Post {written(draft).length || ''} <kbd>⌘⏎</kbd>
+                  Post {written(draft).length || ''} <Key id="confirm" />
                 </button>
               </>
             )}
@@ -1846,13 +1784,13 @@ export function App({ config, onConfig }: AppProps) {
               <>
                 <span className="sp" />
                 <button type="button" className="btn bare spare" onClick={github}>
-                  GitHub <kbd>G</kbd>
+                  GitHub <Key id="github" />
                 </button>
               </>
             )}
             {stack && (
               <button type="button" className="btn main" onClick={() => select(stack.prs[0]!.key)}>
-                Start at the bottom <kbd>⏎</kbd>
+                Start at the bottom <Key id="go" />
               </button>
             )}
           </div>
@@ -2028,13 +1966,13 @@ export function App({ config, onConfig }: AppProps) {
             <p className="mid">It leaves your queue and the count, and comes back by itself. GitHub is not told.</p>
             <div className="go">
               <button type="button" className="btn bare" onClick={() => setPanel(null)}>
-                Close <kbd>esc</kbd>
+                Close <Key id="close" />
               </button>
               <button type="button" className="btn" onClick={() => snooze(false)}>
-                Until {whenWords(new Date())} 08:00 <kbd>1</kbd>
+                Until {whenWords(new Date())} 08:00 <Key id="untilMorning" />
               </button>
               <button type="button" className="btn" onClick={() => snooze(true)}>
-                Until the next push <kbd>2</kbd>
+                Until the next push <Key id="untilPush" />
               </button>
             </div>
           </div>
@@ -2088,7 +2026,7 @@ export function App({ config, onConfig }: AppProps) {
             </svg>
             <span>{outbox.label}</span>
             <button type="button" onClick={outbox.undo}>
-              Undo <kbd>Z</kbd>
+              Undo <Key id="undo" />
             </button>
           </Fragment>
         ) : (

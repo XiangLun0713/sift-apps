@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { api, type PrRef } from './api';
 import { num } from './bits';
 import { type Block, type Check, firstError, type Log, readLog } from './checks';
+import { Key } from './Key';
 
 /** Kept until you quit, never on disk, because a log can hold anything. */
 const known = new Map<number, { log: Log; cut: boolean }>();
@@ -67,20 +68,20 @@ export function LogView({ pr, check, whole, find, position, onWhole, onHop, onRe
         <span className="sp" />
         {got?.log.step && (
           <button type="button" className="btn sm" onClick={onWhole}>
-            {whole ? 'Only the failed step' : 'Whole log'} <kbd>W</kbd>
+            {whole ? 'Only the failed step' : 'Whole log'} <Key id="whole" />
           </button>
         )}
         <span className="step">
           <button type="button" title="Previous error" onClick={() => onHop(-1)}>
-            <kbd>←</kbd>
+            <Key id="previousPlace" />
           </button>
           <span className="pos">{position}</span>
           <button type="button" title="Next error" onClick={() => onHop(1)}>
-            <kbd>→</kbd>
+            <Key id="nextPlace" />
           </button>
         </span>
         <button type="button" className="btn sm bare" onClick={onClose}>
-          Close <kbd>esc</kbd>
+          Close <Key id="close" />
         </button>
       </div>
       {error && (

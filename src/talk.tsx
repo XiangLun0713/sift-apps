@@ -2,6 +2,7 @@ import { createContext, useCallback, useContext, useEffect, useRef, useState } f
 import type { Extra } from './api';
 import { Words } from './bits';
 import type { TagStyle } from './config';
+import { Key } from './Key';
 import type { Person } from './mention';
 import { Write } from './Write';
 
@@ -178,13 +179,13 @@ export function NoteCard({ id }: { id: string }) {
               aria-pressed={n.keep === true}
               onClick={() => decide(true, id)}
             >
-              Keep <kbd>Y</kbd>
+              Keep <Key id="keep" />
             </button>
             <button type="button" className="btn sm" aria-pressed={n.keep === false} onClick={() => decide(false, id)}>
-              Drop <kbd>X</kbd>
+              Drop <Key id="drop" />
             </button>
             <button type="button" className="btn sm bare" onClick={() => box.current?.focus()}>
-              Edit <kbd>E</kbd>
+              Edit <Key id="edit" />
             </button>
           </>
         ) : (
@@ -206,7 +207,7 @@ export function ReplyBox() {
       <Write box={box} value={reply?.text ?? ''} placeholder="Reply" aria-label="Reply" onText={typeReply} />
       <div>
         <button type="button" className="btn sm main" disabled={!reply?.text.trim()} onClick={sendReply}>
-          Reply <kbd>⌘⏎</kbd>
+          Reply <Key id="confirm" />
         </button>
         <button type="button" className="btn sm bare" onClick={cancelReply}>
           Cancel
