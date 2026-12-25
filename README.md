@@ -81,6 +81,11 @@ Sift asks three things: whether `gh` is ready, whose pull requests to show, and 
 - When the author pushes, it checks your draft against the new code.
 - It learns from what you change, in a file you can read and edit.
 
+**With another AI, if you let it in**
+
+- Codex, Gemini CLI, Claude Code or any AI that speaks MCP can read your queue and hand in review comments, under **Settings, AI sessions**. Each is off until you turn it on, for the organisations you choose.
+- A comment must quote code that is in the diff, or Sift refuses it. You keep or drop each one. No AI can approve, post or merge through Sift.
+
 **Your own pull requests**
 
 - What blocks each one, and what is left to do on a draft.
@@ -109,6 +114,7 @@ Each release has `open-in-sift-extension.zip`. Unzip it, open `chrome://extensio
 
 - **GitHub:** Sift works through your own `gh` login, and only with the organisations you choose. It never sees your token's value beyond that tool.
 - **Claude:** when Claude is on, the title, description, diff and comments of a pull request go to Claude through your own Claude Code account. For a drafted review, Claude can also read the rest of that repository's code. Reading in the background costs about US$0.10 for a typical PR at API prices, or counts towards your plan. Each version of the code is read once. Choose **Off** and nothing goes to Claude.
+- **Another AI, only if you let it in:** the titles, descriptions, sizes and check results of the pull requests in the organisations you gave it, and the summaries Claude wrote. The diff goes too only if you turn that on. It goes to the company behind that AI, through its own session on your Mac.
 - **This repository:** once a day Sift asks GitHub whether there is a new release.
 - **Nowhere else.** There are no analytics. Everything Sift remembers is in `~/Library/Application Support/dev.sift.desktop` on your Mac, and is deleted 30 days after a pull request closes.
 

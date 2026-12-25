@@ -12,6 +12,7 @@ mod github;
 mod handoff;
 #[cfg(test)]
 mod live;
+mod mcp;
 mod menu;
 mod notify;
 mod own;
@@ -35,6 +36,10 @@ use tauri_plugin_autostart::MacosLauncher;
 use tauri_plugin_deep_link::DeepLinkExt;
 
 fn main() {
+    // An AI session starts Sift like this, to talk to it. No window opens.
+    if let Some(key) = mcp::asked_for(std::env::args()) {
+        return mcp::run(key);
+    }
     tauri::Builder::default()
         .plugin(tauri_plugin_deep_link::init())
         .plugin(tauri_plugin_updater::Builder::new().build())
@@ -76,6 +81,7 @@ fn main() {
                 None => open_pr(&handle, pr, "alert"),
             });
             poll::start(app.handle().clone());
+            mcp::watch(app.handle().clone());
             let has = |arg: &str| std::env::args().any(|a| a == arg);
             log(
                 app.handle(),

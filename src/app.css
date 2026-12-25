@@ -204,3 +204,8 @@ summary,.grp,.pf>dt,.pf .c>button{cursor:pointer}summary:hover{color:var(--ink)}
 #under{height:min(38vh,22rem);display:grid;grid-template-rows:auto minmax(0,1fr);background:var(--src);border-top:1px solid var(--line)}#under .sh{gap:8px;padding:5px 8px 5px 14px}#under .sh b{font-weight:600}#under .sb{padding:4px 14px 14px}
 /* approving a riskier PR takes a hold, and the button fills meanwhile */
 .holds{position:relative;overflow:hidden;user-select:none;-webkit-user-select:none}.holds>span{position:relative;display:inline-flex;align-items:center;gap:.6em}.holds::before{content:"";position:absolute;inset:0;background:var(--low);transform:scaleX(0);transform-origin:left;transition:transform .15s}.holds.filling::before{transform:none;transition:transform var(--hold) linear!important}
+
+/* other AIs: what they suggest, and who may come in */
+.hints article{padding:11px 0 12px;border-top:1px solid var(--line)}.hints{margin-top:16px}.hints .now{box-shadow:-10px 0 var(--sel),10px 0 var(--sel);background:var(--sel)}.hints pre,.connect pre{margin:6px 0;padding:7px 10px;border-radius:7px;background:var(--src);white-space:pre-wrap;overflow-wrap:anywhere}.words{white-space:pre-wrap;overflow-wrap:anywhere}
+.spot{padding:8px 0 14px}.spot h3,.spot p{padding:4px 14px;font:600 1rem var(--sans);overflow-wrap:anywhere}.at1{background:var(--sel);box-shadow:inset 3px 0 var(--ink)}
+.can li{display:flex;gap:12px;padding:3px 0}.can b{width:4em;font-weight:600}.can{margin-top:12px}.door p{margin:6px 0}.connect{padding:17px 20px;max-width:60rem}.connect section+p{margin-top:21px}

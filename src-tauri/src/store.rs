@@ -8,6 +8,9 @@ use std::{
     sync::{Mutex, MutexGuard},
 };
 
+mod doors;
+pub use doors::{Comment, Door, Suggestion};
+
 /// How many days `used` may run behind. Telling the day costs one write of the document.
 const FRESH: u32 = 1;
 
@@ -35,6 +38,7 @@ impl Store {
             create table if not exists draft (pr text primary key, value text not null);
             create table if not exists mark (id integer primary key, at integer not null default (unixepoch()), pr text not null, code text not null, what text not null, note text)",
         )?;
+        db.execute_batch(doors::TABLES)?;
         // Answers were once stored under the repository's name, which can change.
         for kind in ["brief:1:", "check:1:"] {
             db.execute(
@@ -177,10 +181,12 @@ impl Store {
 
     /// The documents of open PRs are in use, so what is this old belongs to a PR that closed.
     pub fn forget_older_than(&self, days: u32) {
-        let _ = self.db().execute(
+        for old in [
             "delete from doc where used < unixepoch() - ? * 86400",
-            [days],
-        );
+            "delete from suggestion where at < unixepoch() - ? * 86400",
+        ] {
+            let _ = self.db().execute(old, [days]);
+        }
     }
 }
 
