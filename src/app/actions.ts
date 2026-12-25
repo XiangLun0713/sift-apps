@@ -1,5 +1,6 @@
-import { merging, mineGroupOf, SORTS, type Sort } from '../groups';
+import { merging, mineGroupOf, SORTS, sortsOf } from '../groups';
 import type { KeyId } from '../keys';
+import { opening } from '../List';
 import { called } from '../model';
 import type { Command } from '../Palette';
 import { onceDrawn } from './useScroll';
@@ -57,6 +58,9 @@ export function keysOf(s: Sift): Partial<Record<KeyId, (e: KeyboardEvent) => voi
     undo: s.notices.outbox.undo,
     list: () => look.setList((x) => !x),
     help: () => sheet.setPanel('help'),
+    // Only with a key of their own. Their keys with ⌘ also work in a text box.
+    search: () => sheet.setPanel('search'),
+    find: pane.openFind,
   };
 }
 
@@ -155,12 +159,12 @@ export function commandsOf(s: Sift): Command[] {
     {
       name: 'Sort the list',
       note: SORTS[sorts[view]].toLowerCase(),
-      also: 'order risk updated newest oldest smallest largest groups',
+      also: 'order risk unblocks updated newest oldest smallest largest groups',
       menu: [
-        ...Object.entries(SORTS).map(([k, name]) => ({
+        ...sortsOf(view).map(([k, name]) => ({
           name,
           on: sorts[view] === k,
-          run: () => setSorts((o) => ({ ...o, [view]: k as Sort })),
+          run: () => setSorts((o) => ({ ...o, [view]: k })),
         })),
         {
           name: 'Keep the groups',
@@ -203,7 +207,7 @@ export const everyPr = ({ queue, rows, moves }: Sift): Command[] =>
         run: () => {
           rows.setFocus(null);
           rows.setView(v);
-          rows.setOpen((o) => [...new Set([...o, v === 'mine' ? mineGroupOf(p) : i.group])]);
+          rows.setOpen((o) => opening(o, v === 'mine' ? mineGroupOf(p) : i.group));
           moves.select(p.key);
         },
       })),
