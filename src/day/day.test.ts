@@ -1,8 +1,11 @@
 import { expect, test } from 'bun:test';
+import { fill, within } from '../focus';
+import { sortsOf } from '../groups';
 import { isOpen, OPEN_AT_FIRST, rowIds, sections } from '../List';
 import { type ChangedFile, link, type Pr, type RawPr, toItems, toPr } from '../model';
 import { RULES } from '../risk';
-import { time, touches } from './glance';
+import { aboutOf, time, touches } from './glance';
+import { left } from './TimeChoice';
 import { unblocks } from './unblocks';
 
 const file = (path: string, add = 10): ChangedFile => ({ path, status: 'modified', add, del: 0, patch: '' });
@@ -86,4 +89,34 @@ test('the first group starts open, also with folds saved before it existed, and 
   const list = sections('queue', toItems([pr(1)]), 'unblocks', false, { unblocks: { 'acme/web#1': 1 } });
   expect(isOpen(list[0]!, OPEN_AT_FIRST)).toBe(true);
   expect(rowIds(list, [...OPEN_AT_FIRST, 'unblocks'], null)).toEqual([]);
+});
+
+test('the time is filled in the order given, and a stack keeps what the last one in it sits on', () => {
+  const items = toItems(link([pr(1), pr(2, 'b1'), pr(3, 'b2'), pr(4)]));
+  // Each takes three minutes.
+  const set = fill(items, 7, { 'acme/web#1': 'Approved' });
+  expect(set).toEqual(['acme/web#2', 'acme/web#3']);
+  expect(within(items, set).map((i) => i.prs.map((p) => p.n))).toEqual([[1, 2, 3]]);
+  expect(within(items, ['acme/web#1', 'acme/web#4']).map((i) => i.prs.map((p) => p.n))).toEqual([[1], [4]]);
+  expect(fill(items, 2, {})).toEqual([]);
+});
+test('the head counts what is still open, and long times in hours', () => {
+  const items = toItems([pr(1), pr(2)]);
+  expect(left(items, { 'acme/web#1': 'Approved' }, false)).toEqual({ count: 1, words: 'needs your review, 3 min' });
+  expect(left(items, {}, true)).toEqual({ count: 2, words: 'to review, 6 min' });
+  expect(left(Array(30).fill(items[0]!), {}, false).words).toBe('need your review, 2 h');
+  expect(left([], {}, false)).toEqual({ count: 0, words: 'need your review' });
+});
+test('what Sift cannot guess is offered only when there are guesses, and puts the least sure first', () => {
+  const items = toItems([pr(1), pr(2), pr(3)]);
+  const known = { unblocks: {}, sure: { 'acme/web#1': 0.9, 'acme/web#2': 0.55 } };
+  const offered = (k: Parameters<typeof sortsOf>[1]) => sortsOf('queue', k).some(([s]) => s === 'unsure');
+  expect([offered({ unblocks: {} }), offered(known)]).toEqual([false, true]);
+  const [only] = sections('queue', items, 'unsure', false, known);
+  expect([only!.name, ...only!.items.map((i) => aboutOf(i, 'unsure', known))]).toEqual([
+    'Least sure first',
+    '55% sure',
+    '90% sure',
+    'a.ts',
+  ]);
 });

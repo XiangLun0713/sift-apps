@@ -37,6 +37,9 @@ export function touches(prs: Pr[]): string {
 }
 
 export const time = (i: Item) => i.prs.reduce((sum, p) => sum + minutes(p), 0);
-/** What a row says last. In the sort that asks who waits, that is how many PRs do. */
-export const aboutOf = (i: Item, sort: Sort, { unblocks }: Known) =>
-  sort === 'unblocks' && unblocks[i.id] ? `unblocks ${unblocks[i.id]}` : touches(i.prs);
+/** What a row says last. In a sort that needs a number of its own, that is the number. */
+export function aboutOf(i: Item, sort: Sort, { unblocks, sure }: Known) {
+  if (sort === 'unblocks' && unblocks[i.id]) return `unblocks ${unblocks[i.id]}`;
+  if (sort === 'unsure' && sure?.[i.id] !== undefined) return `${Math.round(sure[i.id]! * 100)}% sure`;
+  return touches(i.prs);
+}
