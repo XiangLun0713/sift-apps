@@ -3,6 +3,7 @@
 use crate::{github, pr::PrRef, write::mutate};
 use serde::Serialize;
 use serde_json::{Value, json};
+use std::collections::BTreeMap;
 
 #[derive(Debug, PartialEq, Serialize)]
 pub struct Commit {
@@ -78,6 +79,51 @@ pub fn commits(pr: &PrRef) -> Result<Vec<Commit>, String> {
     let fields = "commit{oid messageHeadline messageBody committedDate parents(first:2){totalCount} author{name user{login}} statusCheckRollup{state}}";
     let (_, all) = pages(pr, "commits", fields)?;
     Ok(all.iter().map(commit).collect())
+}
+
+/// GitHub lists no more commits of a PR than this, and does not say so.
+const MOST: usize = 250;
+
+/// Follows a branch back from `head` to `old`. Every step must be a merge, and what it brought in must come from
+/// the target branch: a commit that only this PR has is on its list.
+fn only_merges(all: &[Value], head: &str, old: &str) -> bool {
+    let own: BTreeMap<&str, Vec<&str>> = (all.iter())
+        .map(|n| {
+            let parents = n["commit"]["parents"]["nodes"].as_array();
+            let parents = parents.into_iter().flatten().map(|p| s(&p["oid"]));
+            (s(&n["commit"]["oid"]), parents.collect())
+        })
+        .collect();
+    if all.len() >= MOST {
+        return false;
+    }
+    let mut at = head;
+    // Bounded, so that no answer can keep it going round.
+    for _ in 0..all.len() {
+        match own.get(at).map(Vec::as_slice) {
+            Some([first, other]) if !own.contains_key(other) => at = first,
+            _ => return false,
+        }
+        if at == old {
+            return true;
+        }
+    }
+    false
+}
+
+/// Whether nothing but merges from the target branch came in since an earlier commit. A rebase says no.
+pub fn only_merged_since(pr: &Value, old: &str) -> Result<bool, String> {
+    let named = PrRef {
+        owner: s(&pr["repository"]["owner"]["login"]).into(),
+        repo: s(&pr["repository"]["name"]).into(),
+        number: pr["number"].as_u64().unwrap_or_default(),
+    };
+    let (_, all) = pages(
+        &named,
+        "commits",
+        "commit{oid parents(first:3){nodes{oid}}}",
+    )?;
+    Ok(only_merges(&all, s(&pr["headRefOid"]), old))
 }
 
 /// The files one commit changed, in the same form as those of a PR.
@@ -159,6 +205,36 @@ mod tests {
         );
         assert_eq!(c("fix: short", "Body").0, "fix: short");
         assert_eq!(c("wait…", "").0, "wait…");
+    }
+
+    #[test]
+    fn only_merges_from_the_target_branch_count_as_no_change() {
+        let all = |list: &[(&str, &[&str])]| -> Vec<Value> {
+            (list.iter())
+                .map(|(oid, parents)| {
+                    let parents: Vec<Value> = parents.iter().map(|p| json!({ "oid": p })).collect();
+                    json!({ "commit": { "oid": oid, "parents": { "nodes": parents } } })
+                })
+                .collect()
+        };
+        let old: (&str, &[&str]) = ("old", &["start"]);
+        assert!(only_merges(
+            &all(&[old, ("m", &["old", "main1"])]),
+            "m",
+            "old"
+        ));
+        let twice = all(&[old, ("m", &["old", "main1"]), ("n", &["m", "main2"])]);
+        assert!(only_merges(&twice, "n", "old"));
+        // A commit of the author, before or after the merge.
+        let after = all(&[old, ("m", &["old", "main1"]), ("fix", &["m"])]);
+        assert!(!only_merges(&after, "fix", "old"));
+        // Their own other branch, merged in.
+        let side = all(&[old, ("side", &["old"]), ("m", &["old", "side"])]);
+        assert!(!only_merges(&side, "m", "old"));
+        // Rebased, so the old commit is gone.
+        assert!(!only_merges(&all(&[("new", &["main1"])]), "new", "old"));
+        assert!(!only_merges(&vec![Value::Null; MOST], "m", "old"));
+        assert!(!only_merges(&[], "m", "old"));
     }
 
     /// `SIFT_PR=owner/repo/1 cargo test read_real_commits -- --ignored --nocapture` only reads.

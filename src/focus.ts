@@ -1,7 +1,7 @@
 import { ACTIVE, type Item, sortItems } from './groups';
 import type { Pr } from './model';
 import type { Row } from './patch';
-import type { Place } from './reading';
+import type { Stop } from './reading';
 
 export type Focus = { set: string[]; at: number };
 const BASE = { low: 1, medium: 3, high: 6 };
@@ -14,14 +14,11 @@ export function minutes(p: Pr): number {
 
 const waits = (p: Pr) => p.raw.isDraft || p.raw.mergeable === 'CONFLICTING' || p.ci === 'failing' || !!p.reading?.hold;
 
-/** Fills the time in suggested order. A stack stops at the first PR that does not fit or is not ready. */
-export function plan(items: Item[], time: number, done: Record<string, string>): string[] {
+/** Fills the time, in the order given. A stack stops at the first PR that does not fit or is not ready. */
+export function fill(items: Item[], time: number, done: Record<string, string>): string[] {
   const set: string[] = [];
   let left = time;
-  for (const item of sortItems(
-    items.filter((i) => ACTIVE.includes(i.group)),
-    'suggested',
-  )) {
+  for (const item of items) {
     for (const p of item.prs) {
       if (done[p.key]) continue;
       if (waits(p) || minutes(p) > left) break;
@@ -31,9 +28,25 @@ export function plan(items: Item[], time: number, done: Record<string, string>):
   }
   return set;
 }
+/** The same for focus mode, which goes in suggested order. */
+export const plan = (items: Item[], time: number, done: Record<string, string>) =>
+  fill(
+    sortItems(
+      items.filter((i) => ACTIVE.includes(i.group)),
+      'suggested',
+    ),
+    time,
+    done,
+  );
+/** Only what is in the set. A stack keeps the PRs below the last one in it, because that one sits on them. */
+export const within = (items: Item[], set: string[]): Item[] =>
+  items.flatMap((i) => {
+    const prs = i.prs.slice(0, i.prs.findLastIndex((p) => set.includes(p.key)) + 1);
+    return prs.length ? [{ ...i, prs }] : [];
+  });
 
 /** Only the rows around the places to read, with a gap where something was left out. */
-export function excerpt(rows: Row[], places: Place[]): Row[] {
+export function excerpt<P extends Stop>(rows: Row[], places: P[]): Row[] {
   const out: Row[] = [];
   let line = 0;
   let cut = true;

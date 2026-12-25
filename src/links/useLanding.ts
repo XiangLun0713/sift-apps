@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 import { api, type LinkPlace, refOf } from '../api';
-import { onceDrawn } from '../app/useScroll';
 import type { Sift } from '../app/useSift';
+import { showComments } from '../panels/useWriting';
+import { goLine } from '../reading-aids/goLine';
 import type { Spot } from './address';
 
 const GONE: Record<Spot['kind'], string> = {
@@ -14,7 +15,8 @@ const GONE: Record<Spot['kind'], string> = {
 };
 
 /** Once the PR of a link is on screen, goes to the comment, file or commit the link points at. */
-export function useLanding({ moves, rows, pane, reading, remarks, threads, queue, scroll, notices }: Sift) {
+export function useLanding(sift: Sift) {
+  const { moves, rows, layout, shell, pane, trail, reading, remarks, threads, queue, scroll, notices } = sift;
   const { target } = moves;
   const { say } = notices;
   const { pr } = rows;
@@ -22,32 +24,29 @@ export function useLanding({ moves, rows, pane, reading, remarks, threads, queue
   const asked = useRef(0);
   const landed = useRef(0);
 
-  /** The line, or the first one after it that shows. */
-  const goLine = (path: string, line: number | null, side: 'LEFT' | 'RIGHT') => {
-    reading.jump(path, 0);
-    const file = pr?.files?.findIndex((f) => f.path === path) ?? -1;
-    if (!line || file < 0) return;
-    // After the jump to the file, which also waits until it is drawn.
-    onceDrawn(() =>
-      onceDrawn(() => {
-        const cells = document.querySelectorAll<HTMLElement>(`#f${file} [data-line][data-side="${side}"]`);
-        const row = [...cells].find((c) => Number(c.dataset.line) >= line)?.closest('.l2');
-        if (!row) return;
-        row.id ||= `line${file}-${side}${line}`;
-        scroll.goTo(row.id);
-      }),
-    );
+  const go = (path: string, n: number | null, side: 'LEFT' | 'RIGHT') => {
+    if (!pr || !n) return reading.jump(path, 0);
+    const line = { path, n, side: side === 'LEFT' ? ('old' as const) : ('new' as const) };
+    // Without its words, it goes to the nearest line that shows.
+    void goLine({ pr, pane, reading, trail, scroll }, { line });
   };
   const land = (place: LinkPlace) => {
-    if (place.kind === 'remark') return remarks.goRemark(place.id);
-    if (place.kind === 'file') return goLine(place.path, place.line, place.side);
+    if (place.kind === 'remark') {
+      const said = remarks.extras?.remarks.find((r) => r.id === place.id);
+      // Those of bots have their own fold in the brief.
+      if (said?.bot || said?.hidden) layout.turn('brief');
+      else showComments({ layout, shell });
+      return remarks.goRemark(place.id);
+    }
+    if (place.kind === 'file') return go(place.path, place.line, place.side);
     if (pr?.raw.reviewThreads.nodes.some((t) => t.id === place.id)) {
+      pane.showCode();
       pane.setStop(place.id);
       return threads.onThread(place.id);
     }
     // Written after the last sync. Its line is there already.
     queue.sync();
-    goLine(place.path, place.line, 'RIGHT');
+    go(place.path, place.line, 'RIGHT');
   };
 
   useEffect(() => {

@@ -41,16 +41,16 @@ test('an edge moves with the mouse and with the arrows, and stays after a restar
   await page.mouse.down();
   await page.mouse.move(at.x + 44, 400);
   await page.mouse.up();
-  expect(await width()).toBe(340);
+  await expect.poll(width).toBe(340);
   await edge.focus();
   await sift.press('ArrowLeft');
-  expect(await width()).toBe(324);
+  await expect.poll(width).toBe(324);
   // The same key goes through the places to read when no edge has the cursor.
   await expect(page.locator('#brief .reads>button.at')).toHaveCount(0);
   await page.reload();
   await expect(list).toBeVisible();
-  expect(await width()).toBe(324);
+  await expect.poll(width).toBe(324);
   await edge.focus();
   await sift.press('Enter');
-  expect(await width()).toBe(300);
+  await expect.poll(width).toBe(300);
 });

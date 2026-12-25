@@ -110,12 +110,9 @@ export function Remarks({
   useEffect(() => {
     if (older) setMore(true);
   }, [older]);
-  if (all && !people.length && !sent.length && !canSay) return null;
   return (
     <div id="remarks">
-      <h2>
-        Comments<span>{all ? people.length || 'None' : 'Loading'}</span>
-      </h2>
+      {all && !people.length && !sent.length && !canSay && <p className="mid">Nobody commented on this PR.</p>}
       {shown.length < people.length && (
         <button type="button" className="btn sm bare" onClick={() => setMore(true)}>
           Show {people.length - shown.length} earlier

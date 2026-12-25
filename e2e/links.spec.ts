@@ -102,8 +102,8 @@ test('a comment newer than the last sync lands on its line, and Sift syncs', asy
     shows(w, { kind: 'thread', id: 'NEW', path: 'docs/long.md', line: 300 });
   });
   await follow(sift, 14, { kind: 'line comment', id: '9' });
-  await expect(page.locator('#diff .l2.at')).toBeInViewport();
-  await expect(page.locator('#diff .l2.at')).toContainText('row298');
+  await expect(page.locator('#diff .l2[data-on]')).toBeInViewport();
+  await expect(page.locator('#diff .l2[data-on]')).toContainText('row298');
   expect(await sift.calls('check_now')).toHaveLength(1);
 });
 
@@ -122,6 +122,18 @@ test('a link to a comment on the whole PR shows it, also an older one or one by 
   await inView(page, 'Said in B1');
 });
 
+test('a link to a comment unfolds the comments', async ({ sift, page }) => {
+  await sift.open((w) => {
+    w.talk.remarks = [remark('C1')];
+    shows(w, { kind: 'remark', id: 'C1' });
+  });
+  await sift.pick('Change sign-in');
+  await page.locator('[id="section panels/comments"]').click();
+  await expect(page.locator('#remarks')).toBeHidden();
+  await follow(sift, 13, { kind: 'comment', id: '7' });
+  await inView(page, 'Said in C1');
+});
+
 test('a link to a line of a file lands on it, on the old side too', async ({ sift, page }) => {
   await sift.open((w) => {
     const was = { ...file('src/b.ts', []), del: 2, patch: '@@ -5,3 +5,1 @@\n stays\n-went first\n-went last' };
@@ -131,7 +143,7 @@ test('a link to a line of a file lands on it, on the old side too', async ({ sif
     shows(w, { kind: 'file', path: 'src/b.ts', line: 7, side: 'LEFT' });
   });
   await follow(sift, 14, { kind: 'file', id: 'f'.repeat(64), line: 7, side: 'LEFT' });
-  await expect(page.locator('#diff .l2.at')).toContainText('went last');
+  await expect(page.locator('#diff .l2[data-on]')).toContainText('went last');
   expect((await sift.calls('link_place'))[0]).toMatchObject({ paths: ['src/a.ts', 'src/b.ts'] });
 });
 

@@ -12,6 +12,8 @@ export const sift: Part = (world) => {
       sessionStorage.setItem('fake.settings', JSON.stringify(a.next));
     },
     setup_state: () => world.setup_state,
+    sign_in: () => ({ code: 'AB12-CD34', copied: true }),
+    stop_sign_in: () => null,
     check_now: () => null,
     browse: () => null,
     test_alert: () => null,

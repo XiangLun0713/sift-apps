@@ -1,14 +1,13 @@
 import { type ReactNode, useEffect, useState } from 'react';
 import type { Behind } from './api';
 import { age, Grain, num, Words } from './bits';
-import { Ghosts } from './Clamp';
 import { LeftToDo } from './Contents';
 import { useDescription } from './description';
 import { blockers, type Item } from './groups';
 import { Key } from './Key';
 import { called, type Pr } from './model';
 import { PopFact } from './PopFact';
-import { heldBack, type StackSaid, type Unread } from './reading';
+import { heldBack, type StackSaid } from './reading';
 import { ReplyBox, useTalk } from './talk';
 
 const CI = {
@@ -42,50 +41,6 @@ function Description({ pr }: { pr: Pr }) {
   }
   // GitHub has already cleaned this HTML, and the page's policy blocks scripts from anywhere else.
   return <div className="body" dangerouslySetInnerHTML={{ __html: html || '<p>No description.</p>' }} />;
-}
-
-function Missing({ unread, total, onJump }: { unread: Unread[]; total: number; onJump(path: string): void }) {
-  const [all, setAll] = useState(unread.length <= 3);
-  const one = unread.length === 1;
-  const it = one ? 'it' : 'them';
-  const code = unread.filter((u) => u.code).length;
-  const reasons = [
-    unread.some((u) => u.why === 'text') && `GitHub gives no text for ${it}.`,
-    unread.some((u) => u.why === 'long') && 'The PR was too long for one read.',
-  ];
-  return (
-    <div className="miss">
-      <p>
-        <b>Claude has not read {one ? '1 file' : `${unread.length} files`} in this PR</b> (
-        {num(unread.reduce((n, u) => n + u.lines, 0))} of {num(total)} changed lines), so nothing below covers {it}.{' '}
-        {reasons.filter(Boolean).join(' ')}{' '}
-        {code ? (
-          <b>
-            {code === unread.length
-              ? one
-                ? 'It is code.'
-                : 'All of them are code.'
-              : `${code} of them ${code === 1 ? 'is' : 'are'} code.`}
-          </b>
-        ) : (
-          'No code is missing, only tests, docs or generated files.'
-        )}
-      </p>
-      <p>
-        {all ? (
-          unread.map((u) => (
-            <button type="button" key={u.path} onClick={() => onJump(u.path)}>
-              {u.path.split('/').pop()}
-            </button>
-          ))
-        ) : (
-          <button type="button" onClick={() => setAll(true)}>
-            Show the {unread.length} files
-          </button>
-        )}
-      </p>
-    </div>
-  );
 }
 
 /** Until Claude has read a PR, this stands where its summary will be. */
@@ -147,13 +102,10 @@ const Take = ({ text, open, basis, onOpen }: TakeProps) => (
   </details>
 );
 type Guide = {
-  stop: string;
   take: boolean;
   description: boolean;
   onDescription(open: boolean): void;
   onTake(open: boolean): void;
-  onPlace(id: string): void;
-  onJump(path: string, at: number): void;
 };
 
 export function Brief({
@@ -163,8 +115,8 @@ export function Brief({
   guide,
   review,
   ci,
+  read,
   sections,
-  remarks,
   bots,
   contents,
   analysis,
@@ -179,8 +131,8 @@ export function Brief({
   guide: Guide;
   review: ReactNode;
   ci(tone: string, label: string): ReactNode;
+  read: ReactNode;
   sections: ReactNode;
-  remarks: ReactNode;
   bots: ReactNode;
   contents: ReactNode;
   analysis: ReactNode;
@@ -359,57 +311,7 @@ export function Brief({
       {mine && ai && pr.raw.isDraft && pr.raw.state === 'OPEN' && pr.files && pr.files.length > 0 && (
         <LeftToDo key={`left ${pr.key}`} pr={pr} />
       )}
-      {!mine && (ai || reading) && pr.files && pr.files.length > 0 && (
-        <>
-          <h2>
-            What to read
-            <span>
-              {reading ? `${num(reading.places.reduce((n, p) => n + p.lines, 0))} of ${num(pr.lines)} lines` : ''}
-            </span>
-          </h2>
-          {!reading && ai && pr.raw.state === 'OPEN' && <Ghosts rows={3} />}
-          {reading && reading.unread.length > 0 && (
-            <Missing unread={reading.unread} total={pr.lines} onJump={(path) => guide.onJump(path, 0)} />
-          )}
-          {reading && (
-            <>
-              <div className="reads">
-                {reading.places.map((p) => (
-                  <button
-                    type="button"
-                    key={p.id}
-                    className={guide.stop === p.id ? 'at' : ''}
-                    onClick={() => guide.onPlace(p.id)}
-                  >
-                    <span className="w">
-                      <Words>{p.why}</Words>
-                    </span>
-                    <span className="dim">{p.lines === 1 ? '1 line' : `${p.lines} lines`}</span>
-                    <span className="p mono">
-                      &lrm;{p.path}:{p.line}
-                    </span>
-                  </button>
-                ))}
-              </div>
-              <p className="skim">
-                {reading.unread.length
-                  ? ''
-                  : reading.places.length
-                    ? 'Claude read the whole diff. '
-                    : 'Claude read the whole diff and nothing stands out. '}
-                {reading.skim && (
-                  <>
-                    {reading.unread.length ? 'Of what it read, safe to skim: ' : 'Safe to skim: '}
-                    <Words>{reading.skim.replace(/\.$/, '').replace(/^[A-Z](?=[a-z ])/, (c) => c.toLowerCase())}</Words>
-                    .
-                  </>
-                )}
-              </p>
-            </>
-          )}
-        </>
-      )}
-      {sections}
+      {!mine && read}
       <details open={guide.description} onToggle={(e) => guide.onDescription(e.currentTarget.open)}>
         <summary>
           Description
@@ -470,7 +372,7 @@ export function Brief({
           )}
         </div>
       )}
-      {remarks}
+      {sections}
       <div className="refs">
         {threads.length > 0 && (
           <details>
