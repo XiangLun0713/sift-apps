@@ -1,5 +1,5 @@
 /** A made-up GitHub for the screen tests. Never put real names, code or pull requests here. */
-import type { Door, Merged, PhoneAnswer, PhoneState, PhoneYes, Score, Suggestion } from '../src/api';
+import type { Clash, Door, Merged, PhoneAnswer, PhoneState, PhoneYes, Score, Suggestion } from '../src/api';
 import type { Question } from '../src/api/questions';
 import type { Config, SetupState } from '../src/config';
 import type { ChangedFile, RawPr } from '../src/model';
@@ -178,6 +178,8 @@ export const world = {
   phoneYes: [] as PhoneYes[],
   /** Your PRs after their merge. */
   merged: [] as Merged[],
+  /** Pairs of PRs that the Mac could not merge one after the other. */
+  clashes: [] as Clash[],
   taste: [] as string[],
   /** How many of Claude's comments you kept, changed or dropped. */
   decided: 8,
