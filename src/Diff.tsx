@@ -157,7 +157,14 @@ function Gap({ gap, from, to, end, busy, onOpen }: GapProps) {
 export type Spot = { id: string; path: string; line: number; side: 'LEFT' | 'RIGHT' };
 
 /** Picking a line and guarding it. Null in one commit, which is not what gets merged. */
-export type Aids = { guards: Guard[]; onLine(line: LineAt): void; onGuard(row: HTMLElement): void };
+export type Aids = {
+  guards: Guard[];
+  onLine(line: LineAt): void;
+  onGuard(row: HTMLElement): void;
+  /** The names this PR changes. Pressing one shows who else uses it. */
+  names: Set<string>;
+  onName(name: string): void;
+};
 
 type Steps = Exclude<ReturnType<Since['files']['get']>, 'whole' | undefined>;
 type FileProps = {
@@ -277,6 +284,8 @@ const File = memo(function File({
             if (row && on?.closest('.gd')) return aids?.onGuard(row);
             const cell = on?.closest<HTMLElement>('[data-line]');
             if (canComment && cell) return add(f.path, Number(cell.dataset.line), cell.dataset.side as Spot['side']);
+            const name = on?.closest<HTMLElement>('.nm')?.textContent;
+            if (name && aids && getSelection()?.isCollapsed) return aids.onName(name);
             // Marking words with the mouse ends in a click too.
             const line = row && getSelection()?.isCollapsed ? lineOf(row, f.path) : null;
             if (line) aids?.onLine(line);
@@ -324,6 +333,7 @@ const File = memo(function File({
                   guard={(r.right && dots.get(`n${r.right.new}`)) ?? (r.left && dots.get(`o${r.left.old}`))}
                   gone={r.left?.type === '-' && dots.has(`o${r.left.old}`)}
                   on={!!cursor && cursor.n === (cursor.side === 'new' ? r.right?.new : r.right ? 0 : r.left?.old)}
+                  names={plain ? undefined : aids?.names}
                   canGuard={!!aids}
                 />
                 {here?.map((t) => (

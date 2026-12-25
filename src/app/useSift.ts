@@ -9,6 +9,7 @@ import { useQuestions } from '../questions/useQuestions';
 import { useGuards } from '../reading-aids/useGuards';
 import { useStop } from '../reading-aids/useStop';
 import { useTrail } from '../reading-aids/useTrail';
+import { useUses } from '../reading-aids/useUses';
 import { useLine } from '../search/useLine';
 import { useHold } from '../shell/useHold';
 import { useShell } from '../shell/useShell';
@@ -58,6 +59,7 @@ export function useSift(config: Config, onConfig: (next: Config) => Promise<void
   const remarks = useRemarks(queue, rows, notices);
   const threads = useThreads(queue, rows, reading, own, remarks, notices);
   const moves = useMoves(queue, rows, shell, pane, trail, reading, remarks, threads, sheet, notices);
+  const uses = useUses(rows, layout, shell, pane, trail, notices);
   const review = useReview(
     config,
     queue,
@@ -109,6 +111,7 @@ export function useSift(config: Config, onConfig: (next: Config) => Promise<void
     remarks,
     threads,
     moves,
+    uses,
     goTo,
     review,
     answers,

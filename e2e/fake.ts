@@ -10,6 +10,7 @@ import { reading } from './fake/reading';
 import { search } from './fake/search';
 import { sift } from './fake/sift';
 import { talking } from './fake/talking';
+import { uses } from './fake/uses';
 import { work } from './fake/work';
 import type { World } from './world';
 
@@ -39,6 +40,7 @@ const PARTS: Part[] = [
   search,
   sift,
   talking,
+  uses,
   work,
 ];
 /** What a page runs before it loads, so that it talks to a made-up Rust side. */

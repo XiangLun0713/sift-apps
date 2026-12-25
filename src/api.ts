@@ -11,6 +11,7 @@ import { reading } from './api/reading';
 import { search } from './api/search';
 import { sift } from './api/sift';
 import { talking } from './api/talking';
+import { uses } from './api/uses';
 import { work } from './api/work';
 
 export type { Decision, Opened, Score, Sealed, ToGuess } from './api/guess';
@@ -23,6 +24,7 @@ export type { Commit, Left } from './api/reading';
 export { type PrRef, refFrom, refOf } from './api/ref';
 export type { Status } from './api/sift';
 export type { Extra, Reaction, Remark } from './api/talking';
+export type { Found, Use } from './api/uses';
 export type { Mark, StoredDrafts } from './api/work';
 
 export const api = {
@@ -38,5 +40,6 @@ export const api = {
   ...search,
   ...sift,
   ...talking,
+  ...uses,
   ...work,
 };

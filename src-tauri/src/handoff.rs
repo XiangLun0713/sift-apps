@@ -68,7 +68,8 @@ fn now_called(store: &Store, owner: &str, repo: &str) -> Option<String> {
     Some(name)
 }
 
-fn checkout(store: &Store, folder: &Path, pr: &PrRef) -> Result<PathBuf, String> {
+/// Your own checkout of the repository of a PR.
+pub fn checkout(store: &Store, folder: &Path, pr: &PrRef) -> Result<PathBuf, String> {
     let dirs = fs::read_dir(folder).map_err(|e| format!("{}: {e}", folder.display()))?;
     let mut all: Vec<(PathBuf, String)> = dirs
         .flatten()

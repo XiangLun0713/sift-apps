@@ -47,9 +47,11 @@ function Code({ sift, pr }: { sift: Sift; pr: Pr }) {
   const onGuard = useCallback((row: HTMLElement) => guardRow(latest.current, row), []);
   const onLine = sift.trail.pick;
   const repo = repoOf(pr);
+  const onName = useCallback((name: string) => latest.current.uses.show(name), []);
+  const { names } = sift.uses;
   const aids = useMemo(
-    () => ({ guards: sift.guards.all.filter((g) => g.repo === repo), onLine, onGuard }),
-    [sift.guards.all, repo, onLine, onGuard],
+    () => ({ guards: sift.guards.all.filter((g) => g.repo === repo), onLine, onGuard, onName, names: new Set(names) }),
+    [sift.guards.all, repo, onLine, onGuard, onName, names],
   );
   if (commit)
     return (
