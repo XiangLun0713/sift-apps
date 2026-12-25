@@ -18,9 +18,3 @@ test('no button when Sift is up to date or offline', async ({ sift, page }) => {
   await expect(page.locator('#rows .row').first()).toBeVisible();
   await expect(page.getByRole('button', { name: /^Update to/ })).toHaveCount(0);
 });
-
-test('a link to an owner you did not choose says so', async ({ sift }) => {
-  await sift.open();
-  await sift.page.evaluate(() => window.__fake.fire('refused', 'initech'));
-  await expect(sift.toast).toContainText('initech is not among the organisations in Settings');
-});

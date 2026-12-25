@@ -178,7 +178,7 @@ test('pasting a link outside a text box opens it, and several give a list', asyn
   await expect.poll(() => sift.calls('link_place')).toHaveLength(1);
 
   await paste(sift, 'https://github.com/acme/web/pull/11 https://github.com/initech/web/pull/7#issuecomment-1');
-  const list = sift.dialog('Pasted links');
+  const list = sift.dialog('Links');
   await expect(list.getByRole('button', { name: 'web #11 · Tidy the docs' })).toBeFocused();
   await sift.press('Enter');
   await expect(sift.brief.locator('h1')).toHaveText('Tidy the docs');

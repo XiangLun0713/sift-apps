@@ -23,8 +23,9 @@ export function useLinks(config: Config, { openRef }: Moves, { say }: Notices) {
         e.preventDefault();
         if (a.protocol === 'https:') latest.current(e, a.href);
       }
-      // A clicked button must not swallow the next space or enter.
-      if (e.detail && document.activeElement instanceof HTMLButtonElement) document.activeElement.blur();
+      // A clicked button must not swallow the next space or enter. One in a sheet it opened keeps the focus.
+      const now = document.activeElement;
+      if (e.detail && now instanceof HTMLButtonElement && e.composedPath().includes(now)) now.blur();
     };
     addEventListener('click', click);
     return () => removeEventListener('click', click);

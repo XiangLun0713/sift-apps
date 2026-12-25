@@ -2,7 +2,7 @@
 
 use crate::{
     config::{Config, Reading},
-    links::{Link, Spot},
+    links::{self, Link, Spot},
     notify,
     pr::PrRef,
 };
@@ -25,6 +25,9 @@ pub struct Shell {
     pub spot: Option<Spot>,
     /// Goes up each time, so the same PR can be opened twice in a row.
     pub opens: u64,
+    /// PRs to choose from: all the tabs you sent, or one whose owner is not in Settings. `piles` goes up each time.
+    pub pile: Vec<Link>,
+    pub piles: u64,
     pub syncing: bool,
 }
 
@@ -80,14 +83,17 @@ pub fn config(app: &AppHandle) -> Result<Config, String> {
     Config::load(&config_file(app)?)
 }
 
-/// Any page can open a `sift://` link, so only PRs of your owners are followed.
-pub fn follow_link(app: &AppHandle, link: Link) {
-    match config(app) {
-        Ok(c) if c.has(&link.pr.owner) => open_pr(app, link, "link"),
-        _ => {
-            log(app, "ignored a link from outside your organisations");
-            let _ = app.emit("refused", link.pr.owner);
-            reveal(app);
+/// Any page can open a `sift://` link, so only PRs of your owners are opened at once. You decide about the rest.
+pub fn follow_link(app: &AppHandle, link: &str) {
+    match Link::from_sift(link) {
+        Some(link) if config(app).is_ok_and(|c| c.has(&link.pr.owner)) => {
+            open_pr(app, link, "link");
+        }
+        Some(link) => offer(app, vec![link]),
+        None => {
+            if let Some(all) = links::several(link) {
+                offer(app, all);
+            }
         }
     }
 }
@@ -106,6 +112,12 @@ pub fn checkouts(app: &AppHandle) -> Result<Option<PathBuf>, String> {
 pub fn code_folder(app: &AppHandle) -> Result<PathBuf, String> {
     let cache = app.path().app_cache_dir().map_err(|e| e.to_string())?;
     Ok(cache.join("code"))
+}
+
+fn offer(app: &AppHandle, pile: Vec<Link>) {
+    log(app, &format!("{} links to choose from", pile.len()));
+    update(app, |s| (s.pile, s.piles) = (pile, s.piles + 1));
+    reveal(app);
 }
 
 pub fn ours(app: &AppHandle, pr: &PrRef) -> Result<(), String> {

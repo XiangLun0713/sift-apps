@@ -41,11 +41,7 @@ export function useQueue(config: Config, { say }: Notices, { hits }: Guards, { a
       ask();
     };
     load();
-    const offs = [
-      listen('changed', load),
-      listen('status', ask),
-      listen<string>('refused', (e) => say(`${e.payload} is not among the organisations in Settings`)),
-    ];
+    const offs = [listen('changed', load), listen('status', ask)];
     return () => {
       for (const off of offs) void off.then((f) => f());
     };

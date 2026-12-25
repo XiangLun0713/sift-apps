@@ -116,6 +116,8 @@ Sift asks three things: whether `gh` is ready, whose pull requests to show, and 
 
 Each release has `open-in-sift-extension.zip`. Unzip it, open `chrome://extensions`, turn on Developer mode, choose **Load unpacked** and pick the folder. Click the icon on a pull request to open it in Sift, at the comment, file or commit you are looking at. It does nothing by itself.
 
+Right-click the icon and choose **Options** to send every open pull request tab to Sift as one list, or to open pull request links with a click on GitHub and in Outlook on the web. Both are off until you use them, and Chrome asks you first. In Sift, the **Links** page of the settings shows every way in, and can count what you still open GitHub for.
+
 A link you copied works too. Paste it in Sift with ⌘V, anywhere outside a text box.
 
 ## What it sends, and where
