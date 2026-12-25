@@ -32,7 +32,7 @@ test('marking text in the title and letting go beside the sheet keeps the sheet 
   await expect(title).toHaveCount(0);
 });
 
-test('a thread in the brief can be reached with Tab and leads to its line', async ({ sift }) => {
+test('a thread in the brief is a button that leads to its line', async ({ sift }) => {
   await sift.open();
   await sift.yours();
   await sift.pick('My ready change');
