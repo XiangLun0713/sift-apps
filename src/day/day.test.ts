@@ -48,9 +48,13 @@ test('a row says what a PR touches, by the folder with most of its code', () => 
   expect(says(['src/small.ts'])).toBe('small.ts');
   expect(says(['docs/a.md'], ['src/a.test.ts'])).toBe('docs, tests');
 });
-test('the reasons for high risk come before folders, and the size is not one of them', () => {
+test('sensitive parts come before folders, and the size and other facts about the risk stay out of the row', () => {
   expect(says(['src/auth/token.ts'], ['src/orders/list.ts', 90])).toBe('Sign-in and permissions');
   expect(says(['src/orders/list.ts', 900])).toBe('orders');
+  expect(says(['src/orders/rates.json', 900])).toBe('orders');
+  const signIn = pr(1, 'main', [file('src/auth/token.ts'), file('bun.lock')]);
+  expect(signIn.why).toContain('A lockfile changed, so package code can change with no diff to read');
+  expect(touches([signIn])).toBe('Sign-in and permissions');
 });
 test('nothing is claimed before the files are known, and a stack adds up its minutes', () => {
   expect(touches([pr(1, 'main', null)])).toBe('');

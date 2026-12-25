@@ -11,7 +11,7 @@ const areaOf = (path: string) => {
   const parts = path.split('/');
   return parts.slice(0, -1).find((folder) => !PLAIN.test(folder)) ?? parts.at(-1)!;
 };
-function areas(files: ChangedFile[]): string {
+function folders(files: ChangedFile[]): string {
   const code = files.filter((f) => kindOf(f.path) === 'code');
   if (!code.length) return [...new Set(files.map((f) => NAMES[kindOf(f.path) as keyof typeof NAMES]))].join(', ');
   const lines = new Map<string, number>();
@@ -22,16 +22,13 @@ function areas(files: ChangedFile[]): string {
 
 // The list draws again on every key, and a PR can have hundreds of files.
 const known = new WeakMap<Pr[], string>();
-/** What a PR or a stack touches: the reasons it is high risk, or else the folder with most of its code. */
+/** What a PR or a stack touches: the sensitive parts, or else the folder with most of its code. */
 export function touches(prs: Pr[]): string {
   const before = known.get(prs);
   if (before !== undefined) return before;
-  // The row says the size in minutes, so that reason is left out.
-  const why = prs.flatMap((p) =>
-    p.risk === 'high' ? p.why.filter((w) => !/^\d+ lines of shipped code$/.test(w)) : [],
-  );
+  const areas = [...new Set(prs.flatMap((p) => p.areas))];
   const files = prs.flatMap((p) => p.files ?? []);
-  const said = why.length ? [...new Set(why)].join(', ') : files.length ? areas(files) : '';
+  const said = areas.length ? areas.join(', ') : files.length ? folders(files) : '';
   known.set(prs, said);
   return said;
 }
