@@ -29,6 +29,12 @@ export class Sift {
     await this.page.keyboard.press('2');
   }
   press = (key: string) => this.page.keyboard.press(key);
+  /** Holds a key for this long. */
+  async hold(key: string, ms: number) {
+    await this.page.keyboard.down(key);
+    await this.page.clock.runFor(ms);
+    await this.page.keyboard.up(key);
+  }
   /** Types as you would: once the cursor is in a text box. */
   async type(text: string) {
     await expect(this.page.locator('input:focus, textarea:focus')).toHaveCount(1);

@@ -1,11 +1,14 @@
 import { api, refOf } from '../api';
 import { EditPanel } from '../EditPanel';
 import { FocusEnd, FocusStart } from '../FocusBar';
+import { Key } from '../Key';
 import { called } from '../model';
 import { OwnPanel } from '../OwnPanel';
 import { Help, Palette } from '../Palette';
 import { Preview } from '../ReviewPanel';
 import { Settings } from '../SettingsPanel';
+import { ApprovePanel } from '../shell/ApprovePanel';
+import { HoldButton } from '../shell/HoldButton';
 import { commandsOf, everyPr } from './actions';
 import { SnoozePanel } from './SnoozePanel';
 import type { Features } from './useFeatures';
@@ -51,8 +54,11 @@ export function Panels({ sift, features, synced }: Props) {
           tags={config.tags}
           draft={review.draft}
           name={called(pr.key)}
-          canPost={review.canPost}
-          onPost={review.postDraft}
+          post={
+            <HoldButton sift={sift} off={!review.canPost}>
+              Post <Key id="confirm" />
+            </HoldButton>
+          }
           onClose={close}
         />
       )}
@@ -70,6 +76,7 @@ export function Panels({ sift, features, synced }: Props) {
       {panel === 'edit' && pr && own.acts && (
         <EditPanel pr={refOf(pr.raw)} name={called(pr.key)} onClose={close} onSay={notices.say} onSave={own.save} />
       )}
+      {panel === 'approve' && <ApprovePanel sift={sift} />}
       {panel === 'snooze' && <SnoozePanel snooze={sift.snooze} onClose={close} />}
       {features.sheets}
       {panel === 'help' && <Help onClose={close} />}

@@ -1,0 +1,103 @@
+import { useCallback, useEffect, useRef, useState } from 'react';
+import type { Notices } from '../app/useNotices';
+import type { PanelState } from '../app/usePanel';
+import type { Review } from '../app/useReview';
+import type { Rows } from '../app/useRows';
+import { keyLabel } from '../keys';
+import { fileKey } from '../model';
+import { holdFor } from './hold';
+
+export type Hold = ReturnType<typeof useHold>;
+/**
+ * Approving, alone or with your draft: a tap for a low risk, a longer hold for a higher one. Letting go early sends
+ * nothing. Another verdict needs no hold.
+ */
+export function useHold(
+  { pr }: Rows,
+  { writes, draft, canPost, approve, postDraft }: Review,
+  { panel, setPanel }: PanelState,
+  { say }: Notices,
+) {
+  const [on, setOn] = useState(false);
+  const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
+  /** The key that is down. Empty for the mouse. */
+  const by = useRef('');
+  const send = draft ? postDraft : approve;
+  const ready = draft ? canPost : writes;
+  const ms = pr && (!draft || draft.verdict === 'APPROVE') ? holdFor(pr.risk) : 0;
+  const latest = useRef(send);
+  latest.current = send;
+  const stop = useCallback(() => {
+    clearTimeout(timer.current);
+    timer.current = undefined;
+    setOn(false);
+  }, []);
+  const explain = () =>
+    say(
+      `Hold ${draft ? 'the button' : keyLabel('approve')} to approve. ${pr?.risk ? `The risk is ${pr.risk}.` : 'The risk is not known yet.'}`,
+    );
+  const hint = useRef(explain);
+  hint.current = explain;
+  const start = (what: string) => {
+    if (timer.current) return;
+    // Sending also says why something cannot be sent.
+    if (!ready || !ms) return send();
+    by.current = what;
+    setOn(true);
+    timer.current = setTimeout(() => {
+      stop();
+      latest.current();
+    }, ms);
+  };
+  // Another PR, new code, another rating or a sheet on top: what was held is no longer what you see.
+  const what = `${pr ? fileKey(pr.raw) : ''} ${ms} ${panel} ${ready} ${!draft}`;
+  // biome-ignore lint/correctness/useExhaustiveDependencies: it stops because this changed
+  useEffect(() => stop, [what, stop]);
+  useEffect(() => {
+    const early = () => {
+      if (timer.current) hint.current();
+      stop();
+    };
+    // Once ⌘ is pressed a Mac no longer tells that A came up, so any other key ends the hold too.
+    const other = (e: KeyboardEvent) => {
+      if (e.code !== by.current) stop();
+    };
+    addEventListener('keyup', early);
+    addEventListener('pointerup', early);
+    addEventListener('keydown', other);
+    addEventListener('pointercancel', stop);
+    addEventListener('blur', stop);
+    return () => {
+      removeEventListener('keyup', early);
+      removeEventListener('pointerup', early);
+      removeEventListener('keydown', other);
+      removeEventListener('pointercancel', stop);
+      removeEventListener('blur', stop);
+    };
+  }, [stop]);
+  // The question is about the PR and the code it was asked for, and nothing else.
+  const about = `${pr ? fileKey(pr.raw) : ''} ${ms} ${ready}`;
+  // biome-ignore lint/correctness/useExhaustiveDependencies: it closes because this changed
+  useEffect(() => () => setPanel((p) => (p === 'approve' ? null : p)), [about, setPanel]);
+  const ask = () => (ms && ready ? setPanel('approve') : send());
+  return {
+    on,
+    ms,
+    /** The button, held or clicked. `what` is the key that holds it, if one does. */
+    start,
+    /** A is only for a PR without a draft. */
+    approve: (what: string) => {
+      if (!draft) start(what);
+    },
+    /** ⌘⏎ is only for a draft. It asks, because a Mac does not tell when ⏎ comes up while ⌘ is down. */
+    post: () => {
+      if (draft) ask();
+    },
+    /** For a press that cannot be held, such as an action in ⌘K: it asks once more instead. */
+    ask,
+    confirm: () => {
+      setPanel(null);
+      send();
+    },
+  };
+}
