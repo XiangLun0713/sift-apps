@@ -6,6 +6,7 @@ import { keyLabel } from '../keys';
 import { called, fileKey } from '../model';
 import { lessons } from '../review';
 import { type Draft, type Note, type Side, toReview, undecided, type Verdict, written } from '../talk';
+import { marksOf } from '../work';
 import type { Drafts } from './useDrafts';
 import type { Moves } from './useMoves';
 import type { Notices } from './useNotices';
@@ -107,6 +108,8 @@ export function useReview(
       send: () =>
         api.review(refOf(raw), toReview(d, raw.headRefOid, config.tags)).then(() => {
           removeDraft(key);
+          const marks = marksOf(d);
+          if (marks.length) api.mark(refOf(raw), raw.headRefOid, marks).catch(say);
           const learnt = lessons(d);
           if (learnt.length) api.learn(learnt).catch(say);
           void api.checkNow();

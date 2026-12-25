@@ -11,13 +11,13 @@ import { useKeys } from './app/useKeys';
 import { useSift } from './app/useSift';
 import type { Config } from './config';
 import { Grip } from './Grip';
-import { TalkContext } from './talk';
+import { type Draft, TalkContext } from './talk';
 import { syncedWords } from './when';
 
-type Props = { config: Config; onConfig(next: Config): Promise<void> };
+type Props = { config: Config; drafts: Record<string, Draft>; onConfig(next: Config): Promise<void> };
 /** The window: a list, a brief and the code. The state is in `useSift`, and each part draws its own. */
-export function App({ config, onConfig }: Props) {
-  const sift = useSift(config, onConfig);
+export function App({ config, drafts, onConfig }: Props) {
+  const sift = useSift(config, onConfig, drafts);
   const features = useFeatures(sift);
   useKeys(sift, features);
   const { look, queue, rows } = sift;

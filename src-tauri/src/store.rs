@@ -1,4 +1,5 @@
-//! What Sift remembers between starts: whole JSON documents by key.
+//! What Sift remembers between starts: whole JSON documents by key, which can be fetched again, and your own work, which
+//! cannot. Only the first kind is ever forgotten.
 
 use rusqlite::{Connection, OptionalExtension};
 use std::{
@@ -30,7 +31,9 @@ impl Store {
         // A write waits for the disk once instead of three times, and a big diff is read without a second copy.
         db.execute_batch("pragma journal_mode = wal; pragma mmap_size = 268435456")?;
         db.execute_batch(
-            "create table if not exists doc (key text primary key, value text not null, used integer not null default (unixepoch()))",
+            "create table if not exists doc (key text primary key, value text not null, used integer not null default (unixepoch()));
+            create table if not exists draft (pr text primary key, value text not null);
+            create table if not exists mark (id integer primary key, at integer not null default (unixepoch()), pr text not null, code text not null, what text not null, note text)",
         )?;
         // Answers were once stored under the repository's name, which can change.
         for kind in ["brief:1:", "check:1:"] {
@@ -89,6 +92,63 @@ impl Store {
             )
             .map(|_| ())
             .map_err(|e| e.to_string())
+    }
+
+    /// Every draft with its PR, as stored.
+    pub fn drafts(&self) -> Result<Vec<(String, String)>, String> {
+        let db = self.db();
+        let mut all = db
+            .prepare_cached("select pr, value from draft order by pr")
+            .map_err(|e| e.to_string())?;
+        let rows = all.query_map([], |r| Ok((r.get(0)?, r.get(1)?)));
+        rows.and_then(Iterator::collect).map_err(|e| e.to_string())
+    }
+
+    /// Without a draft, the stored one goes.
+    pub fn save_draft(&self, pr: &str, draft: Option<&str>) -> Result<(), String> {
+        let db = self.db();
+        match draft {
+            Some(text) => db.execute(
+                "insert into draft (pr, value) values (?, ?) on conflict (pr) do update set value = excluded.value",
+                [pr, text],
+            ),
+            None => db.execute("delete from draft where pr = ?", [pr]),
+        }
+        .map(|_| ())
+        .map_err(|e| e.to_string())
+    }
+
+    /// Takes in drafts from before the database held them, all or none. One that is here already is newer, so it stays.
+    pub fn bring_drafts(&self, old: &[(String, String)]) -> Result<(), String> {
+        let mut db = self.db();
+        let all = db.transaction().map_err(|e| e.to_string())?;
+        for (pr, text) in old {
+            all.execute(
+                "insert or ignore into draft (pr, value) values (?, ?)",
+                [pr, text],
+            )
+            .map_err(|e| e.to_string())?;
+        }
+        all.commit().map_err(|e| e.to_string())
+    }
+
+    /// Adds to the list of what you decided. `marks` holds what was done, and to which comment.
+    pub fn mark(
+        &self,
+        pr: &str,
+        code: &str,
+        marks: &[(&str, Option<String>)],
+    ) -> Result<(), String> {
+        let mut db = self.db();
+        let all = db.transaction().map_err(|e| e.to_string())?;
+        for (what, note) in marks {
+            all.execute(
+                "insert into mark (pr, code, what, note) values (?, ?, ?, ?)",
+                (pr, code, what, note),
+            )
+            .map_err(|e| e.to_string())?;
+        }
+        all.commit().map_err(|e| e.to_string())
     }
 
     /// The documents of open PRs are in use, so what is this old belongs to a PR that closed.
@@ -160,5 +220,43 @@ mod tests {
         assert_eq!(s.db().total_changes(), before);
         s.put("queue", "news").unwrap();
         assert_eq!(s.get("queue").as_deref(), Some("news"));
+    }
+
+    #[test]
+    fn your_work_is_never_forgotten() {
+        let s = Store::memory();
+        s.save_draft("acme/web#1", Some("first")).unwrap();
+        s.save_draft("acme/web#1", Some("second")).unwrap();
+        s.save_draft("acme/web#2", Some("gone")).unwrap();
+        s.save_draft("acme/web#2", None).unwrap();
+        let note = Some(r#"{"was":"a"}"#.to_string());
+        s.mark("acme/web#1", "abc", &[("drop", note), ("approve", None)])
+            .unwrap();
+        s.forget_older_than(0);
+        let draft = |pr: &str, text: &str| (pr.to_string(), text.to_string());
+        assert_eq!(s.drafts().unwrap(), [draft("acme/web#1", "second")]);
+        let marks: Vec<String> = s
+            .db()
+            .prepare("select what || ' ' || pr || ' ' || code from mark where at > unixepoch() - 60 order by id")
+            .unwrap()
+            .query_map([], |r| r.get(0))
+            .unwrap()
+            .collect::<Result<_, _>>()
+            .unwrap();
+        assert_eq!(marks, ["drop acme/web#1 abc", "approve acme/web#1 abc"]);
+    }
+
+    #[test]
+    fn old_drafts_come_over_and_never_replace_a_newer_one() {
+        let s = Store::memory();
+        let draft = |pr: &str, text: &str| (pr.to_string(), text.to_string());
+        s.save_draft("acme/web#1", Some("new")).unwrap();
+        let old = [draft("acme/web#1", "old"), draft("acme/web#2", "old")];
+        s.bring_drafts(&old).unwrap();
+        s.bring_drafts(&old).unwrap();
+        assert_eq!(
+            s.drafts().unwrap(),
+            [draft("acme/web#1", "new"), draft("acme/web#2", "old")]
+        );
     }
 }
