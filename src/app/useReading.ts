@@ -124,7 +124,8 @@ export function useReading(
             : 'Back to the last one',
       );
   };
-  const jump = (path: string, at: number) => {
+  /** `to` is how far down the patch, from 0 to 1, or one line of it. */
+  const jump = (path: string, to: number | { line: number; side: 'LEFT' | 'RIGHT' }) => {
     const i = pr?.files?.findIndex((f) => f.path === path) ?? -1;
     if (!pr?.files || i < 0) return;
     showDiff();
@@ -132,9 +133,12 @@ export function useReading(
     if (pr.files[i]!.patch) unfold(path);
     onceDrawn(() => {
       const f = document.getElementById(`f${i}`);
-      const row = at
-        ? [...(f?.querySelectorAll<HTMLElement>('.l2') ?? [])].find((e) => Number(e.dataset.at) >= at)
-        : null;
+      const row =
+        typeof to === 'object'
+          ? f?.querySelector(`[data-side=${to.side}][data-line="${to.line}"]`)?.closest<HTMLElement>('.l2')
+          : to
+            ? [...(f?.querySelectorAll<HTMLElement>('.l2') ?? [])].find((e) => Number(e.dataset.at) >= to)
+            : null;
       if (row) row.id ||= `row${i}-${row.dataset.at}`;
       goTo(row?.id ?? `f${i}`);
     });

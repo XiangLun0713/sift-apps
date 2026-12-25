@@ -1,5 +1,6 @@
 import { api, type StoredDrafts } from '../api';
 import type { Config } from '../config';
+import { useLine } from '../search/useLine';
 import { useHold } from '../shell/useHold';
 import { useShell } from '../shell/useShell';
 import { useChecked } from './useChecked';
@@ -43,6 +44,7 @@ export function useSift(config: Config, onConfig: (next: Config) => Promise<void
   const threads = useThreads(queue, rows, reading, own, remarks, notices);
   const moves = useMoves(queue, rows, shell, pane, reading, remarks, threads, sheet, notices);
   const review = useReview(config, queue, rows, drafts, pane, reading, own, moves, sheet, notices);
+  const goLine = useLine(rows, reading);
   const hold = useHold(rows, review, sheet, notices);
   const drafting = useDrafting(ai, queue, rows, drafts, review, notices);
   const snooze = useSnooze(queue, rows, moves, sheet, notices);
@@ -69,6 +71,7 @@ export function useSift(config: Config, onConfig: (next: Config) => Promise<void
     remarks,
     threads,
     moves,
+    goLine,
     review,
     hold,
     drafting,
