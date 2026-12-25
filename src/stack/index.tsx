@@ -3,8 +3,16 @@ import { Key } from '../Key';
 import { keyOf } from '../model';
 import { StackSection, WholeBrief } from './Layers';
 import './stack.css';
-import { useStack } from './useStack';
+import { type StackState, useStack } from './useStack';
 import { WholeDiff } from './WholeDiff';
+
+/** Where this PR stands in its stack, from the bottom up. */
+const placeOf = ({ raw, asked }: StackState) => {
+  const all = asked?.stack?.layers;
+  if (!raw || !all) return raw?.stack?.size;
+  const at = all.findIndex((l) => keyOf(l.pr) === keyOf(raw));
+  return at < 0 || all.length < 2 ? all.length : `${at + 1} of ${all.length}`;
+};
 
 /** Every layer of a stack, also those nobody asked you about, and all of them read as one change. */
 export const stack = feature({
@@ -15,7 +23,7 @@ export const stack = feature({
       !own.reads && {
         id: 'layers',
         title: 'Stack',
-        count: own.asked?.stack?.layers.length ?? own.raw.stack?.size,
+        count: placeOf(own),
         body: () => <StackSection sift={sift} own={own} />,
       },
   ],

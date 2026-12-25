@@ -1,6 +1,7 @@
 import { Fragment } from 'react';
 import { sheetOf } from '../feature';
 import { FEATURES } from '../features';
+import { placesOf } from '../panels/places';
 import { pageOf, rowOf } from '../shell/slots';
 import { onceDrawn } from './useScroll';
 import type { Sift } from './useSift';
@@ -28,9 +29,15 @@ export function useFeatures(sift: Sift, all = FEATURES) {
     (f.pages?.(sift, f.own) ?? []).filter((p) => !!p).map((p) => ({ ...p, id: pageOf(f.id, p.id) })),
   );
   const goSection = (id: string) => {
-    if (sift.shell.under === id) return document.getElementById('unpin')?.focus();
-    sift.shell.openSection(id);
-    onceDrawn(() => document.getElementById(`section ${id}`)?.focus());
+    const { order, under } = sift.shell;
+    const { side, turn } = sift.layout;
+    const below = placesOf(sections, { order, under, side, log: !!sift.pane.log }).under?.id === id;
+    turn(side === id ? 'talk' : below ? 'code' : 'brief');
+    if (side !== id && !below) sift.shell.openSection(id);
+    onceDrawn(() => {
+      const there = side === id ? '#side button, #side [tabindex]' : below ? '#unpin' : `[id="section ${id}"]`;
+      document.querySelector<HTMLElement>(there)?.focus();
+    });
   };
   return {
     keys: () =>

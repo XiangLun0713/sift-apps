@@ -1,4 +1,5 @@
 import { expect, test } from './sift';
+import type { World } from './world';
 
 test('the first start asks whose PRs to show, saves that, and opens the list', async ({ sift, page }) => {
   await sift.open((w) => {
@@ -23,6 +24,60 @@ test('without gh it says how to get it, and Start stays off', async ({ sift, pag
   });
   await expect(page.locator('.setup')).toContainText('brew install gh');
   await expect(page.getByRole('button', { name: 'Start' })).toBeDisabled();
+});
+
+const signedOut = (w: World) => {
+  w.settings.owners = [];
+  w.setup_state = { gh: 'out', claude: 'missing', login: '', owners: [], problem: '' };
+};
+
+test('signing in shows the code, then your organisations, and goes on to the list', async ({ sift, page }) => {
+  await sift.open(signedOut);
+  const start = page.getByRole('button', { name: 'Start' });
+  const below = page.getByRole('heading', { name: 'Whose pull requests' });
+  const place = await below.boundingBox();
+  await page.getByRole('button', { name: 'Sign in with GitHub' }).click();
+  await expect(page.getByRole('status')).toContainText('AB12-CD34');
+  await expect(page.locator('.setup')).not.toContainText('Terminal');
+  expect(await below.boundingBox()).toEqual(place);
+  await page.getByRole('button', { name: 'Open the page again' }).click();
+  expect(await sift.calls('browse')).toEqual([{ url: 'https://github.com/login/device' }]);
+  await expect(start).toBeDisabled();
+  await page.evaluate(() => {
+    window.__fake.world.setup_state = {
+      gh: 'ready',
+      claude: 'missing',
+      login: 'robin',
+      owners: ['acme', 'robin'],
+      problem: '',
+    };
+    window.__fake.fire('signed-in');
+  });
+  await expect(page.locator('.setup')).toContainText('Signed in as robin');
+  await page.getByLabel('acme').check();
+  await start.click();
+  await expect(page.locator('#rows .row').first()).toBeVisible();
+});
+
+test('a sign-in that fails says why, and can be tried again or cancelled', async ({ sift, page }) => {
+  await sift.open((w) => {
+    signedOut(w);
+    w.fails.sign_in = 'error connecting to github.com';
+  });
+  const button = page.getByRole('button', { name: 'Sign in with GitHub' });
+  await button.click();
+  await expect(page.getByRole('alert')).toContainText('error connecting to github.com');
+  await page.evaluate(() => {
+    window.__fake.world.fails = {};
+  });
+  await button.click();
+  await expect(page.getByRole('status')).toContainText('AB12-CD34');
+  await page.evaluate(() => window.__fake.fire('signed-in', 'the code has expired'));
+  await expect(page.getByRole('alert')).toContainText('the code has expired');
+  await button.click();
+  await page.getByRole('button', { name: 'Cancel' }).click();
+  await expect(button).toBeEnabled();
+  expect(await sift.calls('stop_sign_in')).not.toEqual([]);
 });
 
 test('without Claude Code, Sift starts with Claude off', async ({ sift, page }) => {

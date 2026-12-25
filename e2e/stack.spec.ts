@@ -46,7 +46,7 @@ const read = async (sift: Sift) => {
 test('the brief shows every layer, also those that ask nobody', async ({ sift }) => {
   await sift.open(tell);
   await sift.pick('Show the dates');
-  await expect(section(sift)).toContainText('3');
+  await expect(section(sift)).toContainText('2 of 3');
   await section(sift).click();
   const all = sift.brief.locator('.layers button');
   await expect(all).toHaveText([/Sort the dates#33 · lee/, /Show the dates#32.*Waits for you/, /Send.*#31.*Approved/]);
@@ -135,4 +135,13 @@ test('when GitHub does not answer, the stack says why', async ({ sift }) => {
   await sift.pick('Show the dates');
   await section(sift).click();
   await expect(sift.brief).toContainText('Bad gateway');
+});
+
+test('the layout with the stack beside the brief shows the same layers there', async ({ sift, page }) => {
+  await sift.open(tell);
+  await sift.press('l');
+  await sift.press('5');
+  await sift.pick('Show the dates');
+  await expect(page.locator('#side .layers button')).toHaveCount(3);
+  await expect(section(sift)).toHaveCount(0);
 });

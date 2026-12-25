@@ -13,6 +13,8 @@ const REPEATS: KeyId[] = [
   'nextPr',
   'previousPlace',
   'nextPlace',
+  'previousLine',
+  'nextLine',
   'scroll',
   'nextMatch',
   'previousMatch',
@@ -46,7 +48,8 @@ function press(e: KeyboardEvent, s: Sift, features: Features) {
         else if (reply) s.threads.sendReply();
         else if (saying && on(e, '#remarks *')) sendSay();
         else if (panel === 'approve') s.hold.confirm();
-        else s.hold.post();
+        // A feature's sheet has its own ⌘⏎. The review behind it must not go out instead.
+        else if (!panel?.startsWith('feature:')) s.hold.post();
       },
       larger: () => s.look.resize(0.5),
       smaller: () => s.look.resize(-0.5),
@@ -75,7 +78,8 @@ function press(e: KeyboardEvent, s: Sift, features: Features) {
     if (panel) return setPanel(null);
     if (find) return s.pane.setFind(null);
     if (isPage(s.rows.selected)) return s.moves.leavePage();
-    return log || commit ? s.pane.closeLog() : s.moves.leaveFocus();
+    if (log) return s.pane.closeLog();
+    return commit ? s.pane.closeCommit() : s.moves.leaveFocus();
   }
   if (panel === 'snooze') {
     const until = pressed(e, 'snooze');

@@ -1,3 +1,4 @@
+import { foundBy, type Script } from './judgement/script';
 import { type RawBrief, type RawCheck, type Reading, toReading } from './reading';
 import { areasOf, type Risk, type RiskRules, rate } from './risk';
 
@@ -28,6 +29,8 @@ export type RawPr = {
   autoMergeRequest?: { enabledAt: string } | null;
   /** The stack it is in on GitHub, if any. */
   stack?: { size: number } | null;
+  /** Set by the Rust side when the author changed their own code after your review. */
+  changedSince?: boolean;
   viewerLatestReview: { state: string; submittedAt: string; commit: { oid: string } | null } | null;
   reviewRequests: { nodes: { requestedReviewer: { login?: string; slug?: string } | null }[] };
   latestReviews: { nodes: { author: { login: string } | null; state: string }[] };
@@ -93,13 +96,15 @@ export function toPr(
   rules: RiskRules,
   brief: RawBrief | null = null,
   check: RawCheck | null = null,
+  scripts: Script[] = [],
 ): Pr {
   const reviewers = raw.reviewRequests.nodes.map((n) => n.requestedReviewer).filter((r) => r !== null);
   const roll = raw.commits.nodes[0]?.commit.statusCheckRollup?.state;
   const last = raw.viewerLatestReview;
   const title = raw.title.replace(/`/g, '').replace(/^(\[\d+\/\d+\] )?\w+(\([^)]*\))?!?:\s*/, '') || raw.title;
+  const key = keyOf(raw);
   return {
-    key: keyOf(raw),
+    key,
     raw,
     repo: raw.repository.name,
     n: raw.number,
@@ -114,7 +119,7 @@ export function toPr(
           : 'running',
     byName: reviewers.some((r) => r.login === me),
     asked: reviewers.length,
-    again: last?.state === 'DISMISSED' && last.commit?.oid !== raw.headRefOid,
+    again: !!raw.changedSince || (last?.state === 'DISMISSED' && last.commit?.oid !== raw.headRefOid),
     answered: raw.author?.login === me ? [] : waitsForYou(raw, me),
     approvals: raw.latestReviews.nodes.filter((r) => r.state === 'APPROVED').length,
     lines: raw.additions + raw.deletions,
@@ -122,7 +127,7 @@ export function toPr(
     parent: null,
     areas: files ? areasOf(files, rules) : [],
     reading: files && brief ? toReading(brief, files, check) : null,
-    ...(files ? rate(files, rules) : { risk: null, why: [] }),
+    ...(files ? rate(files, rules, foundBy(scripts, key.split('#')[0]!, files)) : { risk: null, why: [] }),
   };
 }
 

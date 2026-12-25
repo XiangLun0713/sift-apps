@@ -1,0 +1,60 @@
+.ways p {
+  display: flex;
+  gap: 0.6em;
+  padding: 5px 0;
+  white-space: nowrap;
+}
+.why2.qa p + p {
+  margin-top: 3px;
+}
+.why2.qa b {
+  font-weight: 600;
+}
+.why2.qa .own {
+  font: 1rem / 1.42 var(--sans);
+}
+.why2.qa .bot {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-top: 7px;
+  font-family: var(--sans);
+}
+.why2.qa.at {
+  background: var(--raise);
+  color: var(--ink);
+  border-left-color: transparent;
+  border-radius: 8px;
+  box-shadow: 0 0 0 2px var(--ink);
+}
+.why2.qa[data-answer]:not(.at) {
+  border-left-color: var(--dim);
+  color: var(--mid);
+}
+.why2.qa .btn[aria-pressed="true"] {
+  background: var(--ink);
+  color: var(--win);
+}
+.ways p.all {
+  flex-wrap: wrap;
+}
+.ways > button {
+  display: block;
+  width: calc(100% + 20px);
+  margin: 0 -10px;
+  padding: 5px 10px;
+  border-radius: 8px;
+  text-align: start;
+}
+.ways p button {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+.ways p .more {
+  flex: none;
+}
+.ways > button:hover {
+  background: var(--hover);
+}
