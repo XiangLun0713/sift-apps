@@ -65,9 +65,9 @@ test('a PR is found by its number in every way people write it, and never mixed 
 
 test('code is found with its line, on the side it stands', () => {
   const one = pr(1, { files: [file('src/a.ts', ' keep', '-const Old = 1;', '+const fresh = 1;', '+fresh();')] });
-  const at = (typed: string) => findCode([one], toQuery(typed)).map((h) => `${h.side} ${h.line} ${h.text}`);
-  expect(at('const')).toEqual(['LEFT 11 const Old = 1;', 'RIGHT 21 const fresh = 1;']);
-  expect(at('FRESH()')).toEqual(['RIGHT 22 fresh();']);
+  const at = (typed: string) => findCode([one], toQuery(typed)).map((h) => `${h.line.side} ${h.line.n} ${h.text}`);
+  expect(at('const')).toEqual(['old 11 const Old = 1;', 'new 21 const fresh = 1;']);
+  expect(at('FRESH()')).toEqual(['new 22 fresh();']);
   expect(at('file:b.ts fresh')).toEqual([]);
   // The sign in front of a line and the head of a part are not code.
   expect(at('+const')).toEqual([]);

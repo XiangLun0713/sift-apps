@@ -1,8 +1,10 @@
 import type { ChangedFile, Pr } from '../model';
 import { toLines } from '../patch';
+import type { LineAt } from '../reading-aids/rows';
 import { hasPath, type Query } from './filters';
 
-export type Spot = { path: string; line: number; side: 'LEFT' | 'RIGHT' };
+/** `words` is the whole line, to know it again in the diff. */
+export type Spot = { line: LineAt; words: string };
 export type Hit = Spot & { pr: Pr; text: string /** Matches in this PR that are not listed. */; more: number };
 
 /** One PR must not push the others out of sight. */
@@ -43,8 +45,9 @@ export function findCode(prs: Pr[], q: Query): Hit[] {
         if (at < 0) continue;
         count++;
         if (hits.length === EACH) continue;
-        const [line, side] = l.type === '-' ? ([l.old, 'LEFT'] as const) : ([l.new, 'RIGHT'] as const);
-        hits.push({ pr, path: f.path, line, side, text: around(l.text, at), more: 0 });
+        const line: LineAt =
+          l.type === '-' ? { path: f.path, n: l.old, side: 'old' } : { path: f.path, n: l.new, side: 'new' };
+        hits.push({ pr, line, words: l.text.trim(), text: around(l.text, at), more: 0 });
       }
     }
     const last = hits.at(-1);

@@ -30,12 +30,12 @@ export function look(all: Here[], q: Query): { prs: Command[]; lines: Command[];
       risk: pr.risk,
       run: () => go(),
     })),
-    lines: findCode([...goes.keys()], q).map((h) => ({
-      id: `${h.pr.key}/${h.path}/${h.side}${h.line}`,
-      name: h.text,
+    lines: findCode([...goes.keys()], q).map(({ pr, line, words, text, more }) => ({
+      id: `${pr.key}/${line.path}/${line.side}${line.n}`,
+      name: text,
       code: true,
-      note: `${called(h.pr.key)} · ${h.path.slice(h.path.lastIndexOf('/') + 1)}, ${h.side === 'LEFT' ? 'removed ' : ''}line ${h.line}${h.more ? `, ${h.more} more` : ''}`,
-      run: () => goes.get(h.pr)!({ path: h.path, line: h.line, side: h.side }),
+      note: `${called(pr.key)} · ${line.path.slice(line.path.lastIndexOf('/') + 1)}, ${line.side === 'old' ? 'removed ' : ''}line ${line.n}${more ? `, ${more} more` : ''}`,
+      run: () => goes.get(pr)!({ line, words }),
     })),
   };
 }

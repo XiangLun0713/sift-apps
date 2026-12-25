@@ -45,7 +45,7 @@ test('⌘K finds code in any queued PR and opens it on that line', async ({ sift
   await expect(sheet).not.toContainText('Ask Claude');
   await sift.press('Enter');
   await expect(sift.brief.locator('h1')).toHaveText('Add a long table');
-  const row = page.locator('#diff .l2.at');
+  const row = page.locator('#diff [data-on]');
   await expect(row).toContainText('row377');
   await expect(row).toBeInViewport();
 });
@@ -93,4 +93,21 @@ test('with Claude off, a question is only a search', async ({ sift }) => {
   const sheet = await search(sift, 'risky ones by lee since monday');
   await expect(sheet).toContainText('Searching GitHub');
   await expect(sheet).not.toContainText('Claude');
+});
+
+test('a found line shows also in Small corner, and a removed one is found on its old side', async ({ sift, page }) => {
+  await page.addInitScript(() => localStorage.setItem('sift.layout', '"corner"'));
+  await sift.open((w) => {
+    const [code] = Object.entries(w.files).find(([k]) => k.startsWith('acme/web#13@'))![1];
+    code!.patch = '@@ -5,3 +5,3 @@\n const top = 1;\n-  const oldLimit = 10;\n+  const newLimit = 20;\n const end = 2;';
+  });
+  await expect(sift.diff).toBeHidden();
+  const sheet = await search(sift, 'oldLimit');
+  await expect(sheet.locator('.o').first()).toContainText('token.ts, removed line 6');
+  await sift.press('Enter');
+  await expect(sift.diff).toBeVisible();
+  const row = page.locator('#diff [data-on]');
+  await expect(row).toContainText('oldLimit');
+  await expect(row).toBeInViewport();
+  await expect(sift.toast).not.toContainText('no longer');
 });

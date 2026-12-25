@@ -1,6 +1,7 @@
 import { checks } from './fake/checks';
 import { drafting } from './fake/drafting';
 import { own } from './fake/own';
+import { questions } from './fake/questions';
 import { queue } from './fake/queue';
 import { reading } from './fake/reading';
 import { search } from './fake/search';
@@ -22,7 +23,7 @@ type Tools = { keyOf(pr: unknown): string };
 /** The answers of one feature. Each part runs in the page, so it must not use anything from outside its own body. */
 export type Part = (world: World, tools: Tools) => Record<string, (args: Args) => unknown>;
 
-const PARTS: Part[] = [checks, drafting, own, queue, reading, search, sift, talking, work];
+const PARTS: Part[] = [checks, drafting, own, questions, queue, reading, search, sift, talking, work];
 /** What a page runs before it loads, so that it talks to a made-up Rust side. */
 export const fakeScript = (world: World) =>
   `(${install})(${JSON.stringify(world)}, [${PARTS.map((p) => `(${p})`).join(', ')}])`;

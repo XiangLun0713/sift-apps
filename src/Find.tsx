@@ -34,6 +34,7 @@ function search(pane: HTMLElement, query: string): Range[] {
 }
 
 type Props = {
+  name: string;
   pane: RefObject<HTMLElement | null>;
   query: string;
   again: number;
@@ -43,7 +44,7 @@ type Props = {
   onClose(): void;
   step: RefObject<(by: 1 | -1) => void>;
 };
-export function Find({ pane, query, again, onQuery, onGo, onWhole, onClose, step }: Props) {
+export function Find({ name, pane, query, again, onQuery, onGo, onWhole, onClose, step }: Props) {
   const [found, setFound] = useState<Range[]>([]);
   const [at, setAt] = useState(-1);
   const box = useRef<HTMLInputElement>(null);
@@ -116,8 +117,8 @@ export function Find({ pane, query, again, onQuery, onGo, onWhole, onClose, step
       <input
         ref={box}
         value={query}
-        placeholder="Find in the diff"
-        aria-label="Find in the diff"
+        placeholder={name}
+        aria-label={name}
         spellCheck={false}
         autoComplete="off"
         onChange={(e) => onQuery(e.target.value)}

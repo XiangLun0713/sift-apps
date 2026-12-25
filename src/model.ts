@@ -1,5 +1,5 @@
 import { type RawBrief, type RawCheck, type Reading, toReading } from './reading';
-import { type Risk, type RiskRules, rate } from './risk';
+import { areasOf, type Risk, type RiskRules, rate } from './risk';
 
 export { groupOf, type Item, sortItems, toItems } from './groups';
 export { RULES, rate } from './risk';
@@ -60,6 +60,8 @@ export type Pr = {
   files: ChangedFile[] | null;
   risk: Risk | null;
   why: string[];
+  /** The sensitive parts it touches, by name. */
+  areas: string[];
   parent: string | null;
   reading: Reading | null;
 };
@@ -116,6 +118,7 @@ export function toPr(
     lines: raw.additions + raw.deletions,
     files,
     parent: null,
+    areas: files ? areasOf(files, rules) : [],
     reading: files && brief ? toReading(brief, files, check) : null,
     ...(files ? rate(files, rules) : { risk: null, why: [] }),
   };

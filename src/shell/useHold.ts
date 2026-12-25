@@ -5,6 +5,7 @@ import type { Review } from '../app/useReview';
 import type { Rows } from '../app/useRows';
 import { keyLabel } from '../keys';
 import { fileKey } from '../model';
+import type { LayoutState } from '../panels/useLayout';
 import { holdFor } from './hold';
 
 export type Hold = ReturnType<typeof useHold>;
@@ -14,7 +15,10 @@ export type Hold = ReturnType<typeof useHold>;
  */
 export function useHold(
   { pr }: Rows,
+  { hidesCode, turn }: LayoutState,
   { writes, draft, canPost, approve, postDraft }: Review,
+  /** Shows a guarded line that this PR changes, once, in place of approving. True when it did. */
+  stopped: () => boolean,
   { panel, setPanel }: PanelState,
   { say }: Notices,
 ) {
@@ -24,7 +28,16 @@ export function useHold(
   const by = useRef('');
   const send = draft ? postDraft : approve;
   const ready = draft ? canPost : writes;
-  const ms = pr && (!draft || draft.verdict === 'APPROVE') ? holdFor(pr.risk) : 0;
+  const approves = !draft || draft.verdict === 'APPROVE';
+  const ms = pr && approves ? holdFor(pr.risk) : 0;
+  /** Shows the code first when it is out of sight. The next press approves. */
+  const unseen = () => {
+    if (!hidesCode || !approves || !ready) return false;
+    setPanel(null);
+    turn('code');
+    say('Here is the code. Read it, then approve.');
+    return true;
+  };
   const latest = useRef(send);
   latest.current = send;
   const stop = useCallback(() => {
@@ -39,7 +52,8 @@ export function useHold(
   const hint = useRef(explain);
   hint.current = explain;
   const start = (what: string) => {
-    if (timer.current) return;
+    if (timer.current || unseen()) return;
+    if (ready && approves && stopped()) return;
     // Sending also says why something cannot be sent.
     if (!ready || !ms) return send();
     by.current = what;
@@ -50,7 +64,7 @@ export function useHold(
     }, ms);
   };
   // Another PR, new code, another rating or a sheet on top: what was held is no longer what you see.
-  const what = `${pr ? fileKey(pr.raw) : ''} ${ms} ${panel} ${ready} ${!draft}`;
+  const what = `${pr ? fileKey(pr.raw) : ''} ${ms} ${panel} ${ready} ${!draft} ${hidesCode}`;
   // biome-ignore lint/correctness/useExhaustiveDependencies: it stops because this changed
   useEffect(() => stop, [what, stop]);
   useEffect(() => {
@@ -76,10 +90,15 @@ export function useHold(
     };
   }, [stop]);
   // The question is about the PR and the code it was asked for, and nothing else.
-  const about = `${pr ? fileKey(pr.raw) : ''} ${ms} ${ready}`;
+  const about = `${pr ? fileKey(pr.raw) : ''} ${ms} ${ready} ${hidesCode}`;
   // biome-ignore lint/correctness/useExhaustiveDependencies: it closes because this changed
   useEffect(() => () => setPanel((p) => (p === 'approve' ? null : p)), [about, setPanel]);
-  const ask = () => (ms && ready ? setPanel('approve') : send());
+  const ask = () => {
+    if (unseen()) return;
+    if (ready && approves && stopped()) return;
+    if (ms && ready) setPanel('approve');
+    else send();
+  };
   return {
     on,
     ms,
@@ -96,6 +115,7 @@ export function useHold(
     /** For a press that cannot be held, such as an action in ⌘K: it asks once more instead. */
     ask,
     confirm: () => {
+      if (unseen()) return;
       setPanel(null);
       send();
     },

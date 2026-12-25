@@ -1,0 +1,51 @@
+import { refOf } from '../api';
+import type { Sift } from '../app/useSift';
+import { tally } from '../checks';
+import { LogView } from '../LogView';
+import type { Pr } from '../model';
+
+const WORDS = { failing: 'Failed', passing: 'Passed', running: 'Running', none: 'None' } as const;
+/** What the list already knows shows at once. The number follows. */
+export function countOf({ checked }: Sift, pr: Pr) {
+  const failed = checked.failing.filter((c) => c.state === 'failed').length;
+  return failed ? `${failed} failed` : WORDS[pr.ci];
+}
+
+/** The log you opened, or that of the first check that failed. */
+export function CheckLog({ sift, pr }: { sift: Sift; pr: Pr }) {
+  const { checked, pane, scroll, notices } = sift;
+  const { checks, error, failing } = checked;
+  const check = pane.log ?? failing.find((c) => c.job);
+  if (check)
+    return (
+      <LogView
+        key={check.job}
+        pr={refOf(pr.raw)}
+        check={check}
+        find={pane.find?.log ? pane.find.query : ''}
+        opened={!!pane.log}
+        lines={pane.logLines}
+        onGo={scroll.glideTo}
+        onSay={notices.say}
+      />
+    );
+  const [other] = failing;
+  return (
+    <div className="nolog">
+      <p className="mid">
+        {other
+          ? `${other.name} keeps its log on a page of its own.`
+          : checks
+            ? tally(checks.all) || 'No checks'
+            : error
+              ? `The checks could not be read. ${error}`
+              : 'Reading the checks'}
+      </p>
+      {other && (
+        <button type="button" className="btn sm" onClick={() => pane.showLog(other)}>
+          Open its page
+        </button>
+      )}
+    </div>
+  );
+}

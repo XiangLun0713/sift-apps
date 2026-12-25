@@ -41,10 +41,12 @@ export function keysOf(s: Sift): Partial<Record<KeyId, (e: KeyboardEvent) => voi
       if (!rows.focus) moves.startFocus();
     },
     take: reading.showTake,
-    description: () => look.setDescription((x) => !x),
+    description: () => {
+      look.setDescription((x) => !x);
+      s.layout.turn('brief');
+    },
     whole: () => {
-      if (pane.log) pane.setWholeLog((x) => !x);
-      else if (reading.canShorten && !pane.commit) reading.flipWhole();
+      if (reading.canShorten && !pane.commit) reading.flipWhole();
     },
     log: checked.firstLog,
     rerun: checked.rerun,
@@ -67,7 +69,7 @@ export function keysOf(s: Sift): Partial<Record<KeyId, (e: KeyboardEvent) => voi
 /** The actions in ⌘K. Only those that can do something now are listed. */
 export function commandsOf(s: Sift): Command[] {
   const { rows, moves, reading, review, own, pane, checked, sheet, look, claude } = s;
-  const { pr, view, stack, sorts, setSorts, flats, setFlats, running } = rows;
+  const { pr, view, stack, sorts, sortBy, flats, setFlats, running } = rows;
   const { acts, behind, canUpdate, canReopen } = own;
   const { draft, writes, stale } = review;
   const all: (Command | false | undefined)[] = [
@@ -125,6 +127,7 @@ export function commandsOf(s: Sift): Command[] {
       also: 'history',
       run: () => {
         pane.setCommitsOpen(true);
+        s.layout.turn('brief');
         onceDrawn(() => document.querySelector('.commits')?.closest('details')?.scrollIntoView({ block: 'start' }));
       },
     },
@@ -138,7 +141,6 @@ export function commandsOf(s: Sift): Command[] {
     },
     checked.canRerun && { name: 'Run failed checks again', key: 'rerun', also: 'ci rerun retry', run: checked.rerun },
     reading.canShorten &&
-      !pane.log &&
       !pane.commit && {
         name: reading.whole ? 'Show less of the diff' : 'Show the whole diff',
         key: 'whole',
@@ -159,12 +161,12 @@ export function commandsOf(s: Sift): Command[] {
     {
       name: 'Sort the list',
       note: SORTS[sorts[view]].toLowerCase(),
-      also: 'order risk unblocks updated newest oldest smallest largest groups',
+      also: 'order risk unblocks guess updated newest oldest smallest largest groups',
       menu: [
-        ...sortsOf(view).map(([k, name]) => ({
+        ...sortsOf(view, rows.known).map(([k, name]) => ({
           name,
           on: sorts[view] === k,
-          run: () => setSorts((o) => ({ ...o, [view]: k })),
+          run: () => sortBy(k),
         })),
         {
           name: 'Keep the groups',
@@ -197,17 +199,18 @@ export function commandsOf(s: Sift): Command[] {
 }
 
 /** Every PR in your lists, for ⌘K. */
-export const everyPr = ({ queue, rows, moves, goLine }: Sift): Here[] =>
+export const everyPr = ({ queue, rows, moves, goTo }: Sift): Here[] =>
   ([['queue', queue.items] as const, ['mine', queue.mine] as const] as const).flatMap(([v, all]) =>
     all.flatMap((i) =>
       i.prs.map((pr) => ({
         pr,
         go: (spot) => {
           rows.setFocus(null);
+          rows.fit(null);
           rows.setView(v);
           rows.setOpen((o) => opening(o, v === 'mine' ? mineGroupOf(pr) : i.group));
           moves.select(pr.key);
-          goLine(spot ? { ...spot, key: pr.key } : null);
+          goTo(spot ? { ...spot, key: pr.key } : null);
         },
       })),
     ),

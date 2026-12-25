@@ -38,6 +38,16 @@ test('arrows, ⌘ and the snooze question keep their keys', () => {
   expect(keyLabel('untilMorning')).toBe('1');
 });
 
+test('a key with ⇧ stays where it is, whatever its letter does alone', () => {
+  for (const preset of Object.values(PRESETS)) {
+    applyKeys(keymapOf(preset));
+    const shifted = ['ArrowUp', 'ArrowDown', 'B', 'G'].map((k) => press(k, { shiftKey: true }));
+    expect(shifted).toEqual(['previousLine', 'nextLine', 'goBack', 'guard']);
+  }
+  applyKeys(keymapOf(PRESETS.Gmail!));
+  expect(press('b')).toBe('snooze');
+});
+
 test('an action that loses its key to one without a letter gets a free one', () => {
   const map = give(keymapOf({}), 'nextPr', 'a');
   whole(map);
@@ -81,4 +91,12 @@ test('only a key that writes one sign can be chosen', () => {
     ...Array(5).fill(undefined),
   ]);
   expect(nameOf('approve')).toBe('Approve');
+});
+
+test('the layouts and the log of a failed check have a key each, whatever you start from', () => {
+  for (const preset of Object.values(PRESETS)) {
+    applyKeys(keymapOf(preset));
+    expect(press(keyLabel('layouts').toLowerCase())).toBe('layouts');
+    expect(press('L', { shiftKey: true })).toBe('log');
+  }
 });
