@@ -48,7 +48,8 @@ function press(e: KeyboardEvent, s: Sift, features: Features) {
         else if (reply) s.threads.sendReply();
         else if (saying && on(e, '#remarks *')) sendSay();
         else if (panel === 'approve') s.hold.confirm();
-        else s.hold.post();
+        // A feature's sheet has its own ⌘⏎. The review behind it must not go out instead.
+        else if (!panel?.startsWith('feature:')) s.hold.post();
       },
       larger: () => s.look.resize(0.5),
       smaller: () => s.look.resize(-0.5),

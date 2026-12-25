@@ -1,3 +1,4 @@
+import type { Found } from './judgement/script';
 import { DEFINES, isName, pieces, read, type Token } from './mechanical';
 import type { ChangedFile } from './model';
 import { toLines } from './patch';
@@ -128,4 +129,11 @@ export function factsOf(shipped: ChangedFile[], tests: ChangedFile[]): Fact[] {
     ...testsGone(tests),
     ...(blind.length ? [{ says: `${some(blind.length, 'file has', 'files have')} no text to read` }] : []),
   ];
+}
+
+/** What your own scripts found. Like any fact it can hold a change back, and it never makes one look safer. */
+export function factsFrom(found: Found[]): Fact[] {
+  const lines = new Map<string, number>();
+  for (const { script } of found) lines.set(script.find, (lines.get(script.find) ?? 0) + 1);
+  return [...lines].map(([find, n]) => ({ says: `Your script found “${find}” in ${some(n, 'new line')}` }));
 }

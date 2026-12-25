@@ -1,7 +1,7 @@
 //! The check with GitHub every few minutes, and what follows from it: alerts, and Claude reading what is new.
 
 use crate::{
-    alerts,
+    after, alerts,
     app::{Shared, config, log, update},
     claude::Reader,
     config::Reading,
@@ -81,6 +81,7 @@ pub fn poll(app: &AppHandle) {
     if let Some(queue) = queue {
         let app = app.clone();
         thread::spawn(move || {
+            after::follow(&app, &config.scope());
             // Has the list of people ready, so the first search of the day is as quick as the others.
             find::people(&app.state::<Store>(), &config.owners);
             if config.reading == Reading::All {
@@ -107,6 +108,7 @@ fn read_all(app: &AppHandle, queue: &Value) {
     let (first, rest): (Vec<Value>, Vec<Value>) = list("asked").into_iter().partition(names_me);
     let prs: Vec<(Value, String, bool)> = (first.into_iter().map(|p| (p, false)))
         .chain(list("mine").into_iter().map(|p| (p, true)))
+        .chain(list("agents").into_iter().map(|p| (p, false)))
         .chain(rest.into_iter().map(|p| (p, false)))
         .filter_map(|(pr, own)| github::files(&store, &pr).ok().map(|f| (pr, f, own)))
         .collect();

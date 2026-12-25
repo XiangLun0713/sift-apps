@@ -3,6 +3,7 @@ import { api } from './api';
 import { type Aids, File, NONE, type Spot } from './diff/File';
 import { Key } from './Key';
 import type { ChangedFile, Pr } from './model';
+import type { Stop } from './reading';
 import type { LineAt } from './reading-aids/rows';
 import { kindOf } from './risk';
 import type { Since } from './since';
@@ -13,6 +14,8 @@ const stepsOf = (since: Since | null, path: string) => {
 };
 type Props = {
   pr: Pr;
+  /** The questions and the places to read, which stand on their lines. */
+  stops: Stop[];
   spots: Spot[];
   folds: Record<string, boolean>;
   viewed: Record<string, boolean>;
@@ -34,6 +37,7 @@ type Props = {
 export const isShut = (
   pr: Pr,
   f: ChangedFile,
+  stops: Stop[],
   folds: Props['folds'],
   viewed: Props['viewed'],
   since: boolean,
@@ -44,7 +48,7 @@ export const isShut = (
   if (noted) return false;
   if (viewed[k] || !f.patch) return true;
   if (since) return kindOf(f.path) === 'generated';
-  if (pr.reading?.places.some((x) => x.path === f.path)) return false;
+  if (stops.some((x) => x.path === f.path)) return false;
   if (pr.raw.reviewThreads.nodes.some((t) => !t.isResolved && t.path === f.path)) return false;
   const kind = kindOf(f.path);
   return kind === 'generated' || (kind !== 'code' && pr.files!.some((x) => x.patch && kindOf(x.path) === 'code'));
@@ -52,6 +56,7 @@ export const isShut = (
 
 export function Diff({
   pr,
+  stops,
   spots,
   folds,
   viewed,
@@ -70,7 +75,7 @@ export function Diff({
   cursor,
 }: Props) {
   const threads = useMemo(() => Map.groupBy(pr.raw.reviewThreads.nodes, (t) => t.path), [pr.raw]);
-  const placesBy = useMemo(() => Map.groupBy(pr.reading?.places ?? [], (x) => x.path), [pr.reading]);
+  const placesBy = useMemo(() => Map.groupBy(stops, (x) => x.path), [stops]);
   const { raw } = pr;
   // eslint-disable-next-line react-hooks/exhaustive-deps -- the text depends on the commit alone, and a new function draws every file again
   const read = useCallback((path: string) => api.fileText(raw, path), [raw.headRefOid]);
@@ -136,7 +141,7 @@ export function Diff({
           file={f}
           index={i}
           shut={
-            isShut(pr, f, folds, viewed, !!since, spotsBy.has(f.path)) &&
+            isShut(pr, f, stops, folds, viewed, !!since, spotsBy.has(f.path)) &&
             !(wanted && f.patch?.toLowerCase().includes(wanted))
           }
           viewed={!!viewed[`${pr.key}|${f.path}`]}

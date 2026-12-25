@@ -1,3 +1,4 @@
+import { foundBy, type Script } from './judgement/script';
 import { type RawBrief, type RawCheck, type Reading, toReading } from './reading';
 import { areasOf, rate, type Risk, type RiskRules } from './risk';
 
@@ -6,7 +7,7 @@ export { RULES, rate } from './risk';
 
 /** What GitHub returns for a PR. Only the fields Sift reads. */
 export type RawPr = {
-  repository: { name: string; owner: { login: string } };
+  repository: { name: string; owner: { login: string }; defaultBranchRef?: { name: string } | null };
   number: number;
   title: string;
   body?: string;
@@ -15,7 +16,7 @@ export type RawPr = {
   state: string;
   createdAt: string;
   updatedAt: string;
-  author: { login: string } | null;
+  author: { login: string; __typename?: string } | null;
   additions: number;
   deletions: number;
   changedFiles: number;
@@ -26,11 +27,21 @@ export type RawPr = {
   reviewDecision: string | null;
   isInMergeQueue?: boolean;
   autoMergeRequest?: { enabledAt: string } | null;
+  /** The stack it is in on GitHub, if any. */
+  stack?: { size: number } | null;
   /** Set by the Rust side when the author changed their own code after your review. */
   changedSince?: boolean;
   viewerLatestReview: { state: string; submittedAt: string; commit: { oid: string } | null } | null;
   reviewRequests: { nodes: { requestedReviewer: { login?: string; slug?: string } | null }[] };
-  latestReviews: { nodes: { author: { login: string } | null; state: string }[] };
+  latestReviews: { nodes: { author: { login: string; __typename?: string } | null; state: string }[] };
+  /** When a review was asked for, and when the PR left draft. A queue from before Sift asked for it has none. */
+  timelineItems?: {
+    nodes: {
+      __typename: string;
+      createdAt?: string;
+      requestedReviewer?: { login?: string; slug?: string } | null;
+    }[];
+  };
   commits: { nodes: { commit: { statusCheckRollup: { state: string } | null } }[] };
   reviewThreads: {
     nodes: {
@@ -52,6 +63,8 @@ export type Pr = {
   n: number;
   title: string;
   author: string;
+  /** You opened it. */
+  own: boolean;
   ci: 'passing' | 'failing' | 'running' | 'none';
   byName: boolean;
   asked: number;
@@ -93,18 +106,21 @@ export function toPr(
   rules: RiskRules,
   brief: RawBrief | null = null,
   check: RawCheck | null = null,
+  scripts: Script[] = [],
 ): Pr {
   const reviewers = raw.reviewRequests.nodes.map((n) => n.requestedReviewer).filter((r) => r !== null);
   const roll = raw.commits.nodes[0]?.commit.statusCheckRollup?.state;
   const last = raw.viewerLatestReview;
   const title = raw.title.replace(/`/g, '').replace(/^(\[\d+\/\d+\] )?\w+(\([^)]*\))?!?:\s*/, '') || raw.title;
+  const key = keyOf(raw);
   return {
-    key: keyOf(raw),
+    key,
     raw,
     repo: raw.repository.name,
     n: raw.number,
     title: title.charAt(0).toUpperCase() + title.slice(1),
     author: raw.author?.login ?? 'ghost',
+    own: raw.author?.login === me,
     ci: !roll
       ? 'none'
       : roll === 'SUCCESS'
@@ -122,7 +138,7 @@ export function toPr(
     parent: null,
     areas: files ? areasOf(files, rules) : [],
     reading: files && brief ? toReading(brief, files, check) : null,
-    ...(files ? rate(files, rules) : { risk: null, why: [] }),
+    ...(files ? rate(files, rules, foundBy(scripts, key.split('#')[0]!, files)) : { risk: null, why: [] }),
   };
 }
 

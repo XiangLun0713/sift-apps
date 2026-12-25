@@ -10,7 +10,7 @@
     "ui:build": "tsrs --noEmit && bun scripts/ui.ts build",
     "app": "bun scripts/build.ts && bun scripts/install.ts",
     "extension": "bun scripts/extension.ts",
-    "test": "bun test scripts src && cargo test --manifest-path src-tauri/Cargo.toml",
+    "test": "bun test scripts src ./phone && cargo test --manifest-path src-tauri/Cargo.toml",
     "lint": "bun scripts/lint.ts",
     "check": "bun scripts/check.ts",
     "fix": "bun fmt && bun lint --no-script --fix --quiet ; cargo fmt --manifest-path src-tauri/Cargo.toml",

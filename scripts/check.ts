@@ -10,7 +10,7 @@ const FAST: Job[] = [
   ['format', ['bun', 'fmt', '--check']],
   ['lint', ['bun', 'scripts/lint.ts']],
   ['rules', ['bun', 'scripts/rules.ts']],
-  ['unit tests', ['bun', 'test', 'src', 'scripts']],
+  ['unit tests', ['bun', 'test', 'src', 'scripts', './phone']],
 ];
 const SCREEN: Job = ['screen tests', ['bun', 'scripts/ui.ts', 'build'], ['bunx', 'playwright', 'test']];
 const FORMAT: Job = ['rust format', ['cargo', 'fmt', ...rust, '--check']];

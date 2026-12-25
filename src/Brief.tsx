@@ -5,7 +5,6 @@ import { Behind } from './brief/Behind';
 import { Description } from './brief/Description';
 import { Take } from './brief/Take';
 import { AllThreads, Answered, Open } from './brief/Threads';
-import { WhatToRead } from './brief/WhatToRead';
 import { LeftToDo } from './Contents';
 import { blockers } from './groups';
 import { Key } from './Key';
@@ -29,13 +28,10 @@ const Fact = ({ name, tone, children }: { name: string; tone: string; children: 
 const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
 type Guide = {
-  stop: string;
   take: boolean;
   description: boolean;
   onDescription(open: boolean): void;
   onTake(open: boolean): void;
-  onPlace(id: string): void;
-  onJump(path: string, at: number): void;
 };
 
 export function Brief({
@@ -45,6 +41,7 @@ export function Brief({
   guide,
   review,
   ci,
+  read,
   sections,
   bots,
   contents,
@@ -60,6 +57,7 @@ export function Brief({
   guide: Guide;
   review: ReactNode;
   ci(tone: string, label: string): ReactNode;
+  read: ReactNode;
   sections: ReactNode;
   bots: ReactNode;
   contents: ReactNode;
@@ -185,9 +183,7 @@ export function Brief({
       {mine && ai && pr.raw.isDraft && pr.raw.state === 'OPEN' && pr.files && pr.files.length > 0 && (
         <LeftToDo key={`left ${pr.key}`} pr={pr} />
       )}
-      {!mine && (ai || reading) && pr.files && pr.files.length > 0 && (
-        <WhatToRead pr={pr} ai={ai} stop={guide.stop} onPlace={guide.onPlace} onJump={guide.onJump} />
-      )}
+      {!mine && read}
       <details open={guide.description} onToggle={(e) => guide.onDescription(e.currentTarget.open)}>
         <summary>
           Description

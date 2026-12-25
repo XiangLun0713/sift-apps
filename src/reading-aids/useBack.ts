@@ -21,7 +21,7 @@ export function useBack(sift: Sift) {
     const to = trail.back.current;
     // eslint-disable-next-line react-hooks/exhaustive-effect-dependencies -- it waits for the PR it was sent to, and its files
     if (to?.id === selected && (!pr || pr.files)) void arrive(to);
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- the same
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- it waits for the PR it was sent to, and its files
   }, [selected, pr?.files]);
   return () => {
     const to = trail.last();

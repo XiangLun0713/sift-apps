@@ -3,6 +3,7 @@
 use crate::{
     app::{log, may_read, ours},
     claude::{self, Ask},
+    commands::judgement::your_taste,
     feature, github,
     pr::PrRef,
     questions::{self, Unsure},
@@ -40,7 +41,8 @@ fn questions(
         may_read(&app, &pr)?;
     }
     let files = github::files(&store, &pr)?;
-    let done = questions::questions(&store, &pr, &files, own, &unsure, how);
+    let taste = your_taste(&app)?;
+    let done = questions::questions(&store, &pr, &files, own, &unsure, &taste, how);
     if !matches!(done, Ok((_, false))) {
         let usd = done.as_ref().map(|(q, _)| q["usd"].as_f64());
         log(

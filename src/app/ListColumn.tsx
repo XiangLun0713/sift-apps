@@ -1,7 +1,10 @@
 import { aboutOf } from '../day/glance';
 import { left, TimeChoice } from '../day/TimeChoice';
+import { sheetOf } from '../feature';
 import { merging, sortsOf } from '../groups';
 import { List } from '../List';
+import type { Pr } from '../model';
+import { agentOf, moveOf } from '../own/move';
 import { ExtraGroups } from '../shell/ExtraGroups';
 import { PageList } from '../shell/PageList';
 import { isPage } from '../shell/slots';
@@ -30,6 +33,12 @@ const marksOf = ({ queue, guards, own, drafts, drafting }: Sift): Record<string,
     ...Object.keys(drafting.drafting).map((k) => [k, 'drafting'] as const),
   ]);
 
+/** What a row of yours says last: the agent that opened it, and the next step unless you have just taken it. */
+const nextOf = ({ queue, own }: Sift, p: Pr) =>
+  [agentOf(p.raw), !own.acted[p.key] && !queue.doneNow[p.key] && !p.raw.isInMergeQueue && moveOf(p).step]
+    .filter(Boolean)
+    .join(' · ');
+
 /** The first column: the queue, your own PRs, or the settings pages. */
 export function ListColumn({ sift, features }: { sift: Sift; features: Features }) {
   const { queue, rows, moves, claude } = sift;
@@ -48,13 +57,21 @@ export function ListColumn({ sift, features }: { sift: Sift; features: Features 
       done={queue.doneNow}
       drafts={marksOf(sift)}
       titles={claude.titles}
-      about={(i) => (view === 'mine' ? '' : aboutOf(i, sorts.queue, rows.known))}
+      about={(i) => (view === 'mine' ? nextOf(sift, i.prs[0]!) : aboutOf(i, sorts.queue, rows.known))}
       sort={sorts[view]}
       sorts={sortsOf(view, rows.known)}
       flat={flats[view]}
       count={view === 'mine' ? mine.length : count}
       note={view === 'mine' ? `open, ${inDraft} in draft` : words}
-      tools={view === 'queue' && <TimeChoice sift={sift} />}
+      tools={
+        view === 'queue' ? (
+          <TimeChoice sift={sift} />
+        ) : (
+          <button type="button" className="sortb" onClick={() => sift.sheet.setPanel(sheetOf('own'))}>
+            Digest
+          </button>
+        )
+      }
       empty={view === 'queue' && fitted ? `Nothing that is ready fits in ${fitted.time} minutes.` : ''}
       onOpen={(id) => rows.setOpen((o) => toggle(o, id))}
       onSelect={moves.select}

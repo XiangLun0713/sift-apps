@@ -1,0 +1,38 @@
+import type { Sift } from '../app/useSift';
+import { feature, sheetOf } from '../feature';
+import { Digest } from './Digest';
+import { Given } from './Given';
+import { daysOf, late, moveOf, names } from './move';
+import { Nudge } from './Nudge';
+
+/** Reviewers of the PR you are on who have had it for a day, when it is yours and their move. */
+function slow({ rows: { pr }, queue: { now } }: Sift) {
+  return pr?.own && pr.raw.state === 'OPEN' && moveOf(pr).group === 'reviewer' ? late(pr.raw, now) : [];
+}
+
+/** Your own PRs: a nudge for a slow reviewer, a digest of all that wait, and the reviews you asked for and gave. */
+export const own = feature({
+  id: 'own',
+  sections: (sift) => {
+    const { pr } = sift.rows;
+    const [first, ...rest] = slow(sift);
+    return [
+      !!pr &&
+        !!first && {
+          id: 'nudge',
+          title: `Nudge ${names([first, ...rest].map((w) => w.who))}`,
+          count: daysOf(first.since, sift.queue.now),
+          body: () => <Nudge sift={sift} pr={pr} />,
+        },
+    ];
+  },
+  actions: ({ sheet, rows }) => [
+    rows.view === 'mine' && {
+      name: 'Write a digest of what waits for review',
+      also: 'nudge remind reviewers standup copy',
+      run: () => sheet.setPanel(sheetOf('own')),
+    },
+  ],
+  pages: () => [{ id: 'given', name: 'Asked and given', brief: () => <Given /> }],
+  Sheet: Digest,
+});

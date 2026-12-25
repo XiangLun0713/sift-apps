@@ -1,4 +1,5 @@
 import type { Pr, RawPr } from './model';
+import { moveOf, MOVES } from './own/move';
 import { heldBack } from './reading';
 import { rank, type Risk } from './risk';
 
@@ -101,12 +102,6 @@ export function sortItems(items: Item[], sort: Sort, known: Known = { unblocks: 
 /** What GitHub is already doing with your PR. */
 export const merging = (r: RawPr) => (r.isInMergeQueue ? 'in the queue' : r.autoMergeRequest ? 'waits to merge' : '');
 
-export type MineGroup = 'out' | 'clear' | 'blocked';
-export const MINE: [MineGroup, string][] = [
-  ['out', 'Out of draft'],
-  ['clear', 'No blockers found'],
-  ['blocked', 'Something is blocking'],
-];
 export function blockers(p: Pr): string[] {
   const open = p.raw.reviewThreads.nodes.filter((t) => !t.isResolved).length;
   return [
@@ -119,4 +114,7 @@ export function blockers(p: Pr): string[] {
     ...(open ? [`${open} open ${open === 1 ? 'thread' : 'threads'}`] : []),
   ];
 }
-export const mineGroupOf = (p: Pr): MineGroup => (!p.raw.isDraft ? 'out' : blockers(p).length ? 'blocked' : 'clear');
+
+/** The groups of your own PRs, by whose move it is. */
+export const MINE = MOVES;
+export const mineGroupOf = (p: Pr) => moveOf(p).group;

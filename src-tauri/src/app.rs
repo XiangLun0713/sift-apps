@@ -10,6 +10,7 @@ use serde_json::Value;
 use std::{
     fs::OpenOptions,
     io::Write,
+    path::PathBuf,
     sync::Mutex,
     time::{SystemTime, UNIX_EPOCH},
 };
@@ -83,6 +84,22 @@ pub fn follow_link(app: &AppHandle, pr: PrRef) {
             reveal(app);
         }
     }
+}
+
+/// The folder that holds your checkouts, when you chose one.
+pub fn checkouts(app: &AppHandle) -> Result<Option<PathBuf>, String> {
+    let folder = config(app)?.code;
+    Ok(match folder.strip_prefix("~/") {
+        _ if folder.is_empty() => None,
+        Some(rest) => Some(app.path().home_dir().map_err(|e| e.to_string())?.join(rest)),
+        None => Some(folder.into()),
+    })
+}
+
+/// Where Sift keeps its own copies of code.
+pub fn code_folder(app: &AppHandle) -> Result<PathBuf, String> {
+    let cache = app.path().app_cache_dir().map_err(|e| e.to_string())?;
+    Ok(cache.join("code"))
 }
 
 pub fn ours(app: &AppHandle, pr: &PrRef) -> Result<(), String> {
