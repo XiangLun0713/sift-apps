@@ -39,7 +39,8 @@ export function Talk({ own }: { own: PetState }) {
 
 /** The window the pet lives in. It floats, or stands at the foot of a column. */
 export function PetWindow({ own }: { own: PetState }) {
-  const { spot, setSpot, pet } = own;
+  const { spot, setSpot } = own;
+  const { pet } = own.pets;
   const box = useRef<HTMLElement>(null);
   const grip = useRef<HTMLButtonElement>(null);
   const [column, setColumn] = useState<HTMLElement | null>(null);
