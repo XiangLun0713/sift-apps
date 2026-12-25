@@ -22,6 +22,7 @@ mod menu;
 mod notify;
 mod open;
 mod own;
+mod pet;
 mod phone;
 mod plugins;
 mod poll;
@@ -70,6 +71,7 @@ fn main() {
         .manage(Reader::default())
         .manage(code::Trees::default())
         .manage(phone::Phones::default())
+        .manage(pet::Now::default())
         .invoke_handler(commands::run)
         .on_window_event(|window, event| {
             // Closing the window keeps the menu bar count running.
