@@ -1,7 +1,7 @@
 import { ACTIVE, type Item, sortItems } from './groups';
 import type { Pr } from './model';
 import type { Row } from './patch';
-import type { Place } from './reading';
+import type { Stop } from './reading';
 
 export type Focus = { set: string[]; at: number };
 const BASE = { low: 1, medium: 3, high: 6 };
@@ -46,7 +46,7 @@ export const within = (items: Item[], set: string[]): Item[] =>
   });
 
 /** Only the rows around the places to read, with a gap where something was left out. */
-export function excerpt(rows: Row[], places: Place[]): Row[] {
+export function excerpt<P extends Stop>(rows: Row[], places: P[]): Row[] {
   const out: Row[] = [];
   let line = 0;
   let cut = true;

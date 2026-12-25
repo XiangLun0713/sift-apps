@@ -12,7 +12,10 @@ export type Said = {
 export type RawBrief = { said: Said; unread: { path: string; why: 'text' | 'long' }[] };
 /** The second read, which only looks for bugs. */
 export type RawCheck = { said: { bugs: { path: string; line: number; what: string }[]; hold: string } };
-export type Place = { id: string; path: string; line: number; lines: number; why: string; from: number; to: number };
+/** Lines to look at, and why. */
+export type Stop = { id: string; path: string; line: number; lines: number; why: string };
+/** `bug` is one the second read found. */
+export type Place = Stop & { from: number; to: number; bug?: true };
 export type Unread = { path: string; why: 'text' | 'long'; lines: number; code: boolean };
 export type Reading = {
   summary: string;
@@ -43,7 +46,13 @@ export function toReading(raw: RawBrief, files: ChangedFile[], check: RawCheck |
   const index = new Map(files.map((f, i) => [f.path, i]));
   const taken = new Set<string>();
   const bugs =
-    check?.said.bugs.map((b) => ({ path: b.path, line: b.line, lines: 1, why: `Possible bug: ${b.what}` })) ?? [];
+    check?.said.bugs.map((b) => ({
+      path: b.path,
+      line: b.line,
+      lines: 1,
+      why: `Possible bug: ${b.what}`,
+      bug: true,
+    })) ?? [];
   const places = [...bugs, ...raw.said.read]
     .flatMap((r, i): Place[] => {
       const patch = files[index.get(r.path) ?? -1]?.patch;
@@ -57,7 +66,8 @@ export function toReading(raw: RawBrief, files: ChangedFile[], check: RawCheck |
         .map((k) => shown!.get(r.line + k))
         .filter((x) => x !== undefined)
         .at(-1);
-      return [{ id: `read${i}`, path: r.path, line: r.line, lines, why: r.why, from, to: last ?? from }];
+      const place = { id: `read${i}`, path: r.path, line: r.line, lines, why: r.why, from, to: last ?? from };
+      return [i < bugs.length ? { ...place, bug: true } : place];
     })
     .sort((a, b) => index.get(a.path)! - index.get(b.path)! || a.line - b.line);
   const unread = raw.unread.flatMap((u) => {

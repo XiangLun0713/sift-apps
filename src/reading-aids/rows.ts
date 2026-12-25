@@ -5,7 +5,7 @@ export type LineAt = { path: string; n: number; side: 'new' | 'old' };
 
 const isRow = (e: Element | null): e is HTMLElement => e instanceof HTMLElement && e.classList.contains('l2');
 /** What stays on top of the code while it scrolls: the header, the chart and the name of the file. */
-const covered = (pane: HTMLElement) =>
+export const covered = (pane: HTMLElement) =>
   ['.dh', '.mapbar', '.fh'].reduce((sum, c) => sum + (pane.querySelector<HTMLElement>(c)?.offsetHeight ?? 0), 0);
 
 export const allRows = (pane: HTMLElement) => [...pane.querySelectorAll<HTMLElement>('.l2')];
