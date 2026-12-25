@@ -21,7 +21,7 @@ import { work } from './api/work';
 export type { AfterState, By, FailedCheck, Merged } from './api/after';
 export type { Door, Suggestion } from './api/doors';
 export type { Decision, Opened, Score, Sealed, ToGuess } from './api/guess';
-export type { KnownPr, Suggested, TastePage } from './api/judgement';
+export type { KnownPr, Later, ScarsPage, Suggested, TastePage } from './api/judgement';
 export type { Behind, EditNow, Given, Label, Plan, Reviewer, Way } from './api/own';
 export type { PhoneAnswer, PhoneState, PhoneYes } from './api/phone';
 export type { Part, Plugin, Seen } from './api/plugins';
