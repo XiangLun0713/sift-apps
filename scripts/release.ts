@@ -3,6 +3,7 @@
 import { mkdirSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
 import { $ } from 'bun';
+import { withGh } from './gh';
 
 const REPO = 'XiangLun0713/sift-apps';
 
@@ -24,7 +25,8 @@ if (import.meta.main) {
   if (!process.env.TAURI_SIGNING_PRIVATE_KEY)
     throw new Error('TAURI_SIGNING_PRIVATE_KEY is missing, so nobody could update to this build');
 
-  await $`bunx tauri build --bundles app --target universal-apple-darwin --config ${JSON.stringify({ bundle: { createUpdaterArtifacts: true } })}`;
+  const bundle = { createUpdaterArtifacts: true, ...(await withGh(['arm64', 'amd64'])) };
+  await $`bunx tauri build --bundles app --target universal-apple-darwin --config ${JSON.stringify({ bundle })}`;
   const built = join(root, 'src-tauri/target/universal-apple-darwin/release/bundle/macos');
   await $`codesign --verify --deep --strict ${built}/Sift.app`;
 

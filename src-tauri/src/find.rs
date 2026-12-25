@@ -1,6 +1,6 @@
 //! Finds any PR of your owners by its number, title, author or text.
 
-use crate::{config::Config, github, store::Store};
+use crate::{config::Config, github, pr::is_name, store::Store};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use std::{
@@ -8,8 +8,13 @@ use std::{
     time::{SystemTime, UNIX_EPOCH},
 };
 
+mod filters;
+pub use filters::filters;
+
 const FIELDS: &str = "nodes{... on PullRequest{number title state isDraft author{login} repository{name owner{login}}}}";
 const MOST: usize = 25;
+/// Searches that go out at once.
+const AT_ONCE: usize = 5;
 const DAY: u64 = 86_400;
 
 #[derive(Debug, PartialEq, Serialize)]
@@ -110,6 +115,32 @@ fn members(org: &str) -> Result<Vec<Person>, String> {
     }
 }
 
+/// The people after `from:`, and the words that are left. A login that nobody in the organisation has is asked for
+/// as it is, because someone from outside can write a PR too.
+fn from<'a>(words: &[&'a str], people: &[Person]) -> Option<(Vec<String>, Vec<&'a str>)> {
+    let named = |word: &str| {
+        let (name, who) = word.split_once(':')?;
+        let who = who.trim_start_matches('@').to_lowercase();
+        (name.eq_ignore_ascii_case("from") && is_name(&who)).then_some(who)
+    };
+    let asked: Vec<String> = words.iter().filter_map(|w| named(w)).collect();
+    let rest = words.iter().copied().filter(|w| named(w).is_none());
+    let mut who: Vec<String> = Vec::new();
+    for name in &asked {
+        let known = people.iter().map(|p| &p.login);
+        let fits: Vec<String> = (known.filter(|l| !l.contains('/')))
+            .filter(|l| l.to_lowercase().contains(name))
+            .cloned()
+            .collect();
+        match fits.iter().find(|l| l.eq_ignore_ascii_case(name)) {
+            Some(exact) => who.push(exact.clone()),
+            None if fits.is_empty() => who.push(name.clone()),
+            None => who.extend(fits),
+        }
+    }
+    (!who.is_empty()).then(|| (who, rest.collect()))
+}
+
 /// The people one of the words means, and the words that are left.
 fn whose<'a>(words: &[&'a str], people: &[Person]) -> Option<(Vec<String>, Vec<&'a str>)> {
     words.iter().enumerate().find_map(|(i, word)| {
@@ -139,15 +170,26 @@ fn searches(text: &str, scope: &str, people: &[Person]) -> Vec<String> {
     let words: Vec<&str> = clean.split_whitespace().collect();
     let all = words.join(" ");
     let within = format!("is:pr {scope} sort:updated-desc");
+    // One search for each person, because GitHub can read two `author:` side by side as both at once.
+    let by = |who: &[String], rest: &str| -> Vec<String> {
+        let each = who.iter().map(|w| format!("{within} author:{w} {rest}"));
+        each.map(|q| q.trim_end().to_string()).collect()
+    };
+    if let Some((who, rest)) = from(&words, people) {
+        let mut out = by(&who, &rest.join(" "));
+        out.truncate(AT_ONCE);
+        return out;
+    }
     let mut out = vec![format!("{within} in:title {all}")];
     if let Some((who, rest)) = whose(&words, people) {
-        let authors: String = who.iter().map(|w| format!(" author:{w}")).collect();
         let rest = rest.join(" ");
-        if !rest.is_empty() {
-            out.push(format!("{within}{authors} in:title {rest}"));
+        // The next search finds these too, but not first.
+        if let ([one], false) = (&who[..], rest.is_empty()) {
+            out.push(format!("{within} author:{one} in:title {rest}"));
         }
-        out.push(format!("{within}{authors} {rest}").trim().into());
+        out.extend(by(&who, &rest));
     }
+    out.truncate(AT_ONCE);
     out.push(format!("{within} {all}"));
     out
 }
@@ -190,12 +232,9 @@ pub fn find(store: &Store, config: &Config, text: &str) -> Result<Vec<Found>, St
         return Ok(Vec::new());
     }
     let asked = searches(text, &config.scope(), &people(store, &config.owners));
-    let names = ["a", "b", "c", "d"];
-    let head: Vec<String> = names[..asked.len()]
-        .iter()
-        .map(|n| format!("${n}:String!"))
-        .collect();
-    let body: String = names[..asked.len()]
+    let names = &["a", "b", "c", "d", "e", "f"][..asked.len()];
+    let head: Vec<String> = names.iter().map(|n| format!("${n}:String!")).collect();
+    let body: String = names
         .iter()
         .map(|n| format!("{n}:search(query:${n},type:ISSUE,first:15){{{FIELDS}}} "))
         .collect();
@@ -206,10 +245,7 @@ pub fn find(store: &Store, config: &Config, text: &str) -> Result<Vec<Found>, St
         .zip(asked.iter().map(String::as_str))
         .collect();
     let got = github::graphql(&query, &vars)?;
-    let pages: Vec<&Value> = names[..asked.len()]
-        .iter()
-        .map(|n| &got["data"][*n])
-        .collect();
+    let pages: Vec<&Value> = names.iter().map(|n| &got["data"][*n]).collect();
     Ok(merge(&pages, text, config))
 }
 
@@ -245,10 +281,34 @@ mod tests {
         );
         let q = searches("@tan", "user:acme", &people());
         assert_eq!(
-            q[1],
-            "is:pr user:acme sort:updated-desc author:kim42 author:sam-t"
+            q[1..3],
+            [
+                "is:pr user:acme sort:updated-desc author:kim42",
+                "is:pr user:acme sort:updated-desc author:sam-t"
+            ]
         );
         assert_eq!(searches("fix it", "user:acme", &people()).len(), 2);
+    }
+
+    #[test]
+    fn from_asks_for_each_person_on_their_own() {
+        let ask = |text: &str| searches(text, "user:acme", &people());
+        let by = |rest: &str| format!("is:pr user:acme sort:updated-desc author:{rest}");
+        assert_eq!(ask("from:@LEEWONG modal"), [by("LeeWong modal")]);
+        assert_eq!(
+            ask("From:kim fix from:sam-t"),
+            [by("kim42 fix"), by("sam-t fix")]
+        );
+        assert_eq!(ask("from:guest"), [by("guest")]);
+        // Not a name, so it cannot slip a filter of its own into the search.
+        assert_eq!(ask("from:a:b").len(), 2);
+        let crowd: Vec<Person> = (0..9)
+            .map(|i| Person {
+                login: format!("dev{i}"),
+                name: String::new(),
+            })
+            .collect();
+        assert_eq!(searches("from:dev", "user:acme", &crowd).len(), AT_ONCE);
     }
 
     #[test]

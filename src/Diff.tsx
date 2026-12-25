@@ -1,6 +1,6 @@
 import { Fragment, memo, type ReactNode, useCallback, useEffect, useMemo, useState } from 'react';
 import { api, type Commit, type Extra, refOf } from './api';
-import { age, Chevron, num, Words } from './bits';
+import { age, Chevron, num } from './bits';
 import { CHUNK, fillGaps, oldLine, opens, type Range } from './expand';
 import { Faces } from './Faces';
 import { excerpt } from './focus';
@@ -8,7 +8,8 @@ import { Key } from './Key';
 import { mechanicalFile } from './mechanical';
 import type { ChangedFile, Pr, RawPr } from './model';
 import { type Line, toRows } from './patch';
-import type { Place } from './reading';
+import { QuestionPin } from './questions/QuestionPin';
+import type { Stop } from './reading';
 import { Code, CodeRow, indent } from './reading-aids/CodeRow';
 import { dotsOf, type Guard } from './reading-aids/guard';
 import { type LineAt, lineOf } from './reading-aids/rows';
@@ -173,7 +174,7 @@ type FileProps = {
   viewed: boolean | null;
   threads: Thread[];
   spots: Spot[];
-  places: Place[];
+  places: Stop[];
   unread: boolean;
   only: boolean;
   steps: Steps | undefined;
@@ -313,18 +314,16 @@ const File = memo(function File({
             const starts = changed && !inChange;
             inChange = changed;
             const here = r.right && threads.filter((t) => t.line === r.right!.new);
-            const place = r.right && places.find((x) => x.line === r.right!.new);
+            const stops = places.filter((x) => x.line === r.right?.new);
             const inPlace = r.right && places.some((x) => r.right!.new >= x.line && r.right!.new < x.line + x.lines);
             const mine = spots.filter((s) =>
               s.side === 'LEFT' ? !steps && s.line === r.left?.old : s.line === r.right?.new,
             );
             return (
               <Fragment key={spot}>
-                {place && (
-                  <div className="pin why2" id={place.id} data-stop>
-                    <Words>{place.why}</Words>
-                  </div>
-                )}
+                {stops.map((x) => (
+                  <QuestionPin key={x.id} stop={x} />
+                ))}
                 <CodeRow
                   row={r}
                   id={starts ? `h${index}-${spot}` : undefined}
@@ -358,9 +357,11 @@ const stepsOf = (since: Since | null, path: string) => {
 };
 const NONE: Thread[] = [];
 const NO_SPOTS: Spot[] = [];
-const NO_PLACES: Place[] = [];
+const NO_PLACES: Stop[] = [];
 type Props = {
   pr: Pr;
+  /** The questions and the places to read, which stand on their lines. */
+  stops: Stop[];
   spots: Spot[];
   folds: Record<string, boolean>;
   viewed: Record<string, boolean>;
@@ -382,6 +383,7 @@ type Props = {
 export const isShut = (
   pr: Pr,
   f: ChangedFile,
+  stops: Stop[],
   folds: Props['folds'],
   viewed: Props['viewed'],
   since: boolean,
@@ -392,7 +394,7 @@ export const isShut = (
   if (noted) return false;
   if (viewed[k] || !f.patch) return true;
   if (since) return kindOf(f.path) === 'generated';
-  if (pr.reading?.places.some((x) => x.path === f.path)) return false;
+  if (stops.some((x) => x.path === f.path)) return false;
   if (pr.raw.reviewThreads.nodes.some((t) => !t.isResolved && t.path === f.path)) return false;
   const kind = kindOf(f.path);
   return kind === 'generated' || (kind !== 'code' && pr.files!.some((x) => x.patch && kindOf(x.path) === 'code'));
@@ -400,6 +402,7 @@ export const isShut = (
 
 export function Diff({
   pr,
+  stops,
   spots,
   folds,
   viewed,
@@ -418,7 +421,7 @@ export function Diff({
   cursor,
 }: Props) {
   const threads = useMemo(() => Map.groupBy(pr.raw.reviewThreads.nodes, (t) => t.path), [pr.raw]);
-  const placesBy = useMemo(() => Map.groupBy(pr.reading?.places ?? [], (x) => x.path), [pr.reading]);
+  const placesBy = useMemo(() => Map.groupBy(stops, (x) => x.path), [stops]);
   const { raw } = pr;
   const read = useCallback((path: string) => api.fileText(raw, path), [raw.headRefOid]);
   const wanted = find.toLowerCase();
@@ -483,7 +486,7 @@ export function Diff({
           file={f}
           index={i}
           shut={
-            isShut(pr, f, folds, viewed, !!since, spotsBy.has(f.path)) &&
+            isShut(pr, f, stops, folds, viewed, !!since, spotsBy.has(f.path)) &&
             !(wanted && f.patch?.toLowerCase().includes(wanted))
           }
           viewed={!!viewed[`${pr.key}|${f.path}`]}

@@ -31,6 +31,7 @@ export function Panels({ sift, features, synced }: Props) {
             notices.say(`Opening ${p.repo} #${p.number}`);
             moves.openRef(p);
           }}
+          onAsk={config.reading === 'off' ? null : (question) => api.findFilters(question).then((a) => a.said)}
           onClose={close}
           onHelp={() => setPanel('help')}
         />
