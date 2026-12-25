@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
+import { unblocks } from '../day/unblocks';
 import type { Focus } from '../focus';
-import type { Sort } from '../groups';
+import type { Known, Sort } from '../groups';
 import { isStack, OPEN_AT_FIRST, rowIds, sections, type View } from '../List';
 import type { Pr } from '../model';
 import { useSetting } from '../settings';
@@ -16,15 +17,24 @@ export function useRows({ items, mine, guest, build }: QueueState) {
   const [flats, setFlats] = useSetting<Record<View, boolean>>('flat', { queue: false, mine: false });
   const [focus, setFocus] = useState<Focus | 'asking' | null>(null);
   const running = focus && focus !== 'asking' ? focus : null;
+  const known = useMemo<Known>(
+    () => ({
+      unblocks: unblocks(
+        items,
+        mine.flatMap((i) => i.prs),
+      ),
+    }),
+    [items, mine],
+  );
   const shown = useMemo(
-    () => sections(view, view === 'mine' ? mine : items, sorts[view], flats[view]),
-    [view, mine, items, sorts, flats],
+    () => sections(view, view === 'mine' ? mine : items, sorts[view], flats[view], known),
+    [view, mine, items, sorts, flats, known],
   );
   const ids = useMemo(() => rowIds(shown, open, selected), [shown, open, selected]);
   const stack = items.find((i) => isStack(i) && `stack:${i.id}` === selected);
   const pr = useMemo<Pr | undefined>(() => {
-    const known = [...items, ...mine].flatMap((i) => i.prs).find((p) => p.key === selected);
-    return known ?? (guest && build([guest]).find((p) => p.key === selected));
+    const listed = [...items, ...mine].flatMap((i) => i.prs).find((p) => p.key === selected);
+    return listed ?? (guest && build([guest]).find((p) => p.key === selected));
   }, [items, mine, guest, build, selected]);
   return {
     view,
@@ -40,6 +50,7 @@ export function useRows({ items, mine, guest, build }: QueueState) {
     focus,
     setFocus,
     running,
+    known,
     shown,
     ids,
     stack,
