@@ -1,0 +1,97 @@
+# The Xcode project is made from this file with `xcodegen`, so that it never has to be merged by hand. See README.md.
+name: Sift
+options:
+  bundleIdPrefix: dev.sift
+  createIntermediateGroups: true
+settings:
+  base:
+    SWIFT_VERSION: "5.0"
+    SWIFT_TREAT_WARNINGS_AS_ERRORS: YES
+    IPHONEOS_DEPLOYMENT_TARGET: "18.0"
+    WATCHOS_DEPLOYMENT_TARGET: "11.0"
+    MARKETING_VERSION: "1.0.0"
+    CURRENT_PROJECT_VERSION: "1"
+    DEVELOPMENT_TEAM: ${SIFT_TEAM}
+    CODE_SIGN_STYLE: Automatic
+packages:
+  SiftCore:
+    path: Core
+targets:
+  Sift:
+    type: application
+    platform: iOS
+    sources: [App, Shared, Assets.xcassets]
+    dependencies:
+      - package: SiftCore
+      - target: SiftWidget
+      - target: SiftWatch
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: dev.sift.phone
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        TARGETED_DEVICE_FAMILY: "1"
+    entitlements:
+      path: Made/App.entitlements
+      properties:
+        com.apple.security.application-groups: [group.dev.sift.phone]
+    info:
+      path: Made/App.plist
+      properties:
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        UILaunchScreen: {}
+        UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
+        NSCameraUsageDescription: To scan the code on your Mac.
+        NSLocalNetworkUsageDescription: To reach Sift on your Mac. It talks to nothing else.
+        NSAppTransportSecurity:
+          NSAllowsLocalNetworking: true
+        UIBackgroundModes: [fetch]
+        BGTaskSchedulerPermittedIdentifiers: [dev.sift.phone.refresh]
+  SiftWidget:
+    type: app-extension
+    platform: iOS
+    sources: [Widget, Shared]
+    dependencies:
+      - package: SiftCore
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: dev.sift.phone.widget
+    entitlements:
+      path: Made/Widget.entitlements
+      properties:
+        com.apple.security.application-groups: [group.dev.sift.phone]
+    info:
+      path: Made/Widget.plist
+      properties:
+        CFBundleDisplayName: Sift
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.widgetkit-extension
+  SiftWatch:
+    type: application
+    platform: watchOS
+    sources: [Watch, Shared/Risk.swift, Assets.xcassets]
+    dependencies:
+      - package: SiftCore
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: dev.sift.phone.watch
+        PRODUCT_NAME: Sift
+        PRODUCT_MODULE_NAME: SiftWatch
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+    info:
+      path: Made/Watch.plist
+      properties:
+        CFBundleDisplayName: Sift
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        WKApplication: true
+        WKCompanionAppBundleIdentifier: dev.sift.phone
+schemes:
+  Sift:
+    build:
+      targets: { Sift: all }
+  SiftWatch:
+    build:
+      targets: { SiftWatch: all }
