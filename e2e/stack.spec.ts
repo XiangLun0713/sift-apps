@@ -1,0 +1,147 @@
+import type { ChangedFile } from '../src/model';
+import { expect, type Sift, test } from './sift';
+import { file, keyOf, pull, type World } from './world';
+
+const patch = (path: string, text: string, over: Partial<ChangedFile> = {}): ChangedFile => ({
+  ...file(path, []),
+  add: text.split('\n').filter((l) => l[0] === '+').length,
+  del: text.split('\n').filter((l) => l[0] === '-').length,
+  patch: text,
+  ...over,
+});
+const table = [' import { rows } from "./rows";', ' const name = "table";'];
+
+/** Three PRs on each other. Only the one in the middle asks you. The top one replaces a line of the bottom one. */
+const layers = [
+  pull(31, 'Send the dates', [patch('src/dates.ts', '@@ -0,0 +1,2 @@\n+first try\n+the end', { status: 'added' })], {
+    headRefName: 'dates',
+    reviewRequests: { nodes: [] },
+    reviewDecision: 'APPROVED',
+  }),
+  pull(32, 'Show the dates', [patch('src/table.ts', `@@ -1,2 +1,3 @@\n${table[0]}\n+showDates();\n${table[1]}`)], {
+    headRefName: 'table',
+    baseRefName: 'dates',
+  }),
+  pull(33, 'Sort the dates', [patch('src/dates.ts', '@@ -1,2 +1,2 @@\n-first try\n+second try\n the end')], {
+    baseRefName: 'table',
+    author: { login: 'lee' },
+    reviewRequests: { nodes: [] },
+  }),
+];
+const tell = (w: World) => {
+  w.queue.queue.asked.push({ ...layers[1]!.pr, stack: { size: 3 } });
+  w.queue.briefs['acme/web#32'] = w.queue.briefs['acme/web#11']!;
+  for (const l of layers) w.files[`${keyOf(l.pr)}@${l.pr.headRefOid}`] = l.files;
+  w.answers.stack_layers = { base: 'main', layers: layers.map(({ pr }) => ({ pr, behind: 0 })), forks: false };
+};
+const section = (sift: Sift) => sift.brief.getByRole('button', { name: /^Stack/ });
+const read = async (sift: Sift) => {
+  await sift.pick('Show the dates');
+  await sift.press('Meta+k');
+  await sift.type('whole stack');
+  await sift.press('Enter');
+  await expect(sift.brief.locator('h1')).toHaveText('The whole stack');
+};
+
+test('the brief shows every layer, also those that ask nobody', async ({ sift }) => {
+  await sift.open(tell);
+  await sift.pick('Show the dates');
+  await expect(section(sift)).toContainText('2 of 3');
+  await section(sift).click();
+  const all = sift.brief.locator('.layers button');
+  await expect(all).toHaveText([/Sort the dates#33 · lee/, /Show the dates#32.*Waits for you/, /Send.*#31.*Approved/]);
+  await expect(all.nth(1)).toHaveAttribute('aria-current', 'true');
+});
+
+test('a PR that stands alone has no stack', async ({ sift }) => {
+  await sift.open();
+  await sift.pick('Tidy the docs');
+  await expect(section(sift)).toHaveCount(0);
+  await sift.press('Meta+k');
+  await sift.type('whole stack');
+  await sift.press('Enter');
+  await expect(sift.toast).toContainText('No other open PR is stacked');
+  await expect(sift.brief.locator('h1')).toHaveText('Tidy the docs');
+});
+
+test('a stack of three reads as one diff, without the code that a later layer replaces', async ({ sift }) => {
+  await sift.open(tell);
+  await read(sift);
+  await expect(sift.diff.locator('.fh .n')).toHaveCount(2);
+  await expect(sift.diff).toContainText('second try');
+  await expect(sift.diff).toContainText('showDates();');
+  await expect(sift.diff).not.toContainText('first try');
+  await expect(sift.brief).toContainText('1 line that a later PR replaces is left out');
+  await sift.press('ArrowRight');
+  await sift.press('ArrowRight');
+  await expect(sift.diff.locator('.pos')).toHaveText('2 of 2');
+  await expect(sift.diff.locator('.hs.at')).toContainText('showDates();');
+});
+
+test('nothing can be decided about the whole stack', async ({ sift }) => {
+  await sift.open(tell);
+  await read(sift);
+  for (const key of ['a', 'c', 'd', 's', 'v', 'm', 'Meta+Enter']) await sift.press(key);
+  await sift.wait();
+  for (const command of ['review', 'draft_review', 'set_viewed', 'merge'])
+    expect(await sift.calls(command)).toEqual([]);
+});
+
+test('a line leads to its own PR, where you can comment on it', async ({ sift, page }) => {
+  await sift.open(tell);
+  await read(sift);
+  await sift.diff.getByRole('button', { name: /^#32/ }).click();
+  await expect(sift.brief.locator('h1')).toHaveText('Show the dates');
+  await sift.diff.locator('.l2.at [data-line="2"][data-side="RIGHT"]').click();
+  await sift.type('Why here?');
+  await sift.press('Meta+Enter');
+  await sift.wait();
+  await expect
+    .poll(() => sift.calls('review'))
+    .toMatchObject([{ pr: { number: 32 }, review: { comments: [{ path: 'src/table.ts', line: 2 }] } }]);
+  await expect(page.locator('#rows')).toContainText('Whole stack');
+});
+
+test('a layer that is not in the queue opens from the brief', async ({ sift }) => {
+  await sift.open((w) => {
+    tell(w);
+    w.answers.one = layers[0]!.pr;
+  });
+  await sift.pick('Show the dates');
+  await section(sift).click();
+  await sift.brief.getByRole('button', { name: /^Send the dates/ }).click();
+  await expect(sift.brief.locator('h1')).toHaveText('Send the dates');
+  await expect(sift.diff).toContainText('first try');
+});
+
+test('a layer without the newest code below it says so', async ({ sift }) => {
+  await sift.open((w) => {
+    tell(w);
+    w.answers.stack_layers = {
+      base: 'main',
+      layers: layers.map(({ pr }, i) => ({ pr, behind: i === 2 ? 2 : 0 })),
+      forks: false,
+    };
+  });
+  await read(sift);
+  await expect(sift.brief).toContainText('#33 does not have 2 commits of #32 yet');
+});
+
+test('when GitHub does not answer, the stack says why', async ({ sift }) => {
+  await sift.open((w) => {
+    tell(w);
+    w.fails.stack_layers = 'gh: Bad gateway';
+  });
+  await sift.pick('Show the dates');
+  await section(sift).click();
+  await expect(sift.brief).toContainText('Bad gateway');
+});
+
+test('the layout with the stack beside the brief shows the same layers there', async ({ sift, page }) => {
+  await sift.open(tell);
+  await sift.press('l');
+  await sift.press('5');
+  await sift.pick('Show the dates');
+  await expect(page.locator('#side .layers button')).toHaveCount(3);
+  await expect(section(sift)).toHaveCount(0);
+});

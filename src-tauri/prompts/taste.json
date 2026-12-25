@@ -1,0 +1,20 @@
+{
+ "type": "object",
+ "additionalProperties": false,
+ "required": ["lines"],
+ "properties": {
+  "lines": {
+   "type": "array",
+   "maxItems": 6,
+   "items": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": ["line", "why"],
+    "properties": {
+     "line": { "type": "string" },
+     "why": { "type": "string" }
+    }
+   }
+  }
+ }
+}

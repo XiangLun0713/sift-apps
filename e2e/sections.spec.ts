@@ -6,6 +6,8 @@ const names = (sift: Sift) =>
   sift.brief.locator('.st').evaluateAll((all) => all.map((e) => e.childNodes[1]?.textContent));
 const section = (sift: Sift, name: string) => sift.brief.locator('.sec', { hasText: name });
 const title = (sift: Sift, name: string) => section(sift, name).locator('.st');
+/** Comes with the files of a PR that changes a name, so it stands last and pushes nothing down. */
+const USES = 'Who else uses it';
 const under = (sift: Sift) => sift.page.locator('#under');
 
 const failed = (name: string, job: number | null): Check => ({
@@ -23,7 +25,7 @@ const failed = (name: string, job: number | null): Check => ({
 /** A PR with a failed check waits for its author, in a group that is folded at first. */
 test.beforeEach(({ page }) =>
   page.addInitScript(() =>
-    localStorage.setItem('sift.open2', '["fast","read","reply","again","author","out","clear","blocked"]'),
+    localStorage.setItem('sift.open3', '["fast","read","reply","again","author","you","ready","reviewer","wait"]'),
   ),
 );
 /** #13 has a failed check, and #11 has none. */
@@ -36,10 +38,10 @@ const broken = (w: World) => {
 test('sections move with the keyboard, and stay in that order after a restart', async ({ sift, page }) => {
   await sift.open();
   await sift.pick('Change sign-in');
-  expect(await names(sift)).toEqual(['Check log', 'Comments']);
+  expect(await names(sift)).toEqual(['Check log', 'Comments', USES]);
   await title(sift, 'Comments').focus();
   await sift.press('Alt+ArrowUp');
-  await expect.poll(() => names(sift)).toEqual(['Comments', 'Check log']);
+  await expect.poll(() => names(sift)).toEqual(['Comments', 'Check log', USES]);
   await expect(title(sift, 'Comments')).toBeFocused();
   // At the end of the list there is nowhere to go, and the PR stays the same.
   await sift.press('Alt+ArrowUp');
@@ -64,11 +66,11 @@ test('a section is dragged by its name: beside another one, or under the code', 
   await expect(section(sift, 'Check log')).toHaveClass(/drop/);
   await sift.press('Escape');
   await page.mouse.up();
-  expect(await names(sift)).toEqual(['Check log', 'Comments']);
+  expect(await names(sift)).toEqual(['Check log', 'Comments', USES]);
   await grab();
   await page.mouse.move(log.x + 60, log.y + 4, { steps: 4 });
   await page.mouse.up();
-  await expect.poll(() => names(sift)).toEqual(['Comments', 'Check log']);
+  await expect.poll(() => names(sift)).toEqual(['Comments', 'Check log', USES]);
   // Letting go is no click, so it is still open.
   await expect(comments).toHaveAttribute('aria-expanded', 'true');
   await grab();
@@ -172,18 +174,24 @@ test('going to a place in the code leaves the open log where it is', async ({ si
   await expect(under(sift)).toContainText('It broke here');
 });
 
-test('a stack shows where this PR sits, and takes you to the others', async ({ sift, page }) => {
+test('a stack is one section, the first of all, and takes you to the others', async ({ sift, page }) => {
   await sift.open((w) => {
-    const top = w.queue.queue.asked.find((p) => p.number === 13)!;
-    top.baseRefName = 'feat/11';
+    const [low, top] = [11, 13].map((n) => w.queue.queue.asked.find((p) => p.number === n)!);
+    top!.baseRefName = 'feat/11';
+    w.answers.stack_layers = {
+      base: 'main',
+      layers: [low, top].map((pr) => ({ pr, behind: 0 })),
+      forks: false,
+    };
   });
   await page.locator('#rows .row', { hasText: 'Stack of 2' }).click();
   await sift.press('ArrowDown');
   await sift.press('ArrowDown');
   await expect(sift.brief.locator('h1')).toHaveText('Change sign-in');
+  await expect.poll(() => names(sift)).toEqual(['Stack', 'Check log', 'Comments', USES]);
   await expect(title(sift, 'Stack')).toContainText('2 of 2');
   await title(sift, 'Stack').click();
-  await expect(section(sift, 'Stack').locator('.layers .t')).toHaveText(['Change sign-in', 'Tidy the docs']);
+  await expect(section(sift, 'Stack').locator('.layers b')).toHaveText(['Change sign-in', 'Tidy the docs']);
   await section(sift, 'Stack')
     .getByRole('button', { name: /Tidy the docs/ })
     .click();

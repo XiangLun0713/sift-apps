@@ -6,6 +6,7 @@ import type { Rows } from '../app/useRows';
 import { keyLabel } from '../keys';
 import { fileKey } from '../model';
 import type { LayoutState } from '../panels/useLayout';
+import type { Answers } from '../questions/useAnswers';
 import { holdFor } from './hold';
 
 export type Hold = ReturnType<typeof useHold>;
@@ -17,6 +18,7 @@ export function useHold(
   { pr }: Rows,
   { hidesCode, turn }: LayoutState,
   { writes, draft, canPost, approve, postDraft }: Review,
+  { left, next }: Answers,
   /** Shows a guarded line that this PR changes, once, in place of approving. True when it did. */
   stopped: () => boolean,
   { panel, setPanel }: PanelState,
@@ -30,6 +32,15 @@ export function useHold(
   const ready = draft ? canPost : writes;
   const approves = !draft || draft.verdict === 'APPROVE';
   const ms = pr && approves ? holdFor(pr.risk) : 0;
+  /** With questions open, it goes to the next one in place of approving. True when it did. */
+  const unanswered = () => {
+    if (!left.length) return false;
+    setPanel(null);
+    next();
+    const open = left.length === 1 ? '1 question left' : `${left.length} questions left`;
+    say(`${open}. To approve without ${left.length === 1 ? 'it' : 'them'}, use ${keyLabel('search')}.`);
+    return true;
+  };
   /** Shows the code first when it is out of sight. The next press approves. */
   const unseen = () => {
     if (!hidesCode || !approves || !ready) return false;
@@ -53,7 +64,7 @@ export function useHold(
   hint.current = explain;
   const start = (what: string) => {
     if (timer.current || unseen()) return;
-    if (ready && approves && stopped()) return;
+    if (ready && approves && (unanswered() || stopped())) return;
     // Sending also says why something cannot be sent.
     if (!ready || !ms) return send();
     by.current = what;
@@ -64,7 +75,7 @@ export function useHold(
     }, ms);
   };
   // Another PR, new code, another rating or a sheet on top: what was held is no longer what you see.
-  const what = `${pr ? fileKey(pr.raw) : ''} ${ms} ${panel} ${ready} ${!draft} ${hidesCode}`;
+  const what = `${pr ? fileKey(pr.raw) : ''} ${ms} ${panel} ${ready} ${!draft} ${hidesCode} ${!left.length}`;
   // biome-ignore lint/correctness/useExhaustiveDependencies: it stops because this changed
   useEffect(() => stop, [what, stop]);
   useEffect(() => {
@@ -96,7 +107,7 @@ export function useHold(
   const ask = () => {
     if (unseen()) return;
     if (ready && approves && stopped()) return;
-    if (ms && ready) setPanel('approve');
+    if (ready && approves && (ms || left.length)) setPanel('approve');
     else send();
   };
   return {

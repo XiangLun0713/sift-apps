@@ -23,10 +23,6 @@
 .dots2 i.wrong {
   background: none;
 }
-.judge {
-  padding: 4px 24px 40px;
-  max-width: 60rem;
-}
 .guesses {
   width: 100%;
   border-collapse: collapse;

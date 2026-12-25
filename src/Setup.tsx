@@ -1,3 +1,4 @@
+import { listen } from '@tauri-apps/api/event';
 import { type ReactNode, useCallback, useEffect, useState } from 'react';
 import { api } from './api';
 import { type Config, READING, type Reading, type SetupState, toggled } from './config';
@@ -21,16 +22,74 @@ function Step({ done, title, children }: { done: boolean; title: string; childre
   );
 }
 
-const Gh = ({ s }: { s: SetupState }) =>
+type Signing = { at: 'idle' | 'asking' } | { at: 'code'; code: string; copied: boolean };
+
+/** Signs in through gh. The code is for the page Sift opens in the browser. */
+function SignIn({ onDone }: { onDone(): void }) {
+  const [now, setNow] = useState<Signing>({ at: 'idle' });
+  const [error, setError] = useState('');
+  const failed = useCallback((why: unknown) => {
+    setNow({ at: 'idle' });
+    setError(`GitHub did not sign you in. ${why}. Try again.`);
+  }, []);
+  useEffect(() => {
+    const off = listen<string | null>('signed-in', ({ payload }) => (payload === null ? onDone() : failed(payload)));
+    return () => void off.then((f) => f());
+  }, [onDone, failed]);
+  // Nobody can type the code once this is gone.
+  useEffect(() => () => void api.stopSignIn(), []);
+  const start = () => {
+    setError('');
+    setNow({ at: 'asking' });
+    api.signIn().then((got) => setNow({ at: 'code', ...got }), failed);
+  };
+  const stop = () => {
+    setNow({ at: 'idle' });
+    void api.stopSignIn();
+  };
+  return (
+    <div className="signin">
+      {now.at === 'code' ? (
+        <>
+          <p>
+            <output>
+              Enter <code className="cmd">{now.code}</code> on the GitHub page in your browser.
+              {now.copied && ' It is copied, so you can paste it.'}
+            </output>
+          </p>
+          <p className="go1">
+            <button type="button" className="btn" onClick={() => void api.browse('https://github.com/login/device')}>
+              Open the page again
+            </button>
+            <button type="button" className="btn bare" onClick={stop}>
+              Cancel
+            </button>
+          </p>
+        </>
+      ) : (
+        <>
+          <p className={error ? 'minus' : ''} role={error ? 'alert' : undefined}>
+            {error || 'Sift works through your own GitHub account.'}
+          </p>
+          <p className="go1">
+            <button type="button" className="btn" disabled={now.at === 'asking'} onClick={start}>
+              Sign in with GitHub
+            </button>
+          </p>
+        </>
+      )}
+    </div>
+  );
+}
+
+const Gh = ({ s, onSignedIn }: { s: SetupState; onSignedIn(): void }) =>
   s.gh === 'missing' ? (
     <p>
       Sift uses GitHub's own command line tool, <Link to="https://cli.github.com">gh</Link>. Install it with{' '}
       <Command>brew install gh</Command> and sign in with <Command>gh auth login</Command>.
     </p>
   ) : s.gh === 'out' ? (
-    <p>
-      gh is installed, but not signed in. Run <Command>gh auth login</Command> in Terminal.
-    </p>
+    <SignIn onDone={onSignedIn} />
   ) : s.problem ? (
     <p className="minus">GitHub did not answer. {s.problem}</p>
   ) : (
@@ -135,10 +194,13 @@ export function Setup({ config, onDone }: { config: Config; onDone(next: Config)
   const [state, setState] = useState<SetupState>();
   const [next, setNext] = useState(config);
   const [error, setError] = useState('');
-  const look = useCallback(() => {
-    setState(undefined);
+  const ask = useCallback(() => {
     api.setupState().then(setState, (e) => setError(String(e)));
   }, []);
+  const look = useCallback(() => {
+    setState(undefined);
+    ask();
+  }, [ask]);
   useEffect(look, [look]);
   const claude = state?.claude === 'ready';
   const reading: Reading = claude ? next.reading : 'off';
@@ -156,13 +218,13 @@ export function Setup({ config, onDone }: { config: Config; onDone(next: Config)
         </p>
         {!state && !error && (
           <p className="mid">
-            <output>Looking for gh and Claude Code</output>
+            <output>Looking for your GitHub login and Claude Code</output>
           </p>
         )}
         {state && (
           <>
             <Step done={state.gh === 'ready' && !state.problem} title="GitHub">
-              <Gh s={state} />
+              <Gh s={state} onSignedIn={ask} />
             </Step>
             <Step done={next.owners.length > 0} title="Whose pull requests">
               <Owners known={state.owners} chosen={next.owners} onChange={(owners) => setNext({ ...next, owners })} />

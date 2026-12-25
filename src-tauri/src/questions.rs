@@ -4,6 +4,7 @@
 use crate::{
     claude::{self, Ask, Place, Turn},
     store::Store,
+    taste,
 };
 use serde::Deserialize;
 use serde_json::{Value, json};
@@ -137,6 +138,7 @@ fn material(
     own: bool,
     places: &Value,
     unsure: &[Unsure],
+    taste: &[String],
 ) -> (String, Vec<Value>) {
     let (text, unread) = claude::question(pr, files, own);
     let places = if places.is_array() {
@@ -148,8 +150,9 @@ fn material(
         .map(|u| json!({ "path": u.path, "line": u.line, "say": u.say }))
         .collect();
     let text = format!(
-        "{text}\n\n<places>\n{places}\n</places>\n\n<unsure>\n{}\n</unsure>",
-        Value::Array(unsure)
+        "{text}\n\n<places>\n{places}\n</places>\n\n<unsure>\n{}\n</unsure>\n\n{}",
+        Value::Array(unsure),
+        taste::told(taste)
     );
     (text, unread)
 }
@@ -162,6 +165,7 @@ pub fn questions(
     files: &str,
     own: bool,
     unsure: &[Unsure],
+    taste: &[String],
     how: Ask,
 ) -> Result<(Value, bool), String> {
     let list: Vec<Value> = serde_json::from_str(files).map_err(|e| e.to_string())?;
@@ -189,7 +193,7 @@ pub fn questions(
         return Err("This PR has no changed files".into());
     }
     let first = first_read(store, pr, files);
-    let (text, unread) = material(pr, &list, own, &first, unsure);
+    let (text, unread) = material(pr, &list, own, &first, unsure, taste);
     let answer = claude::ask(
         "opus",
         Place::Nowhere,
@@ -285,7 +289,7 @@ mod tests {
     fn the_same_code_is_never_asked_about_twice() {
         let store = stored(json!([]));
         for how in [Ask::Never, Ask::Once] {
-            let (done, asked) = questions(&store, &pr(), &files(), false, &[], how).unwrap();
+            let (done, asked) = questions(&store, &pr(), &files(), false, &[], &[], how).unwrap();
             assert_eq!((asked, &done["told"]), (false, &json!(true)));
         }
     }
@@ -296,7 +300,8 @@ mod tests {
             json!([{ "path": "src/cart.ts", "line": 9, "lines": 2, "question": "q?", "why": "w", "comment": "c" }]),
         );
         let doubts = [doubt(10), doubt(51), doubt(30)];
-        let (done, asked) = questions(&store, &pr(), &files(), false, &doubts, Ask::Once).unwrap();
+        let (done, asked) =
+            questions(&store, &pr(), &files(), false, &doubts, &[], Ask::Once).unwrap();
         let all = done["questions"].as_array().unwrap();
         assert!(!asked && all.len() == 2, "{done:#}");
         assert_eq!(
@@ -312,8 +317,16 @@ mod tests {
     #[test]
     fn with_claude_off_the_authors_doubts_still_show() {
         let store = Store::memory();
-        let (done, asked) =
-            questions(&store, &pr(), &files(), false, &[doubt(10)], Ask::Never).unwrap();
+        let (done, asked) = questions(
+            &store,
+            &pr(),
+            &files(),
+            false,
+            &[doubt(10)],
+            &[],
+            Ask::Never,
+        )
+        .unwrap();
         assert_eq!((asked, &done["told"]), (false, &json!(false)));
         assert_eq!(done["questions"].as_array().unwrap().len(), 1);
     }
@@ -333,10 +346,12 @@ mod tests {
         let files: Vec<Value> = serde_json::from_str(&files()).unwrap();
         let places =
             json!([{ "path": "src/cart.ts", "line": 9, "lines": 1, "why": "the first read" }]);
-        let (text, _) = material(&pr(), &files, false, &places, &[doubt(10)]);
+        let taste = ["No new flags".to_string()];
+        let (text, _) = material(&pr(), &files, false, &places, &[doubt(10)], &taste);
         assert!(text.contains("the first read") && text.contains("Not sure"));
+        assert!(text.ends_with("<taste>\n- No new flags\n</taste>"));
         assert!(text.contains("+   10| const b = 2;"));
-        let (text, _) = material(&pr(), &files, false, &Value::Null, &[]);
+        let (text, _) = material(&pr(), &files, false, &Value::Null, &[], &[]);
         assert!(text.contains("<places>\n[]\n</places>"));
     }
 
@@ -367,7 +382,7 @@ mod tests {
             let store = Store::memory();
             let pr = github::one(&PrRef::parse(&format!("sift://pr/{name}")).unwrap()).unwrap();
             let files = github::files(&store, &pr).unwrap();
-            let done = questions(&store, &pr, &files, false, &[], Ask::Once);
+            let done = questions(&store, &pr, &files, false, &[], &[], Ask::Once);
             println!("{name}: {:#}", done.unwrap().0);
         }
     }

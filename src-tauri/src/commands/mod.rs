@@ -4,14 +4,19 @@
 use tauri::{Wry, ipc::Invoke};
 
 mod checks;
+mod doors;
 mod drafting;
 mod guess;
+mod judgement;
 mod own;
+mod phone;
 mod questions;
 mod queue;
 mod reading;
+mod search;
 mod sift;
 mod talking;
+mod uses;
 mod work;
 
 pub struct Feature {
@@ -21,16 +26,24 @@ pub struct Feature {
 
 const FEATURES: &[Feature] = &[
     checks::FEATURE,
+    doors::FEATURE,
     drafting::FEATURE,
     guess::FEATURE,
+    judgement::FEATURE,
     own::FEATURE,
+    phone::FEATURE,
     questions::FEATURE,
     queue::FEATURE,
     reading::FEATURE,
+    search::FEATURE,
     sift::FEATURE,
     talking::FEATURE,
+    uses::FEATURE,
     work::FEATURE,
     crate::menu::FEATURE,
+    crate::plugins::FEATURE,
+    crate::setup::FEATURE,
+    crate::stacks::FEATURE,
     crate::update::FEATURE,
 ];
 

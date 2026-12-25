@@ -3,7 +3,7 @@
 //! The code is someone else's, so nothing in it may take effect: links become plain files, and settings
 //! that Claude Code would act on are never written to disk.
 
-use crate::{github, pr};
+use crate::{github, handoff::quoted, pr};
 use serde_json::Value;
 use std::{
     fs,
@@ -13,6 +13,18 @@ use std::{
 };
 
 const LEFT_OUT: &str = "/*\n!.claude/\n!CLAUDE.md\n!CLAUDE.local.md\n!.mcp.json\n";
+/// The same files, for a search. They are not even fetched, so looking for them would fail.
+pub const NEVER_THERE: [&str; 4] = [
+    ":(exclude,glob)**/.claude/**",
+    ":(exclude,glob)**/CLAUDE.md",
+    ":(exclude,glob)**/CLAUDE.local.md",
+    ":(exclude,glob)**/.mcp.json",
+];
+
+/// Sift's own copy of a repository, without the files laid out.
+pub fn store_of(root: &Path, owner: &str, repo: &str) -> PathBuf {
+    root.join(format!("{owner}-{repo}.git"))
+}
 
 /// Two reviews can be drafted at once. Each has a folder that moves from PR to PR, because the first
 /// checkout of a large repository takes most of a minute and a move takes seconds.
@@ -49,7 +61,7 @@ impl Trees {
             return Err("This PR has no code to read".into());
         }
         let (slot, _held) = self.slot();
-        let store = root.join(format!("{owner}-{repo}.git"));
+        let store = store_of(root, &owner, &repo);
         let tree = root.join(format!("{owner}-{repo}-{slot}"));
         {
             let _one = self.fetching.lock().unwrap_or_else(|e| e.into_inner());
@@ -86,7 +98,7 @@ impl Trees {
 fn git(dir: &Path, args: &[&str]) -> Result<String, String> {
     let login = format!(
         "credential.helper=!{} auth git-credential",
-        github::program()?.display()
+        quoted(&github::program()?.to_string_lossy())
     );
     let out = Command::new("/usr/bin/git")
         .current_dir(dir)
@@ -196,6 +208,7 @@ mod tests {
         .unwrap();
         let oid = git(&from, &["rev-parse", "HEAD"]).unwrap();
         git(&from, &["config", "uploadpack.allowAnySHA1InWant", "true"]).unwrap();
+        git(&from, &["config", "uploadpack.allowFilter", "true"]).unwrap();
 
         let store = root.join("store.git");
         fetch(&store, &format!("file://{}", from.display()), &oid).unwrap();
@@ -228,6 +241,11 @@ mod tests {
             assert!(!tree.join(gone).exists(), "{gone}");
         }
         show(&tree, &oid).unwrap();
+        // The files that were left out are not here at all, and a search does without them.
+        let found = crate::uses::find(&store, None, &oid, "main", "x").unwrap();
+        let found = serde_json::to_value(found).unwrap();
+        assert_eq!(found["uses"].as_array().unwrap().len(), 1);
+        assert_eq!(found["uses"][0]["path"], "a.ts");
         fs::remove_dir_all(&root).unwrap();
     }
 }

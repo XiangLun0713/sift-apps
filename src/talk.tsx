@@ -21,6 +21,8 @@ export type Note = {
   keep?: boolean;
   was?: string;
   why?: string;
+  /** The question it answers. Asking was the choice, so there is nothing left to keep or drop. */
+  asks?: string;
 };
 export type Verdict = 'APPROVE' | 'COMMENT' | 'REQUEST_CHANGES';
 /** `commit` is the code the notes were written on. */
@@ -120,6 +122,7 @@ export const useTalk = () => useContext(TalkContext);
 export function NoteCard({ id }: { id: string }) {
   const { notes, stop, tags, decide, edit, remove } = useTalk();
   const n = notes.find((x) => x.id === id);
+  const choose = !!n?.by && !n.asks;
   const box = useRef<HTMLTextAreaElement>(null);
   const empty = useEffectEvent(() => !n?.text);
   useEffect(() => {
@@ -148,7 +151,7 @@ export function NoteCard({ id }: { id: string }) {
         ))}
         <span className="sp" />
         <span className="dim">
-          {n.by ? 'Drafted · ' : ''}
+          {n.asks ? 'To the author · ' : n.by ? 'Drafted · ' : ''}
           {n.path ? `line ${n.line}` : 'whole PR'}
         </span>
       </div>
@@ -162,7 +165,7 @@ export function NoteCard({ id }: { id: string }) {
           aria-label="Comment"
           onText={(text) => edit(id, { text, ...(n.by ? { keep: true } : {}) })}
           onBlur={() => {
-            if (!n.text.trim() && !n.by) remove(id);
+            if (!n.text.trim() && !choose) remove(id);
           }}
         />
       </div>
@@ -172,7 +175,7 @@ export function NoteCard({ id }: { id: string }) {
         </p>
       )}
       <div className="bot">
-        {n.by ? (
+        {choose ? (
           <>
             <button
               type="button"

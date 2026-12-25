@@ -2,7 +2,7 @@ import type { Section } from '../shell/slots';
 
 /** The section with the log of a check. It goes under the code for as long as you have a log open. */
 export const LOG = 'panels/log';
-export const STACK = 'panels/stack';
+export const STACK = 'stack/layers';
 export const COMMENTS = 'panels/comments';
 
 /** Your order, with each section you have never moved behind the one it follows by default. */

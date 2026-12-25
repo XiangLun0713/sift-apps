@@ -6,6 +6,8 @@ import { CiFact } from '../ChecksList';
 import { Commits, Files } from '../Contents';
 import { SealLine } from '../judgement/SealLine';
 import type { Pr } from '../model';
+import { Next } from '../own/Next';
+import { ToRead } from '../questions/ToRead';
 import { BotRemarks } from '../Remarks';
 import { ReviewList } from '../ReviewPanel';
 import { Sections } from '../shell/Sections';
@@ -51,16 +53,14 @@ function PrBrief({ sift, pr, sections }: { sift: Sift; pr: Pr; sections: ReactNo
       ai={claude.ai}
       mine={own.own}
       guide={{
-        stop: pane.stop,
         take: reading.take,
         description: look.description,
         onDescription: look.setDescription,
         onTake: reading.setTake,
-        onPlace: reading.goPlace,
-        onJump: reading.jump,
       }}
       onThread={sift.threads.onThread}
       onGithub={sift.github}
+      read={<ToRead key={`read ${pr.key}`} sift={sift} pr={pr} />}
       sections={sections}
       bots={<BotRemarks key={`bots ${pr.key}`} all={extras?.remarks} />}
       analysis={
@@ -102,15 +102,18 @@ function PrBrief({ sift, pr, sections }: { sift: Sift; pr: Pr; sections: ReactNo
       behind={own.behind}
       onUpdate={own.canUpdate ? own.update : null}
       review={
-        review.draft && (
-          <ReviewList
-            draft={review.draft}
-            stop={pane.stop}
-            onNote={review.goNote}
-            onPreview={() => sift.sheet.setPanel('preview')}
-            onDiscard={review.discard}
-          />
-        )
+        <>
+          <Next sift={sift} pr={pr} />
+          {review.draft && (
+            <ReviewList
+              draft={review.draft}
+              stop={pane.stop}
+              onNote={review.goNote}
+              onPreview={() => sift.sheet.setPanel('preview')}
+              onDiscard={review.discard}
+            />
+          )}
+        </>
       }
     />
   );

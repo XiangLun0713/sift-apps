@@ -9,13 +9,17 @@ mod draft;
 mod edit;
 mod find;
 mod github;
+mod given;
 mod guess;
 mod handoff;
 #[cfg(test)]
 mod live;
+mod mcp;
 mod menu;
 mod notify;
 mod own;
+mod phone;
+mod plugins;
 mod poll;
 mod pr;
 mod questions;
@@ -23,10 +27,13 @@ mod read;
 mod same;
 mod setup;
 mod since;
+mod stacks;
 mod store;
+mod taste;
 mod threads;
 mod tone;
 mod update;
+mod uses;
 mod write;
 
 use app::{Shared, config, follow_link, log, open_pr, reveal, test_alert_now};
@@ -39,6 +46,14 @@ use tauri_plugin_autostart::MacosLauncher;
 use tauri_plugin_deep_link::DeepLinkExt;
 
 fn main() {
+    // A plugin runs in a process of its own, which is Sift again but never the app.
+    if plugins::ran_as_child() {
+        return;
+    }
+    // An AI session starts Sift like this, to talk to it. No window opens.
+    if let Some(key) = mcp::asked_for(std::env::args()) {
+        return mcp::run(key);
+    }
     tauri::Builder::default()
         .plugin(tauri_plugin_deep_link::init())
         .plugin(tauri_plugin_updater::Builder::new().build())
@@ -49,6 +64,7 @@ fn main() {
         .manage(Shared::default())
         .manage(Reader::default())
         .manage(code::Trees::default())
+        .manage(phone::Phones::default())
         .invoke_handler(commands::run)
         .on_window_event(|window, event| {
             // Closing the window keeps the menu bar count running.
@@ -80,6 +96,8 @@ fn main() {
                 None => open_pr(&handle, pr, "alert"),
             });
             poll::start(app.handle().clone());
+            phone::settle(app.handle());
+            mcp::watch(app.handle().clone());
             let has = |arg: &str| std::env::args().any(|a| a == arg);
             log(
                 app.handle(),
