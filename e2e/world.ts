@@ -182,6 +182,7 @@ export const world = {
   /** Other AIs, and what they suggested. */
   doors: { program: '/Applications/Sift.app/Contents/MacOS/sift', all: [] as Door[] },
   suggestions: [] as Suggestion[],
+  scars: { back: [] as unknown[], looked: 0, waiting: 2 },
   answers: {} as Record<string, unknown>,
   /** Commands that fail, with what they say. */
   fails: {} as Record<string, string>,
