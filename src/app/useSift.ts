@@ -1,4 +1,5 @@
 import { api, type StoredDrafts } from '../api';
+import { useClashes } from '../clash/useClashes';
 import type { Config } from '../config';
 import { useGuess } from '../judgement/useGuess';
 import { useScriptStop } from '../judgement/useScriptStop';
@@ -44,6 +45,7 @@ export function useSift(config: Config, onConfig: (next: Config) => Promise<void
   const guards = useGuards();
   const scripts = useScripts();
   const queue = useQueue(config, notices, guards, scripts);
+  const clashes = useClashes(queue, notices);
   const guess = useGuess(queue, notices);
   const rows = useRows(queue, guess);
   const layout = useLayout(rows);
@@ -96,6 +98,7 @@ export function useSift(config: Config, onConfig: (next: Config) => Promise<void
     guards,
     scripts,
     queue,
+    clashes,
     guess,
     rows,
     layout,

@@ -2,6 +2,7 @@ mod after;
 mod alerts;
 mod app;
 mod checks;
+mod clash;
 mod claude;
 mod code;
 mod commands;
