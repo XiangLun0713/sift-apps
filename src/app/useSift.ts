@@ -1,5 +1,6 @@
 import { api, type StoredDrafts } from '../api';
 import type { Config } from '../config';
+import { useLayout } from '../panels/useLayout';
 import { useHold } from '../shell/useHold';
 import { useShell } from '../shell/useShell';
 import { useChecked } from './useChecked';
@@ -32,18 +33,19 @@ export function useSift(config: Config, onConfig: (next: Config) => Promise<void
   const sheet = usePanel();
   const queue = useQueue(config, notices);
   const rows = useRows(queue);
+  const layout = useLayout(rows);
   const claude = useClaude(ai, queue, rows);
   const drafts = useDrafts(stored, notices);
   const scroll = useScroll();
-  const pane = usePane(rows, notices, sheet, scroll);
+  const pane = usePane(rows, layout, notices, sheet, scroll);
   const checked = useChecked(queue, rows, pane, notices);
   const own = useOwn(queue, rows, checked, sheet, notices);
-  const reading = useReading(queue, rows, drafts, pane, scroll, notices);
+  const reading = useReading(queue, rows, layout, drafts, pane, scroll, notices);
   const remarks = useRemarks(queue, rows, notices);
   const threads = useThreads(queue, rows, reading, own, remarks, notices);
   const moves = useMoves(queue, rows, shell, pane, reading, remarks, threads, sheet, notices);
-  const review = useReview(config, queue, rows, drafts, pane, reading, own, moves, sheet, notices);
-  const hold = useHold(rows, review, sheet, notices);
+  const review = useReview(config, queue, rows, layout, drafts, pane, reading, own, moves, sheet, notices);
+  const hold = useHold(rows, layout, review, sheet, notices);
   const drafting = useDrafting(ai, queue, rows, drafts, review, notices);
   const snooze = useSnooze(queue, rows, moves, sheet, notices);
   useLinks(notices.say);
@@ -59,6 +61,7 @@ export function useSift(config: Config, onConfig: (next: Config) => Promise<void
     sheet,
     queue,
     rows,
+    layout,
     claude,
     drafts,
     scroll,

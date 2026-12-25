@@ -2,6 +2,7 @@ import type { Section } from '../shell/slots';
 
 /** The section with the log of a check. It goes under the code for as long as you have a log open. */
 export const LOG = 'panels/log';
+export const STACK = 'panels/stack';
 export const COMMENTS = 'panels/comments';
 
 /** Your order, with each section you have never moved behind the one it follows by default. */
@@ -20,14 +21,15 @@ export function moveBeside(order: string[], id: string, to: string, below: boole
   return rest;
 }
 
-type Where = { order: string[]; under: string | null; log: boolean };
-/** Which section stands where. Each one stands in one place only. */
-export function placesOf(sections: Section[], { order, under, log }: Where) {
-  const find = (id: string | null) => sections.find((s) => s.id === id);
+type Where = { order: string[]; under: string | null; side: string | null; log: boolean };
+/** Which section stands where. Each one stands in one place only, and the one a layout puts at the side stays there. */
+export function placesOf(sections: Section[], { order, under, side, log }: Where) {
+  const rest = sections.filter((s) => s.id !== side);
+  const find = (id: string | null) => rest.find((s) => s.id === id);
   const below = (log && find(LOG)) || [find(under)].find((s) => s && !s.idle);
   const brief = lineUp(
     sections.map((s) => s.id),
     order,
-  ).flatMap((id) => sections.filter((s) => s.id === id && s !== below));
+  ).flatMap((id) => rest.filter((s) => s.id === id && s !== below));
   return { brief, under: below };
 }

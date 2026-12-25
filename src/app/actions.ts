@@ -41,7 +41,10 @@ export function keysOf(s: Sift): Partial<Record<KeyId, (e: KeyboardEvent) => voi
       if (!rows.focus) moves.startFocus();
     },
     take: reading.showTake,
-    description: () => look.setDescription((x) => !x),
+    description: () => {
+      look.setDescription((x) => !x);
+      s.layout.turn('brief');
+    },
     whole: () => {
       if (reading.canShorten && !pane.commit) reading.flipWhole();
     },
@@ -121,6 +124,7 @@ export function commandsOf(s: Sift): Command[] {
       also: 'history',
       run: () => {
         pane.setCommitsOpen(true);
+        s.layout.turn('brief');
         onceDrawn(() => document.querySelector('.commits')?.closest('details')?.scrollIntoView({ block: 'start' }));
       },
     },

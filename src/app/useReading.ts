@@ -1,5 +1,6 @@
 import { useCallback, useLayoutEffect, useMemo, useState } from 'react';
 import { isShut } from '../Diff';
+import type { LayoutState } from '../panels/useLayout';
 import { reviewedAt, toSince } from '../since';
 import { undecided } from '../talk';
 import type { Drafts } from './useDrafts';
@@ -15,13 +16,19 @@ export type Reading = ReturnType<typeof useReading>;
 export function useReading(
   { me, pasts }: QueueState,
   { pr, focus, running }: Rows,
+  { turn }: LayoutState,
   { drafts }: Drafts,
   pane: Pane,
-  { diff, goTo }: Scroll,
+  { diff, goTo: scrollTo }: Scroll,
   { say }: Notices,
 ) {
   const { stop, setStop, commit, arrived, showDiff } = pane;
   const draft = pr && drafts[pr.key];
+  /** Goes to a place, and to the part it is in where only one part shows. */
+  const goTo = (id: string) => {
+    turn(document.getElementById(id)?.closest('#diff') ? 'code' : 'brief');
+    return scrollTo(id);
+  };
   const [folds, setFolds] = useState<Record<string, boolean>>({});
   const [places, setPlaces] = useState<string[]>([]);
   const [whole, setWhole] = useState(false);
@@ -144,6 +151,7 @@ export function useReading(
   };
   const showTake = () => {
     setTake(!take);
+    turn('brief');
     if (!take) onceDrawn(() => document.getElementById('take')?.scrollIntoView({ block: 'start' }));
   };
   const reset = useCallback(() => {

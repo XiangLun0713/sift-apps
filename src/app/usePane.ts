@@ -2,6 +2,7 @@ import { useCallback, useRef, useState } from 'react';
 import { api, type Commit } from '../api';
 import { useCommits } from '../Contents';
 import type { Check } from '../checks';
+import type { LayoutState } from '../panels/useLayout';
 import type { Notices } from './useNotices';
 import type { PanelState } from './usePanel';
 import type { Rows } from './useRows';
@@ -9,7 +10,13 @@ import type { Scroll } from './useScroll';
 
 export type Pane = ReturnType<typeof usePane>;
 /** What you have open beside the brief: the diff or one commit, the log of a check, and the search in them. */
-export function usePane({ pr }: Rows, { say }: Notices, { setPanel }: PanelState, scroll: Scroll) {
+export function usePane(
+  { pr }: Rows,
+  { turn }: LayoutState,
+  { say }: Notices,
+  { setPanel }: PanelState,
+  scroll: Scroll,
+) {
   const { keepPlace, goBack, toTop } = scroll;
   /** The place you are at, by the id of its element. */
   const [stop, setStop] = useState('');
@@ -44,12 +51,14 @@ export function usePane({ pr }: Rows, { say }: Notices, { setPanel }: PanelState
     if (c.state === 'running') return say('GitHub gives the log once the job has ended');
     if (c.job === log?.job) return closeLog();
     setLog(c);
+    turn('code');
   };
   const showCommit = (c: Commit) => {
     if (c.oid === commit?.oid) return closeCommit();
     if (!commit) keepPlace();
     setStop('');
     setCommit(c);
+    turn('code');
     toTop();
   };
   const stepCommit = (by: 1 | -1) => {
@@ -60,12 +69,14 @@ export function usePane({ pr }: Rows, { say }: Notices, { setPanel }: PanelState
   };
   const openFind = () => {
     if (!pr) return;
+    const inLog = !!logLines.current?.contains(document.activeElement);
+    if (!inLog) turn('code');
     const picked = String(getSelection() ?? '').trim();
     setPanel(null);
     setFind((o) => ({
       query: picked && !picked.includes('\n') ? picked : (o?.query ?? ''),
       again: (o?.again ?? 0) + 1,
-      log: !!logLines.current?.contains(document.activeElement),
+      log: inLog,
     }));
   };
   /** Another PR starts at the top of its diff. An open search stays. */
