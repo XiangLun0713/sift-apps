@@ -3,7 +3,7 @@ name = "sift"
 version = "1.0.0"
 license = "MIT"
 edition = "2024"
-rust-version = "1.95"
+rust-version = "1.101"
 
 [build-dependencies]
 tauri-build = { version = "2.8", features = [] }
