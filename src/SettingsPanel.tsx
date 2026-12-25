@@ -116,7 +116,7 @@ const Risk = ({ config, save }: Shared) => (
   <Row
     wide
     name="What makes a change high risk"
-    note="Large changes, native code and release workflows are always high. Claude can never lower a rating."
+    note="Large changes, native code and release workflows are always high. Lockfiles and what AI agents obey are never low. Claude can never lower a rating."
   >
     <RiskRules config={config} onSave={save} />
   </Row>

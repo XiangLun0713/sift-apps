@@ -3,8 +3,7 @@ import { api, type PrRef } from '../api';
 import { prefetchChecks } from '../ChecksList';
 import { fetchDescription } from '../description';
 import type { Focus } from '../focus';
-import { ACTIVE } from '../groups';
-import { sections, type View } from '../List';
+import { needsYou, type View } from '../List';
 import { keyOf, nameOf } from '../model';
 import type { Trail } from '../reading-aids/useTrail';
 import { isPage, isRow } from '../shell/slots';
@@ -32,7 +31,7 @@ export function useMoves(
   { setPanel }: PanelState,
   { say }: Notices,
 ) {
-  const { view, setView, selected, setSelected, sorts, flats, setFocus, running, ids } = rows;
+  const { view, setView, selected, setSelected, setFocus, running, ids, shown } = rows;
   const select = useCallback(
     (id: string) => {
       leave(id);
@@ -91,13 +90,14 @@ export function useMoves(
   /** On to the next PR that needs you, once this one is decided. */
   const advance = (from: string) => {
     if (running) return goFocus({ ...running, at: running.at + 1 });
-    const order = sections('queue', items, sorts.queue, flats.queue)
-      .filter((s) => s.id === 'all' || (ACTIVE as string[]).includes(s.id))
+    if (view !== 'queue') return;
+    const order = shown
+      .filter(needsYou)
       .flatMap((s) => s.items)
       .flatMap((i) => i.prs.map((p) => p.key));
     const i = order.indexOf(from);
     const next = [...order.slice(i + 1), ...order.slice(0, Math.max(0, i))].find((k) => !doneNow[k] && k !== from);
-    if (view === 'queue' && next) select(next);
+    if (next) select(next);
   };
   const show = (v: View) => {
     setFocus(null);
