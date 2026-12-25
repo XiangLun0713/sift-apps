@@ -1,6 +1,7 @@
 import { api, type StoredDrafts } from '../api';
 import type { Config } from '../config';
 import { useGuess } from '../judgement/useGuess';
+import { useLayout } from '../panels/useLayout';
 import { useGuards } from '../reading-aids/useGuards';
 import { useStop } from '../reading-aids/useStop';
 import { useTrail } from '../reading-aids/useTrail';
@@ -38,20 +39,21 @@ export function useSift(config: Config, onConfig: (next: Config) => Promise<void
   const queue = useQueue(config, notices, guards);
   const guess = useGuess(queue, notices);
   const rows = useRows(queue, guess);
+  const layout = useLayout(rows);
   const claude = useClaude(ai, queue, rows);
   const drafts = useDrafts(stored, notices);
   const scroll = useScroll();
-  const pane = usePane(rows, notices, sheet, scroll);
+  const pane = usePane(rows, layout, notices, sheet, scroll);
   const trail = useTrail(rows, pane, scroll);
   const checked = useChecked(queue, rows, pane, notices);
   const own = useOwn(queue, rows, checked, sheet, notices);
-  const reading = useReading(queue, rows, drafts, pane, scroll, trail, notices);
+  const reading = useReading(queue, rows, layout, drafts, pane, scroll, trail, notices);
   const remarks = useRemarks(queue, rows, notices);
   const threads = useThreads(queue, rows, reading, own, remarks, notices);
   const moves = useMoves(queue, rows, shell, pane, trail, reading, remarks, threads, sheet, notices);
-  const review = useReview(config, queue, rows, drafts, pane, reading, own, moves, sheet, notices, guess);
+  const review = useReview(config, queue, rows, layout, drafts, pane, reading, own, moves, sheet, notices, guess);
   const stop = useStop(rows, guards, pane, reading, trail, scroll, notices);
-  const hold = useHold(rows, review, stop, sheet, notices);
+  const hold = useHold(rows, layout, review, stop, sheet, notices);
   const drafting = useDrafting(ai, queue, rows, drafts, review, notices);
   const snooze = useSnooze(queue, rows, moves, sheet, notices);
   useLinks(notices.say);
@@ -69,6 +71,7 @@ export function useSift(config: Config, onConfig: (next: Config) => Promise<void
     queue,
     guess,
     rows,
+    layout,
     claude,
     drafts,
     scroll,
