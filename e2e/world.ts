@@ -1,5 +1,5 @@
 /** A made-up GitHub for the screen tests. Never put real names, code or pull requests here. */
-import type { Score } from '../src/api';
+import type { PhoneAnswer, PhoneState, Score } from '../src/api';
 import type { Question } from '../src/api/questions';
 import type { Config, SetupState } from '../src/config';
 import type { ChangedFile, RawPr } from '../src/model';
@@ -166,6 +166,9 @@ export const world = {
   /** How sure Sift is about a PR, by its key, and how its guesses did. */
   sure: {} as Record<string, number>,
   score: { last: [], right: 0, always: 0, enough: 20, beats: false } as Score,
+  phone: { phones: [], address: null, pairing: null, problem: null } as PhoneState,
+  /** What a phone handed in and the window has not taken yet. */
+  phoneAnswers: [] as PhoneAnswer[],
   answers: {} as Record<string, unknown>,
   /** Commands that fail, with what they say. */
   fails: {} as Record<string, string>,

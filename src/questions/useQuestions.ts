@@ -141,10 +141,11 @@ export function useQuestions(
       ),
     [asked, places],
   );
-  const setFine = (name: string, yes: boolean) =>
-    setFines(({ [id]: old = [], ...rest }) => {
+  /** `of` is a PR at one version of its code, as `fileKey` names it. */
+  const setFineOf = (of: string, name: string, yes: boolean) =>
+    setFines(({ [of]: old = [], ...rest }) => {
       const next = [...old.filter((x) => x !== name), ...(yes ? [name] : [])];
-      return Object.fromEntries([...Object.entries(rest), [id, next] as const].slice(-KEPT));
+      return Object.fromEntries([...Object.entries(rest), [of, next] as const].slice(-KEPT));
     });
   /** A question that was fine is a comment Claude would have sent and you did not want. */
   const marks = all.flatMap((q): Mark[] =>
@@ -163,7 +164,11 @@ export function useQuestions(
       if (said) ask();
       else if (on) look(on.raw);
     },
-    setFine,
+    setFine: (name: string, yes: boolean) => setFineOf(id, name, yes),
+    fine,
+    setFineOf,
+    /** What was written elsewhere in Sift, so that no PR still shows what was known before. */
+    learn,
     marks,
   };
 }

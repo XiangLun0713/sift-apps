@@ -1,0 +1,53 @@
+.phonepage ol {
+  margin: 0;
+  padding-left: 1.4em;
+}
+.phonepage ol li {
+  margin-bottom: 14px;
+}
+.phonepage .btn {
+  margin-top: 7px;
+}
+.phoneside p + p,
+.phonepage p + p,
+.phonepage ul + p,
+.phonepage .btn + p {
+  margin-top: 7px;
+}
+.phonepage .setrow .btn {
+  margin: 0;
+}
+.phonepage .held li {
+  display: flex;
+  justify-content: space-between;
+  align-items: start;
+  gap: 12px;
+  padding: 6px 0;
+}
+.phonepage .held .btn {
+  margin: 0;
+}
+.held q {
+  display: block;
+  margin-top: 4px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.phoneside {
+  padding: 24px;
+  max-width: 34rem;
+}
+.phoneside h2:first-child {
+  margin-top: 0;
+}
+.qr {
+  display: block;
+  width: min(100%, 20rem);
+  margin: 10px 0 14px;
+  border-radius: 10px;
+  background: #fff;
+  fill: #000;
+}
+.digits {
+  white-space: nowrap;
+}
