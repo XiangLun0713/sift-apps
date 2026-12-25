@@ -1,9 +1,11 @@
 import { useEffect, useRef, useState } from 'react';
 import type { Remark } from './api';
-import { age } from './bits';
+import { age, Still } from './bits';
 import { Clamp } from './Clamp';
 import { Faces } from './Faces';
+import { Html } from './Html';
 import { Key } from './Key';
+import { keyed } from './keyed';
 import type { Image } from './mention';
 import { Write } from './Write';
 
@@ -15,8 +17,6 @@ const DID: Record<string, string> = {
 };
 const SHOWN = 4;
 
-// GitHub has already cleaned this HTML, and the page's policy blocks scripts from anywhere else.
-const Body = ({ html }: { html: string }) => <div className="body" dangerouslySetInnerHTML={{ __html: html }} />;
 /** The comment that a link points at. `onLinked` is called once it has been shown. */
 type Linked = { linked: string | null; onLinked(): void };
 /** Only comments you did not ask to see are cut to a few lines. */
@@ -56,10 +56,10 @@ const One = ({
         )}
       </p>
       {whole ? (
-        <Body html={r.html} />
+        <Html html={r.html} />
       ) : (
         <Clamp>
-          <Body html={r.html} />
+          <Html html={r.html} />
         </Clamp>
       )}
       <Faces id={r.id} reactions={r.reactions} />
@@ -121,8 +121,8 @@ export function Remarks({
       {shown.map((r) => (
         <One key={r.id} r={r} linked={linked} onLinked={onLinked} onReply={canSay ? onOpen : null} />
       ))}
-      {sent.map((t, i) => (
-        <div key={i} className="rem">
+      {keyed(sent, (t) => t).map(([key, t]) => (
+        <div key={key} className="rem">
           <p className="by">
             <b>You</b>
             <span className="dim">just now</span>
@@ -169,14 +169,7 @@ export function BotRemarks({ all, linked, onLinked }: Linked & { all: Remark[] |
   useEffect(() => {
     if (here) setOpen(true);
   }, [here]);
-  if (!rest.length)
-    return (
-      <details className="still" open={false}>
-        <summary onClick={(e) => e.preventDefault()}>
-          Comments by bots<span>{all ? 'None' : 'Loading'}</span>
-        </summary>
-      </details>
-    );
+  if (!rest.length) return <Still name="Comments by bots">{all ? 'None' : 'Loading'}</Still>;
   return (
     <details open={open} onToggle={(e) => setOpen(e.currentTarget.open)}>
       <summary>

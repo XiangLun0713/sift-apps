@@ -1,3 +1,4 @@
+mod after;
 mod alerts;
 mod app;
 mod checks;
@@ -26,6 +27,7 @@ mod pr;
 mod questions;
 mod read;
 mod same;
+mod scars;
 mod setup;
 mod since;
 mod stacks;

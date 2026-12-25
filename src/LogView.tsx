@@ -1,9 +1,10 @@
-import { type KeyboardEvent, type RefObject, useEffect, useMemo, useState } from 'react';
+import { type KeyboardEvent, type RefObject, useEffect, useEffectEvent, useMemo, useState } from 'react';
 import { api, type PrRef } from './api';
 import { onceDrawn } from './app/useScroll';
 import { num } from './bits';
 import { type Block, type Check, firstError, type Log, readLog } from './checks';
 import { Key } from './Key';
+import { keyed, upTo } from './keyed';
 import { type KeyId, pressed } from './keys';
 
 /** Kept until you quit, never on disk, because a log can hold anything. */
@@ -29,10 +30,11 @@ export function LogView({ pr, check, find, opened, lines, onGo, onSay }: Props) 
   const [unfolded, setUnfolded] = useState<Block[]>([]);
   /** The number of the line with the error you are at. */
   const [at, setAt] = useState<number | null>(null);
+  const ask = useEffectEvent((j: number) => api.checkLog(pr, j));
   useEffect(() => {
     if (known.has(job)) return;
     let live = true;
-    api.checkLog(pr, job).then(
+    ask(job).then(
       (raw) => {
         known.set(job, { log: readLog(raw), cut: raw.cut });
         if (live) draw((n) => n + 1);
@@ -59,9 +61,12 @@ export function LogView({ pr, check, find, opened, lines, onGo, onSay }: Props) 
       if (lines.current && line) onGo(lines.current, line, height);
     });
   };
-  useEffect(() => {
-    const start = got && firstError(blocks);
+  const toFirst = useEffectEvent(() => {
+    const start = firstError(blocks);
     if (start) go(start.n, start.above ? 0.75 : 0.2);
+  });
+  useEffect(() => {
+    if (got) toFirst();
   }, [got]);
   useEffect(() => {
     if (opened) lines.current?.focus({ preventScroll: true });
@@ -118,7 +123,7 @@ export function LogView({ pr, check, find, opened, lines, onGo, onSay }: Props) 
         className="ls scroll"
         ref={lines}
         aria-label={`Log of ${check.name}`}
-        // biome-ignore lint/a11y/noNoninteractiveTabindex: a part that scrolls must be reached without a mouse
+        // eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- a part that scrolls must be reached without a mouse
         tabIndex={0}
         onKeyDown={(e) => {
           if (e.key === 'Escape') e.currentTarget.blur();
@@ -134,13 +139,13 @@ export function LogView({ pr, check, find, opened, lines, onGo, onSay }: Props) 
         {!got && !error && <p className="mid">Getting the log</p>}
         {got?.cut && !short && <p className="mid">This log is very long, so only its end is here.</p>}
         <div className="code log">
-          {blocks.map((b, i) => {
+          {keyed(blocks, (b) => `${b.title} ${b.lines[0]?.n}`).map(([key, b]) => {
             const show =
               b.title === null ||
               unfolded.includes(b) ||
               (!!want && b.lines.some((l) => l.text.toLowerCase().includes(want)));
             return (
-              <div key={i}>
+              <div key={key}>
                 {b.title !== null && (
                   <button
                     type="button"
@@ -153,7 +158,7 @@ export function LogView({ pr, check, find, opened, lines, onGo, onSay }: Props) 
                   </button>
                 )}
                 {show &&
-                  Array.from({ length: Math.ceil(b.lines.length / CHUNK) }, (_, c) => (
+                  upTo(Math.ceil(b.lines.length / CHUNK)).map((c) => (
                     <div
                       key={c}
                       className="lc"

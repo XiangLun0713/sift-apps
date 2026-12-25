@@ -1,5 +1,5 @@
 /** A made-up GitHub for the screen tests. Never put real names, code or pull requests here. */
-import type { Door, PhoneAnswer, PhoneState, PhoneYes, Score, Suggestion } from '../src/api';
+import type { Door, Merged, PhoneAnswer, PhoneState, PhoneYes, Score, Suggestion } from '../src/api';
 import type { Question } from '../src/api/questions';
 import type { Config, SetupState } from '../src/config';
 import type { Spot } from '../src/links/address';
@@ -178,12 +178,15 @@ export const world = {
   /** What a phone handed in and the window has not taken yet. */
   phoneAnswers: [] as PhoneAnswer[],
   phoneYes: [] as PhoneYes[],
+  /** Your PRs after their merge. */
+  merged: [] as Merged[],
   taste: [] as string[],
   /** How many of Claude's comments you kept, changed or dropped. */
   decided: 8,
   /** Other AIs, and what they suggested. */
   doors: { program: '/Applications/Sift.app/Contents/MacOS/sift', all: [] as Door[] },
   suggestions: [] as Suggestion[],
+  scars: { back: [] as unknown[], looked: 0, waiting: 2 },
   answers: {} as Record<string, unknown>,
   /** Commands that fail, with what they say. */
   fails: {} as Record<string, string>,

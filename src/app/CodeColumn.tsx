@@ -1,7 +1,8 @@
 import { useCallback, useMemo, useRef } from 'react';
 import { Bars } from '../Bars';
-import { StackMap } from '../Brief';
-import { CommitView, Diff } from '../Diff';
+import { StackMap } from '../brief/StackBrief';
+import { Diff } from '../Diff';
+import { CommitView } from '../diff/CommitView';
 import { Find } from '../Find';
 import type { Pr } from '../model';
 import { AskContext } from '../questions/QuestionPin';

@@ -10,7 +10,7 @@
   text-align: left;
 }
 .layers button:hover,
-.layers [aria-current="true"] {
+.layers [aria-current='true'] {
   background: var(--sel);
 }
 .layers b,

@@ -81,15 +81,21 @@ export function ToRead({ sift, pr }: { sift: Sift; pr: Pr }) {
             <Missing unread={reading.unread} total={pr.lines} onJump={(path) => go.jump(path, 0)} />
           )}
           {questions.writing && reading && (
-            <div role="status" aria-label="Claude is writing questions">
-              <p className="mid">Claude is writing questions. You can start on the diff now.</p>
+            <>
+              <p className="mid">
+                <output aria-label="Claude is writing questions">
+                  Claude is writing questions. You can start on the diff now.
+                </output>
+              </p>
               <Ghosts rows={3} />
-            </div>
+            </>
           )}
           {claude.ai && questions.error && (
-            <div className="analysing bad" role="status">
+            <div className="analysing bad">
               <p>
-                <b>Claude could not write questions.</b> {questions.error}
+                <output>
+                  <b>Claude could not write questions.</b> {questions.error}
+                </output>
               </p>
               <button type="button" className="btn sm" onClick={questions.retry}>
                 Try again

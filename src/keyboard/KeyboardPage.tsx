@@ -3,7 +3,7 @@ import { Grain } from '../bits';
 import { KEYS, PLAIN, written } from '../keys';
 import type { Risk } from '../risk';
 import { holdFor } from '../shell/hold';
-import { ACTIONS, holderOf, nameOf, PRESETS, plain, presetOf } from './keymap';
+import { ACTIONS, holderOf, nameOf, plain, presetOf, PRESETS } from './keymap';
 import type { Keyboard } from './useKeyboard';
 import './keyboard.css';
 
@@ -106,9 +106,9 @@ export function KeyBoard({ keys, busy }: { keys: Keyboard; busy: boolean }) {
         ))}
       </div>
       <div className="keysaid">
-        <span className="mid" role="status">
+        <output className="mid">
           {picked ? 'Or click it above. esc leaves it as it is.' : said || 'Click a key to change what it does.'}
-        </span>
+        </output>
         {picked
           ? !PLAIN[picked] &&
             map[picked] && (

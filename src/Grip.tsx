@@ -18,6 +18,7 @@ export const Grip = ({ n, name, width, start, min, max, flip, onWidth }: Props) 
     <div
       className="grip"
       data-grip={n}
+      // eslint-disable-next-line jsx-a11y/prefer-tag-over-role -- an edge you can move has a value and takes the focus, which a plain line has not
       role="separator"
       tabIndex={0}
       aria-label={name}

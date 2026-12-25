@@ -78,7 +78,7 @@ export function useAnswers(
     ask,
     /** Y: this question is fine, or this drafted comment stays. Elsewhere it goes to the first thing to decide. */
     keep: () => {
-      if (at && at.id === stop) return fine(at.id);
+      if (at?.id === stop) return fine(at.id);
       if (undecided(draft).length || !left.length) return decide(true);
       next();
     },

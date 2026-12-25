@@ -1,10 +1,11 @@
 import { type ReactNode, useLayoutEffect, useRef, useState } from 'react';
+import { upTo } from './keyed';
 
 /** Holds the room of rows that are on their way. */
 export const Ghosts = ({ rows }: { rows: number }) => (
   <div className="ghosts" aria-hidden="true">
-    {Array.from({ length: rows }, (_, i) => (
-      <i key={i} />
+    {upTo(rows).map((n) => (
+      <i key={n} />
     ))}
   </div>
 );

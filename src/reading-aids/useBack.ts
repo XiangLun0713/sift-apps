@@ -17,10 +17,11 @@ export function useBack(sift: Sift) {
     if (how === 'gone') notices.say('That file is no longer in this PR');
   };
   // Another PR has to be drawn first, and its files may still be on their way.
-  // biome-ignore lint/correctness/useExhaustiveDependencies: it waits for the PR it was sent to, and its files
   useEffect(() => {
     const to = trail.back.current;
-    if (to && to.id === selected && (!pr || pr.files)) void arrive(to);
+    // eslint-disable-next-line react-hooks/exhaustive-effect-dependencies -- it waits for the PR it was sent to, and its files
+    if (to?.id === selected && (!pr || pr.files)) void arrive(to);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- it waits for the PR it was sent to, and its files
   }, [selected, pr?.files]);
   return () => {
     const to = trail.last();

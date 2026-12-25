@@ -9,7 +9,7 @@ const Named = ({ text, names }: { text: string; names: Names }) =>
   names?.size
     ? text.split(WORD).map((t, i) =>
         names.has(t) ? (
-          // biome-ignore lint/suspicious/noArrayIndexKey: the words of a line never move
+          // eslint-disable-next-line react/no-array-index-key -- the words of a line never move
           <span key={i} className="nm" title="Who else uses this?">
             {t}
           </span>
@@ -22,12 +22,12 @@ const Text = ({ text, names }: { text: string; names?: Names }) => (
   <>
     {tokens(text).map((t, i) =>
       t.kind ? (
-        // biome-ignore lint/suspicious/noArrayIndexKey: the words of a line never move
+        // eslint-disable-next-line react/no-array-index-key -- the words of a line never move
         <span key={i} className={t.kind}>
           {t.text}
         </span>
       ) : (
-        // biome-ignore lint/suspicious/noArrayIndexKey: the words of a line never move
+        // eslint-disable-next-line react/no-array-index-key -- the words of a line never move
         <Named key={i} text={t.text} names={names} />
       ),
     )}

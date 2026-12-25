@@ -2,6 +2,8 @@ import type { ReactNode } from 'react';
 import { Words } from './bits';
 import type { TagStyle } from './config';
 import { Key } from './Key';
+import { keyed } from './keyed';
+import { Sheet } from './Sheet';
 import { type Draft, NoteCard, toReview, undecided, type Verdict, written } from './talk';
 
 export const VERDICTS: Record<Verdict, string> = {
@@ -64,8 +66,8 @@ export function ReviewList({ draft, stop, onNote, onPreview, onDiscard }: ListPr
           <summary>
             Dropped when checked<span>{claude.dropped.length}</span>
           </summary>
-          {claude.dropped.map((d, i) => (
-            <div key={i} className="th">
+          {keyed(claude.dropped, (d) => `${d.what} ${d.why}`).map(([key, d]) => (
+            <div key={key} className="th">
               <Words>{d.what}</Words>
               <p>
                 <Words>{d.why}</Words>
@@ -96,44 +98,37 @@ export function Preview({
   const sent = toReview(draft, '', tags);
   const left = undecided(draft).length;
   return (
-    <div
-      className="veil"
-      onClick={(e) => {
-        if (e.target === e.currentTarget) onClose();
-      }}
-    >
-      <div className="sheet ask preview" role="dialog" aria-label="Preview">
-        <h3>
-          {VERDICTS[draft.verdict]} on {name}
-        </h3>
-        <div className="scroll">
-          {sent.body && (
-            <div className="th">
-              <pre>{sent.body}</pre>
-            </div>
-          )}
-          {sent.comments.map((c, i) => (
-            <div key={i} className="th">
-              <span className="mono dim">
-                {c.path}:{c.line}
-              </span>
-              <pre>{c.body}</pre>
-            </div>
-          ))}
-          {!sent.body && !sent.comments.length && <p className="mid">No comments.</p>}
-        </div>
-        {left > 0 && (
-          <p className="mid">
-            {left} drafted {left === 1 ? 'comment is' : 'comments are'} not checked yet and will not be posted.
-          </p>
+    <Sheet name="Preview" className="ask preview" onClose={onClose}>
+      <h3>
+        {VERDICTS[draft.verdict]} on {name}
+      </h3>
+      <div className="scroll">
+        {sent.body && (
+          <div className="th">
+            <pre>{sent.body}</pre>
+          </div>
         )}
-        <div className="row2">
-          {post}
-          <button type="button" className="btn bare" onClick={onClose}>
-            Close <Key id="close" />
-          </button>
-        </div>
+        {keyed(sent.comments, (c) => `${c.path}:${c.line} ${c.body}`).map(([key, c]) => (
+          <div key={key} className="th">
+            <span className="mono dim">
+              {c.path}:{c.line}
+            </span>
+            <pre>{c.body}</pre>
+          </div>
+        ))}
+        {!sent.body && !sent.comments.length && <p className="mid">No comments.</p>}
       </div>
-    </div>
+      {left > 0 && (
+        <p className="mid">
+          {left} drafted {left === 1 ? 'comment is' : 'comments are'} not checked yet and will not be posted.
+        </p>
+      )}
+      <div className="row2">
+        {post}
+        <button type="button" className="btn bare" onClick={onClose}>
+          Close <Key id="close" />
+        </button>
+      </div>
+    </Sheet>
   );
 }

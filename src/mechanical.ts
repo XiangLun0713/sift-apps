@@ -178,7 +178,7 @@ type Import = { names: string; from: string };
 function split(t: Token[]): { rest: Token[]; imports: Import[] } {
   const rest: Token[] = [];
   const imports: Import[] = [];
-  for (let i = 0; i < t.length; ) {
+  for (let i = 0; i < t.length;) {
     const x = t[i]!;
     if (x.text === 'type' || x.text === 'interface') {
       const end = typeEnd(t, i);

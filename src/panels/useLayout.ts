@@ -2,7 +2,7 @@ import { useState } from 'react';
 import type { Rows } from '../app/useRows';
 import { useSetting } from '../settings';
 import { isPage } from '../shell/slots';
-import { LAYOUTS, type LayoutId, sideOf, type Tab } from './layouts';
+import { type LayoutId, LAYOUTS, sideOf, type Tab } from './layouts';
 
 export type LayoutState = ReturnType<typeof useLayout>;
 /** Where the brief and the code stand. Only you change it: nothing here looks at the PR. */

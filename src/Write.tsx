@@ -134,11 +134,13 @@ export function Write({ value, onText, box, images, onImage, onKeyDown, onBlur, 
         }}
       />
       {found.length > 0 && (
+        // eslint-disable-next-line jsx-a11y/prefer-tag-over-role -- a select cannot stand under a text box that keeps the cursor
         <span className="names" role="listbox">
           {found.map((p, i) => (
             <button
               key={p.login}
               type="button"
+              // eslint-disable-next-line jsx-a11y/prefer-tag-over-role -- the same
               role="option"
               aria-selected={i === at}
               onMouseDown={(e) => {

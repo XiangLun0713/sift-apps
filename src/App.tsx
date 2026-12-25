@@ -67,6 +67,7 @@ export function App({ config, drafts, onConfig }: Props) {
           onWidth={(w) => setWidths((o) => ({ ...o, brief: w }))}
         />
       </main>
+      {features.over}
       <Panels sift={sift} features={features} synced={synced} />
       <Notices notices={sift.notices} />
     </TalkContext>
