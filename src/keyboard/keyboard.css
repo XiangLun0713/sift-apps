@@ -1,0 +1,82 @@
+.keyacts {
+  margin: 0 -10px;
+}
+.keyacts button {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 12px;
+  width: 100%;
+  padding: 5px 10px;
+  border-radius: 8px;
+  text-align: left;
+}
+.keyacts kbd {
+  margin-left: 4px;
+}
+.keyacts span:last-child {
+  white-space: nowrap;
+}
+fieldset.seg {
+  border: 0;
+  margin: 0;
+}
+.keypage {
+  padding: 4px 24px 40px;
+  max-width: 60rem;
+}
+.board {
+  display: grid;
+  gap: 5px;
+  margin: 8px 0 10px;
+}
+.board > div {
+  display: flex;
+  gap: 5px;
+  padding-left: calc(var(--in) * 1rem);
+}
+.board button {
+  flex: 0 1 3.4rem;
+  min-width: 0;
+  height: 3.2rem;
+  border-radius: 7px;
+  background: var(--hover);
+  color: var(--dim);
+  font: 500 1.05rem var(--mono);
+  text-align: center;
+}
+.keyacts button:hover {
+  background: var(--hover);
+}
+.keyacts button[aria-pressed="true"] {
+  background: var(--sel);
+}
+.board button.has {
+  background: var(--sel);
+  color: var(--ink);
+}
+.board button:hover {
+  box-shadow: 0 0 0 1px var(--mid) inset;
+}
+.board button[aria-pressed="true"] {
+  background: var(--ink);
+  color: var(--src);
+}
+.keysaid {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 3.4rem;
+}
+.holdtimes {
+  display: grid;
+  gap: 6px;
+  margin-bottom: 10px;
+}
+.holdtimes li {
+  display: grid;
+  grid-template-columns: 1rem 8rem 1fr;
+  gap: 8px;
+  align-items: center;
+}
