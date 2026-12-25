@@ -1,10 +1,33 @@
+import { useEffect, useState } from 'react';
+import { api } from '../api';
 import type { Sift } from '../app/useSift';
 import { Key } from '../Key';
 import { Row, Switch } from '../settingParts';
 import { REASONS } from './useWhy';
 
+/** Asks macOS each time, because you can also change it in System Settings. */
+function TakeLinks({ say }: { say: Sift['notices']['say'] }) {
+  const [on, setOn] = useState(false);
+  const [busy, setBusy] = useState(false);
+  useEffect(() => void api.takesLinks().then(setOn, say), [say]);
+  const change = async (next: boolean) => {
+    setBusy(true);
+    await api.takeLinks(next).catch(say);
+    await api.takesLinks().then(setOn, say);
+    setBusy(false);
+  };
+  return (
+    <Row
+      name="Open PR links from other apps here"
+      note="macOS asks to make Sift your default browser. Every other link goes on to the browser you have now."
+    >
+      <Switch name="Open PR links from other apps here" on={on} onChange={(next) => !busy && change(next)} />
+    </Row>
+  );
+}
+
 /** The Links page of settings: how a link gets here, and whether leaving for GitHub is counted. */
-export const LinksPage = ({ sift: { why } }: { sift: Sift }) => (
+export const LinksPage = ({ sift: { why, notices } }: { sift: Sift }) => (
   <>
     <h1>Links</h1>
     <p className="mid">A link to a PR opens here, at the comment, line or commit it points at.</p>
@@ -16,6 +39,7 @@ export const LinksPage = ({ sift: { why } }: { sift: Sift }) => (
         Right-click that icon and choose Options to send every open PR tab here, or to open PR links with a click.
       </li>
     </ul>
+    <TakeLinks say={notices.say} />
     <h2>Links out</h2>
     <Row name="Ask what for before opening GitHub" note="Counts the reasons. They stay on this Mac.">
       <Switch name="Ask what for before opening GitHub" on={why.asks} onChange={why.setAsks} />

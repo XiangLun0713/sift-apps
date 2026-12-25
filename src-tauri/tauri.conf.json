@@ -46,7 +46,7 @@
   "plugins": {
     "deep-link": {
       "desktop": {
-        "schemes": ["sift"]
+        "schemes": ["sift", "http", "https"]
       }
     },
     "updater": {

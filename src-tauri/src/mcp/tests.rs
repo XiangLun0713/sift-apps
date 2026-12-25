@@ -93,6 +93,7 @@ fn the_door_has_no_way_to_github() {
     .concat();
     for way in [
         "Command::",
+        "browser::",
         "write::",
         "own::",
         "open::",

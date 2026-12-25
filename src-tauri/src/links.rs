@@ -9,6 +9,8 @@ use sha2::{Digest, Sha256};
 use std::fmt;
 use tauri::AppHandle;
 
+mod web;
+
 feature![link_place];
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]

@@ -1,6 +1,7 @@
 mod after;
 mod alerts;
 mod app;
+mod browser;
 mod checks;
 mod clash;
 mod claude;

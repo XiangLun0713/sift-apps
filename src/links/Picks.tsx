@@ -1,4 +1,4 @@
-import { type KeyboardEvent, type ReactNode, useEffect, useRef } from 'react';
+import { type KeyboardEvent, type ReactNode, useLayoutEffect, useRef } from 'react';
 import { Key } from '../Key';
 import { Sheet } from '../Sheet';
 
@@ -7,7 +7,8 @@ type Props = { title: string; label: string; picks: Pick[]; more?: ReactNode; on
 /** A sheet with a few things to choose from, by mouse or with the arrows and ⏎. */
 export function Picks({ title, label, picks, more, onClose }: Props) {
   const list = useRef<HTMLDivElement>(null);
-  useEffect(() => list.current?.querySelector('button')?.focus(), []);
+  // Before it is drawn, so a key pressed as it appears is not lost.
+  useLayoutEffect(() => list.current?.querySelector('button')?.focus(), []);
   const walk = (e: KeyboardEvent) => {
     const by = { ArrowDown: 1, ArrowUp: -1 }[e.key];
     if (!by) return;

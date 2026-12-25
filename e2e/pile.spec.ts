@@ -81,3 +81,26 @@ test('G opens GitHub at once, until you ask it to count what for', async ({ sift
   await sift.press('Enter');
   await expect(page.locator('#diff dl')).toHaveText('Look at a stack1');
 });
+
+test('Sift takes links from other apps only once you turn it on, and says when macOS did not agree', async ({
+  sift,
+  page,
+}) => {
+  await sift.open();
+  await sift.press('Meta+k');
+  await sift.type('Links');
+  await sift.press('Enter');
+  const take = page.getByRole('checkbox', { name: 'Open PR links from other apps here' });
+  await expect(take).not.toBeChecked();
+  expect(await sift.calls('take_links')).toEqual([]);
+  await take.click();
+  await expect(take).toBeChecked();
+  expect(await sift.calls('take_links')).toEqual([{ on: true }]);
+
+  await sift.news((w) => {
+    w.fails.take_links = 'macOS did not change it.';
+  });
+  await take.click();
+  await expect(sift.toast).toContainText('macOS did not change it.');
+  await expect(take).toBeChecked();
+});
