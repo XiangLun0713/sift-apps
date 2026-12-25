@@ -9,9 +9,9 @@ export type Clashes = ReturnType<typeof useClashes>;
 /** Which open PRs cannot both be merged as they are. */
 export function useClashes({ checked, items, mine }: QueueState, { say }: Notices) {
   const [all, setAll] = useState<Clash[]>([]);
-  // biome-ignore lint/correctness/useExhaustiveDependencies: every news from GitHub can bring a new pair
   useEffect(() => {
     api.clashes().then((next) => setAll((old) => keep(old, next)), say);
+    // eslint-disable-next-line react-hooks/exhaustive-effect-dependencies -- every news from GitHub can bring a new pair
   }, [checked, say]);
   const prs = useMemo(() => [...items, ...mine].flatMap((i) => i.prs), [items, mine]);
   return { of: (key: string) => clashesOf(key, all, prs) };
