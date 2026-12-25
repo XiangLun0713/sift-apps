@@ -6,6 +6,7 @@ import { ListColumn } from './app/ListColumn';
 import { Notices } from './app/Notices';
 import { Panels } from './app/Panels';
 import { talkOf } from './app/talk';
+import { useFeatures } from './app/useFeatures';
 import { useKeys } from './app/useKeys';
 import { useSift } from './app/useSift';
 import type { Config } from './config';
@@ -17,7 +18,8 @@ type Props = { config: Config; onConfig(next: Config): Promise<void> };
 /** The window: a list, a brief and the code. The state is in `useSift`, and each part draws its own. */
 export function App({ config, onConfig }: Props) {
   const sift = useSift(config, onConfig);
-  useKeys(sift);
+  const features = useFeatures(sift);
+  useKeys(sift, features);
   const { look, queue, rows } = sift;
   const { widths, setWidths } = look;
   const synced = syncedWords(queue.status?.synced_at ?? null, new Date(queue.now));
@@ -49,7 +51,7 @@ export function App({ config, onConfig }: Props) {
           onWidth={(w) => setWidths((o) => ({ ...o, brief: w }))}
         />
       </main>
-      <Panels sift={sift} synced={synced} />
+      <Panels sift={sift} features={features} synced={synced} />
       <Notices notices={sift.notices} />
     </TalkContext>
   );
