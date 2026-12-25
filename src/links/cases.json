@@ -1,0 +1,99 @@
+{
+  "pr": "https://github.com/acme/web.app/pull/42",
+  "spots": [
+    {
+      "end": "",
+      "spot": null
+    },
+    {
+      "end": "/",
+      "spot": null
+    },
+    {
+      "end": "/files?w=1",
+      "spot": null
+    },
+    {
+      "end": "#issuecomment-7",
+      "spot": {
+        "kind": "comment",
+        "id": "7"
+      }
+    },
+    {
+      "end": "#discussion_r9",
+      "spot": {
+        "kind": "line comment",
+        "id": "9"
+      }
+    },
+    {
+      "end": "/files#r9",
+      "spot": {
+        "kind": "line comment",
+        "id": "9"
+      }
+    },
+    {
+      "end": "#pullrequestreview-5",
+      "spot": {
+        "kind": "review",
+        "id": "5"
+      }
+    },
+    {
+      "end": "/commits/abc1234",
+      "spot": {
+        "kind": "commit",
+        "id": "abc1234"
+      }
+    },
+    {
+      "end": "/files#diff-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaR12",
+      "spot": {
+        "kind": "file",
+        "id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "line": 12,
+        "side": "RIGHT"
+      }
+    },
+    {
+      "end": "/files#diff-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaL3-R9",
+      "spot": {
+        "kind": "file",
+        "id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "line": 3,
+        "side": "LEFT"
+      }
+    },
+    {
+      "end": "/changes#diff-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "spot": {
+        "kind": "file",
+        "id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "line": null,
+        "side": "RIGHT"
+      }
+    },
+    {
+      "end": "#something-new",
+      "spot": null
+    }
+  ],
+  "refused": [
+    "",
+    "https://github.com/acme/web/issues/1",
+    "https://github.com/acme/web/pull/1x",
+    "https://github.com/acme/web/pull/0",
+    "https://github.com/acme/../pull/1",
+    "http://github.com/acme/web/pull/1",
+    "https://github.com@evil.test/acme/web/pull/1",
+    "https://github.com.evil.test/acme/web/pull/1",
+    "https://github.com:444/acme/web/pull/1",
+    "https://apc01.safelinks.protection.outlook.com/?url=https%3A%2F%2Fevil.test%2Facme%2Fweb%2Fpull%2F1",
+    "https://apc01.safelinks.protection.outlook.com/?url=javascript%3Aalert(1)",
+    "https://apc01.safelinks.protection.outlook.com/?url=%E0%A4%A",
+    "https://evil.test/?url=https%3A%2F%2Fgithub.com%2Facme%2Fweb%2Fpull%2F1",
+    "https://safelinks.protection.outlook.com.evil.test/?url=https%3A%2F%2Fgithub.com%2Facme%2Fweb%2Fpull%2F1"
+  ]
+}
