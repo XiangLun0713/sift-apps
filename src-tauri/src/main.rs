@@ -19,6 +19,7 @@ mod live;
 mod mcp;
 mod menu;
 mod notify;
+mod open;
 mod own;
 mod pet;
 mod phone;

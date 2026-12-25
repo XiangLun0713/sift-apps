@@ -227,7 +227,7 @@ pub fn files_key_of(pr: &PrRef, commit: &str) -> String {
     format!("files:{}/{}#{}@{commit}", pr.owner, pr.repo, pr.number)
 }
 
-/// The other way round.
+/// The other way round. A branch without a PR has the number 0, and is no PR.
 pub fn from_files_key(key: &str) -> Option<(PrRef, String)> {
     let (name, commit) = key.strip_prefix("files:")?.split_once('@')?;
     let (repo, number) = name.split_once('#')?;
@@ -235,7 +235,7 @@ pub fn from_files_key(key: &str) -> Option<(PrRef, String)> {
     let pr = PrRef {
         owner: owner.into(),
         repo: repo.into(),
-        number: number.parse().ok()?,
+        number: number.parse().ok().filter(|n| *n > 0)?,
     };
     Some((pr, commit.into()))
 }

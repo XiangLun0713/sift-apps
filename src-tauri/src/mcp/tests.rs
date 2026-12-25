@@ -22,7 +22,12 @@ fn desk(name: &str, code: bool) -> Desk {
     }
     store.save_door("Codex", &["acme".into()], code).unwrap();
     let key = store.doors().unwrap()[0].key.clone();
-    Desk { store, config, key }
+    Desk {
+        store,
+        config,
+        key,
+        patience: Duration::ZERO,
+    }
 }
 
 fn ask(desk: &Desk, method: &str, params: Value) -> Value {
@@ -59,7 +64,12 @@ fn no_tool_approves_posts_or_merges() {
         .collect();
     assert_eq!(
         names,
-        ["whats_waiting", "read_pull_request", "suggest_comments"]
+        [
+            "whats_waiting",
+            "read_pull_request",
+            "suggest_comments",
+            "ask_first"
+        ]
     );
     for name in [
         "approve", "review", "post", "merge", "comment", "say", "close", "keep", "decide",
@@ -77,6 +87,7 @@ fn the_door_has_no_way_to_github() {
         include_str!("tools.rs"),
         include_str!("proof.rs"),
         include_str!("../store/doors.rs"),
+        include_str!("../store/permissions.rs"),
     ]
     .map(|file| file.split("#[cfg(test)]").next().unwrap())
     .concat();
@@ -84,6 +95,7 @@ fn the_door_has_no_way_to_github() {
         "Command::",
         "write::",
         "own::",
+        "open::",
         "after::",
         "clash::",
         "edit::",
@@ -97,6 +109,7 @@ fn the_door_has_no_way_to_github() {
         "save_draft",
         ".mark(",
         ".decide(",
+        ".answer(",
         "TcpStream",
     ] {
         let used = code.lines().any(|l| l.contains(way));
@@ -187,6 +200,38 @@ fn a_comment_without_proof_or_on_old_code_is_refused() {
     own["pr"] = "acme/web#3".into();
     assert!(using(&d, "suggest_comments", own).0.contains("their own"));
     assert!(d.store.suggestions().unwrap().is_empty());
+}
+
+#[test]
+fn a_question_waits_for_you_and_a_yes_counts_once() {
+    let d = desk("ask", false);
+    let ask_it = || {
+        let input =
+            json!({ "what": "Install a package", "exactly": "bun add left", "why": "It pads" });
+        serde_json::from_str::<Value>(&using(&d, "ask_first", input).0).unwrap()["answer"].take()
+    };
+    assert_eq!(ask_it(), "waiting");
+    assert_eq!(ask_it(), "waiting");
+    let waiting = d.store.permissions().unwrap();
+    assert_eq!(waiting.len(), 1);
+    assert_eq!(d.store.answer(waiting[0].id, true), Ok(true));
+    assert_eq!(ask_it(), "allowed");
+    // The next time is a new question.
+    assert_eq!(ask_it(), "waiting");
+    let again = d.store.permissions().unwrap();
+    d.store.answer(again[0].id, false).unwrap();
+    assert_eq!(ask_it(), "refused");
+}
+
+#[test]
+fn a_question_shows_all_of_what_will_be_done() {
+    let d = desk("whole", false);
+    for exactly in ["rm a\u{202e}b".to_string(), "x".repeat(2_001)] {
+        let input = json!({ "what": "Tidy up", "exactly": exactly, "why": "It is old" });
+        assert!(using(&d, "ask_first", input).1);
+    }
+    assert!(using(&d, "ask_first", json!({ "what": "Two\nlines", "why": "x" })).1);
+    assert!(d.store.permissions().unwrap().is_empty());
 }
 
 #[test]
