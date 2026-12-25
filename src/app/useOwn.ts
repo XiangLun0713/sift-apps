@@ -3,6 +3,7 @@ import { api, type Behind, type Plan, refOf } from '../api';
 import { blockers } from '../groups';
 import { keyLabel } from '../keys';
 import { called, fileKey, keyOf, type RawPr } from '../model';
+import { keep } from '../same';
 import type { Checked } from './useChecked';
 import type { Notices } from './useNotices';
 import type { PanelState } from './usePanel';
@@ -13,7 +14,7 @@ export type Own = ReturnType<typeof useOwn>;
 type Change = Parameters<typeof api.editSave> extends [unknown, ...infer Rest] ? Rest : never;
 /** Your own PRs: merging, updating, closing, editing and handing over. */
 export function useOwn(
-  { queue, me, guest, setGuest }: QueueState,
+  { checked: refreshed, me, guest, setGuest }: QueueState,
   { pr, selected, setSelected }: Rows,
   { failing }: Checked,
   { setPanel }: PanelState,
@@ -114,13 +115,13 @@ export function useOwn(
     const t = setTimeout(
       () =>
         api.behind(refOf(mineOpen), mineOpen.headRefName).then(
-          (b) => setBehinds((o) => ({ ...o, [id]: b })),
+          (b) => setBehinds((o) => keep(o, { ...o, [id]: b })),
           () => {},
         ),
       200,
     );
     return () => clearTimeout(t);
-  }, [mineId, queue]);
+  }, [mineId, refreshed]);
   const behind = mineId ? behinds[mineId] : undefined;
   const canUpdate = !!behind?.can && behind.commits > 0;
   const update = () => {
