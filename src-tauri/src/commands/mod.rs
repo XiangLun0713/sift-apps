@@ -33,6 +33,7 @@ const FEATURES: &[Feature] = &[
     talking::FEATURE,
     work::FEATURE,
     crate::menu::FEATURE,
+    crate::setup::FEATURE,
     crate::update::FEATURE,
 ];
 
