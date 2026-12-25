@@ -3,10 +3,12 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { api, type Queue, type Status } from '../api';
 import { type Config, rulesOf } from '../config';
 import { ACTIVE, type Item, toItems } from '../groups';
+import type { Scripts } from '../judgement/useScripts';
 import { fileKey, keyOf, link, type RawPr, toPr } from '../model';
 import type { RawBrief } from '../reading';
 import { outOfFastLane } from '../reading-aids/guard';
 import type { Guards } from '../reading-aids/useGuards';
+import { keep } from '../same';
 import { useSetting } from '../settings';
 import { type Snoozes, settle } from '../snooze';
 import { useFiles } from './useFiles';
@@ -14,9 +16,11 @@ import type { Notices } from './useNotices';
 
 export type QueueState = ReturnType<typeof useQueue>;
 /** Everything GitHub and Claude have said about your PRs, as the items of the list. */
-export function useQueue(config: Config, { say }: Notices, { hits }: Guards) {
+export function useQueue(config: Config, { say }: Notices, { hits }: Guards, { all: scripts }: Scripts) {
   const rules = useMemo(() => rulesOf(config), [config]);
   const [queue, setQueue] = useState<Queue>();
+  /** Goes up each time GitHub was checked, also without news. What the list does not hold is asked again then. */
+  const [checked, setChecked] = useState(0);
   const [status, setStatus] = useState<Status>();
   /** A PR you opened that is not in the queue. */
   const [guest, setGuest] = useState<RawPr>();
@@ -28,16 +32,18 @@ export function useQueue(config: Config, { say }: Notices, { hits }: Guards) {
   const [snoozes, setSnoozes] = useSetting<Snoozes>('snoozes', {});
   const [now, setNow] = useState(Date.now);
   useEffect(() => {
+    const ask = () => void api.status().then((s) => setStatus((old) => keep(old, s)), say);
     const load = () => {
-      api.queue().then(setQueue, say);
-      api.status().then(setStatus, say);
+      api.queue().then((q) => {
+        setQueue((old) => keep(old, q));
+        setChecked((n) => n + 1);
+      }, say);
+      ask();
     };
     load();
     const offs = [
       listen('changed', load),
-      listen('status', () => {
-        api.status().then(setStatus, say);
-      }),
+      listen('status', ask),
       listen<string>('refused', (e) => say(`${e.payload} is not among the organisations in Settings`)),
     ];
     return () => {
@@ -67,10 +73,11 @@ export function useQueue(config: Config, { say }: Notices, { hits }: Guards) {
             rules,
             queue?.briefs[keyOf(r)] ?? guestBrief[fileKey(r)] ?? null,
             queue?.checks[keyOf(r)] ?? null,
+            scripts,
           );
         }),
       ),
-    [me, files, queue, resolved, guestBrief, rules],
+    [me, files, queue, resolved, guestBrief, rules, scripts],
   );
   // A PR you reviewed stays done until its author pushes again.
   const doneNow = useMemo(
@@ -96,6 +103,7 @@ export function useQueue(config: Config, { say }: Notices, { hits }: Guards) {
   return {
     queue,
     setQueue,
+    checked,
     status,
     setStatus,
     sync,

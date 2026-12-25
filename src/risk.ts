@@ -1,4 +1,5 @@
-import { type Fact, factsOf } from './facts';
+import { type Fact, factsFrom, factsOf } from './facts';
+import type { Found } from './judgement/script';
 import { mechanical } from './mechanical';
 import type { ChangedFile } from './model';
 
@@ -91,14 +92,14 @@ export function areasOf(files: ChangedFile[], rules: RiskRules): string[] {
 }
 
 const rated = new WeakMap<ChangedFile[], string | null>();
-/** Fixed rules only, so nothing written in a PR can talk its rating down. */
-export function rate(files: ChangedFile[], rules: RiskRules): { risk: Risk; why: string[] } {
+/** Fixed rules only, so nothing written in a PR can talk its rating down. What your scripts found counts as facts. */
+export function rate(files: ChangedFile[], rules: RiskRules, scripted: Found[] = []): { risk: Risk; why: string[] } {
   if (!files.length) return { risk: 'medium', why: ['No changed files to rate'] };
   const shipped = files.filter(ships);
   const lines = count(shipped);
   const what = shipped.some((f) => SETTINGS.test(f.path)) ? 'code and settings' : 'shipped code';
   const size = `${lines} ${lines === 1 ? 'line' : 'lines'} of ${what}`;
-  const found = facts(files, shipped);
+  const found = [...facts(files, shipped), ...factsFrom(scripted)];
   const also = found.map((f) => f.says);
   const why = areasOf(files, rules);
   if (lines > 800) why.push(size);

@@ -114,20 +114,20 @@ test('a plugin is changed, switched off and removed, and its code can be saved a
   await expect(sift.brief.getByLabel('Show From disk in the brief')).not.toBeChecked();
 });
 
-test('a plugin can reach nothing that approves, posts or merges', async ({ sift, page }) => {
+test('a plugin can reach nothing that approves, posts or merges', async ({ sift }) => {
   await sift.open();
   await openPlugins(sift);
   await add(sift, 'Count files');
   await sift.press('Escape');
   await sift.pick('Change sign-in');
   await expect(section(sift, 'Comments')).toContainText('Add a comment');
-  const asked = () => page.evaluate(() => window.__fake.calls.map((c) => c.command));
-  const before = (await asked()).length;
   await section(sift, 'Count files').locator('.st').click();
   await expect(section(sift, 'Count files')).toContainText('1 files');
   await sift.wait();
-  const reads = ['status', 'checks', 'talk', 'viewed'];
-  expect((await asked()).slice(before).filter((c) => !reads.includes(c))).toEqual(['run_plugin']);
+  // That a plugin has no way to call these is proved in Rust. Here, showing one must not lead to any either.
+  const sends =
+    'review reply resolve say react apply_suggestion merge set_draft set_open edit_save update_branch hand_off save_draft';
+  for (const command of sends.split(' ')) expect(await sift.calls(command), command).toEqual([]);
   // Nothing in what it drew can be pressed.
   await expect(drawn(sift).locator('button, a, input')).toHaveCount(0);
 });

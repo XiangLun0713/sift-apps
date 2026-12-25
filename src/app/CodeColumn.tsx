@@ -4,6 +4,8 @@ import { StackMap } from '../Brief';
 import { CommitView, Diff } from '../Diff';
 import { Find } from '../Find';
 import type { Pr } from '../model';
+import { AskContext } from '../questions/QuestionPin';
+import { useSeen } from '../questions/useSeen';
 import { guardRow } from '../reading-aids/feature';
 import { repoOf } from '../reading-aids/guard';
 import { Under } from '../shell/Sections';
@@ -22,7 +24,11 @@ export function CodeColumn({ sift, features }: { sift: Sift; features: Features 
         ) : stack ? (
           <StackMap item={stack} onSelect={sift.moves.select} />
         ) : (
-          pr && <Code sift={sift} pr={pr} />
+          pr && (
+            <AskContext value={{ all: sift.questions.all, author: pr.author, ...sift.answers }}>
+              <Code sift={sift} pr={pr} />
+            </AskContext>
+          )
         )}
       </section>
       {(stack || pr) && <Under sift={sift} features={features} />}
@@ -35,14 +41,17 @@ function Code({ sift, pr }: { sift: Sift; pr: Pr }) {
   const { diff } = sift.scroll;
   const { commit } = pane;
   const find = pane.find && !pane.find.log ? pane.find.query : '';
+  useSeen(pr, diff, !!commit);
   const latest = useRef(sift);
   latest.current = sift;
   const onGuard = useCallback((row: HTMLElement) => guardRow(latest.current, row), []);
   const onLine = sift.trail.pick;
   const repo = repoOf(pr);
+  const onName = useCallback((name: string) => latest.current.uses.show(name), []);
+  const { names } = sift.uses;
   const aids = useMemo(
-    () => ({ guards: sift.guards.all.filter((g) => g.repo === repo), onLine, onGuard }),
-    [sift.guards.all, repo, onLine, onGuard],
+    () => ({ guards: sift.guards.all.filter((g) => g.repo === repo), onLine, onGuard, onName, names: new Set(names) }),
+    [sift.guards.all, repo, onLine, onGuard, onName, names],
   );
   if (commit)
     return (
@@ -62,6 +71,7 @@ function Code({ sift, pr }: { sift: Sift; pr: Pr }) {
     <Diff
       key={pr.key}
       pr={pr}
+      stops={sift.questions.stops}
       spots={review.spots}
       folds={reading.folds}
       viewed={reading.viewed}

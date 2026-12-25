@@ -3,6 +3,7 @@ import { feature } from '../feature';
 import { GuardList } from './GuardList';
 import { repoOf, telling } from './guard';
 import { neighbour, pathOf, textOf } from './rows';
+import { Uses } from './Uses';
 import { useBack } from './useBack';
 
 /** Guards the line, or stops guarding it. */
@@ -36,10 +37,17 @@ export const readingAids = feature({
     previousLine: () => sift.trail.step(-1),
     nextLine: () => sift.trail.step(1),
     goBack,
+    inspect: () => sift.uses.inspect(),
     guard: () => guardRow(sift, sift.trail.row()),
   }),
   actions: (sift, { goBack }) => [
     { name: 'Back to the line you left', key: 'goBack', also: 'return previous', run: goBack },
+    !!sift.rows.pr && {
+      name: 'Who else uses a name',
+      key: 'inspect',
+      also: 'inspect peek callers references',
+      run: () => sift.uses.inspect(),
+    },
     !!sift.rows.pr && {
       name: 'Guard this line, or stop',
       key: 'guard',
@@ -51,7 +59,9 @@ export const readingAids = feature({
     const { pr } = sift.rows;
     const here = pr ? sift.guards.all.filter((g) => g.repo === repoOf(pr)).length : 0;
     const changed = pr ? sift.guards.hits(pr).length : 0;
+    const { name, count } = sift.uses;
     return [
+      !!name && { id: 'uses', title: 'Who else uses it', count, body: () => <Uses key={pr?.key} sift={sift} /> },
       here > 0 && {
         id: 'guards',
         title: 'Guarded lines',

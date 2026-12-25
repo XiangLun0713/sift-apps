@@ -65,7 +65,7 @@ Sift asks three things: whether `gh` is ready, whose pull requests to show, and 
 - A fast lane for low-risk changes with green checks and no bugs found by a second read.
 - Focus mode: say how much time you have, and Sift fills it.
 - Snooze until tomorrow or the next push. The menu bar shows how many are waiting.
-- `⌘K` finds any pull request in your organisations, and every action.
+- `⌘K` finds any pull request in your organisations, every action, and any line in the diffs of your lists. Narrow it with `risk:high`, `from:kim`, `checks:failing` or `file:auth`, or ask in plain words and Claude writes the filters.
 
 **Reviewing**
 
@@ -77,6 +77,10 @@ Sift asks three things: whether `gh` is ready, whose pull requests to show, and 
 
 **With Claude, if you want it**
 
+- Claude turns what needs your judgement into questions, each on its line. `Y` says it is fine, `C` puts a comment to the author in your review. Answering all of them approves nothing.
+- One list says what is in the way: failed checks, open threads, open questions and files you have not opened.
+- Take the questions with you: pair your phone under Settings, Phone, and answer them there, also without a signal. The answers go into your reviews on the Mac, where you still post them yourself. It is a page on the Home Screen, not a store app, and the phone needs to trust a certificate from your Mac first.
+- Not sure about a line of your own PR? Start a comment on it on GitHub with "Unsure:", and it stands there as a question.
 - Claude drafts a review with the whole code at hand, checks each finding again, and writes in your tone. You keep, edit or drop each comment. **Nothing is posted before you do.**
 - When the author pushes, it checks your draft against the new code.
 - It learns from what you change, in a file you can read and edit.
@@ -97,6 +101,7 @@ Sift asks three things: whether `gh` is ready, whose pull requests to show, and 
 | `Space`   | Scroll the diff                | `Y` `X` `E` | Keep, drop or edit a drafted comment |
 | `B` `T`   | Description, Claude's take     | `C`         | Comment                              |
 | `⌘K` `⌘F` | Search PRs, find in the diff   | `⌘⏎`        | Post                                 |
+| `Q`       | Next question                  | `Y` `C`     | It's fine, or ask the author         |
 | `1` `2`   | To review, yours               | `Z`         | Undo                                 |
 
 `?` shows all of them.
@@ -108,8 +113,9 @@ Each release has `open-in-sift-extension.zip`. Unzip it, open `chrome://extensio
 ## What it sends, and where
 
 - **GitHub:** Sift works through your own `gh` login, and only with the organisations you choose. It never sees your token's value beyond that tool.
-- **Claude:** when Claude is on, the title, description, diff and comments of a pull request go to Claude through your own Claude Code account. For a drafted review, Claude can also read the rest of that repository's code. Reading in the background costs about US$0.10 for a typical PR at API prices, or counts towards your plan. Each version of the code is read once. Choose **Off** and nothing goes to Claude.
+- **Claude:** when Claude is on, the title, description, diff and comments of a pull request go to Claude through your own Claude Code account. For a drafted review, Claude can also read the rest of that repository's code. Reading in the background costs about US$0.10 for a typical PR at API prices, or counts towards your plan. Questions are one more read, when you stay on a pull request that is not low risk or press `Q`. Each version of the code is read once. Choose **Off** and nothing goes to Claude.
 - **This repository:** once a day Sift asks GitHub whether there is a new release.
+- **Your phone, if you pair one:** open questions, the lines of code they are about, and the title and summary of those pull requests. Also the title, author, risk and checks of those you have read. All of it is encrypted and comes straight from your Mac over the network both are on. While a phone is paired, Sift listens on port 47438 for it. The phone never gets your GitHub login. An unpaired phone deletes its copy the next time it reaches your Mac, so pair only one that you lock.
 - **Nowhere else.** There are no analytics. Everything Sift remembers is in `~/Library/Application Support/dev.sift.desktop` on your Mac, and is deleted 30 days after a pull request closes.
 
 ## Known limits

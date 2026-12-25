@@ -1,0 +1,65 @@
+import { useEffect } from 'react';
+import type { Sift } from '../app/useSift';
+import { feature } from '../feature';
+import { FoundList } from './FoundList';
+import { LatestGuesses, ScorePart } from './ScorePart';
+import { ScriptList } from './ScriptList';
+import { ScriptSheet } from './ScriptSheet';
+import { useMaking } from './useMaking';
+import './judgement.css';
+
+/** Opening a PR seals the guess about it, before anything you do on it, such as writing a script, could reach it. */
+function useLook({ rows: { pr }, guess: { look } }: Sift) {
+  useEffect(() => {
+    if (pr) look(pr);
+  }, [pr, look]);
+}
+function useJudgement(sift: Sift) {
+  useLook(sift);
+  return useMaking(sift);
+}
+
+/** What Sift takes from your own decisions. */
+export const judgement = feature({
+  id: 'judgement',
+  use: useJudgement,
+  keys: (_, making) => ({ script: making.fromComment }),
+  actions: (sift, making) => [
+    !!sift.rows.pr && {
+      name: 'Never say it again: turn a comment into a script',
+      key: 'script',
+      also: 'rule lint automate',
+      run: making.fromComment,
+    },
+  ],
+  sections: (sift) => {
+    const found = sift.rows.pr ? sift.scripts.foundIn(sift.rows.pr) : [];
+    return [
+      found.length > 0 && {
+        id: 'found',
+        title: 'Found by your scripts',
+        count: found.length,
+        body: () => <FoundList sift={sift} />,
+      },
+    ];
+  },
+  pages: (sift, making) => [
+    {
+      id: 'judge',
+      name: 'Your judgement',
+      brief: () => (
+        <>
+          <h1>Your judgement</h1>
+          <ScorePart score={sift.guess.score} />
+        </>
+      ),
+      code: () => (
+        <div className="judge">
+          <LatestGuesses score={sift.guess.score} />
+          <ScriptList sift={sift} making={making} />
+        </div>
+      ),
+    },
+  ],
+  Sheet: ScriptSheet,
+});

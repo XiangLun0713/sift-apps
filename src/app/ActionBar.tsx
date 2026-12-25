@@ -98,10 +98,15 @@ function OwnActions({ sift: { own }, pr }: { sift: Sift; pr: Pr }) {
 }
 
 function Decide({ sift }: { sift: Sift }) {
-  const { claude, review, drafting, layout } = sift;
+  const { claude, review, answers, drafting, layout } = sift;
+  const open = answers.left.length;
   return (
     <>
-      {layout.hidesCode ? (
+      {open ? (
+        <button type="button" className="btn main" onClick={answers.next}>
+          {open} {open === 1 ? 'question' : 'questions'} left <Key id="questions" />
+        </button>
+      ) : layout.hidesCode ? (
         <button type="button" className="btn main" onClick={() => layout.turn('code')}>
           Show the code to approve
         </button>
@@ -117,10 +122,7 @@ function Decide({ sift }: { sift: Sift }) {
           title="Claude reads the code and drafts comments. You decide which ones to post."
           onClick={drafting.startDraft}
         >
-          <span>
-            Draft<span className="roomy"> review</span> with Claude
-          </span>{' '}
-          <Key id="draft" />
+          <span>Draft{!open && <span className="roomy"> review</span>} with Claude</span> <Key id="draft" />
         </button>
       )}
       <button type="button" className="btn" onClick={() => review.add(null, 0, 'RIGHT')}>
