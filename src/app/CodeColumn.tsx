@@ -1,21 +1,18 @@
-import { refOf } from '../api';
 import { Bars } from '../Bars';
 import { StackMap } from '../Brief';
 import { CommitView, Diff } from '../Diff';
 import { Find } from '../Find';
-import { LogView } from '../LogView';
 import type { Pr } from '../model';
 import { Under } from '../shell/Sections';
 import type { Features } from './useFeatures';
-import { onceDrawn } from './useScroll';
 import type { Sift } from './useSift';
 
-/** The third column: the diff, or the log, commit or map of a stack in its place. One section can stand under it. */
+/** The third column: the diff, or a commit or the map of a stack in its place. One section can stand under it. */
 export function CodeColumn({ sift, features }: { sift: Sift; features: Features }) {
   const { stack, pr, selected } = sift.rows;
   const extra = features.at(selected);
   return (
-    <div id="code">
+    <div id="code" className={sift.shell.over?.to === 'code' ? 'drop' : undefined}>
       <section id="diff" className="scroll" ref={sift.scroll.diff}>
         {extra ? (
           extra.code?.()
@@ -32,31 +29,9 @@ export function CodeColumn({ sift, features }: { sift: Sift; features: Features 
 
 function Code({ sift, pr }: { sift: Sift; pr: Pr }) {
   const { pane, reading, review } = sift;
-  const { diff, glideTo } = sift.scroll;
-  const { log, commit } = pane;
-  const find = pane.find?.query ?? '';
-  if (log)
-    return (
-      <LogView
-        key={log.job}
-        pr={refOf(pr.raw)}
-        check={log}
-        whole={pane.wholeLog}
-        find={find}
-        position={reading.position}
-        onWhole={() => pane.setWholeLog((x) => !x)}
-        onHop={reading.hop}
-        onReady={pane.onArrive}
-        onClose={pane.closeLog}
-        onGo={(id, above) => {
-          pane.setStop(id);
-          onceDrawn(() => {
-            const e = document.getElementById(id);
-            if (diff.current && e) glideTo(diff.current, e, above ? 0.75 : 0.2);
-          });
-        }}
-      />
-    );
+  const { diff } = sift.scroll;
+  const { commit } = pane;
+  const find = pane.find && !pane.find.log ? pane.find.query : '';
   if (commit)
     return (
       <CommitView
@@ -68,7 +43,7 @@ function Code({ sift, pr }: { sift: Sift; pr: Pr }) {
         onHop={reading.hop}
         onStep={pane.stepCommit}
         onReady={pane.onArrive}
-        onClose={pane.closeLog}
+        onClose={pane.closeCommit}
       />
     );
   return (
@@ -93,23 +68,26 @@ function Code({ sift, pr }: { sift: Sift; pr: Pr }) {
   );
 }
 
-/** The search box over the code. */
+/** The search box over the code. It looks in the log instead when you were in there. */
 export function CodeSearch({ sift }: { sift: Sift }) {
-  const { find, setFind, findStep, log, commit } = sift.pane;
+  const { find, setFind, findStep, logLines, commit } = sift.pane;
   const { diff, glideTo } = sift.scroll;
   const { since, only, whole, setWhole } = sift.reading;
   if (!find || !sift.rows.pr) return null;
+  const pane = find.log ? logLines : diff;
   return (
     <Find
-      pane={diff}
+      key={find.log ? 'log' : 'diff'}
+      pane={pane}
+      name={find.log ? 'Find in the log' : 'Find in the diff'}
       query={find.query}
       again={find.again}
       step={findStep}
       onQuery={(query) => setFind((o) => o && { ...o, query })}
       onGo={(row) => {
-        if (diff.current) glideTo(diff.current, row);
+        if (pane.current) glideTo(pane.current, row);
       }}
-      onWhole={!log && !commit && (since || only) && !whole ? () => setWhole(true) : null}
+      onWhole={!find.log && !commit && (since || only) && !whole ? () => setWhole(true) : null}
       onClose={() => setFind(null)}
     />
   );

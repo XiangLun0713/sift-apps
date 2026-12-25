@@ -176,6 +176,7 @@ export function Palette({ commands, prs, onPr, onClose, onHelp }: Props) {
   );
 }
 
+const IN_LOG: KeyId[] = ['previousPlace', 'nextPlace', 'scroll', 'whole'];
 export const Help = ({ onClose }: { onClose(): void }) => (
   <div
     className="veil"
@@ -206,7 +207,8 @@ export const Help = ({ onClose }: { onClose(): void }) => (
       </div>
       <p className="mid" style={{ marginTop: 12 }}>
         Click a line number to comment on that line. Drag the edges between columns to resize them. Double-click an edge
-        to put it back.
+        to put it back. Drag a section of the brief by its name, or move it with ⌥↑ and ⌥↓. In an open log,{' '}
+        {IN_LOG.map(keyLabel).join(' ')} work on the log.
       </p>
     </div>
   </div>
