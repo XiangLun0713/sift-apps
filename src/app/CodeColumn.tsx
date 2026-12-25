@@ -5,16 +5,28 @@ import { CommitView, Diff } from '../Diff';
 import { Find } from '../Find';
 import { LogView } from '../LogView';
 import type { Pr } from '../model';
+import { Under } from '../shell/Sections';
+import type { Features } from './useFeatures';
 import { onceDrawn } from './useScroll';
 import type { Sift } from './useSift';
 
-/** The third column: the diff, or the log, commit or map of a stack in its place. */
-export function CodeColumn({ sift }: { sift: Sift }) {
-  const { stack, pr } = sift.rows;
+/** The third column: the diff, or the log, commit or map of a stack in its place. One section can stand under it. */
+export function CodeColumn({ sift, features }: { sift: Sift; features: Features }) {
+  const { stack, pr, selected } = sift.rows;
+  const extra = features.at(selected);
   return (
-    <section id="diff" className="scroll" ref={sift.scroll.diff}>
-      {stack ? <StackMap item={stack} onSelect={sift.moves.select} /> : pr && <Code sift={sift} pr={pr} />}
-    </section>
+    <div id="code">
+      <section id="diff" className="scroll" ref={sift.scroll.diff}>
+        {extra ? (
+          extra.code?.()
+        ) : stack ? (
+          <StackMap item={stack} onSelect={sift.moves.select} />
+        ) : (
+          pr && <Code sift={sift} pr={pr} />
+        )}
+      </section>
+      {(stack || pr) && <Under sift={sift} features={features} />}
+    </div>
   );
 }
 

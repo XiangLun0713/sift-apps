@@ -46,6 +46,9 @@ type Props = {
   onTone(): void;
   onSync(): void;
   onKeys(): void;
+  /** The pages that need more room than this sheet. They open in the columns. */
+  pages: { id: string; name: string }[];
+  onPage(id: string): void;
   onClose(): void;
 };
 type Shared = Props & { state: SetupState | undefined; save(next: Config): void; say(m: string): void };
@@ -208,20 +211,28 @@ export function Settings(p: Props) {
     <div className="veil mid1">
       <button type="button" className="behind1" aria-label="Close settings" tabIndex={-1} onClick={p.onClose} />
       <div className="sheet settings" role="dialog" aria-label="Settings">
-        <div className="setnav" role="tablist" aria-label="Settings" aria-orientation="vertical" onKeyDown={walk}>
+        <div className="setnav">
           <h3>Settings</h3>
-          {SECTIONS.map(([n], i) => (
-            <button
-              type="button"
-              key={n}
-              role="tab"
-              id={`tab-${i}`}
-              aria-controls="setpane"
-              aria-selected={i === at}
-              tabIndex={i === at ? 0 : -1}
-              onClick={() => go(i)}
-            >
-              {n}
+          <div role="tablist" aria-label="Settings" aria-orientation="vertical" onKeyDown={walk}>
+            {SECTIONS.map(([n], i) => (
+              <button
+                type="button"
+                key={n}
+                role="tab"
+                id={`tab-${i}`}
+                aria-controls="setpane"
+                aria-selected={i === at}
+                tabIndex={i === at ? 0 : -1}
+                onClick={() => go(i)}
+              >
+                {n}
+              </button>
+            ))}
+          </div>
+          {p.pages.length > 0 && <hr />}
+          {p.pages.map((page) => (
+            <button type="button" key={page.id} onClick={() => p.onPage(page.id)}>
+              {page.name}
             </button>
           ))}
         </div>
