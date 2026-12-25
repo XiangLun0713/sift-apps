@@ -50,6 +50,7 @@ export function toItems(prs: Pr[]): Item[] {
 
 export const SORTS = {
   suggested: 'Suggested',
+  unblocks: 'Who it unblocks',
   updated: 'Last updated',
   newest: 'Newest',
   oldest: 'Oldest',
@@ -59,12 +60,17 @@ export const SORTS = {
   large: 'Largest',
 };
 export type Sort = keyof typeof SORTS;
+/** The sorts a list offers. Nobody waits for you to review your own PRs. */
+export const sortsOf = (view: 'queue' | 'mine') =>
+  (Object.entries(SORTS) as [Sort, string][]).filter(([s]) => view === 'queue' || s !== 'unblocks');
+/** What a sort needs that is not in the PRs themselves, by the id of the item. */
+export type Known = { unblocks: Record<string, number> };
 const at = (iso: string) => Date.parse(iso);
 export const opened = (i: Item) => Math.min(...i.prs.map((p) => at(p.raw.createdAt)));
 export const updated = (i: Item) => Math.max(...i.prs.map((p) => at(p.raw.updatedAt)));
 export const size = (i: Item) => i.prs.reduce((sum, p) => sum + p.lines, 0);
 
-export function sortItems(items: Item[], sort: Sort): Item[] {
+export function sortItems(items: Item[], sort: Sort, known: Known = { unblocks: {} }): Item[] {
   const by: Record<Sort, (a: Item, b: Item) => number> = {
     suggested: (a, b) =>
       ACTIVE.indexOf(a.group) - ACTIVE.indexOf(b.group) ||
@@ -73,6 +79,7 @@ export function sortItems(items: Item[], sort: Sort): Item[] {
         : a.group === 'again'
           ? Math.min(a.prs.length, 2) - Math.min(b.prs.length, 2)
           : 0),
+    unblocks: (a, b) => (known.unblocks[b.id] ?? 0) - (known.unblocks[a.id] ?? 0),
     updated: (a, b) => updated(b) - updated(a),
     newest: (a, b) => opened(b) - opened(a),
     oldest: () => 0,
@@ -88,6 +95,11 @@ export function sortItems(items: Item[], sort: Sort): Item[] {
 export const merging = (r: RawPr) => (r.isInMergeQueue ? 'in the queue' : r.autoMergeRequest ? 'waits to merge' : '');
 
 export type MineGroup = 'out' | 'clear' | 'blocked';
+export const MINE: [MineGroup, string][] = [
+  ['out', 'Out of draft'],
+  ['clear', 'No blockers found'],
+  ['blocked', 'Something is blocking'],
+];
 export function blockers(p: Pr): string[] {
   const open = p.raw.reviewThreads.nodes.filter((t) => !t.isResolved).length;
   return [

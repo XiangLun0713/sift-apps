@@ -46,7 +46,7 @@ test('with Claude off nothing is sent to it, and reviewing still works', async (
   await expect(sift.actions).not.toContainText('Claude');
   await expect(sift.brief).not.toContainText('Claude');
   await sift.press('d');
-  await sift.press('a');
+  await sift.hold('a', 1_500);
   await sift.wait();
   await expect.poll(() => sift.calls('review')).toHaveLength(1);
   for (const command of ['brief', 'second_read', 'stack_brief', 'left', 'draft_review'])

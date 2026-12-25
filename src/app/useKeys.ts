@@ -45,7 +45,8 @@ function press(e: KeyboardEvent, s: Sift, features: Features) {
         if (panel === 'own') s.own.confirmOwn();
         else if (reply) s.threads.sendReply();
         else if (saying && on(e, '#remarks *')) sendSay();
-        else s.review.postDraft();
+        else if (panel === 'approve') s.hold.confirm();
+        else s.hold.post();
       },
       larger: () => s.look.resize(0.5),
       smaller: () => s.look.resize(-0.5),
@@ -61,6 +62,8 @@ function press(e: KeyboardEvent, s: Sift, features: Features) {
   // The browser would press the button again for as long as ⏎ is held.
   if (held && id === 'go' && on(e, 'button,summary')) return e.preventDefault();
   if (id === 'close') {
+    // Whatever had the cursor closed itself with it, and may be gone by now.
+    if (e.defaultPrevented) return;
     if (e.target instanceof HTMLTextAreaElement) {
       e.target.blur();
       if (reply && !reply.text.trim()) setReply(null);

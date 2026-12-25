@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { Words } from './bits';
 import type { TagStyle } from './config';
 import { Key } from './Key';
@@ -82,15 +83,14 @@ export function Preview({
   draft,
   tags,
   name,
-  canPost,
-  onPost,
+  post,
   onClose,
 }: {
   draft: Draft;
   tags: TagStyle;
   name: string;
-  canPost: boolean;
-  onPost(): void;
+  /** The button that posts it. */
+  post: ReactNode;
   onClose(): void;
 }) {
   const sent = toReview(draft, '', tags);
@@ -128,9 +128,7 @@ export function Preview({
           </p>
         )}
         <div className="row2">
-          <button type="button" className="btn main" disabled={!canPost} onClick={onPost}>
-            Post <Key id="confirm" />
-          </button>
+          {post}
           <button type="button" className="btn bare" onClick={onClose}>
             Close <Key id="close" />
           </button>
