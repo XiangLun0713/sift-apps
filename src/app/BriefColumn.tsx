@@ -4,6 +4,7 @@ import { Analysing } from '../brief/Analysing';
 import { StackBrief } from '../brief/StackBrief';
 import { CiFact } from '../ChecksList';
 import { Commits, Files } from '../Contents';
+import { SealLine } from '../judgement/SealLine';
 import type { Pr } from '../model';
 import { BotRemarks } from '../Remarks';
 import { ReviewList } from '../ReviewPanel';
@@ -84,6 +85,7 @@ function PrBrief({ sift, pr, sections }: { sift: Sift; pr: Pr; sections: ReactNo
             onPick={pane.showCommit}
           />
           <Files pr={pr} viewed={reading.viewed} onJump={reading.jump} />
+          {!own.own && pr.raw.state === 'OPEN' && <SealLine sealed={sift.guess.of(pr.raw)} />}
         </Fragment>
       }
       ci={(tone, label) => (

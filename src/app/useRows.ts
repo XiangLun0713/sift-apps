@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react';
 import { unblocks } from '../day/unblocks';
 import { type Focus, fill, within } from '../focus';
 import { type Known, type Sort, sortsOf } from '../groups';
+import type { Guess } from '../judgement/useGuess';
 import { isStack, needsYou, OPEN_AT_FIRST, rowIds, sections, type View } from '../List';
 import type { Pr } from '../model';
 import { useSetting } from '../settings';
@@ -9,7 +10,7 @@ import type { QueueState } from './useQueue';
 
 export type Rows = ReturnType<typeof useRows>;
 /** The rows of the list as you sorted and folded them, and the one you are on. */
-export function useRows({ items, mine, guest, build, doneNow }: QueueState) {
+export function useRows({ items, mine, guest, build, doneNow }: QueueState, { sure }: Guess) {
   const [view, setView] = useState<View>('queue');
   const [selected, setSelected] = useState<string | null>(null);
   const [open, setOpen] = useSetting('open2', OPEN_AT_FIRST);
@@ -23,8 +24,9 @@ export function useRows({ items, mine, guest, build, doneNow }: QueueState) {
         items,
         mine.flatMap((i) => i.prs),
       ),
+      sure,
     }),
-    [items, mine],
+    [items, mine, sure],
   );
   const sortFor = (v: View) => (sortsOf(v, known).some(([s]) => s === saved[v]) ? saved[v] : 'suggested');
   const sorts: Record<View, Sort> = { queue: sortFor('queue'), mine: sortFor('mine') };

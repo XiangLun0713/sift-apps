@@ -1,4 +1,5 @@
 /** A made-up GitHub for the screen tests. Never put real names, code or pull requests here. */
+import type { Score } from '../src/api';
 import type { Config, SetupState } from '../src/config';
 import type { ChangedFile, RawPr } from '../src/model';
 
@@ -159,6 +160,9 @@ export const world = {
   description: '<h2>Why</h2><p>Because it is needed.</p>',
   talk: { extras: [] as unknown[], remarks: [] as unknown[] },
   checks: { all: [] as unknown[], older: 0 },
+  /** How sure Sift is about a PR, by its key, and how its guesses did. */
+  sure: {} as Record<string, number>,
+  score: { last: [], right: 0, always: 0, enough: 20, beats: false } as Score,
   answers: {} as Record<string, unknown>,
   /** Commands that fail, with what they say. */
   fails: {} as Record<string, string>,
