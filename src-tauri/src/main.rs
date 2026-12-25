@@ -19,6 +19,7 @@ mod poll;
 mod pr;
 mod read;
 mod setup;
+mod stacks;
 mod store;
 mod threads;
 mod tone;

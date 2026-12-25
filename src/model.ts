@@ -6,7 +6,7 @@ export { RULES, rate } from './risk';
 
 /** What GitHub returns for a PR. Only the fields Sift reads. */
 export type RawPr = {
-  repository: { name: string; owner: { login: string } };
+  repository: { name: string; owner: { login: string }; defaultBranchRef?: { name: string } | null };
   number: number;
   title: string;
   body?: string;
@@ -26,6 +26,8 @@ export type RawPr = {
   reviewDecision: string | null;
   isInMergeQueue?: boolean;
   autoMergeRequest?: { enabledAt: string } | null;
+  /** The stack it is in on GitHub, if any. */
+  stack?: { size: number } | null;
   viewerLatestReview: { state: string; submittedAt: string; commit: { oid: string } | null } | null;
   reviewRequests: { nodes: { requestedReviewer: { login?: string; slug?: string } | null }[] };
   latestReviews: { nodes: { author: { login: string } | null; state: string }[] };
