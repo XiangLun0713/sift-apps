@@ -1,0 +1,56 @@
+import { keyLabel } from '../keys';
+import { Pick, Row, Switch } from '../settingParts';
+import { type Kind, KINDS, LEVELS } from './news';
+import { PetArt } from './PetArt';
+import { type PetState, PLACES } from './usePet';
+
+/** Whether it shows, where it lives, how it moves and what it speaks up about. */
+export function PetPage({ own }: { own: PetState }) {
+  return (
+    <>
+      <h1>Pet</h1>
+      <p className="mid">
+        It tells you when something is worth stopping for, and you can ask it what to do first. It cannot approve, post
+        or merge.
+      </p>
+      <div className="petset">
+        <Row name="Show the pet" note={`${keyLabel('pet')} shows or hides it`}>
+          <Switch name="Show the pet" on={own.shown} onChange={own.flip} />
+        </Row>
+        <Row name="Its window" note="Or drag it by its name. It floats where a column has no room" wide>
+          <Pick value={own.spot.place} names={PLACES} onPick={(place) => own.setSpot({ place, x: null, y: null })} />
+        </Row>
+        <Row name="Movement" wide>
+          <Pick
+            value={own.stays ? 'stays' : 'walks'}
+            names={{ walks: 'Walks around', stays: 'Stays put' }}
+            onPick={(v) => own.setStays(v === 'stays')}
+          />
+        </Row>
+      </div>
+      <h2>Your pets</h2>
+      <div className="pets">
+        {own.pets.map((p) => (
+          <button type="button" key={p.id} aria-pressed={p.id === own.pet.id} onClick={() => own.pick(p.id)}>
+            <span className="petpic">
+              <PetArt look={p} />
+            </span>
+            <span className="petname">{p.name}</span>
+          </button>
+        ))}
+      </div>
+      <h2>What it tells you</h2>
+      <p className="mid">Speak is a sentence. Count is a number on the pet, until you ask what changed.</p>
+      <div className="petset">
+        {(Object.entries(KINDS) as [Kind, string][]).map(([kind, name]) => (
+          <Row key={kind} name={name} wide>
+            <Pick value={own.levels[kind]} names={LEVELS} onPick={(level) => own.setLevel(kind, level)} />
+          </Row>
+        ))}
+      </div>
+      <button type="button" className="btn sm" disabled={!own.shown} onClick={own.tryNews}>
+        Try some news
+      </button>
+    </>
+  );
+}

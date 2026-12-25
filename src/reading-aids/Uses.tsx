@@ -11,11 +11,12 @@ export function Uses({ sift }: { sift: Sift }) {
   const { pr } = rows;
   const { name, names, answer, outside, inside, getting, ask, pick } = uses;
   // Going along the names asks only for the one you stop at.
-  // biome-ignore lint/correctness/useExhaustiveDependencies: once for each name that has no answer
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/exhaustive-effect-dependencies -- once for each name that has no answer
     if (!name || answer || getting) return;
     const t = setTimeout(() => ask(name), PAUSE);
     return () => clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- the same
   }, [name, !answer, getting, pr?.raw.headRefOid]);
   if (!pr || !name) return null;
   const all = names.includes(name) ? names : [name, ...names];
@@ -28,7 +29,7 @@ export function Uses({ sift }: { sift: Sift }) {
     if (!by) return;
     const next = (all.indexOf(name) + by + all.length) % all.length;
     pick(all[next]!);
-    (e.currentTarget.children[next] as HTMLElement).focus();
+    (e.currentTarget.parentElement!.children[next] as HTMLElement).focus();
   };
   const go = async (u: Use) => {
     trail.leave(pr.key);
@@ -52,7 +53,7 @@ export function Uses({ sift }: { sift: Sift }) {
   );
   return (
     <div className="uses">
-      <div className="nms" role="toolbar" aria-label="Names this PR changes" onKeyDown={keys}>
+      <div className="nms" role="toolbar" aria-label="Names this PR changes">
         {all.map((n) => (
           <button
             type="button"
@@ -60,6 +61,7 @@ export function Uses({ sift }: { sift: Sift }) {
             aria-pressed={n === name}
             tabIndex={n === name ? 0 : -1}
             onClick={() => pick(n)}
+            onKeyDown={keys}
           >
             {n}
           </button>

@@ -1,4 +1,4 @@
-import { type RefObject, useEffect, useRef, useState } from 'react';
+import { type RefObject, useEffect, useEffectEvent, useRef, useState } from 'react';
 import { num } from './bits';
 
 const LIMIT = 2000;
@@ -66,18 +66,20 @@ export function Find({ name, pane, query, again, onQuery, onGo, onWhole, onClose
   useEffect(() => {
     box.current?.focus();
     box.current?.select();
+    // eslint-disable-next-line react-hooks/exhaustive-effect-dependencies -- asking for the search again brings you back to its box
   }, [again]);
   // Typing goes to the first match from where you are reading.
-  useEffect(() => {
-    const e = pane.current;
-    if (!e) return;
-    const list = search(e, query);
+  const start = useEffectEvent((e: HTMLElement, want: string) => {
+    const list = search(e, want);
     setFound(list);
     paint('find', list);
     const top = e.getBoundingClientRect().top + 60;
     const here = list.findIndex((r) => r.getBoundingClientRect().bottom > top);
     go(list, list.length ? Math.max(0, here) : -1);
-  }, [query]);
+  });
+  useEffect(() => {
+    if (pane.current) start(pane.current, query);
+  }, [query, pane]);
   // Folding, opening lines or another PR changes what there is to find, without moving you.
   useEffect(() => {
     const e = pane.current;
@@ -102,7 +104,7 @@ export function Find({ name, pane, query, again, onQuery, onGo, onWhole, onClose
       watch.disconnect();
       cancelAnimationFrame(frame);
     };
-  }, [query]);
+  }, [query, pane]);
   useEffect(
     () => () => {
       paint('find', []);
@@ -113,7 +115,7 @@ export function Find({ name, pane, query, again, onQuery, onGo, onWhole, onClose
 
   const many = found.length >= LIMIT;
   return (
-    <div id="finder" role="search">
+    <search id="finder">
       <input
         ref={box}
         value={query}
@@ -170,6 +172,6 @@ export function Find({ name, pane, query, again, onQuery, onGo, onWhole, onClose
       <button type="button" className="btn sm bare" title="Close (esc)" aria-label="Close" onClick={onClose}>
         ✕
       </button>
-    </div>
+    </search>
   );
 }

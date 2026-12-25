@@ -1,5 +1,5 @@
 /** A made-up GitHub for the screen tests. Never put real names, code or pull requests here. */
-import type { Door, Permission, PhoneAnswer, PhoneState, PhoneYes, Score, Suggestion } from '../src/api';
+import type { Door, Merged, Permission, PhoneAnswer, PhoneState, PhoneYes, Score, Suggestion } from '../src/api';
 import type { Question } from '../src/api/questions';
 import type { Config, SetupState } from '../src/config';
 import type { ChangedFile, RawPr } from '../src/model';
@@ -146,7 +146,13 @@ export const world = {
     reading: 0,
   },
   queue: {
-    queue: { me: ME, asked: asked.map((m) => m.pr), mine: mine.map((m) => m.pr), failed: [] as string[] },
+    queue: {
+      me: ME,
+      asked: asked.map((m) => m.pr),
+      mine: mine.map((m) => m.pr),
+      agents: [] as RawPr[],
+      failed: [] as string[],
+    },
     briefs: {
       'acme/web#11': brief(),
       'acme/web#12': brief(LONG),
@@ -170,6 +176,8 @@ export const world = {
   /** What a phone handed in and the window has not taken yet. */
   phoneAnswers: [] as PhoneAnswer[],
   phoneYes: [] as PhoneYes[],
+  /** Your PRs after their merge. */
+  merged: [] as Merged[],
   taste: [] as string[],
   /** How many of Claude's comments you kept, changed or dropped. */
   decided: 8,
@@ -177,6 +185,7 @@ export const world = {
   doors: { program: '/Applications/Sift.app/Contents/MacOS/sift', all: [] as Door[] },
   suggestions: [] as Suggestion[],
   permissions: [] as Permission[],
+  scars: { back: [] as unknown[], looked: 0, waiting: 2 },
   answers: {} as Record<string, unknown>,
   /** Commands that fail, with what they say. */
   fails: {} as Record<string, string>,

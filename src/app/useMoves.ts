@@ -20,7 +20,7 @@ import type { Threads } from './useThreads';
 export type Moves = ReturnType<typeof useMoves>;
 /** Going from one PR to the next: with the keys, in focus mode, after a decision, or from a link. */
 export function useMoves(
-  { queue, status, items, wanted, doneNow, ready, guest, setGuest }: QueueState,
+  { queue, status, items, mine, wanted, doneNow, ready, guest, setGuest }: QueueState,
   rows: Rows,
   { walk }: Shell,
   { reset: resetPane }: Pane,
@@ -45,12 +45,11 @@ export function useMoves(
   useEffect(() => {
     if (!selected && ids[0] && ready) select(ids.find((i) => !i.startsWith('stack:')) ?? ids[0]);
   }, [selected, ids, ready, select]);
-  // biome-ignore lint/correctness/useExhaustiveDependencies: the row to show is the one just selected
   useEffect(() => {
     document.querySelector('#rows [aria-current=true]')?.scrollIntoView({ block: 'nearest' });
+    // eslint-disable-next-line react-hooks/exhaustive-effect-dependencies -- the row to show is the one just selected
   }, [selected]);
   // Ready before you ask: this PR's description even when folded, and all the slow parts of the next one.
-  // biome-ignore lint/correctness/useExhaustiveDependencies: once for each PR you go to, not for every news about the list
   useEffect(() => {
     const after = ids[ids.indexOf(selected ?? '') + 1];
     const next = after?.startsWith('stack:') ? items.find((i) => `stack:${i.id}` === after)?.prs[0]?.key : after;
@@ -61,10 +60,12 @@ export function useMoves(
     const ahead = raws[1];
     if (!ahead) return;
     const t = setTimeout(() => {
+      // eslint-disable-next-line react-hooks/exhaustive-effect-dependencies -- once for each PR you go to, not for every news about the list
       if (!known(keyOf(ahead))) void fetchTalk(ahead);
       prefetchChecks(ahead);
     }, 800);
     return () => clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- the same
   }, [selected]);
 
   const goFocus = (f: Focus) => {
@@ -121,7 +122,7 @@ export function useMoves(
   const openRef = (ref: PrRef) => {
     if (!queue) return;
     const key = nameOf(ref.owner, ref.repo, ref.number);
-    const own = queue.queue?.mine.some((r) => keyOf(r) === key);
+    const own = mine.some((i) => i.id === key);
     setFocus(null);
     setView(own ? 'mine' : 'queue');
     // It has to be in the list, also when it is not among what fits in your time.

@@ -63,7 +63,7 @@ export function DoorsPage({ own, owners }: { own: Doors; owners: string[] }) {
   const [text, setText] = useState('');
   const add = () => {
     if (!text.trim()) return;
-    own.add(text.trim()).then((done) => done && setText(''));
+    void own.add(text.trim()).then((done) => done && setText(''));
   };
   return (
     <>

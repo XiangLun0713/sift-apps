@@ -23,7 +23,7 @@ fn authors(store: &Store, config: &Config) -> BTreeMap<String, String> {
     let queue: Value = read("queue")
         .and_then(|q| serde_json::from_str(&q).ok())
         .unwrap_or_default();
-    ["asked", "mine"]
+    ["asked", "mine", "agents"]
         .iter()
         .flat_map(|list| queue[list].as_array().into_iter().flatten())
         // The list can be from before you changed your owners.

@@ -9,6 +9,7 @@ import type { Risk } from './risk';
 import { foundFits, holds, toQuery } from './search/filters';
 import { type Here, look } from './search/results';
 import { type Ask, useAsk } from './search/useAsk';
+import { Sheet } from './Sheet';
 
 export type Command = {
   /** For rows whose name and note can be the same as another's. */
@@ -115,133 +116,120 @@ export function Palette({ commands, prs, onPr, onAsk, onClose, onHelp }: Props) 
   useEffect(() => input.current?.focus(), []);
   useEffect(() => {
     document.querySelector('#pal .o.on')?.scrollIntoView({ block: 'nearest' });
+    // eslint-disable-next-line react-hooks/exhaustive-effect-dependencies -- any of these changes which row is the chosen one
   }, [at, query, menu]);
   return (
-    <div
-      className="veil"
-      onClick={(e) => {
-        if (e.target === e.currentTarget) onClose();
-      }}
-    >
-      <div className="sheet" id="pal" role="dialog" aria-label="Search">
-        <div className="pq">
-          {menu && (
-            <button type="button" className="btn sm bare back" aria-label="Back" onClick={() => enter(null)}>
-              <Chevron />
-            </button>
-          )}
-          <input
-            ref={input}
-            value={query}
-            placeholder={menu ? menu.name : 'Any PR, code or action, or risk:high from:kim'}
-            aria-label="Search"
-            autoComplete="off"
-            spellCheck={false}
-            onChange={(e) => {
-              if (e.target.value.trim() === '?') return onHelp();
-              setQuery(e.target.value);
-              setAt(0);
-            }}
-            onPaste={(e) => {
-              // A link can sit behind words, and one from Outlook holds more than its address.
-              const all = pasted(e.clipboardData.getData('text/plain'), e.clipboardData.getData('text/html'));
-              if (!all.length) return;
+    <Sheet name="Search" id="pal" onClose={onClose}>
+      <div className="pq">
+        {menu && (
+          <button type="button" className="btn sm bare back" aria-label="Back" onClick={() => enter(null)}>
+            <Chevron />
+          </button>
+        )}
+        <input
+          ref={input}
+          value={query}
+          placeholder={menu ? menu.name : 'Any PR, code or action, or risk:high from:kim'}
+          aria-label="Search"
+          autoComplete="off"
+          spellCheck={false}
+          onChange={(e) => {
+            if (e.target.value.trim() === '?') return onHelp();
+            setQuery(e.target.value);
+            setAt(0);
+          }}
+          onPaste={(e) => {
+            // A link can sit behind words, and one from Outlook holds more than its address.
+            const all = pasted(e.clipboardData.getData('text/plain'), e.clipboardData.getData('text/html'));
+            if (!all.length) return;
+            e.preventDefault();
+            setQuery(all.map(toAddress).join(' '));
+            setAt(0);
+          }}
+          onKeyDown={(e) => {
+            if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
               e.preventDefault();
-              setQuery(all.map(toAddress).join(' '));
-              setAt(0);
-            }}
-            onKeyDown={(e) => {
-              if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
-                e.preventDefault();
-                setAt((i) => (found.length ? (i + (e.key === 'ArrowDown' ? 1 : -1) + found.length) % found.length : 0));
-              }
-              if (e.key === 'Enter') {
-                e.preventDefault();
-                run(found[at]);
-              }
-              if (e.key === 'Escape' || (e.key === 'Backspace' && !query && menu)) {
-                e.preventDefault();
-                if (menu) enter(null);
-                else onClose();
-              }
-            }}
-          />
-        </div>
-        <div className="res scroll">
-          {found.map((c, i) => (
-            <div key={c.id ?? `${c.name}${c.note ?? ''}`}>
-              {c.line && <div className="hrl" />}
-              {i === firstLine && <p className="from2">In the code</p>}
-              {i === firstOther && <p className="from2">On GitHub</p>}
-              <button type="button" className={`o${i === at ? ' on' : ''}`} onClick={() => run(c)}>
-                <span className="ck">{c.risk !== undefined ? <Grain risk={c.risk} /> : c.on ? '✓' : ''}</span>
-                <span className={`z${c.code ? ' mono' : ''}`}>{c.name}</span>
-                {c.note && <span className="dim">{c.note}</span>}
-                {c.menu ? <Chevron /> : c.key && <Key id={c.key} />}
-              </button>
-            </div>
-          ))}
-          {said?.missed && (
-            <p className="because" style={{ padding: '4px 18px' }}>
-              {said.missed}
-            </p>
-          )}
-          {said?.note && (
-            <p className="mid" style={{ padding: '8px 18px' }}>
-              {said.note}
-            </p>
-          )}
-          {(busy || remote.error || !found.length) && (
-            <p className="mid" style={{ padding: '8px 18px' }}>
-              {busy
-                ? 'Searching GitHub'
-                : wanted && remote.error
-                  ? `GitHub could not be searched. ${remote.error}`
-                  : found.length
-                    ? ''
-                    : asked.hint || 'No match.'}
-            </p>
-          )}
-        </div>
+              setAt((i) => (found.length ? (i + (e.key === 'ArrowDown' ? 1 : -1) + found.length) % found.length : 0));
+            }
+            if (e.key === 'Enter') {
+              e.preventDefault();
+              run(found[at]);
+            }
+            if (e.key === 'Escape' || (e.key === 'Backspace' && !query && menu)) {
+              e.preventDefault();
+              if (menu) enter(null);
+              else onClose();
+            }
+          }}
+        />
       </div>
-    </div>
+      <div className="res scroll">
+        {found.map((c, i) => (
+          <div key={c.id ?? `${c.name}${c.note ?? ''}`}>
+            {c.line && <div className="hrl" />}
+            {i === firstLine && <p className="from2">In the code</p>}
+            {i === firstOther && <p className="from2">On GitHub</p>}
+            <button type="button" className={`o${i === at ? ' on' : ''}`} onClick={() => run(c)}>
+              <span className="ck">{c.risk !== undefined ? <Grain risk={c.risk} /> : c.on ? '✓' : ''}</span>
+              <span className={`z${c.code ? ' mono' : ''}`}>{c.name}</span>
+              {c.note && <span className="dim">{c.note}</span>}
+              {c.menu ? <Chevron /> : c.key && <Key id={c.key} />}
+            </button>
+          </div>
+        ))}
+        {said?.missed && (
+          <p className="because" style={{ padding: '4px 18px' }}>
+            {said.missed}
+          </p>
+        )}
+        {said?.note && (
+          <p className="mid" style={{ padding: '8px 18px' }}>
+            {said.note}
+          </p>
+        )}
+        {(busy || remote.error || !found.length) && (
+          <p className="mid" style={{ padding: '8px 18px' }}>
+            {busy
+              ? 'Searching GitHub'
+              : wanted && remote.error
+                ? `GitHub could not be searched. ${remote.error}`
+                : found.length
+                  ? ''
+                  : asked.hint || 'No match.'}
+          </p>
+        )}
+      </div>
+    </Sheet>
   );
 }
 
 const IN_LOG: KeyId[] = ['previousPlace', 'nextPlace', 'scroll', 'whole'];
 export const Help = ({ onClose }: { onClose(): void }) => (
-  <div
-    className="veil"
-    onClick={(e) => {
-      if (e.target === e.currentTarget) onClose();
-    }}
-  >
-    <div className="sheet ask wide" role="dialog" aria-label="Keys">
-      <h3>Keys</h3>
-      <div className="keyset">
-        {HELP.map(([title, list]) => (
-          <section key={title}>
-            <h4>{title}</h4>
-            <ul>
-              {list.map(([what, ...ids]) => (
-                <li key={what}>
-                  <span className="mid">{what}</span>
-                  <span>
-                    {ids.map((id) => (
-                      <Key key={id} id={id} />
-                    ))}
-                  </span>
-                </li>
-              ))}
-            </ul>
-          </section>
-        ))}
-      </div>
-      <p className="mid" style={{ marginTop: 12 }}>
-        Click a line number to comment on that line. Drag the edges between columns to resize them. Double-click an edge
-        to put it back. Drag a section of the brief by its name, or move it with ⌥↑ and ⌥↓. In an open log,{' '}
-        {IN_LOG.map(keyLabel).join(' ')} work on the log.
-      </p>
+  <Sheet name="Keys" className="ask wide" onClose={onClose}>
+    <h3>Keys</h3>
+    <div className="keyset">
+      {HELP.map(([title, list]) => (
+        <section key={title}>
+          <h4>{title}</h4>
+          <ul>
+            {list.map(([what, ...ids]) => (
+              <li key={what}>
+                <span className="mid">{what}</span>
+                <span>
+                  {ids.map((id) => (
+                    <Key key={id} id={id} />
+                  ))}
+                </span>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ))}
     </div>
-  </div>
+    <p className="mid" style={{ marginTop: 12 }}>
+      Click a line number to comment on that line. Drag the edges between columns to resize them. Double-click an edge
+      to put it back. Drag a section of the brief by its name, or move it with ⌥↑ and ⌥↓. In an open log,{' '}
+      {IN_LOG.map(keyLabel).join(' ')} work on the log.
+    </p>
+  </Sheet>
 );

@@ -18,6 +18,8 @@ const FRESH: u32 = 1;
 
 mod marks;
 mod past;
+mod scars;
+pub use scars::{DAY, LATER};
 
 pub struct Store {
     db: Mutex<Connection>,
@@ -41,7 +43,8 @@ impl Store {
         db.execute_batch(
             "create table if not exists doc (key text primary key, value text not null, used integer not null default (unixepoch()));
             create table if not exists draft (pr text primary key, value text not null);
-            create table if not exists mark (id integer primary key, at integer not null default (unixepoch()), pr text not null, code text not null, what text not null, note text)",
+            create table if not exists mark (id integer primary key, at integer not null default (unixepoch()), pr text not null, code text not null, what text not null, note text);
+            create table if not exists scar (pr text primary key, approved integer not null, next integer, found text)",
         )?;
         db.execute_batch(crate::guess::TABLE)?;
         db.execute_batch(crate::phone::TABLES)?;

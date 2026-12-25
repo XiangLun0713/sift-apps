@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { api, type Extra, type Reaction, type Remark, refOf } from '../api';
+import { api, type Extra, type Reaction, refOf, type Remark } from '../api';
 import { type Image, used } from '../mention';
 import { called, fileKey, keyOf, type RawPr } from '../model';
 import type { Saying } from '../Remarks';
@@ -21,13 +21,14 @@ export function useRemarks({ checked }: QueueState, { pr }: Rows, { setProblem, 
     );
   const extras = pr ? talkOf[pr.key] : undefined;
   const version = pr && fileKey(pr.raw);
-  // biome-ignore lint/correctness/useExhaustiveDependencies: asked again for new code or news from GitHub, not when the answer arrives
   useEffect(() => {
     if (!pr) return;
     const { raw } = pr;
     // Known comments show at once and are only refreshed.
+    // eslint-disable-next-line react-hooks/exhaustive-effect-dependencies -- asked again for new code or news from GitHub, not when the answer arrives
     const t = setTimeout(() => void fetchTalk(raw), talkOf[pr.key] ? 600 : 150);
     return () => clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- the same
   }, [version, checked]);
 
   const flipFace = (comment: string, content: string) => {

@@ -1,3 +1,4 @@
+mod after;
 mod alerts;
 mod app;
 mod checks;
@@ -9,6 +10,7 @@ mod draft;
 mod edit;
 mod find;
 mod github;
+mod given;
 mod guess;
 mod handoff;
 #[cfg(test)]
@@ -24,6 +26,7 @@ mod pr;
 mod questions;
 mod read;
 mod same;
+mod scars;
 mod setup;
 mod since;
 mod stacks;

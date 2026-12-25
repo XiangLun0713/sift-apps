@@ -14,7 +14,7 @@ export function Notices({ notices: { problem, setProblem, outbox, message } }: {
           </button>
         </div>
       )}
-      <div id="toast" role="status" className={outbox.label || message ? 'on' : ''}>
+      <output id="toast" className={outbox.label || message ? 'on' : ''}>
         {outbox.label ? (
           <Fragment key={outbox.label}>
             <svg viewBox="0 0 18 18" aria-hidden="true">
@@ -28,7 +28,7 @@ export function Notices({ notices: { problem, setProblem, outbox, message } }: {
         ) : (
           <span>{message}</span>
         )}
-      </div>
+      </output>
     </>
   );
 }

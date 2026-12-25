@@ -1,7 +1,7 @@
 import { useMemo } from 'react';
 import { api, type Mark, refOf } from '../api';
 import type { Config } from '../config';
-import type { Spot } from '../Diff';
+import type { Spot } from '../diff/File';
 import type { Guess } from '../judgement/useGuess';
 import { keyLabel } from '../keys';
 import { called, fileKey, type Pr } from '../model';
@@ -25,7 +25,7 @@ export type Review = ReturnType<typeof useReview>;
 /** Your review of the PR you are on: its comments, the verdict, and posting it. */
 export function useReview(
   config: Config,
-  { doneNow, setDone }: QueueState,
+  { mine, doneNow, setDone }: QueueState,
   { pr, setView, setFocus }: Rows,
   { turn }: LayoutState,
   { drafts, change: changeAny, remove: removeDraft, restore }: Drafts,
@@ -131,7 +131,7 @@ export function useReview(
         }),
       back: () => {
         setDone(({ [id]: _, ...rest }) => rest);
-        setView('queue');
+        setView(mine.some((i) => i.id === key) ? 'mine' : 'queue');
         setFocus((f) => (f && f !== 'asking' && f.set.includes(key) ? { ...f, at: f.set.indexOf(key) } : f));
         select(key);
       },

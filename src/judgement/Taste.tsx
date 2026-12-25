@@ -45,7 +45,7 @@ export function Taste({ ai }: { ai: boolean }) {
         <>
           <ul className="tastes">
             {page.lines.map((line, i) => (
-              // biome-ignore lint/suspicious/noArrayIndexKey: a changed line keeps its place, so the button you press beside it stays
+              // eslint-disable-next-line react/no-array-index-key -- a changed line keeps its place, so the button you press beside it stays
               <li key={i}>
                 <Line name={`Line ${i + 1}`} value={line} onSave={(l) => taste.change(i, l)} />
                 <button
