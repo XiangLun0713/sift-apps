@@ -7,6 +7,7 @@ import { useQuestions } from '../questions/useQuestions';
 import { useGuards } from '../reading-aids/useGuards';
 import { useStop } from '../reading-aids/useStop';
 import { useTrail } from '../reading-aids/useTrail';
+import { useLine } from '../search/useLine';
 import { useHold } from '../shell/useHold';
 import { useShell } from '../shell/useShell';
 import { useChecked } from './useChecked';
@@ -69,6 +70,7 @@ export function useSift(config: Config, onConfig: (next: Config) => Promise<void
     notices,
     guess,
   );
+  const goTo = useLine(rows, pane, reading, trail, scroll, notices);
   const stop = useStop(rows, guards, pane, reading, trail, scroll, notices);
   const answers = useAnswers(questions, pane, reading, review, notices);
   const hold = useHold(rows, layout, review, answers, stop, sheet, notices);
@@ -102,6 +104,7 @@ export function useSift(config: Config, onConfig: (next: Config) => Promise<void
     remarks,
     threads,
     moves,
+    goTo,
     review,
     answers,
     hold,
