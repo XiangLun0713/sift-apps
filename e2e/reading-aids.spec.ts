@@ -151,7 +151,7 @@ test('the lines still work while a log is open under the code', async ({ sift, p
   });
   await sift.pick('Change sign-in');
   await page.clock.runFor(1_000);
-  await sift.press('l');
+  await sift.press('Shift+L');
   await expect(page.getByRole('region', { name: 'Check log', exact: true })).toContainText('It broke here');
   await down(sift, 2);
   await expect(on(page)).toHaveAttribute('data-now', '2');
@@ -161,4 +161,42 @@ test('the lines still work while a log is open under the code', async ({ sift, p
   await sift.press('Shift+B');
   await expect(sift.brief.locator('h1')).toHaveText('Change sign-in');
   await expect(on(page)).toHaveAttribute('data-now', '2');
+});
+
+test('in Small corner the lines, a guard and the way back show the code first', async ({ sift, page }) => {
+  await page.addInitScript(() => localStorage.setItem('sift.layout', '"corner"'));
+  await sift.open(later);
+  const show = (part: string) => page.getByRole('button', { name: part, exact: true }).click();
+  await sift.pick('Add a long table');
+  await expect(sift.diff).toBeHidden();
+  await sift.press('Shift+G');
+  await expect(sift.toast).toContainText('Here is the code');
+  await expect(sift.diff).toBeVisible();
+  await show('Brief');
+  await down(sift, 2);
+  await expect(on(page)).toBeVisible();
+  await expect(on(page)).toContainText('readLimit');
+  await sift.press('Shift+G');
+  await expect(sift.toast).toContainText('Guarded');
+
+  await sift.pick('Change sign-in');
+  await show('Brief');
+  await sift.press('a');
+  await expect(sift.toast).toContainText('Here is the code');
+  await expect(sift.diff).toBeVisible();
+  await sift.press('a');
+  await expect(sift.toast).toContainText('This PR changes a line you guard');
+  await expect(on(page)).toBeInViewport();
+  await show('Brief');
+  await page.getByRole('button', { name: /^Guarded lines/ }).click();
+  await page.locator('.guards button.gl').click();
+  await expect(on(page)).toBeVisible();
+  await sift.wait();
+  expect(await sift.calls('review')).toEqual([]);
+
+  await show('Brief');
+  await sift.press('Shift+B');
+  await expect(sift.brief.locator('h1')).toHaveText('Add a long table');
+  await expect(on(page)).toBeVisible();
+  await expect(on(page)).toContainText('readLimit');
 });

@@ -98,12 +98,18 @@ function OwnActions({ sift: { own }, pr }: { sift: Sift; pr: Pr }) {
 }
 
 function Decide({ sift }: { sift: Sift }) {
-  const { claude, review, drafting } = sift;
+  const { claude, review, drafting, layout } = sift;
   return (
     <>
-      <HoldButton sift={sift}>
-        Approve <Key id="approve" />
-      </HoldButton>
+      {layout.hidesCode ? (
+        <button type="button" className="btn main" onClick={() => layout.turn('code')}>
+          Show the code to approve
+        </button>
+      ) : (
+        <HoldButton sift={sift}>
+          Approve <Key id="approve" />
+        </HoldButton>
+      )}
       {claude.ai && !drafting.step && (
         <button
           type="button"

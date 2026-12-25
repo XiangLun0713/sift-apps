@@ -92,3 +92,11 @@ test('only a key that writes one sign can be chosen', () => {
   ]);
   expect(nameOf('approve')).toBe('Approve');
 });
+
+test('the layouts and the log of a failed check have a key each, whatever you start from', () => {
+  for (const preset of Object.values(PRESETS)) {
+    applyKeys(keymapOf(preset));
+    expect(press(keyLabel('layouts').toLowerCase())).toBe('layouts');
+    expect(press('L', { shiftKey: true })).toBe('log');
+  }
+});
