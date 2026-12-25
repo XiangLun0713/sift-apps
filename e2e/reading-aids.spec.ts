@@ -125,3 +125,21 @@ test('a guard is still there after a restart', async ({ sift, page }) => {
   await sift.pick('Change sign-in');
   await expect(page.locator('#diff .gd.hit')).toBeVisible();
 });
+
+test('without the files nobody can tell, so an approval is held back once', async ({ sift, page }) => {
+  await page.addInitScript(() => {
+    const guard = { id: 'g', path: 'src/a.ts', text: 'const limit = 3;', before: '', after: '' };
+    localStorage.setItem('sift.guards', JSON.stringify([{ ...guard, repo: 'acme/web' }]));
+  });
+  await sift.open((w) => {
+    w.fails.files = 'GitHub is slow';
+  });
+  await sift.pick('Change sign-in');
+  await sift.hold('a', 1_500);
+  await expect(sift.toast).toContainText('Sift has not seen the files of this PR yet');
+  await sift.wait();
+  expect(await sift.calls('review')).toEqual([]);
+  await sift.hold('a', 1_500);
+  await sift.wait();
+  await expect.poll(async () => (await sift.calls('review')).length).toBe(1);
+});

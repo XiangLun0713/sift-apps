@@ -6,6 +6,7 @@ import type { Rows } from '../app/useRows';
 import type { Scroll } from '../app/useScroll';
 import { fileKey } from '../model';
 import { goLine } from './goLine';
+import { repoOf } from './guard';
 import type { Guards } from './useGuards';
 import type { Trail } from './useTrail';
 
@@ -22,6 +23,11 @@ export function useStop(
   const shown = useRef(new Set<string>());
   return () => {
     const nameOf = (id: string) => `${id} ${pr && fileKey(pr.raw)}`;
+    if (pr && !pr.files && !shown.current.has(nameOf('files')) && guards.all.some((g) => g.repo === repoOf(pr))) {
+      shown.current.add(nameOf('files'));
+      say('Sift has not seen the files of this PR yet, and you guard a line in this repository');
+      return true;
+    }
     const hit = pr && guards.hits(pr).find((h) => !shown.current.has(nameOf(h.guard.id)));
     if (!hit) return false;
     shown.current.add(nameOf(hit.guard.id));
