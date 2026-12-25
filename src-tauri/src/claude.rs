@@ -48,7 +48,12 @@ pub fn name(pr: &Value) -> String {
 
 /// Leaves the repository's name out, because a renamed repository is not new code.
 pub fn key(pr: &Value, files: &str) -> String {
-    format!("brief:{VERSION}:#{}:{}", pr["number"], hash(&[files]))
+    brief_key(pr, &hash(&[files]))
+}
+
+/// The same for a diff whose hash is known, so a list of PRs needs no diffs.
+pub fn brief_key(pr: &Value, code: &str) -> String {
+    format!("brief:{VERSION}:#{}:{code}", pr["number"])
 }
 
 /// A PR you open while the background is reading it waits for that answer, so nothing is paid for twice.
@@ -102,8 +107,8 @@ pub fn read(store: &Store, pr: &Value, files: &str, own: bool) -> Result<(Value,
     Ok((brief, true))
 }
 
-pub fn check_key(pr: &Value, files: &str) -> String {
-    format!("check:{VERSION}:#{}:{}", pr["number"], hash(&[files]))
+pub fn check_key(pr: &Value, code: &str) -> String {
+    format!("check:{VERSION}:#{}:{code}", pr["number"])
 }
 
 /// A separate look for bugs before a PR may enter the fast lane. It is not told what the first read said.
@@ -113,7 +118,7 @@ pub fn second_read(
     pr: &Value,
     files: &str,
 ) -> Result<(Value, bool), String> {
-    let key = check_key(pr, files);
+    let key = check_key(pr, &hash(&[files]));
     if let Some(known) = store.get(&key).and_then(|k| serde_json::from_str(&k).ok()) {
         return Ok((known, false));
     }
@@ -257,7 +262,7 @@ mod tests {
         let store = Store::memory();
         store
             .put(
-                &check_key(&pr(), "[1]"),
+                &check_key(&pr(), &hash(&["[1]"])),
                 r#"{"said":{"bugs":[],"hold":""}}"#,
             )
             .unwrap();
