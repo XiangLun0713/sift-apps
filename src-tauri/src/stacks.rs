@@ -54,7 +54,7 @@ fn s(v: &Value) -> &str {
     v.as_str().unwrap_or_default()
 }
 
-fn named(pr: &Value) -> Option<PrRef> {
+pub fn named(pr: &Value) -> Option<PrRef> {
     let (owner, repo) = (
         s(&pr["repository"]["owner"]["login"]),
         s(&pr["repository"]["name"]),

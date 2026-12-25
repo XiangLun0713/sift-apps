@@ -1,3 +1,4 @@
+import { after } from './fake/after';
 import { checks } from './fake/checks';
 import { drafting } from './fake/drafting';
 import { guess } from './fake/guess';
@@ -30,6 +31,7 @@ type Tools = { keyOf(pr: unknown): string };
 export type Part = (world: World, tools: Tools) => Record<string, (args: Args) => unknown>;
 
 const PARTS: Part[] = [
+  after,
   checks,
   drafting,
   guess,
