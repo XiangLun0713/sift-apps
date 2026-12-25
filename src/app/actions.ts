@@ -58,6 +58,9 @@ export function keysOf(s: Sift): Partial<Record<KeyId, (e: KeyboardEvent) => voi
     undo: s.notices.outbox.undo,
     list: () => look.setList((x) => !x),
     help: () => sheet.setPanel('help'),
+    // Only with a key of their own. Their keys with ⌘ also work in a text box.
+    search: () => sheet.setPanel('search'),
+    find: pane.openFind,
   };
 }
 
