@@ -1,0 +1,41 @@
+.score b {
+  font-size: 1.85rem;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+}
+.score {
+  margin-top: 14px;
+}
+.dots2 {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin: 8px 0 12px;
+}
+.dots2 i {
+  width: 1rem;
+  height: 1rem;
+  border-radius: 50%;
+  background: var(--ink);
+  border: 2px solid var(--ink);
+}
+.dots2 i.wrong {
+  background: none;
+}
+.guesses {
+  width: 100%;
+  border-collapse: collapse;
+}
+.guesses th {
+  color: var(--dim);
+  font-weight: 400;
+  text-align: left;
+}
+.guesses :is(th, td) {
+  padding: 6px 12px 6px 0;
+  border-bottom: 1px solid var(--line);
+}
+.guesses .wrong td:nth-child(2) {
+  text-decoration: line-through;
+}

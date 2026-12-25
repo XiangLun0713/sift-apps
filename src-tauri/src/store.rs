@@ -8,8 +8,14 @@ use std::{
     sync::{Mutex, MutexGuard},
 };
 
+mod doors;
+pub use doors::{Comment, Door, Suggestion};
+
 /// How many days `used` may run behind. Telling the day costs one write of the document.
 const FRESH: u32 = 1;
+
+mod marks;
+mod past;
 
 pub struct Store {
     db: Mutex<Connection>,
@@ -35,6 +41,9 @@ impl Store {
             create table if not exists draft (pr text primary key, value text not null);
             create table if not exists mark (id integer primary key, at integer not null default (unixepoch()), pr text not null, code text not null, what text not null, note text)",
         )?;
+        db.execute_batch(crate::guess::TABLE)?;
+        db.execute_batch(crate::phone::TABLES)?;
+        db.execute_batch(doors::TABLES)?;
         // Answers were once stored under the repository's name, which can change.
         for kind in ["brief:1:", "check:1:"] {
             db.execute(
@@ -48,7 +57,7 @@ impl Store {
         })
     }
 
-    fn db(&self) -> MutexGuard<'_, Connection> {
+    pub fn db(&self) -> MutexGuard<'_, Connection> {
         self.db.lock().unwrap()
     }
 
@@ -156,31 +165,14 @@ impl Store {
         all.commit().map_err(|e| e.to_string())
     }
 
-    /// Adds to the list of what you decided. `marks` holds what was done, and to which comment.
-    pub fn mark(
-        &self,
-        pr: &str,
-        code: &str,
-        marks: &[(&str, Option<String>)],
-    ) -> Result<(), String> {
-        let mut db = self.db();
-        let all = db.transaction().map_err(|e| e.to_string())?;
-        for (what, note) in marks {
-            all.execute(
-                "insert into mark (pr, code, what, note) values (?, ?, ?, ?)",
-                (pr, code, what, note),
-            )
-            .map_err(|e| e.to_string())?;
-        }
-        all.commit().map_err(|e| e.to_string())
-    }
-
     /// The documents of open PRs are in use, so what is this old belongs to a PR that closed.
     pub fn forget_older_than(&self, days: u32) {
-        let _ = self.db().execute(
+        for old in [
             "delete from doc where used < unixepoch() - ? * 86400",
-            [days],
-        );
+            "delete from suggestion where at < unixepoch() - ? * 86400",
+        ] {
+            let _ = self.db().execute(old, [days]);
+        }
     }
 }
 

@@ -50,9 +50,11 @@ test('CI lists its checks, opens a log and runs the failed ones again', async ({
   await page.clock.runFor(300);
   await expect(ci.getByRole('group')).toContainText('1 failed · 1 passed');
   await ci.getByRole('button', { name: /unit/ }).click();
-  await expect(sift.diff).toContainText('It broke here');
-  await sift.press('Escape');
+  const under = page.getByRole('region', { name: 'Check log', exact: true });
+  await expect(under).toContainText('It broke here');
   await expect(sift.diff).toContainText('src/auth/token.ts');
+  await sift.press('Escape');
+  await expect(under).toHaveCount(0);
   await sift.press('r');
   expect(await sift.calls('rerun')).toEqual([]);
   await sift.wait();
@@ -66,10 +68,10 @@ test('nothing on screen moves when slow parts arrive', async ({ sift, page }) =>
   await sift.pick('Change sign-in');
   const where = () =>
     page
-      .locator('#brief h2, #brief summary')
+      .locator('#brief h2, #brief .st, #brief summary')
       .evaluateAll((all) =>
         all
-          .map((e) => [e.firstChild?.textContent, Math.round(e.getBoundingClientRect().top)])
+          .map((e) => [e.textContent?.match(/^[A-Z][a-z' ]+/)?.[0], Math.round(e.getBoundingClientRect().top)])
           .filter(([, top]) => (top as number) < 700),
       );
   const before = await where();
@@ -81,6 +83,6 @@ test('nothing on screen moves when slow parts arrive', async ({ sift, page }) =>
     [check('a', 'passed', 1), check('b', 'skipped', null)],
   );
   await page.clock.runFor(4_000);
-  await expect(page.locator('#brief h2', { hasText: 'Comments' })).toContainText('None');
+  await expect(page.locator('#brief .st', { hasText: 'Comments' })).toContainText('None');
   expect(await where()).toEqual(before);
 });

@@ -1,12 +1,12 @@
 //! Your own PRs: editing, updating, merging and handing them over.
 
 use crate::{
-    app::{config, log, ours, sent},
+    app::{checkouts, config, log, ours, sent},
     edit, feature, github, given, handoff, own,
     pr::PrRef,
     store::Store,
 };
-use tauri::{AppHandle, Manager, State};
+use tauri::{AppHandle, State};
 
 feature![
     edit_now,
@@ -107,14 +107,8 @@ fn hand_off(
     blockers: Vec<String>,
 ) -> Result<String, String> {
     ours(&app, &pr)?;
-    let folder = config(&app)?.code;
-    if folder.is_empty() {
-        return Err("Choose the folder with your checkouts in Settings first".into());
-    }
-    let folder = match folder.strip_prefix("~/") {
-        Some(rest) => app.path().home_dir().map_err(|e| e.to_string())?.join(rest),
-        None => folder.into(),
-    };
+    let folder =
+        checkouts(&app)?.ok_or("Choose the folder with your checkouts in Settings first")?;
     let done = handoff::open(&store, &folder, &pr, &branch, &blockers);
     log(&app, &format!("hand-off of {pr}: {done:?}"));
     done

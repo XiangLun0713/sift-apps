@@ -1,0 +1,112 @@
+.judge {
+  padding: 4px 24px 40px;
+  max-width: 60rem;
+}
+.judge > section {
+  margin-top: 34px;
+}
+.taste .mid,
+.judge h2 + .mid {
+  margin: 6px 0 10px;
+}
+.scr {
+  display: grid;
+  gap: 6px;
+  justify-items: start;
+  padding: 12px 0;
+  border-top: 1px solid var(--line);
+  overflow-wrap: anywhere;
+}
+.scr b {
+  font-weight: 550;
+}
+.scr > code {
+  font: var(--code) / 1.5 var(--mono);
+  padding: 2px 7px;
+  border-radius: 5px;
+  background: var(--hover);
+}
+.scr > div:last-child {
+  display: flex;
+  gap: 6px;
+}
+.tried {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  font-size: 0.92rem;
+}
+.tried > * {
+  padding: 0.15em 0.6em;
+  border-radius: 6px;
+  background: var(--hover);
+}
+.tried > button:hover {
+  background: var(--sel);
+}
+.tastes {
+  margin: 10px 0 14px;
+}
+.tastes > li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: start;
+  gap: 8px;
+  padding: 6px 0;
+  border-top: 1px solid var(--hair);
+}
+.tastes textarea {
+  width: 100%;
+  font: inherit;
+  line-height: 1.45;
+  color: inherit;
+  background: none;
+  border: 0;
+  border-radius: 5px;
+  padding: 2px 4px;
+  resize: none;
+  field-sizing: content;
+}
+.tastes textarea:hover {
+  background: var(--hover);
+}
+.taste article {
+  padding: 10px 0;
+  border-top: 1px solid var(--hair);
+}
+.taste .skim {
+  margin: 2px 0 8px;
+}
+.taste .advice {
+  font: 1.05rem / 1.42 var(--serif);
+}
+.taste .picks {
+  display: flex;
+  gap: 6px;
+}
+.sheet.script label {
+  grid-template-columns: 11em minmax(0, 1fr);
+}
+.sheet.script textarea {
+  font: inherit;
+}
+.sheet.script fieldset.seg {
+  margin: 12px 0 0 calc(11em + 12px);
+  border: 0;
+  max-width: 100%;
+}
+.script .trial {
+  display: grid;
+  align-content: start;
+  gap: 6px;
+  /* Its place is kept, so that nothing moves when the past PRs arrive. */
+  height: 9.5rem;
+  overflow: hidden auto;
+  margin: 14px 0 10px;
+  padding-top: 10px;
+  border-top: 1px solid var(--line);
+}
+.script .warn,
+.taste .warn {
+  color: var(--med);
+}

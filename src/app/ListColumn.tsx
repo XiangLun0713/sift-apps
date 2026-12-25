@@ -1,6 +1,7 @@
 import { aboutOf } from '../day/glance';
+import { left, TimeChoice } from '../day/TimeChoice';
 import { sheetOf } from '../feature';
-import { merging } from '../groups';
+import { merging, sortsOf } from '../groups';
 import { List } from '../List';
 import type { Pr } from '../model';
 import { agentOf, moveOf } from '../own/move';
@@ -16,8 +17,11 @@ import type { Sift } from './useSift';
 const toggle = (list: string[], id: string) => (list.includes(id) ? list.filter((x) => x !== id) : [...list, id]);
 
 /** The word beside a PR in the list. The last one that applies wins. */
-const marksOf = ({ queue, own, drafts, drafting }: Sift): Record<string, string> =>
+const marksOf = ({ queue, guards, own, drafts, drafting }: Sift): Record<string, string> =>
   Object.fromEntries([
+    ...queue.items.flatMap((i) =>
+      i.prs.filter((p) => guards.hits(p).length).map((p) => [p.key, 'guarded line'] as const),
+    ),
     ...queue.items
       .filter((i) => i.group === 'later')
       .flatMap((i) => i.prs.map((p) => [p.key, untilWords(queue.snoozes[p.key]!, new Date(queue.now))] as const)),
@@ -38,8 +42,9 @@ const nextOf = ({ queue, own }: Sift, p: Pr) =>
 /** The first column: the queue, your own PRs, or the settings pages. */
 export function ListColumn({ sift, features }: { sift: Sift; features: Features }) {
   const { queue, rows, moves, claude } = sift;
-  const { view, sorts, setSorts, flats, setFlats } = rows;
-  const { count, mine } = queue;
+  const { view, sorts, sortBy, fitted, flats, setFlats } = rows;
+  const { mine } = queue;
+  const { count, words } = left(rows.queued, queue.doneNow, !!fitted);
   const inDraft = mine.filter((i) => i.prs[0]!.raw.isDraft).length;
   const foot = <Strip sift={sift} features={features} />;
   if (isPage(rows.selected)) return <PageList sift={sift} features={features} foot={foot} />;
@@ -53,21 +58,25 @@ export function ListColumn({ sift, features }: { sift: Sift; features: Features 
       drafts={marksOf(sift)}
       titles={claude.titles}
       about={(i) => (view === 'mine' ? nextOf(sift, i.prs[0]!) : aboutOf(i, sorts.queue, rows.known))}
+      sort={sorts[view]}
+      sorts={sortsOf(view, rows.known)}
+      flat={flats[view]}
+      count={view === 'mine' ? mine.length : count}
+      note={view === 'mine' ? `open, ${inDraft} in draft` : words}
       tools={
-        view === 'mine' && (
+        view === 'queue' ? (
+          <TimeChoice sift={sift} />
+        ) : (
           <button type="button" className="sortb" onClick={() => sift.sheet.setPanel(sheetOf('own'))}>
             Digest
           </button>
         )
       }
-      sort={sorts[view]}
-      flat={flats[view]}
-      count={view === 'mine' ? mine.length : count}
-      note={view === 'mine' ? `open, ${inDraft} in draft` : count === 1 ? 'needs your review' : 'need your review'}
+      empty={view === 'queue' && fitted ? `Nothing that is ready fits in ${fitted.time} minutes.` : ''}
       onOpen={(id) => rows.setOpen((o) => toggle(o, id))}
       onSelect={moves.select}
       onStep={moves.step}
-      onSort={(s) => setSorts((o) => ({ ...o, [view]: s }))}
+      onSort={sortBy}
       onFlat={(f) => setFlats((o) => ({ ...o, [view]: f }))}
       more={<ExtraGroups sift={sift} features={features} />}
       foot={foot}
