@@ -1,19 +1,47 @@
 import { expect, test } from 'bun:test';
-import { commands, guarded, leaks, risky } from './rules';
+import { commands, doubles, guarded, leaks, risky } from './rules';
+
+const file = (text: string, path = 'a.rs') => ({ path, text });
+const rustFn = (name: string, head = '#[tauri::command(async)]\nfn') => `${head} ${name}() {\n}\n`;
 
 test('every command is known on all three sides', () => {
-  const api = "a: () => invoke<void>('one'), b: () => invoke('two')";
-  expect(commands(api, 'generate_handler![one, two]', "one: () => 1, for (const q of ['two'])")).toEqual([]);
-  expect(commands(api, 'generate_handler![one, three]', 'one: () => 1')).toEqual([
-    'src/api.ts calls two, which main.rs does not offer',
-    'main.rs offers three, which src/api.ts never calls',
-    'e2e/fake.ts has no answer for two',
+  const api = [file("  a: () => invoke<void>('one'),"), file("  b: () => invoke('two'),")];
+  const rust = [
+    file(`feature![one];\n${rustFn('one')}`),
+    file(`feature![\n    two\n];\n${rustFn('two', '#[tauri::command]\npub async fn')}`),
+  ];
+  const fake = [file('  one: () => 1,'), file('  two: (a) => a,')];
+  expect(commands(api, rust, fake)).toEqual([]);
+  expect(commands(api, [rust[0]!, file(`feature![three];\n${rustFn('three')}`)], [fake[0]!])).toEqual([
+    'src/api calls two, which no feature! list offers',
+    'feature! offers three, which src/api never calls',
+    'e2e/fake has no answer for two',
+  ]);
+  expect(commands(api, [...rust, file(rustFn('lost'))], fake)).toEqual([
+    'lost is a command, but no feature! list has it',
   ]);
 });
-test('a command that takes a PR has to check its owner', () => {
-  const make = (body: string) => `#[tauri::command(async)]\nfn merge(app: AppHandle, pr: PrRef) {\n    ${body}\n}`;
+test('two features never share a name', () => {
+  const api = file("  a: () => invoke<void>('one'),");
+  const rust = file(`feature![one];\n${rustFn('one')}`);
+  const fake = file('  one: () => 1,');
+  expect(commands([api, api], [rust, rust], [fake, fake])).toEqual([
+    'two features offer a command named one',
+    'two parts of src/api have a a',
+    'e2e/fake has two answers for one',
+  ]);
+});
+test('a command that takes a PR has to check its owner, in any file', () => {
+  const make = (body: string, head = 'fn merge(app: AppHandle, pr: PrRef)') => [
+    file(`#[tauri::command(async)]\n${head} {\n    ${body}\n}`, 'stacks.rs'),
+  ];
   expect(guarded(make('ours(&app, &pr)?;'))).toEqual([]);
-  expect(guarded(make('own::merge(&pr)'))).toHaveLength(1);
+  expect(guarded(make('own::merge(&pr)'))).toEqual([
+    'stacks.rs: merge takes a PR without calling ours() or may_read()',
+  ]);
+  for (const head of ['pub async fn merge(pr: PrRef)', 'fn merge(\n    all: Vec<PrRef>,\n)', 'fn read(pr: Value)'])
+    expect(guarded(make('go(&pr)', head))).toHaveLength(1);
+  expect(guarded(make('go(&text)', 'fn stack(text: String)'))).toEqual([]);
 });
 test('names, tokens and home folders never get in', () => {
   const f = (text: string) => [{ path: 'a.md', text }];
@@ -26,7 +54,16 @@ test('names, tokens and home folders never get in', () => {
 test('shortcuts around the rules are refused', () => {
   const one = (path: string, text: string) => risky([{ path, text }]).length;
   expect(one('src/a.ts', 'fetch("https://x")')).toBe(1);
+  expect(one('src/a.ts', "import { invoke } from '@tauri-apps/api/core'")).toBe(1);
+  expect(one('src/api/a.ts', "import { invoke } from '@tauri-apps/api/core'")).toBe(0);
   expect(one('src/a.test.ts', 'test.skip("x", f)')).toBe(1);
-  expect(one('src/a.ts', '// biome-ignore lint/a11y: \n')).toBe(1);
-  expect(one('src/a.ts', '// biome-ignore lint/a11y: the list handles keys\n')).toBe(0);
+  expect(one('src/a.ts', '// eslint-disable-next-line jsx-a11y/lang\n')).toBe(1);
+  expect(one('src/a.ts', '// eslint-disable-next-line -- no rule is named\n')).toBe(1);
+  expect(one('src/a.ts', '/* eslint-disable jsx-a11y/lang -- the whole file */\n')).toBe(1);
+  expect(one('src/a.ts', '// eslint-disable-next-line jsx-a11y/lang -- the list handles keys\n')).toBe(0);
+});
+test('a name can be in an object of a JSON file only once', () => {
+  const found = (text: string) => doubles({ path: 'a.json', text });
+  expect(found('{ "a": 1, "b": { "a": 2 }, "a": 3 }')).toEqual(['a.json has "a" twice']);
+  expect(found('{ "a": [{ "b": "a: {" }, { "b": "\\"b\\":" }], "c": "a" }')).toEqual([]);
 });

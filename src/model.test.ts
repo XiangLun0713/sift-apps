@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test';
-import { type ChangedFile, groupOf, link, type Pr, type RawPr, rate, sortItems, toItems, toPr } from './model';
+import { type ChangedFile, groupOf, link, type Pr, rate, type RawPr, sortItems, toItems, toPr } from './model';
 
 const file = (path: string, add = 10): ChangedFile => ({ path, status: 'modified', add, del: 0, patch: '' });
 const rules = {
@@ -84,6 +84,8 @@ test('each PR goes to the group that says what to do', () => {
   expect(groupOf(pr(1, { ...review('old'), ...alone }))).toBe('again');
   expect(groupOf(pr(1, { ...review('old'), ...alone, isDraft: true }))).toBe('author');
   expect(groupOf(pr(1, { ...review('o1'), ...alone }))).toBe('team');
+  // Rust says that the author changed their code since. Nobody has to ask again.
+  expect(groupOf(pr(1, { ...alone, changedSince: true }))).toBe('again');
   const thread = (...who: string[]) => ({
     ...alone,
     reviewThreads: {

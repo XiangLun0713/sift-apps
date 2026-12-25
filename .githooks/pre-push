@@ -1,2 +1,3 @@
 #!/bin/sh
-exec bun run check
+# Everything on a Mac. Elsewhere, all that can run there, and it says what was left to GitHub.
+exec bun run check --push

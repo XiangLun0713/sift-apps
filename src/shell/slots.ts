@@ -1,0 +1,38 @@
+import type { ReactNode } from 'react';
+import type { View } from '../List';
+
+/** A row a feature adds to the list. Selecting it fills the brief and the code, as a PR does. */
+export type ListRow = {
+  id: string;
+  title: string;
+  /** Under the title, on the left and on the right. */
+  note?: string;
+  value?: string;
+  /** In front of the title, where a PR shows its risk. */
+  mark?: ReactNode;
+  brief(): ReactNode;
+  /** The buttons under the brief. */
+  actions?(): ReactNode;
+  code?(): ReactNode;
+};
+/** A group under the PRs. One without rows is not shown. It stands with the PRs to review unless `view` says otherwise. */
+export type ListGroup = { id: string; name: string; view?: View; rows: ListRow[] };
+/** A folded part of the brief of a PR or a stack, which can also stand under the code. `body` runs only while it shows. */
+export type Section = {
+  id: string;
+  title: string;
+  count?: ReactNode;
+  /** Why it has nothing to show under the code now. Until it has, it stays in the brief. */
+  idle?: string;
+  /** Its body scrolls by itself, up to its own edges. */
+  fill?: boolean;
+  body(): ReactNode;
+};
+/** A page of settings, in the same three columns: the names in the list, then `brief` and `code`. */
+export type Page = { id: string; name: string; brief(): ReactNode; code?(): ReactNode };
+
+/** What is selected when it is not a PR or a stack. Two features may use the same name, so theirs is in front. */
+export const rowOf = (feature: string, id: string) => `row:${feature}/${id}`;
+export const pageOf = (feature: string, id: string) => `page:${feature}/${id}`;
+export const isRow = (selected: string | null) => !!selected?.startsWith('row:');
+export const isPage = (selected: string | null) => !!selected?.startsWith('page:');

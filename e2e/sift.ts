@@ -1,6 +1,6 @@
-import { test as base, expect, type Locator, type Page } from '@playwright/test';
-import { type Call, installFake } from './fake';
-import { world as start, type World } from './world';
+import { expect, type Locator, type Page, test as base } from '@playwright/test';
+import { type Call, fakeScript } from './fake';
+import { type World, world as start } from './world';
 
 export class Sift {
   constructor(readonly page: Page) {}
@@ -8,7 +8,7 @@ export class Sift {
   async open(change: (w: World) => void = () => {}) {
     const world = structuredClone(start);
     change(world);
-    await this.page.addInitScript(installFake, world);
+    await this.page.addInitScript({ content: fakeScript(world) });
     await this.page.goto('/');
     // Keys pressed before this would reach nobody.
     await expect(this.page.locator('#app, .setup')).toBeVisible();
@@ -29,6 +29,12 @@ export class Sift {
     await this.page.keyboard.press('2');
   }
   press = (key: string) => this.page.keyboard.press(key);
+  /** Holds a key for this long. */
+  async hold(key: string, ms: number) {
+    await this.page.keyboard.down(key);
+    await this.page.clock.runFor(ms);
+    await this.page.keyboard.up(key);
+  }
   /** Types as you would: once the cursor is in a text box. */
   async type(text: string) {
     await expect(this.page.locator('input:focus, textarea:focus')).toHaveCount(1);

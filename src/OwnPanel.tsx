@@ -1,5 +1,8 @@
 import type { Plan, Way } from './api';
-import { blockers, called, type Pr } from './model';
+import { blockers } from './groups';
+import { Key } from './Key';
+import { called, type Pr } from './model';
+import { Sheet } from './Sheet';
 
 export const METHODS: Record<string, string> = { MERGE: 'Merge commit', SQUASH: 'Squash', REBASE: 'Rebase' };
 const TITLE: Record<Way, string> = {
@@ -46,81 +49,74 @@ export function OwnPanel({ pr, plan, error, method, onMethod, onGo, onClose }: P
       .join(' · ');
   const notes = draft ? left : plan ? (plan.way === 'stop' ? [] : plan.why) : [];
   return (
-    <div
-      className="veil"
-      onClick={(e) => {
-        if (e.target === e.currentTarget) onClose();
-      }}
-    >
-      <div className="sheet ask own" role="dialog" aria-label={title}>
-        <h3>{title}</h3>
-        <p className="mid">
-          {name} · {pr.title}
-        </p>
-        {error && <p className="minus">{error}</p>}
-        {!draft && !plan && !error && <p className="mid">Asking GitHub how this can merge</p>}
-        {plan && !draft && (
-          <dl>
-            <dt>Into</dt>
-            <dd>{plan.base}</dd>
-            {plan.methods.length > 0 && plan.way !== 'stop' && plan.way !== 'no' && (
-              <>
-                <dt>Method</dt>
-                <dd>
-                  {plan.methods.length > 1 ? (
-                    <span className="seg">
-                      {plan.methods.map((m) => (
-                        <button type="button" key={m} aria-pressed={m === method} onClick={() => onMethod(m)}>
-                          {METHODS[m]}
-                        </button>
-                      ))}
-                    </span>
-                  ) : (
-                    METHODS[plan.methods[0]!]
-                  )}
-                </dd>
-              </>
-            )}
-            <dt>Checks</dt>
-            <dd>{checks || 'None'}</dd>
-            <dt>Approved by</dt>
-            <dd>{list(plan.approved) || 'Nobody'}</dd>
-          </dl>
-        )}
-        {notes.length > 0 && (
-          <>
-            <p className="hd">
-              {draft ? 'Still open' : plan?.way === 'auto' ? 'GitHub merges it once this is done' : 'In the way'}
-            </p>
-            <ul>
-              {notes.map((n) => (
-                <li key={n}>{n}</li>
-              ))}
-            </ul>
-          </>
-        )}
-        {plan && !draft && plan.way !== 'no' && plan.way !== 'stop' && plan.warn.length > 0 && (
-          <>
-            <p className="hd">Before you merge</p>
-            <ul className="warn">
-              {plan.warn.map((n) => (
-                <li key={n}>{n}</li>
-              ))}
-            </ul>
-          </>
-        )}
-        {draft && <p className="mid">Its reviewers are told as soon as it is ready.</p>}
-        <div className="go">
-          <button type="button" className="btn bare" onClick={onClose}>
-            Close <kbd>esc</kbd>
-          </button>
-          {go && (
-            <button type="button" className="btn main" disabled={!draft && !plan} onClick={onGo}>
-              {go} <kbd>⌘⏎</kbd>
-            </button>
+    <Sheet name={title} className="ask own" onClose={onClose}>
+      <h3>{title}</h3>
+      <p className="mid">
+        {name} · {pr.title}
+      </p>
+      {error && <p className="minus">{error}</p>}
+      {!draft && !plan && !error && <p className="mid">Asking GitHub how this can merge</p>}
+      {plan && !draft && (
+        <dl>
+          <dt>Into</dt>
+          <dd>{plan.base}</dd>
+          {plan.methods.length > 0 && plan.way !== 'stop' && plan.way !== 'no' && (
+            <>
+              <dt>Method</dt>
+              <dd>
+                {plan.methods.length > 1 ? (
+                  <span className="seg">
+                    {plan.methods.map((m) => (
+                      <button type="button" key={m} aria-pressed={m === method} onClick={() => onMethod(m)}>
+                        {METHODS[m]}
+                      </button>
+                    ))}
+                  </span>
+                ) : (
+                  METHODS[plan.methods[0]!]
+                )}
+              </dd>
+            </>
           )}
-        </div>
+          <dt>Checks</dt>
+          <dd>{checks || 'None'}</dd>
+          <dt>Approved by</dt>
+          <dd>{list(plan.approved) || 'Nobody'}</dd>
+        </dl>
+      )}
+      {notes.length > 0 && (
+        <>
+          <p className="hd">
+            {draft ? 'Still open' : plan?.way === 'auto' ? 'GitHub merges it once this is done' : 'In the way'}
+          </p>
+          <ul>
+            {notes.map((n) => (
+              <li key={n}>{n}</li>
+            ))}
+          </ul>
+        </>
+      )}
+      {plan && !draft && plan.way !== 'no' && plan.way !== 'stop' && plan.warn.length > 0 && (
+        <>
+          <p className="hd">Before you merge</p>
+          <ul className="warn">
+            {plan.warn.map((n) => (
+              <li key={n}>{n}</li>
+            ))}
+          </ul>
+        </>
+      )}
+      {draft && <p className="mid">Its reviewers are told as soon as it is ready.</p>}
+      <div className="go">
+        <button type="button" className="btn bare" onClick={onClose}>
+          Close <Key id="close" />
+        </button>
+        {go && (
+          <button type="button" className="btn main" disabled={!draft && !plan} onClick={onGo}>
+            {go} <Key id="confirm" />
+          </button>
+        )}
       </div>
-    </div>
+    </Sheet>
   );
 }

@@ -47,6 +47,24 @@ export const KeysIcon = () => (
     <path d="M4.2 6.6h.01M6.7 6.6h.01M9.3 6.6h.01M11.8 6.6h.01M5.2 9.5h5.6" />
   </Icon>
 );
+export const UnderIcon = () => (
+  <Icon>
+    <rect x="1.6" y="2.2" width="12.8" height="11.6" rx="2" />
+    <path d="M1.8 9.5h12.4" />
+  </Icon>
+);
+export const LayoutIcon = () => (
+  <Icon>
+    <rect x="1.6" y="2.2" width="12.8" height="11.6" rx="2" />
+    <path d="M6 2.4v11.2M6.2 8.5h8" />
+  </Icon>
+);
+export const PetIcon = () => (
+  <Icon>
+    <path d="M2.6 13.4V6.6l1.2-4.2 2.9 2.4h2.6l2.9-2.4 1.2 4.2v6.8z" />
+    <path d="M6.2 8.6v.6M9.8 8.6v.6" />
+  </Icon>
+);
 export const SearchIcon = () => (
   <Icon>
     <circle cx="7" cy="7" r="4.4" />

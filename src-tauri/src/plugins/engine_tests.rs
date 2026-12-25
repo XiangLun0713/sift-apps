@@ -1,0 +1,198 @@
+use super::*;
+use rquickjs::Promise;
+use serde_json::json;
+
+const CHILD: &str = "SIFT_TEST_PLUGIN";
+
+fn try_it(code: &str) -> Answer {
+    run_here(&Job {
+        code: code.into(),
+        pr: json!({ "id": 7, "title": "Tidy", "files": [{ "path": "a.ts", "added": ["x"], "removed": [] }] }),
+    })
+}
+fn wrong(code: &str) -> String {
+    try_it(code).unwrap_err()
+}
+
+#[test]
+fn a_pull_request_goes_in_and_parts_come_out() {
+    let said = try_it(
+        "pr => [{ big: pr.files.length, label: 'files' }, { text: pr.title },\n{ list: pr.files.map(f => f.path) }, { bars: [['a', 2]] }];\n",
+    );
+    let text = |s: &str| s.to_string();
+    assert_eq!(
+        said.unwrap(),
+        [
+            Part::Big {
+                big: text("1"),
+                label: text("files")
+            },
+            Part::Text { text: text("Tidy") },
+            Part::List {
+                list: vec![text("a.ts")],
+                more: 0
+            },
+            Part::Bars {
+                bars: vec![(text("a"), 2.0)],
+                more: 0
+            },
+        ]
+    );
+}
+
+#[test]
+fn long_answers_are_cut_and_say_so() {
+    let said = try_it("() => [{ list: Array(25).fill('x'.repeat(400)) }]").unwrap();
+    let [Part::List { list, more }] = &said[..] else {
+        panic!("{said:?}")
+    };
+    assert_eq!((list.len(), *more), (20, 5));
+    assert_eq!(list[0].chars().count(), 301);
+    assert!(wrong("() => Array(13).fill({ text: 'x' })").contains("at most 12"));
+}
+
+#[test]
+fn a_mistake_says_what_and_where() {
+    assert_eq!(wrong("pr =>\n  nope()"), "Line 2: nope is not defined");
+    assert!(wrong("pr => [\n\n}").starts_with("Line 3: "));
+    assert_eq!(wrong("() => { throw 'no' }"), "no");
+    assert!(wrong("42").starts_with("A plugin is one function"));
+    for code in ["() => {}", "() => 'x'", "async () => []"] {
+        assert_eq!(wrong(code), NO_LIST, "{code}");
+    }
+    for code in [
+        "() => [{ text: 'a' }, { html: '<b>' }]",
+        "() => [{ text: 'a' }, null]",
+        "() => [{ text: 'a' }, { bars: [['a', NaN]] }]",
+        "() => [{ text: 'a' }, { list: [{}] }]",
+    ] {
+        assert!(wrong(code).starts_with("Sift cannot draw part 2"), "{code}");
+    }
+}
+
+#[test]
+fn every_example_works() {
+    for e in crate::plugins::EXAMPLES {
+        assert!(!try_it(e.1).unwrap().is_empty(), "{}", e.0);
+    }
+}
+
+/// Everything a plugin can name. A new name here must be looked at before it is allowed.
+#[test]
+fn there_is_only_the_language_itself() {
+    const LANGUAGE: &str = "Object Function Error EvalError RangeError ReferenceError SyntaxError TypeError URIError \
+        InternalError AggregateError SuppressedError Iterator Array parseInt parseFloat isNaN isFinite queueMicrotask \
+        decodeURI decodeURIComponent encodeURI encodeURIComponent escape unescape Infinity NaN undefined eval Number \
+        Boolean String Math Reflect Symbol DisposableStack AsyncDisposableStack globalThis BigInt Date RegExp JSON \
+        Proxy Map Set WeakMap WeakSet WeakRef FinalizationRegistry ArrayBuffer SharedArrayBuffer Uint8ClampedArray \
+        Int8Array Uint8Array Int16Array Uint16Array Int32Array Uint32Array BigInt64Array BigUint64Array Float16Array \
+        Float32Array Float64Array DataView Atomics Promise DOMException btoa atob performance";
+    let known: Vec<_> = LANGUAGE.split_whitespace().collect();
+    let (_js, context) = engine().unwrap();
+    let ask = "Reflect.ownKeys(globalThis).filter(k => typeof k === 'string')";
+    let names: Vec<String> = context.with(|js| js.eval(ask).unwrap());
+    let new: Vec<_> = names
+        .iter()
+        .filter(|n| !known.contains(&n.as_str()))
+        .collect();
+    assert!(new.is_empty(), "{new:?}");
+}
+
+#[test]
+fn no_network_no_files_and_none_of_sifts_commands() {
+    for name in [
+        "fetch",
+        "XMLHttpRequest",
+        "WebSocket",
+        "require",
+        "process",
+        "std",
+        "os",
+        "Deno",
+        "Bun",
+        "window",
+        "document",
+        "localStorage",
+        "__TAURI__",
+        "__TAURI_INTERNALS__",
+        "importScripts",
+        "setTimeout",
+        "console",
+    ] {
+        assert_eq!(
+            wrong(&format!("() => {name}('x')")),
+            format!("Line 1: {name} is not defined")
+        );
+    }
+    // Loading other code is part of the language, so it is there, but finds nothing.
+    for from in ["fs", "std", "os", "/etc/hosts", "https://example.com/a.js"] {
+        let (_js, context) = engine().unwrap();
+        context.with(|js| {
+            let load: Promise = js.eval(format!("import('{from}')")).unwrap();
+            let said = load.finish::<Js>().catch(&js);
+            assert!(
+                matches!(said, Err(CaughtError::Exception(_))),
+                "{from}: {said:?}"
+            );
+        });
+    }
+}
+
+#[test]
+fn one_that_never_ends_is_stopped() {
+    for code in [
+        "() => { while (true) {} }",
+        "() => { for (;;) try { while (true) {} } catch {} }",
+        "() => /(a+)+$/.test('a'.repeat(40) + 'b')",
+        "() => [{ toJSON() { while (true) {} } }]",
+    ] {
+        assert_eq!(wrong(code), TOO_LONG, "{code}");
+    }
+    let start = Instant::now();
+    assert!(
+        wrong("() => { const a = []; for (;;) a.push('x'.repeat(1e6)) }").starts_with("Stopped")
+    );
+    assert!(wrong("() => { const f = () => f(); f() }").contains("call stack"));
+    assert!(start.elapsed() < Duration::from_secs(3));
+}
+
+/// Not a test of its own: `in_a_child` starts it as the process that runs a plugin.
+#[test]
+fn the_child() {
+    if std::env::var_os(CHILD).is_some() {
+        child();
+    }
+}
+fn in_a_child(code: &str) -> Answer {
+    let mut program = Command::new("/usr/bin/env");
+    program
+        .arg(format!("{CHILD}=1"))
+        .arg(std::env::current_exe().unwrap())
+        .args([
+            "--exact",
+            "plugins::engine::tests::the_child",
+            "--nocapture",
+        ]);
+    let job = Job {
+        code: code.into(),
+        pr: json!({ "title": "Tidy" }),
+    };
+    run_in(program, job)
+}
+
+#[test]
+fn the_process_of_a_plugin_answers_and_can_be_stopped() {
+    let said = in_a_child("pr => [{ text: pr.title }]").unwrap();
+    assert_eq!(
+        said,
+        [Part::Text {
+            text: "Tidy".into()
+        }]
+    );
+    assert!(in_a_child("pr => nope").unwrap_err().contains("nope"));
+    // The engine sorts this without ever looking at the clock.
+    let start = Instant::now();
+    let stuck = "() => { const a = []; a.length = 4294967295; a.sort(); return [] }";
+    assert_eq!(in_a_child(stuck).unwrap_err(), TOO_LONG);
+    assert!(start.elapsed() < LAST + Duration::from_secs(2));
+}

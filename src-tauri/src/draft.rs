@@ -5,6 +5,7 @@ use crate::{
     code::Trees,
     github,
     store::Store,
+    taste,
 };
 use serde::Deserialize;
 use serde_json::{Value, json};
@@ -21,6 +22,8 @@ pub struct Desk<'a> {
     pub root: &'a Path,
     /// How you write, and what Claude learnt from your edits.
     pub tone: &'a str,
+    /// What you care about, one line each.
+    pub taste: &'a [String],
 }
 
 #[derive(Deserialize)]
@@ -126,7 +129,7 @@ pub fn draft(
         let found = claude::ask(
             "opus",
             Place::Code(code),
-            &format!("{question}\n\n{tone}"),
+            &format!("{question}\n\n{tone}\n\n{}", taste::told(desk.taste)),
             include_str!("../prompts/find.txt"),
             include_str!("../prompts/find.json"),
         )?;
@@ -259,6 +262,7 @@ mod tests {
             trees: &Trees::default(),
             root: Path::new("/nowhere"),
             tone: "",
+            taste: &[],
         };
         let (_, asked) = draft(&desk, &json!({ "number": 7 }), "[1]", |_| {}).unwrap();
         assert!(!asked);
@@ -290,6 +294,7 @@ mod tests {
             trees: &Trees::default(),
             root: Path::new(&root),
             tone: &tone,
+            taste: &[],
         };
         let from = std::time::Instant::now();
         let (done, _) = draft(&desk, pr, &files, |s| {

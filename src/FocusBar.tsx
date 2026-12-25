@@ -1,15 +1,17 @@
 import { type Focus, minutes, plan } from './focus';
-import type { Item, Pr } from './model';
+import type { Item } from './groups';
+import { Key } from './Key';
+import type { Pr } from './model';
 
 const Close = ({ onClose }: { onClose(): void }) => (
   <button type="button" className="btn bare" onClick={onClose}>
-    Close <kbd>esc</kbd>
+    Close <Key id="close" />
   </button>
 );
 
 type StartProps = { items: Item[]; done: Record<string, string>; onStart(set: string[]): void; onClose(): void };
 export const FocusStart = ({ items, done, onStart, onClose }: StartProps) => (
-  <div id="focus" role="dialog" aria-label="Focus mode">
+  <dialog open id="focus" aria-label="Focus mode">
     <div className="ft" data-tauri-drag-region>
       <span className="sp" />
       <Close onClose={onClose} />
@@ -35,14 +37,14 @@ export const FocusStart = ({ items, done, onStart, onClose }: StartProps) => (
         })}
       </div>
     </div>
-  </div>
+  </dialog>
 );
 
 type EndProps = { focus: Focus; done: Record<string, string>; left: number; onClose(): void };
 export function FocusEnd({ focus, done, left, onClose }: EndProps) {
   const counts = Map.groupBy(focus.set, (k) => done[k] ?? 'Skipped');
   return (
-    <div id="focus" role="dialog" aria-label="Focus mode">
+    <dialog open id="focus" aria-label="Focus mode">
       <div className="ft" data-tauri-drag-region />
       <div className="start">
         <h1>That's the set</h1>
@@ -52,11 +54,11 @@ export function FocusEnd({ focus, done, left, onClose }: EndProps) {
         </p>
         <div className="times">
           <button type="button" style={{ minWidth: 0 }} onClick={onClose}>
-            Back to the queue <kbd>⏎</kbd>
+            Back to the queue <Key id="go" />
           </button>
         </div>
       </div>
-    </div>
+    </dialog>
   );
 }
 
@@ -71,10 +73,10 @@ export function FocusBar({ focus, prs, onStep, onClose }: BarProps) {
       </span>
       <span className="step kj">
         <button type="button" title="Previous PR" onClick={() => onStep(-1)}>
-          <kbd>↑</kbd>
+          <Key id="previousPr" />
         </button>
         <button type="button" title="Next PR" onClick={() => onStep(1)}>
-          <kbd>↓</kbd>
+          <Key id="nextPr" />
         </button>
       </span>
       <div className="bars">

@@ -1,13 +1,16 @@
 //! Everything Sift asks GitHub, through the `gh` login.
 
 use crate::{
+    claude,
     pr::{PrRef, is_name},
+    since,
     store::Store,
 };
 use base64::{Engine, engine::general_purpose::STANDARD};
 use serde::Deserialize;
 use serde_json::{Value, json};
 use std::{
+    collections::{BTreeSet, HashSet},
     io::Write,
     path::PathBuf,
     process::{Command, Output, Stdio},
@@ -18,15 +21,18 @@ use std::{
     thread,
 };
 
-const PR: &str = "fragment F on PullRequest{repository{name owner{login}} number title body url isDraft state createdAt updatedAt author{login} additions deletions changedFiles baseRefName headRefName headRefOid mergeable isInMergeQueue autoMergeRequest{enabledAt} reviewDecision viewerLatestReview{state submittedAt commit{oid}} reviewRequests(first:30){nodes{requestedReviewer{__typename ... on User{login} ... on Team{slug}}}} latestReviews(first:20){nodes{author{login} state}} commits(last:1){nodes{commit{statusCheckRollup{state}}}} reviewThreads(first:60){nodes{id isResolved path line comments(first:20){nodes{author{__typename login} bodyText createdAt}}}}}";
+pub const PR: &str = "fragment F on PullRequest{repository{name owner{login} defaultBranchRef{name}} stack{size} number title body url isDraft state createdAt updatedAt author{__typename login} additions deletions changedFiles baseRefName headRefName headRefOid mergeable isInMergeQueue autoMergeRequest{enabledAt} reviewDecision viewerLatestReview{state submittedAt commit{oid}} reviewRequests(first:30){nodes{requestedReviewer{__typename ... on User{login} ... on Team{slug}}}} latestReviews(first:20){nodes{author{__typename login} state}} timelineItems(last:30,itemTypes:[REVIEW_REQUESTED_EVENT,READY_FOR_REVIEW_EVENT]){nodes{__typename ... on ReviewRequestedEvent{createdAt requestedReviewer{... on User{login} ... on Team{slug}}} ... on ReadyForReviewEvent{createdAt}}} commits(last:1){nodes{commit{statusCheckRollup{state}}}} reviewThreads(first:60){nodes{id isResolved path line comments(first:20){nodes{author{__typename login} bodyText createdAt}}}}}";
 
+/// Your own `gh` when you have one, otherwise the one inside the app. Both keep the login in the same place.
 /// An app started from Finder or at login does not get the shell's PATH.
 pub fn program() -> Result<PathBuf, String> {
+    let shipped = std::env::current_exe().map(|sift| sift.with_file_name("gh"));
     ["/opt/homebrew/bin/gh", "/usr/local/bin/gh"]
         .iter()
         .map(PathBuf::from)
+        .chain(shipped)
         .find(|p| p.exists())
-        .ok_or("gh was not found in /opt/homebrew/bin or /usr/local/bin".into())
+        .ok_or("gh was not found in the app, /opt/homebrew/bin or /usr/local/bin".into())
 }
 
 fn command(args: &[&str]) -> Result<Command, String> {
@@ -128,8 +134,12 @@ fn upload(
     }
 }
 
-/// Text goes in through stdin, so nothing a person typed becomes an argument.
 pub fn send(args: &[&str], body: &Value) -> Result<(), String> {
+    answer(args, body).map(|_| ())
+}
+
+/// Text goes in through stdin, so nothing a person typed becomes an argument.
+pub fn answer(args: &[&str], body: &Value) -> Result<String, String> {
     let mut child = command(args)?
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())
@@ -142,7 +152,7 @@ pub fn send(args: &[&str], body: &Value) -> Result<(), String> {
         .unwrap()
         .write_all(body.to_string().as_bytes())
         .map_err(|e| e.to_string())?;
-    read(child.wait_with_output().map_err(|e| e.to_string())?).map(|_| ())
+    read(child.wait_with_output().map_err(|e| e.to_string())?)
 }
 
 pub fn graphql(query: &str, vars: &[(&str, &str)]) -> Result<Value, String> {
@@ -212,12 +222,44 @@ fn files_key(pr: &Value) -> String {
     )
 }
 
+/// The same name for a PR that is known by its parts.
+pub fn files_key_of(pr: &PrRef, commit: &str) -> String {
+    format!("files:{}/{}#{}@{commit}", pr.owner, pr.repo, pr.number)
+}
+
+/// The other way round.
+pub fn from_files_key(key: &str) -> Option<(PrRef, String)> {
+    let (name, commit) = key.strip_prefix("files:")?.split_once('@')?;
+    let (repo, number) = name.split_once('#')?;
+    let (owner, repo) = repo.split_once('/')?;
+    let pr = PrRef {
+        owner: owner.into(),
+        repo: repo.into(),
+        number: number.parse().ok()?,
+    };
+    Some((pr, commit.into()))
+}
+
 fn s(v: &Value) -> &str {
     v.as_str().unwrap_or_default()
 }
 
+/// The files as last fetched. It never asks GitHub.
 pub fn known_files(store: &Store, pr: &Value) -> Option<String> {
     store.get(&files_key(pr))
+}
+
+/// The hash of the stored diff, worked out once. A diff can be 400 KB, and the list needs only this.
+pub fn known_code(store: &Store, pr: &Value) -> Option<String> {
+    let files = files_key(pr);
+    let key = files.replacen("files:", "code:", 1);
+    if let Some(known) = store.get(&key) {
+        store.in_use(&files);
+        return Some(known);
+    }
+    let code = claude::hash(&[&store.get(&files)?]);
+    let _ = store.put(&key, &code);
+    Some(code)
 }
 
 /// Every changed file with its whole patch, kept per commit so a PR is fetched again only after a push.
@@ -384,41 +426,84 @@ fn needs_you_again(pr: &Value, me: &str) -> bool {
         })
 }
 
+/// PRs that a bot opened and gave to you. One that also waits for your review is in the queue already.
+fn opened_for_you(found: Vec<Value>, asked: &[Value]) -> Vec<Value> {
+    let queued: HashSet<&str> = asked.iter().map(|p| s(&p["url"])).collect();
+    (found.into_iter())
+        .filter(|p| p["author"]["__typename"] == "Bot" && !queued.contains(s(&p["url"])))
+        .collect()
+}
+
+/// Marks the PRs with news since your review. Of those after the first `sure`, the others stay away.
+fn come_back(asked: Vec<Value>, sure: usize, news: &BTreeSet<usize>) -> Vec<Value> {
+    (asked.into_iter().enumerate())
+        .filter(|(i, _)| *i < sure || news.contains(i))
+        .map(|(i, mut pr)| {
+            if news.contains(&i) {
+                pr["changedSince"] = true.into();
+            }
+            pr
+        })
+        .collect()
+}
+
 /// Reads the queue and your own PRs, then the files of every PR that is new or was pushed to.
 /// `scope` limits it to your owners.
 pub fn sync(store: &Store, scope: &str) -> Result<String, String> {
     let base = format!("is:pr is:open archived:false {scope}");
-    let (asked, mine, before) = thread::scope(|t| {
+    let (asked, mine, before, agents) = thread::scope(|t| {
         let asked = t.spawn(|| search(&format!("{base} review-requested:@me"), PR));
         let mine = t.spawn(|| search(&format!("{base} author:@me"), PR));
         let before = format!("{base} reviewed-by:@me -author:@me -review-requested:@me");
         let before = t.spawn(move || search(&before, PR));
+        let agents = t.spawn(|| search(&format!("{base} assignee:@me -author:@me"), PR));
         (
             asked.join().unwrap(),
             mine.join().unwrap(),
             before.join().unwrap(),
+            agents.join().unwrap(),
         )
     });
     let ((me, mut asked), (_, mine)) = (asked?, mine?);
-    asked.extend(before?.1.into_iter().filter(|p| needs_you_again(p, &me)));
-    let all: Vec<&Value> = asked.iter().chain(&mine).collect();
+    let (again, rest): (Vec<Value>, Vec<Value>) =
+        (before?.1.into_iter()).partition(|p| needs_you_again(p, &me));
+    asked.extend(again);
+    // These come back only when the author's own code changed, which takes their files to tell.
+    let sure = asked.len();
+    asked.extend(rest.into_iter().filter(|p| since::reviewed(p).is_some()));
+    let heads = since::heads(store);
+    let agents = opened_for_you(agents?.1, &asked[..sure]);
+    let all: Vec<&Value> = asked.iter().chain(&mine).chain(&agents).collect();
     let (next, failed) = (AtomicUsize::new(0), Mutex::new(Vec::new()));
+    let news = Mutex::new(BTreeSet::new());
     thread::scope(|t| {
         for _ in 0..6 {
             t.spawn(|| {
-                while let Some(pr) = all.get(next.fetch_add(1, Ordering::Relaxed)) {
-                    if let Err(e) = files(store, pr) {
-                        failed
-                            .lock()
-                            .unwrap()
-                            .push(format!("#{}: {e}", pr["number"]));
+                loop {
+                    let i = next.fetch_add(1, Ordering::Relaxed);
+                    let Some(pr) = all.get(i) else { break };
+                    match files(store, pr) {
+                        Ok(now) => {
+                            since::keep_answers(store, pr, &now, heads.get(&claude::name(pr)));
+                            if i < asked.len() && since::changed(store, pr, &now) {
+                                news.lock().unwrap().insert(i);
+                            }
+                        }
+                        Err(e) => {
+                            let what = format!("#{}: {e}", pr["number"]);
+                            failed.lock().unwrap().push(what);
+                        }
                     }
                 }
             });
         }
     });
     let failed = failed.into_inner().unwrap();
-    let doc = json!({ "me": me, "asked": asked, "mine": mine, "failed": failed }).to_string();
+    let asked = come_back(asked, sure, &news.into_inner().unwrap());
+    // Only now, because a PR that stays away from the queue must still be among yours.
+    let agents = opened_for_you(agents, &asked);
+    let doc = json!({ "me": me, "asked": asked, "mine": mine, "agents": agents, "failed": failed })
+        .to_string();
     store.put("queue", &doc)?;
     Ok(doc)
 }
@@ -547,6 +632,21 @@ mod tests {
         )));
         assert!(!needs(pr("COMMENTED", "old", false, vec![me, bot])));
         assert!(!needs(pr("COMMENTED", "old", false, vec![lee])));
+    }
+
+    #[test]
+    fn only_a_bot_opens_a_pr_for_you_and_none_is_listed_twice() {
+        let pr = |n: u64, kind: &str| json!({ "url": format!("u/{n}"), "author": { "__typename": kind } });
+        let found = vec![pr(1, "Bot"), pr(2, "User"), pr(3, "Bot")];
+        assert_eq!(opened_for_you(found, &[pr(3, "Bot")]), [pr(1, "Bot")]);
+    }
+
+    #[test]
+    fn a_pr_you_commented_on_comes_back_with_news_only() {
+        let pr = |n: u64| json!({ "number": n });
+        let back = come_back(vec![pr(1), pr(2), pr(3), pr(4)], 2, &BTreeSet::from([1, 3]));
+        let new = |n: u64| json!({ "number": n, "changedSince": true });
+        assert_eq!(back, [pr(1), new(2), new(4)]);
     }
 
     #[test]

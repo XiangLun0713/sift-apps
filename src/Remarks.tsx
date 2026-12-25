@@ -1,8 +1,11 @@
 import { useEffect, useRef, useState } from 'react';
 import type { Remark } from './api';
-import { age } from './bits';
+import { age, Still } from './bits';
 import { Clamp } from './Clamp';
 import { Faces } from './Faces';
+import { Html } from './Html';
+import { Key } from './Key';
+import { keyed } from './keyed';
 import type { Image } from './mention';
 import { Write } from './Write';
 
@@ -14,8 +17,6 @@ const DID: Record<string, string> = {
 };
 const SHOWN = 4;
 
-// GitHub has already cleaned this HTML, and the page's policy blocks scripts from anywhere else.
-const Body = ({ html }: { html: string }) => <div className="body" dangerouslySetInnerHTML={{ __html: html }} />;
 /** Only comments you did not ask to see are cut to a few lines. */
 const One = ({
   r,
@@ -42,10 +43,10 @@ const One = ({
       )}
     </p>
     {whole ? (
-      <Body html={r.html} />
+      <Html html={r.html} />
     ) : (
       <Clamp>
-        <Body html={r.html} />
+        <Html html={r.html} />
       </Clamp>
     )}
     <Faces id={r.id} reactions={r.reactions} />
@@ -79,12 +80,9 @@ export function Remarks({ all, sent, saying, canSay, onType, onImage, onOpen, on
   }, [again]);
   const people = all?.filter((r) => !r.bot && !r.hidden) ?? [];
   const shown = more ? people : people.slice(-SHOWN);
-  if (all && !people.length && !sent.length && !canSay) return null;
   return (
     <div id="remarks">
-      <h2>
-        Comments<span>{all ? people.length || 'None' : 'Loading'}</span>
-      </h2>
+      {all && !people.length && !sent.length && !canSay && <p className="mid">Nobody commented on this PR.</p>}
       {shown.length < people.length && (
         <button type="button" className="btn sm bare" onClick={() => setMore(true)}>
           Show {people.length - shown.length} earlier
@@ -93,8 +91,8 @@ export function Remarks({ all, sent, saying, canSay, onType, onImage, onOpen, on
       {shown.map((r) => (
         <One key={r.id} r={r} onReply={canSay ? onOpen : null} />
       ))}
-      {sent.map((t, i) => (
-        <div key={i} className="rem">
+      {keyed(sent, (t) => t).map(([key, t]) => (
+        <div key={key} className="rem">
           <p className="by">
             <b>You</b>
             <span className="dim">just now</span>
@@ -115,7 +113,7 @@ export function Remarks({ all, sent, saying, canSay, onType, onImage, onOpen, on
           />
           <div>
             <button type="button" className="btn sm main" disabled={!saying.text.trim()} onClick={onSend}>
-              Comment <kbd>⌘⏎</kbd>
+              Comment <Key id="confirm" />
             </button>
             <button type="button" className="btn sm bare" onClick={onCancel}>
               Cancel
@@ -137,14 +135,7 @@ export function Remarks({ all, sent, saying, canSay, onType, onImage, onOpen, on
 export function BotRemarks({ all }: { all: Remark[] | undefined }) {
   const [open, setOpen] = useState(false);
   const rest = all?.filter((r) => r.bot || r.hidden) ?? [];
-  if (!rest.length)
-    return (
-      <details className="still" open={false}>
-        <summary onClick={(e) => e.preventDefault()}>
-          Comments by bots<span>{all ? 'None' : 'Loading'}</span>
-        </summary>
-      </details>
-    );
+  if (!rest.length) return <Still name="Comments by bots">{all ? 'None' : 'Loading'}</Still>;
   return (
     <details open={open} onToggle={(e) => setOpen(e.currentTarget.open)}>
       <summary>

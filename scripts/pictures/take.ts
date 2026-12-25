@@ -2,8 +2,9 @@
 import { mkdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { type Browser, type Page, webkit } from '@playwright/test';
-import { installFake } from '../../e2e/fake';
-import { closeUp, hero, THEMES, type Theme } from './art';
+import { fakeScript } from '../../e2e/fake';
+import { show } from '../ui';
+import { closeUp, hero, type Theme, THEMES } from './art';
 import { story } from './story';
 
 const PORT = 4189;
@@ -14,7 +15,7 @@ type Clip = { x: number; y: number; width: number; height: number };
 async function open(browser: Browser, theme: Theme) {
   const page = await browser.newPage({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 2 });
   await page.clock.install({ time: new Date('2026-01-07T09:00:00Z') });
-  await page.addInitScript(installFake, story());
+  await page.addInitScript({ content: fakeScript(story()) });
   await page.addInitScript((t) => localStorage.setItem('sift.theme', JSON.stringify(t)), theme);
   for (let i = 0; i < 40 && !(await page.goto(`http://localhost:${PORT}`).catch(() => null)); i++) await Bun.sleep(150);
   await page.locator('#rows .row', { hasText: 'Retry failed orders' }).click();
@@ -62,14 +63,11 @@ async function take(browser: Browser, theme: Theme, icon: string) {
 
 mkdirSync(join(root, 'docs'), { recursive: true });
 const icon = data(readFileSync(join(root, 'src-tauri/icons/128x128@2x.png')), 'image/png');
-const server = Bun.spawn(['bunx', 'vite', 'preview', '--port', String(PORT), '--strictPort'], {
-  cwd: root,
-  stdout: 'ignore',
-});
+const server = show(PORT);
 const browser = await webkit.launch();
 try {
   await Promise.all(THEMES.map((t) => take(browser, t, icon)));
 } finally {
   await browser.close();
-  server.kill();
+  await server.stop(true);
 }

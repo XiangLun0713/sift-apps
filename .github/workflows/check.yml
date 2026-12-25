@@ -1,34 +1,78 @@
 name: check
 on:
   pull_request:
-    types: [opened, synchronize, reopened, edited]
+  # Also fills the Rust cache that the pull requests into these branches start from.
   push:
-    branches: [main]
+    branches: [main, v1]
 permissions:
   contents: read
+# A new push to a pull request stops its older run. Every merge gets a group of its own, because stopping one, or
+# letting a later one push it out of the queue, could lose the only run that fills the Rust cache.
 concurrency:
-  group: check-${{ github.ref }}
+  group: check-${{ github.event_name == 'pull_request' && github.ref || github.sha }}
   cancel-in-progress: true
 jobs:
-  check:
-    runs-on: macos-latest
-    timeout-minutes: 30
+  # Macs are scarce at GitHub, so one is asked for only when the Rust side can have changed.
+  changed:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      rust: ${{ steps.look.outputs.rust }}
     steps:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
           persist-credentials: false
+      - id: look
+        env:
+          BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+        run: |
+          if git cat-file -e "$BASE" 2>/dev/null && git diff --quiet "$BASE" HEAD -- src-tauri rust-toolchain.toml scripts/check.ts .github/workflows/check.yml
+          then echo rust=false >> "$GITHUB_OUTPUT"; else echo rust=true >> "$GITHUB_OUTPUT"; fi
+  web:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: oven-sh/setup-bun@v2
+      - run: bun install --frozen-lockfile
+      - uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: webkit-${{ runner.os }}-${{ hashFiles('bun.lock') }}
+      # Takes half a minute. It hung once, and then the whole check waited for it.
+      - run: bunx playwright install --with-deps webkit
+        timeout-minutes: 4
+      - run: bun scripts/check.ts --web
+  rust:
+    needs: changed
+    if: needs.changed.outputs.rust == 'true'
+    runs-on: macos-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
       - uses: oven-sh/setup-bun@v2
       - uses: Swatinem/rust-cache@v2
         with:
           workspaces: src-tauri
-      - run: bun install --frozen-lockfile
-      - run: bunx playwright install webkit
-      - name: What the pull request must bring
-        if: github.event_name == 'pull_request'
-        # The text comes in as a variable, so nothing in it can run.
-        env:
-          PR_BODY: ${{ github.event.pull_request.body }}
-          BASE: ${{ github.event.pull_request.base.sha }}
-        run: bun scripts/pr.ts "$BASE"
-      - run: bun run check
+          # A pull request can only read the cache of the branch it goes into, so saving its own helps nobody else.
+          save-if: ${{ github.event_name == 'push' }}
+      - run: mkdir -p dist
+      - run: bun scripts/check.ts --rust
+  # The one check a merge needs. It fails unless every half passed, or was not needed.
+  check:
+    needs: [changed, web, rust]
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - env:
+          WEB: ${{ needs.web.result }}
+          RUST: ${{ needs.rust.result }}
+          WANTED: ${{ needs.changed.outputs.rust }}
+        run: |
+          echo "web $WEB, rust $RUST, rust wanted: $WANTED"
+          [ "$WEB" = success ] && { [ "$RUST" = success ] || { [ "$RUST" = skipped ] && [ "$WANTED" = false ]; }; }

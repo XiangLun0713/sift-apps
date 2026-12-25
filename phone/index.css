@@ -1,0 +1,199 @@
+:root {
+  color-scheme: light dark;
+  --bg: light-dark(#fbfbfa, #19191b);
+  --ink: light-dark(#1b1b1d, #ededee);
+  --mid: light-dark(#5f5f65, #a3a3aa);
+  --line: light-dark(#0000001f, #ffffff24);
+  --raise: light-dark(#ffffff, #2b2b2f);
+  --low: light-dark(#23804f, #62bd8b);
+  --medium: light-dark(#8f5c00, #dfa945);
+  --high: light-dark(#c2362b, #ef7065);
+  --add: light-dark(#e6f6ec, #16271e);
+  --del: light-dark(#fdeeec, #2e1c1b);
+}
+* {
+  box-sizing: border-box;
+}
+/* The text size you set on the phone. Elsewhere the second one is used. */
+html {
+  /* This one word is a whole font of the system */
+  font: -apple-system-body;
+}
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--ink);
+  font-family: system-ui, sans-serif;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+  -webkit-text-size-adjust: 100%;
+}
+main {
+  max-width: 38rem;
+  margin: auto;
+  padding: calc(env(safe-area-inset-top) + 14px) 18px calc(env(safe-area-inset-bottom) + 90px);
+}
+h1 {
+  margin: 6px 0 8px;
+  font:
+    400 1.4rem / 1.35 ui-serif,
+    Georgia,
+    serif;
+  outline: 0;
+}
+p {
+  margin: 8px 0;
+}
+.claude {
+  font-family: ui-serif, Georgia, serif;
+}
+#status,
+.meta,
+.path,
+.draft,
+label {
+  color: var(--mid);
+  font-size: 0.9rem;
+}
+#status {
+  min-height: 1.45em;
+  margin: 0 0 14px;
+}
+.risk {
+  display: inline-block;
+  font-weight: 600;
+}
+.risk.low {
+  color: var(--low);
+}
+.risk.medium {
+  color: var(--medium);
+}
+.risk.high {
+  color: var(--high);
+}
+.risk::first-letter {
+  text-transform: uppercase;
+}
+.problem {
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--medium) 14%, transparent);
+}
+code,
+pre,
+.path {
+  font-family: ui-monospace, Menlo, monospace;
+}
+code {
+  font-size: 0.88em;
+}
+.path {
+  margin-bottom: 4px;
+}
+pre {
+  margin: 0;
+  padding: 6px 0;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  overflow-x: auto;
+  overflow-wrap: normal;
+  font-size: 0.8rem;
+  line-height: 1.55;
+}
+pre span {
+  display: block;
+  width: max-content;
+  min-width: 100%;
+  padding: 0 10px;
+}
+.a {
+  background: var(--add);
+}
+.d {
+  background: var(--del);
+}
+input,
+textarea {
+  display: block;
+  width: 100%;
+  margin: 6px 0 12px;
+  padding: 11px 12px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--raise);
+  color: inherit;
+  font: inherit;
+}
+#digits {
+  font:
+    1.5rem ui-monospace,
+    Menlo,
+    monospace;
+  letter-spacing: 0.08em;
+}
+button {
+  min-height: 48px;
+  padding: 8px 18px;
+  border: 0;
+  border-radius: 12px;
+  background: var(--raise);
+  box-shadow: 0 0 0 1px var(--line);
+  color: inherit;
+  font: inherit;
+  font-weight: 600;
+}
+button:disabled {
+  opacity: 0.4;
+}
+button.main {
+  background: var(--ink);
+  color: var(--bg);
+}
+button.bare {
+  background: none;
+  box-shadow: none;
+  color: var(--mid);
+}
+:focus-visible {
+  outline: 3px solid var(--ink);
+  outline-offset: 2px;
+}
+.acts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 14px 0;
+}
+.acts button {
+  flex: 1 1 auto;
+}
+details {
+  border-top: 1px solid var(--line);
+}
+summary {
+  padding: 12px 0;
+  font-weight: 600;
+}
+#undo {
+  position: fixed;
+  inset: auto 12px calc(env(safe-area-inset-bottom) + 12px);
+  max-width: 36rem;
+  margin: auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  border-radius: 14px;
+  background: var(--ink);
+  color: var(--bg);
+}
+#undo:empty {
+  display: none;
+}
+#undo span {
+  padding-left: 16px;
+}
+#undo button {
+  background: none;
+  box-shadow: none;
+}

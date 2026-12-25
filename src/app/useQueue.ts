@@ -1,0 +1,131 @@
+import { listen } from '@tauri-apps/api/event';
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { api, type Queue, type Status } from '../api';
+import { type Config, rulesOf } from '../config';
+import { ACTIVE, type Item, toItems } from '../groups';
+import type { Scripts } from '../judgement/useScripts';
+import { fileKey, keyOf, link, type RawPr, toPr } from '../model';
+import type { RawBrief } from '../reading';
+import { outOfFastLane } from '../reading-aids/guard';
+import type { Guards } from '../reading-aids/useGuards';
+import { keep } from '../same';
+import { useSetting } from '../settings';
+import { settle, type Snoozes } from '../snooze';
+import { useFiles } from './useFiles';
+import type { Notices } from './useNotices';
+
+export type QueueState = ReturnType<typeof useQueue>;
+/** Everything GitHub and Claude have said about your PRs, as the items of the list. */
+export function useQueue(config: Config, { say }: Notices, { hits }: Guards, { all: scripts }: Scripts) {
+  const rules = useMemo(() => rulesOf(config), [config]);
+  const [queue, setQueue] = useState<Queue>();
+  /** Goes up each time GitHub was checked, also without news. What the list does not hold is asked again then. */
+  const [checked, setChecked] = useState(0);
+  const [status, setStatus] = useState<Status>();
+  /** A PR you opened that is not in the queue. */
+  const [guest, setGuest] = useState<RawPr>();
+  const [guestBrief, setGuestBrief] = useState<Record<string, RawBrief>>({});
+  /** What you did to each PR, by version. */
+  const [done, setDone] = useState<Record<string, string>>({});
+  /** Threads you resolved, until GitHub shows it. */
+  const [resolved, setResolved] = useState<string[]>([]);
+  const [snoozes, setSnoozes] = useSetting<Snoozes>('snoozes', {});
+  const [now, setNow] = useState(Date.now);
+  useEffect(() => {
+    const ask = () => void api.status().then((s) => setStatus((old) => keep(old, s)), say);
+    const load = () => {
+      api.queue().then((q) => {
+        setQueue((old) => keep(old, q));
+        setChecked((n) => n + 1);
+      }, say);
+      ask();
+    };
+    load();
+    const offs = [
+      listen('changed', load),
+      listen('status', ask),
+      listen<string>('refused', (e) => say(`${e.payload} is not among the organisations in Settings`)),
+    ];
+    return () => {
+      for (const off of offs) void off.then((f) => f());
+    };
+  }, [say]);
+  useEffect(() => {
+    const t = setInterval(() => setNow(Date.now()), 60_000);
+    return () => clearInterval(t);
+  }, []);
+
+  /** Yours, and what agents opened for you. */
+  const yours = useMemo(() => [...(queue?.queue?.mine ?? []), ...(queue?.queue?.agents ?? [])], [queue]);
+  const wanted = useMemo(
+    () => [...(queue?.queue?.asked ?? []), ...yours, ...(guest ? [guest] : [])],
+    [queue, yours, guest],
+  );
+  const me = queue?.queue?.me ?? '';
+  const { files, pasts } = useFiles(wanted, me, say);
+  const build = useCallback(
+    (raws: RawPr[]) =>
+      link(
+        raws.map((r) => {
+          const nodes = r.reviewThreads.nodes.map((t) => (resolved.includes(t.id) ? { ...t, isResolved: true } : t));
+          return toPr(
+            resolved.length ? { ...r, reviewThreads: { nodes } } : r,
+            me,
+            files[fileKey(r)] ?? null,
+            rules,
+            queue?.briefs[keyOf(r)] ?? guestBrief[fileKey(r)] ?? null,
+            queue?.checks[keyOf(r)] ?? null,
+            scripts,
+          );
+        }),
+      ),
+    [me, files, queue, resolved, guestBrief, rules, scripts],
+  );
+  // A PR you reviewed stays done until its author pushes again.
+  const doneNow = useMemo(
+    () => Object.fromEntries(wanted.flatMap((r) => (done[fileKey(r)] ? [[keyOf(r), done[fileKey(r)]!]] : []))),
+    [wanted, done],
+  );
+  const items = useMemo(
+    () => settle(outOfFastLane(toItems(build(queue?.queue?.asked ?? [])), hits), snoozes, now),
+    [build, queue, hits, snoozes, now],
+  );
+  const mine = useMemo<Item[]>(
+    () => build(yours).map((p) => ({ id: p.key, prs: [p], risk: p.risk, group: 'read' })),
+    [build, yours],
+  );
+  const count = items.filter((i) => ACTIVE.includes(i.group) && i.prs.some((p) => !doneNow[p.key])).length;
+  const ready = !!queue?.queue && queue.queue.asked.every((r) => files[fileKey(r)]);
+  useEffect(() => {
+    if (ready) api.setWaiting(count).catch(say);
+  }, [ready, count, say]);
+  const sync = () => {
+    if (!status?.syncing) api.checkNow().catch(say);
+  };
+  return {
+    queue,
+    setQueue,
+    checked,
+    status,
+    setStatus,
+    sync,
+    guest,
+    setGuest,
+    setGuestBrief,
+    done,
+    setDone,
+    doneNow,
+    setResolved,
+    snoozes,
+    setSnoozes,
+    now,
+    me,
+    wanted,
+    pasts,
+    build,
+    items,
+    mine,
+    count,
+    ready,
+  };
+}

@@ -1,25 +1,49 @@
-/** Everything that must hold before a change goes in. `--fast` leaves out the slow half, for the commit hook. */
+/** Everything that must hold before a change goes in. `--fast` leaves out the slow half, for the commit hook. `--web` and `--rust` are the halves CI runs. `--push` is for the push hook. */
+import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 
 const root = join(import.meta.dir, '..');
 const rust = ['--manifest-path', 'src-tauri/Cargo.toml'];
 type Job = [name: string, ...steps: string[][]];
 const FAST: Job[] = [
-  ['types', ['bunx', 'tsc', '--noEmit']],
+  ['types', ['bunx', 'tsrs', '--noEmit']],
+  ['format', ['bun', 'fmt', '--check']],
   ['lint', ['bun', 'scripts/lint.ts']],
   ['rules', ['bun', 'scripts/rules.ts']],
-  ['unit tests', ['bun', 'test', 'src', 'scripts']],
-  ['rust format', ['cargo', 'fmt', ...rust, '--check']],
+  ['unit tests', ['bun', 'test', 'src', 'scripts', './phone']],
 ];
-const SLOW: Job[] = [
-  ['rust', ['cargo', 'clippy', ...rust, '--all-targets', '--', '-D', 'warnings'], ['cargo', 'test', ...rust]],
-  ['screen tests', ['bunx', 'vite', 'build'], ['bunx', 'playwright', 'test']],
+const SCREEN: Job = ['screen tests', ['bun', 'scripts/ui.ts', 'build'], ['bunx', 'playwright', 'test']];
+const FORMAT: Job = ['rust format', ['cargo', 'fmt', ...rust, '--check']];
+/** Needs a Mac, because the app uses its alerts and menus. */
+const RUST: Job = [
+  'rust',
+  ['cargo', 'clippy', ...rust, '--all-targets', '--', '-D', 'warnings'],
+  ['cargo', 'test', ...rust],
 ];
+/** CI runs the two halves on different machines. Without a name, everything runs. */
+const PARTS: Record<string, Job[]> = {
+  '--fast': [...FAST, FORMAT],
+  '--web': [...FAST, SCREEN],
+  '--rust': [FORMAT, RUST],
+};
+
+/** A Mac runs everything before a push. Elsewhere the Rust side cannot be built, so what is left to GitHub is said out loud. */
+export function forPush(mac: boolean, webkit: boolean): { jobs: Job[]; left: string[] } {
+  if (mac) return { jobs: [...FAST, FORMAT, RUST, SCREEN], left: [] };
+  return {
+    jobs: webkit ? [...FAST, FORMAT, SCREEN] : [...FAST, FORMAT],
+    left: ['Clippy', 'the Rust tests', ...(webkit ? [] : ['the screen tests, because WebKit is not installed'])],
+  };
+}
+
+/** Inside a hook, git names its repository in the environment. Tests that use git would then work on this one. */
+export const withoutGit = (env: Record<string, string | undefined>) =>
+  Object.fromEntries(Object.entries(env).filter(([k]) => !k.startsWith('GIT_')));
 
 async function run([name, ...steps]: Job) {
   const from = Date.now();
   for (const step of steps) {
-    const p = Bun.spawn(step, { cwd: root, stdout: 'pipe', stderr: 'pipe' });
+    const p = Bun.spawn(step, { cwd: root, env: withoutGit(process.env), stdout: 'pipe', stderr: 'pipe' });
     const [out, err, code] = await Promise.all([
       new Response(p.stdout).text(),
       new Response(p.stderr).text(),
@@ -34,5 +58,18 @@ async function run([name, ...steps]: Job) {
   return true;
 }
 
-const done = await Promise.all((process.argv.includes('--fast') ? FAST : [...FAST, ...SLOW]).map(run));
-if (done.includes(false)) process.exit(1);
+if (import.meta.main) {
+  const part = process.argv[2];
+  if (part && part !== '--push' && !(part in PARTS))
+    throw new Error(`There is no ${part}, only ${[...Object.keys(PARTS), '--push'].join(', ')}`);
+  let jobs = part && part in PARTS ? PARTS[part]! : [...FAST, FORMAT, RUST, SCREEN];
+  let left: string[] = [];
+  if (part === '--push') {
+    // Loaded only here, because CI's Mac half runs without the packages.
+    const { webkit } = await import('@playwright/test');
+    ({ jobs, left } = forPush(process.platform === 'darwin', existsSync(webkit.executablePath())));
+  }
+  const done = await Promise.all(jobs.map(run));
+  for (const what of left) console.log(`! not run here: ${what}. The check on the pull request runs it`);
+  if (done.includes(false)) process.exit(1);
+}

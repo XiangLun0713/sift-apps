@@ -6,29 +6,46 @@ export type Source = { path: string; text: string };
 const all = (text: string, find: RegExp) => [...text.matchAll(find)].map((m) => m[1]!);
 const missing = (from: string[], within: string[]) => from.filter((x) => !within.includes(x));
 
-/** The interface, the Rust side and the fake one in the screen tests must know the same commands. */
-export function commands(api: string, main: string, fake: string): string[] {
-  const asked = all(api, /invoke(?:<[^(]*>)?\('(\w+)'/g);
-  const list = /generate_handler!\[([\s\S]*?)\]/.exec(main)?.[1] ?? '';
-  const given = all(list, /(\w+)(?=\s*(?:,|$))/g);
+const twice = (names: string[]) => [...new Set(names.filter((x, i) => names.indexOf(x) !== i))];
+const every = (files: Source[], find: RegExp) => files.flatMap(({ text }) => all(text, find));
+
+/**
+ * The interface, the Rust side and the fake one in the screen tests must know the same commands. Each feature keeps
+ * its own: a `feature!` list beside its Rust commands, a part in src/api/, and answers in e2e/fake/.
+ */
+export function commands(api: Source[], rust: Source[], fake: Source[]): string[] {
+  const asked = every(api, /\binvoke(?:<[^(]*>)?\(\s*'(\w+)'/g);
+  const given = every(rust, /^feature!\[([\s\S]*?)\]/gm).flatMap((list) => all(list, /(\w+)/g));
+  const written = every(
+    rust,
+    /#\[tauri::command[^\]]*\]\s*(?:#\[[^\]]*\]\s*)*(?:pub(?:\([^)]*\))? )?(?:async )?fn (\w+)/g,
+  );
+  const known = every(fake, /^ +(\w+): \(a?\) =>/gm);
   return [
-    ...missing(asked, given).map((c) => `src/api.ts calls ${c}, which main.rs does not offer`),
-    ...missing(given, asked).map((c) => `main.rs offers ${c}, which src/api.ts never calls`),
-    ...missing(asked, all(fake, /\b(\w+): \(a?\) =>/g).concat(all(fake, /'(\w+)'/g))).map(
-      (c) => `e2e/fake.ts has no answer for ${c}`,
-    ),
+    ...missing(written, given).map((c) => `${c} is a command, but no feature! list has it`),
+    ...missing(asked, given).map((c) => `src/api calls ${c}, which no feature! list offers`),
+    ...missing(given, asked).map((c) => `feature! offers ${c}, which src/api never calls`),
+    ...missing(asked, known).map((c) => `e2e/fake has no answer for ${c}`),
+    // The parts are put together by name, so of two with one name the later would win in silence.
+    ...twice(given).map((c) => `two features offer a command named ${c}`),
+    ...twice(every(api, /^ {2}(\w+): (?:async )?\(/gm)).map((c) => `two parts of src/api have a ${c}`),
+    ...twice(known).map((c) => `e2e/fake has two answers for ${c}`),
   ];
 }
 
 /** A command that names a PR must refuse owners you did not choose. */
-export function guarded(main: string): string[] {
+export function guarded(rust: Source[]): string[] {
   const free = ['known_description', 'files', 'files_at', 'file_text'];
-  return [...main.matchAll(/#\[tauri::command\(async\)\]\nfn (\w+)\(([\s\S]*?)\n\}/g)]
-    .filter(
-      ([, name, body]) =>
-        /\bpr: (PrRef|Value)/.test(body!) && !free.includes(name!) && !/\bours\(|\bmay_read\(|\bat_desk\(/.test(body!),
-    )
-    .map(([, name]) => `main.rs: ${name} takes a PR without calling ours() or may_read()`);
+  const command =
+    /#\[tauri::command[^\]]*\]\s*(?:#\[[^\]]*\]\s*)*(?:pub(?:\([^)]*\))? )?(?:async )?fn (\w+)([\s\S]*?)\n\}/g;
+  return rust.flatMap(({ path, text }) =>
+    [...text.matchAll(command)]
+      .filter(([, name, body]) => {
+        const takes = /\bPrRef\b|\bprs?: (?:Vec<)?Value/.test(body!.split('{')[0]!);
+        return takes && !free.includes(name!) && !/\bours\(|\bmay_read\(|\bat_desk\(/.test(body!);
+      })
+      .map(([, name]) => `${path}: ${name} takes a PR without calling ours() or may_read()`),
+  );
 }
 
 const PRIVATE: [RegExp, string][] = [
@@ -51,10 +68,30 @@ export const leaks = (files: Source[], names: string[]) =>
     return [...found, ...named].map((what) => `${path} holds ${what}`);
   });
 
+/** JSON takes the last of two equal names and drops the first without a word. */
+export function doubles({ path, text }: Source): string[] {
+  const open: Set<string>[] = [];
+  const found: string[] = [];
+  for (const [, name, mark] of text.matchAll(/("(?:[^"\\]|\\.)*")\s*:|"(?:[^"\\]|\\.)*"|([{}])/g)) {
+    if (mark === '{') open.push(new Set());
+    else if (mark === '}') open.pop();
+    else if (name) {
+      if (open.at(-1)?.has(name)) found.push(`${path} has ${name} twice`);
+      open.at(-1)?.add(name);
+    }
+  }
+  return found;
+}
+
 const RISKY: [RegExp, RegExp, string][] = [
   [/^src\/.*\.tsx?$/, /\beval\(|new Function\(|\.innerHTML\s*=/, 'runs or inserts text as code'],
   [/^src\/.*\.tsx?$/, /\bfetch\(|XMLHttpRequest|WebSocket\(/, 'talks to the network. Only the Rust side does'],
-  [/^src\/(?!talk\.tsx|main\.tsx).*\.tsx?$/, /biome-ignore(?! \S+: \S+)/, 'turns off a rule without saying why'],
+  [/^src\/(?!api\/).*\.tsx?$/, /@tauri-apps\/api\/core/, 'calls Rust itself. Only src/api/ does'],
+  [
+    /\.(ts|tsx|js)$/,
+    /(?<!['"`])\/[/*]\s*(?:eslint |(?:eslint|oxlint)-(?:disable|enable)(?!-next-line \S+(?:, \S+)* -- \S))/,
+    'turns off a rule without saying why, or for more than one line',
+  ],
   [/^src-tauri\/src\/.*\.rs$/, /#\[allow\((?!.*reason)/, 'allows a lint without a reason'],
   [/\.(ts|tsx)$/, /^\s*(\/\/|\/\*|\{\/\*)\s*@ts-(ignore|nocheck)/m, 'turns off the type checker'],
   [/\.(test|spec)\.ts$/, /\b(test|describe)\.(only|skip|fixme)\(/, 'skips tests'],
@@ -80,6 +117,8 @@ if (import.meta.main) {
         return [];
       }
     });
+  const within = (start: string) => files.filter((f) => f.path.startsWith(start));
+  const rust = within('src-tauri/src/');
   const names = readdirSync(root).includes('.private-names.local')
     ? read('.private-names.local')
         .split('\n')
@@ -87,10 +126,11 @@ if (import.meta.main) {
         .filter(Boolean)
     : [];
   const wrong = [
-    ...commands(read('src/api.ts'), read('src-tauri/src/main.rs'), read('e2e/fake.ts')),
-    ...guarded(read('src-tauri/src/main.rs')),
+    ...commands(within('src/api'), rust, within('e2e/fake/')),
+    ...guarded(rust),
     ...leaks(files, names),
     ...risky(files),
+    ...files.filter((f) => f.path.endsWith('.json')).flatMap(doubles),
   ];
   if (wrong.length) {
     console.log(wrong.join('\n'));

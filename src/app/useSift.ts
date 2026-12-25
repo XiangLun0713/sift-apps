@@ -1,0 +1,123 @@
+import { api, type StoredDrafts } from '../api';
+import type { Config } from '../config';
+import { useGuess } from '../judgement/useGuess';
+import { useScripts } from '../judgement/useScripts';
+import { useScriptStop } from '../judgement/useScriptStop';
+import { useLayout } from '../panels/useLayout';
+import { useAnswers } from '../questions/useAnswers';
+import { useQuestions } from '../questions/useQuestions';
+import { useGuards } from '../reading-aids/useGuards';
+import { useStop } from '../reading-aids/useStop';
+import { useTrail } from '../reading-aids/useTrail';
+import { useUses } from '../reading-aids/useUses';
+import { useLine } from '../search/useLine';
+import { useHold } from '../shell/useHold';
+import { useShell } from '../shell/useShell';
+import { useChecked } from './useChecked';
+import { useClaude } from './useClaude';
+import { useDrafting } from './useDrafting';
+import { useDrafts } from './useDrafts';
+import { useLinks } from './useLinks';
+import { useLook } from './useLook';
+import { useMoves } from './useMoves';
+import { useNotices } from './useNotices';
+import { useOwn } from './useOwn';
+import { usePane } from './usePane';
+import { usePanel } from './usePanel';
+import { useQueue } from './useQueue';
+import { useReading } from './useReading';
+import { useRemarks } from './useRemarks';
+import { useReview } from './useReview';
+import { useRows } from './useRows';
+import { useScroll } from './useScroll';
+import { useSnooze } from './useSnooze';
+import { useThreads } from './useThreads';
+
+export type Sift = ReturnType<typeof useSift>;
+/** All of Sift's state, one part for each job. A part may only use the ones above it. */
+export function useSift(config: Config, onConfig: (next: Config) => Promise<void>, stored: StoredDrafts) {
+  const ai = config.reading !== 'off';
+  const look = useLook();
+  const shell = useShell();
+  const notices = useNotices();
+  const sheet = usePanel();
+  const guards = useGuards();
+  const scripts = useScripts();
+  const queue = useQueue(config, notices, guards, scripts);
+  const guess = useGuess(queue, notices);
+  const rows = useRows(queue, guess);
+  const layout = useLayout(rows);
+  const claude = useClaude(ai, queue, rows);
+  const drafts = useDrafts(stored, notices);
+  const scroll = useScroll();
+  const pane = usePane(rows, layout, notices, sheet, scroll);
+  const trail = useTrail(rows, pane, scroll);
+  const checked = useChecked(queue, rows, pane, notices);
+  const own = useOwn(queue, rows, checked, sheet, notices);
+  const questions = useQuestions(ai, queue, rows, drafts, scroll);
+  const reading = useReading(queue, rows, layout, drafts, questions, pane, scroll, trail, notices);
+  const remarks = useRemarks(queue, rows, notices);
+  const threads = useThreads(queue, rows, reading, own, remarks, notices);
+  const moves = useMoves(queue, rows, shell, pane, trail, reading, remarks, threads, sheet, notices);
+  const uses = useUses(rows, layout, shell, pane, trail, notices);
+  const review = useReview(
+    config,
+    queue,
+    rows,
+    layout,
+    drafts,
+    pane,
+    questions,
+    reading,
+    own,
+    moves,
+    sheet,
+    notices,
+    guess,
+  );
+  const goTo = useLine(rows, pane, reading, trail, scroll, notices);
+  const stop = useStop(rows, guards, pane, reading, trail, scroll, notices);
+  const scriptStop = useScriptStop(rows, review.draft, scripts, pane, reading, trail, scroll, notices);
+  const answers = useAnswers(questions, pane, reading, review, notices);
+  const hold = useHold(rows, layout, review, answers, () => stop() || scriptStop(), sheet, notices);
+  const drafting = useDrafting(ai, queue, rows, drafts, review, notices);
+  const snooze = useSnooze(queue, rows, moves, sheet, notices);
+  useLinks(notices.say);
+  const github = () => {
+    if (rows.pr) api.browse(rows.pr.raw.url).catch(notices.say);
+  };
+  return {
+    config,
+    onConfig,
+    look,
+    shell,
+    notices,
+    sheet,
+    guards,
+    scripts,
+    queue,
+    guess,
+    rows,
+    layout,
+    claude,
+    drafts,
+    scroll,
+    pane,
+    trail,
+    checked,
+    own,
+    questions,
+    reading,
+    remarks,
+    threads,
+    moves,
+    uses,
+    goTo,
+    review,
+    answers,
+    hold,
+    drafting,
+    snooze,
+    github,
+  };
+}

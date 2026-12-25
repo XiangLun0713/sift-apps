@@ -5,7 +5,7 @@ import { toLines } from './patch';
  * Finds changes that cannot alter what the code does: whole files moved, reformatting, comments, whole type
  * declarations, import paths, and renames. It only sees the diff, so anything it is not sure of is not mechanical.
  */
-type Token = {
+export type Token = {
   text: string;
   kind: 'word' | 'text' | 'mark' /** Space before it on the same line, which counts next to JSX text. */;
   gap: boolean /** First on its line. */;
@@ -148,7 +148,7 @@ function template(src: string, from: number): number {
 }
 
 const STARTS = new Set([undefined, ';', '}', 'export', 'declare', "'use client'", "'use strict'"]);
-const isName = (t: Token | undefined) => t?.kind === 'word' && /^[\p{L}_$]/u.test(t.text);
+export const isName = (t: Token | undefined) => t?.kind === 'word' && /^[\p{L}_$]/u.test(t.text);
 
 const GOES_ON = /^(?:[|&=?:<,;]|=>|extends|keyof|typeof|infer)$/;
 /** Where a whole type or interface that starts at `i` ends, or -1. */
@@ -178,7 +178,7 @@ type Import = { names: string; from: string };
 function split(t: Token[]): { rest: Token[]; imports: Import[] } {
   const rest: Token[] = [];
   const imports: Import[] = [];
-  for (let i = 0; i < t.length; ) {
+  for (let i = 0; i < t.length;) {
     const x = t[i]!;
     if (x.text === 'type' || x.text === 'interface') {
       const end = typeEnd(t, i);
@@ -253,7 +253,7 @@ const KEYWORDS = new Set(
     ' ',
   ),
 );
-const DEFINES = new Set(['const', 'let', 'var', 'function', 'class', 'enum', 'type', 'interface']);
+export const DEFINES = new Set(['const', 'let', 'var', 'function', 'class', 'enum', 'type', 'interface']);
 
 function rename(a: Token[], b: Token[], names: Names): boolean {
   if (a.length !== b.length) return false;
@@ -364,7 +364,7 @@ export function mechanicalFile(f: ChangedFile): string | null {
 }
 
 /** The old and the new text of each part of a patch. */
-function pieces(patch: string): [string, string][] {
+export function pieces(patch: string): [string, string][] {
   const out: [string[], string[]][] = [];
   for (const l of toLines(patch)) {
     if ('gap' in l) {

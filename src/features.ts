@@ -1,0 +1,34 @@
+import { after } from './after';
+import { day } from './day/TimeChoice';
+import { doors } from './doors';
+import type { Feature } from './feature';
+import { judgement } from './judgement';
+import { keyboard } from './keyboard';
+import { own } from './own';
+import { panels } from './panels/feature';
+import { pet } from './pet';
+import { phone } from './phone';
+import { plugins } from './plugins';
+import { questions } from './questions/feature';
+import { readingAids } from './reading-aids/feature';
+import { stack } from './stack';
+
+/**
+ * One line for each feature. A feature itself imports from `feature.ts`, never from here, or neither could load.
+ * The stack comes before the other sections. Reading aids are last: their sections come with the files, and then push nothing down.
+ */
+export const FEATURES: Feature[] = [
+  day,
+  after,
+  stack,
+  own,
+  questions,
+  keyboard,
+  judgement,
+  panels,
+  pet,
+  phone,
+  plugins,
+  doors,
+  readingAids,
+];

@@ -1,7 +1,8 @@
-import { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
+import { createContext, useCallback, useContext, useEffect, useEffectEvent, useRef, useState } from 'react';
 import type { Extra } from './api';
 import { Words } from './bits';
 import type { TagStyle } from './config';
+import { Key } from './Key';
 import type { Person } from './mention';
 import { Write } from './Write';
 
@@ -20,6 +21,8 @@ export type Note = {
   keep?: boolean;
   was?: string;
   why?: string;
+  /** The question it answers. Asking was the choice, so there is nothing left to keep or drop. */
+  asks?: string;
 };
 export type Verdict = 'APPROVE' | 'COMMENT' | 'REQUEST_CHANGES';
 /** `commit` is the code the notes were written on. */
@@ -119,10 +122,12 @@ export const useTalk = () => useContext(TalkContext);
 export function NoteCard({ id }: { id: string }) {
   const { notes, stop, tags, decide, edit, remove } = useTalk();
   const n = notes.find((x) => x.id === id);
+  const choose = !!n?.by && !n.asks;
   const box = useRef<HTMLTextAreaElement>(null);
+  const empty = useEffectEvent(() => !n?.text);
   useEffect(() => {
-    if (!n?.text) box.current?.focus({ preventScroll: true });
-  }, [id]);
+    if (empty()) box.current?.focus({ preventScroll: true });
+  }, []);
   if (!n) return null;
   return (
     <div
@@ -146,7 +151,7 @@ export function NoteCard({ id }: { id: string }) {
         ))}
         <span className="sp" />
         <span className="dim">
-          {n.by ? 'Drafted · ' : ''}
+          {n.asks ? 'To the author · ' : n.by ? 'Drafted · ' : ''}
           {n.path ? `line ${n.line}` : 'whole PR'}
         </span>
       </div>
@@ -160,7 +165,7 @@ export function NoteCard({ id }: { id: string }) {
           aria-label="Comment"
           onText={(text) => edit(id, { text, ...(n.by ? { keep: true } : {}) })}
           onBlur={() => {
-            if (!n.text.trim() && !n.by) remove(id);
+            if (!n.text.trim() && !choose) remove(id);
           }}
         />
       </div>
@@ -170,7 +175,7 @@ export function NoteCard({ id }: { id: string }) {
         </p>
       )}
       <div className="bot">
-        {n.by ? (
+        {choose ? (
           <>
             <button
               type="button"
@@ -178,13 +183,13 @@ export function NoteCard({ id }: { id: string }) {
               aria-pressed={n.keep === true}
               onClick={() => decide(true, id)}
             >
-              Keep <kbd>Y</kbd>
+              Keep <Key id="keep" />
             </button>
             <button type="button" className="btn sm" aria-pressed={n.keep === false} onClick={() => decide(false, id)}>
-              Drop <kbd>X</kbd>
+              Drop <Key id="drop" />
             </button>
             <button type="button" className="btn sm bare" onClick={() => box.current?.focus()}>
-              Edit <kbd>E</kbd>
+              Edit <Key id="edit" />
             </button>
           </>
         ) : (
@@ -202,11 +207,11 @@ export function ReplyBox() {
   const box = useRef<HTMLTextAreaElement>(null);
   useEffect(() => box.current?.focus({ preventScroll: true }), []);
   return (
-    <div className="rep" onClick={(e) => e.stopPropagation()}>
+    <div className="rep">
       <Write box={box} value={reply?.text ?? ''} placeholder="Reply" aria-label="Reply" onText={typeReply} />
       <div>
         <button type="button" className="btn sm main" disabled={!reply?.text.trim()} onClick={sendReply}>
-          Reply <kbd>⌘⏎</kbd>
+          Reply <Key id="confirm" />
         </button>
         <button type="button" className="btn sm bare" onClick={cancelReply}>
           Cancel

@@ -1,0 +1,69 @@
+//! What the interface can ask for. Each feature lists its own commands with `feature!`, in the file that
+//! holds them, and has one line here.
+
+use tauri::{Wry, ipc::Invoke};
+
+mod checks;
+mod doors;
+mod drafting;
+mod guess;
+mod judgement;
+mod own;
+mod phone;
+mod questions;
+mod queue;
+mod reading;
+mod search;
+mod sift;
+mod talking;
+mod uses;
+mod work;
+
+pub struct Feature {
+    pub commands: &'static [&'static str],
+    pub run: fn(Invoke<Wry>) -> bool,
+}
+
+const FEATURES: &[Feature] = &[
+    checks::FEATURE,
+    doors::FEATURE,
+    drafting::FEATURE,
+    guess::FEATURE,
+    judgement::FEATURE,
+    own::FEATURE,
+    phone::FEATURE,
+    questions::FEATURE,
+    queue::FEATURE,
+    reading::FEATURE,
+    search::FEATURE,
+    sift::FEATURE,
+    talking::FEATURE,
+    uses::FEATURE,
+    work::FEATURE,
+    crate::after::FEATURE,
+    crate::menu::FEATURE,
+    crate::plugins::FEATURE,
+    crate::setup::FEATURE,
+    crate::stacks::FEATURE,
+    crate::update::FEATURE,
+];
+
+/// Lists the commands of a feature. `bun run check` fails for a command that is on no list.
+#[macro_export]
+macro_rules! feature {
+    ($($command:ident),+ $(,)?) => {
+        pub const FEATURE: $crate::commands::Feature = $crate::commands::Feature {
+            commands: &[$(stringify!($command)),+],
+            run: tauri::generate_handler![$($command),+],
+        };
+    };
+}
+
+/// False for a command that no feature has, which Tauri then refuses.
+pub fn run(invoke: Invoke<Wry>) -> bool {
+    let name = invoke.message.command();
+    match FEATURES.iter().find(|f| f.commands.contains(&name)) {
+        Some(feature) => (feature.run)(invoke),
+        None => false,
+    }
+}

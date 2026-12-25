@@ -13,7 +13,7 @@
     "noUncheckedIndexedAccess": true,
     "noEmit": true,
     "skipLibCheck": true,
-    "types": ["vite/client", "bun"]
+    "types": ["bun"]
   },
-  "include": ["src", "scripts", "e2e", "vite.config.ts", "playwright.config.ts"]
+  "include": ["src", "scripts", "e2e", "phone", "playwright.config.ts"]
 }

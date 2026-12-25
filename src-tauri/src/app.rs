@@ -1,0 +1,137 @@
+//! What every command builds on: the log, your settings, the window, and who may be asked about what.
+
+use crate::{
+    config::{Config, Reading},
+    notify,
+    pr::PrRef,
+};
+use serde::Serialize;
+use serde_json::Value;
+use std::{
+    fs::OpenOptions,
+    io::Write,
+    path::PathBuf,
+    sync::Mutex,
+    time::{SystemTime, UNIX_EPOCH},
+};
+use tauri::{AppHandle, Emitter, Manager};
+
+#[derive(Clone, Default, Serialize)]
+pub struct Shell {
+    pub problem: Option<String>,
+    pub opened: Option<PrRef>,
+    /// Goes up each time, so the same PR can be opened twice in a row.
+    pub opens: u64,
+    pub syncing: bool,
+}
+
+pub type Shared = Mutex<Shell>;
+
+/// One line per event in ~/Library/Logs/dev.sift.desktop/sift.log.
+pub fn log(app: &AppHandle, line: &str) {
+    let Ok(dir) = app.path().app_log_dir() else {
+        return;
+    };
+    let _ = std::fs::create_dir_all(&dir);
+    if let Ok(mut f) = OpenOptions::new()
+        .create(true)
+        .append(true)
+        .open(dir.join("sift.log"))
+    {
+        let at = SystemTime::now()
+            .duration_since(UNIX_EPOCH)
+            .map_or(0, |d| d.as_secs());
+        let _ = writeln!(f, "{at} {line}");
+    }
+}
+
+pub fn update(app: &AppHandle, change: impl FnOnce(&mut Shell)) {
+    change(&mut app.state::<Shared>().lock().unwrap());
+    let _ = app.emit("changed", ());
+}
+
+pub fn reveal(app: &AppHandle) {
+    if let Some(w) = app.get_webview_window("main") {
+        let _ = w.show();
+        let _ = w.unminimize();
+        let _ = w.set_focus();
+    }
+}
+
+pub fn open_pr(app: &AppHandle, pr: PrRef, from: &'static str) {
+    log(app, &format!("opened {pr} from {from}"));
+    update(app, |s| (s.opened, s.opens) = (Some(pr), s.opens + 1));
+    reveal(app);
+}
+
+pub fn config_file(app: &AppHandle) -> Result<std::path::PathBuf, String> {
+    let dir = app.path().app_config_dir().map_err(|e| e.to_string())?;
+    std::fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
+    Ok(dir.join("config.json"))
+}
+
+pub fn config(app: &AppHandle) -> Result<Config, String> {
+    Config::load(&config_file(app)?)
+}
+
+/// Any page can open a `sift://` link, so only PRs of your owners are followed.
+pub fn follow_link(app: &AppHandle, pr: PrRef) {
+    match config(app) {
+        Ok(c) if c.has(&pr.owner) => open_pr(app, pr, "link"),
+        _ => {
+            log(app, "ignored a link from outside your organisations");
+            let _ = app.emit("refused", pr.owner);
+            reveal(app);
+        }
+    }
+}
+
+/// The folder that holds your checkouts, when you chose one.
+pub fn checkouts(app: &AppHandle) -> Result<Option<PathBuf>, String> {
+    let folder = config(app)?.code;
+    Ok(match folder.strip_prefix("~/") {
+        _ if folder.is_empty() => None,
+        Some(rest) => Some(app.path().home_dir().map_err(|e| e.to_string())?.join(rest)),
+        None => Some(folder.into()),
+    })
+}
+
+/// Where Sift keeps its own copies of code.
+pub fn code_folder(app: &AppHandle) -> Result<PathBuf, String> {
+    let cache = app.path().app_cache_dir().map_err(|e| e.to_string())?;
+    Ok(cache.join("code"))
+}
+
+pub fn ours(app: &AppHandle, pr: &PrRef) -> Result<(), String> {
+    (config(app)?.has(&pr.owner))
+        .then_some(())
+        .ok_or_else(|| "This PR is outside the organisations you chose".into())
+}
+
+/// Nothing goes to Claude for other owners, or when you turned Claude off.
+pub fn may_read(app: &AppHandle, pr: &Value) -> Result<(), String> {
+    let c = config(app)?;
+    if c.reading == Reading::Off {
+        return Err("Claude is off in Settings".into());
+    }
+    let owner = pr["repository"]["owner"]["login"].as_str();
+    (c.has(owner.unwrap_or_default()))
+        .then_some(())
+        .ok_or_else(|| "This PR is outside the organisations you chose".into())
+}
+
+/// Logs what was sent, never the text itself.
+pub fn sent(app: &AppHandle, what: &str, done: Result<(), String>) -> Result<(), String> {
+    log(app, &format!("{what}: {done:?}"));
+    done
+}
+
+/// Works without a real PR, to see whether macOS lets alerts through.
+pub fn test_alert_now() -> Result<(), String> {
+    let pr = PrRef {
+        owner: "example".into(),
+        repo: "demo".into(),
+        number: 1,
+    };
+    notify::show(&pr, "Test alert", "", "Click me and Sift opens this PR.")
+}
