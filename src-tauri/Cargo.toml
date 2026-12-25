@@ -24,3 +24,10 @@ block2 = "0.6"
 objc2 = "0.6"
 objc2-foundation = "0.3"
 objc2-user-notifications = "0.3"
+
+# A crash still names the file and line. Full debug information only for a debugger made every build slower and the folder 2.4 times as big.
+[profile.dev]
+debug = "line-tables-only"
+
+[profile.dev.package."*"]
+debug = false
