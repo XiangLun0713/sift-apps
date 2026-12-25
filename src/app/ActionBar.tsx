@@ -1,0 +1,117 @@
+import { blockers, merging } from '../groups';
+import { Key } from '../Key';
+import type { Pr } from '../model';
+import { VERDICTS } from '../ReviewPanel';
+import { type Verdict, written } from '../talk';
+import type { Sift } from './useSift';
+
+/** What you can do now, always in the same place under the brief. */
+export function ActionBar({ sift }: { sift: Sift }) {
+  const { queue, rows, own, review, drafting, moves } = sift;
+  const { pr, stack } = rows;
+  const { draft, writes, stale } = review;
+  return (
+    <div id="act">
+      {pr && queue.doneNow[pr.key] && <span className="mid">{queue.doneNow[pr.key]}.</span>}
+      {pr && own.acted[pr.key] && <span className="mid">{own.acted[pr.key]}.</span>}
+      {pr && own.acts && <OwnActions sift={sift} pr={pr} />}
+      {own.canReopen && (
+        <button type="button" className="btn main" onClick={own.reopen}>
+          Reopen <Key id="merge" />
+        </button>
+      )}
+      {drafting.step && (
+        <div className="prog" style={{ '--v': drafting.far } as React.CSSProperties}>
+          <span>{drafting.step}</span>
+          <i />
+        </div>
+      )}
+      {writes && !draft && <Decide sift={sift} />}
+      {writes && draft && stale && !drafting.step && (
+        <>
+          <span className="mid">The author pushed after this draft.</span>
+          <span className="sp" />
+          <button type="button" className="btn main" onClick={drafting.startDraft}>
+            Check it again <Key id="draft" />
+          </button>
+        </>
+      )}
+      {writes && draft && !stale && (
+        <>
+          <div className="seg">
+            {(Object.entries(VERDICTS) as [Verdict, string][]).map(([v, name]) => (
+              <button type="button" key={v} aria-pressed={draft.verdict === v} onClick={() => review.setVerdict(v)}>
+                {name}
+              </button>
+            ))}
+          </div>
+          <span className="sp" />
+          <button type="button" className="btn main" disabled={!review.canPost} onClick={review.postDraft}>
+            Post {written(draft).length || ''} <Key id="confirm" />
+          </button>
+        </>
+      )}
+      {pr && !draft && (
+        <>
+          <span className="sp" />
+          <button type="button" className="btn bare spare" onClick={sift.github}>
+            GitHub <Key id="github" />
+          </button>
+        </>
+      )}
+      {stack && (
+        <button type="button" className="btn main" onClick={() => moves.select(stack.prs[0]!.key)}>
+          Start at the bottom <Key id="go" />
+        </button>
+      )}
+    </div>
+  );
+}
+
+function OwnActions({ sift: { own }, pr }: { sift: Sift; pr: Pr }) {
+  return (
+    <>
+      <button
+        type="button"
+        className={`btn${!pr.raw.isDraft || !blockers(pr).length ? ' main' : ''}`}
+        onClick={own.openOwn}
+      >
+        {pr.raw.isDraft ? 'Mark ready' : merging(pr.raw) ? 'Stop merging' : 'Merge'} <Key id="merge" />
+      </button>
+      <button
+        type="button"
+        className="btn"
+        title="Open Claude Code on this PR, in your own checkout"
+        onClick={own.handOff}
+      >
+        Fix in Claude Code <Key id="handOff" />
+      </button>
+    </>
+  );
+}
+
+function Decide({ sift: { claude, review, drafting } }: { sift: Sift }) {
+  return (
+    <>
+      <button type="button" className="btn main" onClick={review.approve}>
+        Approve <Key id="approve" />
+      </button>
+      {claude.ai && !drafting.step && (
+        <button
+          type="button"
+          className="btn"
+          title="Claude reads the code and drafts comments. You decide which ones to post."
+          onClick={drafting.startDraft}
+        >
+          <span>
+            Draft<span className="roomy"> review</span> with Claude
+          </span>{' '}
+          <Key id="draft" />
+        </button>
+      )}
+      <button type="button" className="btn" onClick={() => review.add(null, 0, 'RIGHT')}>
+        Comment <Key id="comment" />
+      </button>
+    </>
+  );
+}

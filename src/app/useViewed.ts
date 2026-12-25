@@ -1,0 +1,59 @@
+import { type Dispatch, type SetStateAction, useCallback, useEffect, useRef, useState } from 'react';
+import { api, refOf } from '../api';
+import type { Pr } from '../model';
+
+type Marks = Record<string, boolean>;
+/** The files you ticked as viewed, the same as on GitHub. */
+export function useViewed(pr: Pr | undefined, say: (m: unknown) => void, setFolds: Dispatch<SetStateAction<Marks>>) {
+  const [viewed, setViewed] = useState<Marks>({});
+  /** GitHub's name for each PR, known once it has said which files you viewed. */
+  const ghIds = useRef<Record<string, string>>({});
+  const touched = useRef(new Set<string>());
+  const seenFor = pr && `${pr.key}@${pr.raw.headRefOid}`;
+  // biome-ignore lint/correctness/useExhaustiveDependencies: asked once for each version, not for every news about the PR
+  useEffect(() => {
+    if (!pr || !seenFor) return;
+    const { key, raw } = pr;
+    const t = setTimeout(
+      () =>
+        api.viewed(refOf(raw)).then(
+          ({ id, paths }) => {
+            ghIds.current[key] = id;
+            // What you just ticked here is newer than this answer.
+            setViewed((old) => ({
+              ...Object.fromEntries(
+                Object.entries(old).filter(([k]) => !k.startsWith(`${key}|`) || touched.current.has(`${seenFor}|${k}`)),
+              ),
+              ...Object.fromEntries(
+                paths
+                  .map((p) => `${key}|${p}`)
+                  .filter((k) => !touched.current.has(`${seenFor}|${k}`))
+                  .map((k) => [k, true]),
+              ),
+            }));
+          },
+          () => {},
+        ),
+      200,
+    );
+    return () => clearTimeout(t);
+  }, [seenFor]);
+  const onViewed = useCallback(
+    (path: string) => {
+      if (!pr) return;
+      const k = `${pr.key}|${path}`;
+      const id = ghIds.current[pr.key];
+      // Marks made on an older version of the code no longer count.
+      touched.current.add(`${seenFor}|${k}`);
+      if (id)
+        api.setViewed(refOf(pr.raw), id, path, !viewed[k]).catch((e) => {
+          setViewed((old) => ({ ...old, [k]: !!viewed[k] }));
+          say(`GitHub did not take the mark. ${e}`);
+        });
+      setViewed((old) => ({ ...old, [k]: !old[k] }));
+      setFolds((old) => ({ ...old, [k]: !viewed[k] }));
+    },
+    [pr, viewed, seenFor, say, setFolds],
+  );
+  return { viewed, onViewed };
+}
