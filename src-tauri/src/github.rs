@@ -136,6 +136,11 @@ fn upload(
 
 /// Text goes in through stdin, so nothing a person typed becomes an argument.
 pub fn send(args: &[&str], body: &Value) -> Result<(), String> {
+    answer(args, body).map(|_| ())
+}
+
+/// The same, when what GitHub says back matters.
+pub fn answer(args: &[&str], body: &Value) -> Result<String, String> {
     let mut child = command(args)?
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())
@@ -148,7 +153,7 @@ pub fn send(args: &[&str], body: &Value) -> Result<(), String> {
         .unwrap()
         .write_all(body.to_string().as_bytes())
         .map_err(|e| e.to_string())?;
-    read(child.wait_with_output().map_err(|e| e.to_string())?).map(|_| ())
+    read(child.wait_with_output().map_err(|e| e.to_string())?)
 }
 
 pub fn graphql(query: &str, vars: &[(&str, &str)]) -> Result<Value, String> {

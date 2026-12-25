@@ -84,7 +84,13 @@ export function useOwn(
       auto: ['Setting to merge when ready', 'Merges when ready'],
       stop: ['Taking out', 'Taken out'],
     }[p.way] as [string, string];
-    act(raw, label, after, () => api.merge(refOf(raw), p.way, plan!.method, raw.headRefOid), p.way === 'direct');
+    act(
+      raw,
+      label,
+      after,
+      () => api.merge(refOf(raw), p.way, plan!.method, raw.headRefOid, p.under),
+      p.way === 'direct',
+    );
   };
   const toDraft = () => {
     if (pr && acts) act(pr.raw, 'Turning into a draft', 'Back in draft', () => api.setDraft(refOf(pr.raw), true));
