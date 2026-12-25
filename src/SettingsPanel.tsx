@@ -93,7 +93,7 @@ const Appearance = ({ theme, text, code, description, onTheme, onText, onCode, o
     <Row name="Code size">
       <Size name="Code size" value={code} min={9} onSize={onCode} />
     </Row>
-    <Row name="Keep descriptions open" note="B opens and folds them">
+    <Row name="Keep descriptions open" note={`${keyLabel('description')} opens and folds them`}>
       <Switch name="Keep descriptions open" on={description} onChange={onDescription} />
     </Row>
   </>
@@ -116,7 +116,7 @@ const Risk = ({ config, save }: Shared) => (
   <Row
     wide
     name="What makes a change high risk"
-    note="Large changes, native code and release workflows are always high. Claude can never lower a rating."
+    note="Large changes, native code and release workflows are always high. Lockfiles and what AI agents obey are never low. Claude can never lower a rating."
   >
     <RiskRules config={config} onSave={save} />
   </Row>

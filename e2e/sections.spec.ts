@@ -134,6 +134,33 @@ test('an open log has the arrows until you leave it, and then they go through th
   await expect(sift.brief.locator('.reads>button.at')).toHaveCount(1);
 });
 
+test('the keys inside a log follow the ones you chose', async ({ sift, page }) => {
+  await page.addInitScript(() => localStorage.setItem('sift.keys', '{"nextPlace":"j","whole":"q"}'));
+  await sift.open((w) => {
+    broken(w);
+    w.answers.check_log = {
+      text: [
+        '2026-01-06T08:00:01.0Z Getting ready',
+        '2026-01-06T08:00:05.0Z ##[error]One broke',
+        '2026-01-06T08:00:06.0Z ##[error]Two broke',
+      ].join('\n'),
+      cut: false,
+      steps: [{ name: 'Run the tests', failed: true, from: '2026-01-06T08:00:05Z', to: '2026-01-06T08:00:07Z' }],
+    };
+  });
+  await sift.pick('Change sign-in');
+  await page.clock.runFor(1_000);
+  await sift.press('l');
+  await expect(under(sift)).toContainText('1 of 2');
+  await sift.press('j');
+  await expect(under(sift)).toContainText('2 of 2');
+  await expect(under(sift)).not.toContainText('Getting ready');
+  await sift.press('q');
+  await expect(under(sift)).toContainText('Getting ready');
+  await sift.press('?');
+  await expect(sift.dialog('Keys')).toContainText('J Space Q work on the log');
+});
+
 test('going to a place in the code leaves the open log where it is', async ({ sift, page }) => {
   await sift.open(broken);
   await sift.pick('Change sign-in');
