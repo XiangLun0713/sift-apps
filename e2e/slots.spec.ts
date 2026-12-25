@@ -1,7 +1,7 @@
 import { expect, type Sift, test } from './sift';
 
 // Built with the made-up feature in `slots/features.ts`, because Sift itself may not fill every slot.
-test.use({ baseURL: 'http://localhost:4190' });
+test.use({ baseURL: 'http://localhost:4187' });
 const row = (sift: Sift, title: string) => sift.page.locator('#rows .row', { hasText: title });
 const code = (sift: Sift) => sift.page.locator('#diff');
 const under = (sift: Sift) => sift.page.locator('#under');

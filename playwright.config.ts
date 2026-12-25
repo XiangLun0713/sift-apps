@@ -1,8 +1,8 @@
 import { defineConfig, devices } from '@playwright/test';
 
 const PORT = 4188;
-/** Sift with a made-up feature in every slot, for `slots.spec.ts`. */
-const SLOTS = 4190;
+/** Sift with a made-up feature in every slot, for `slots.spec.ts`. WebKit refuses some ports, such as 4190. */
+const SLOTS = 4187;
 /** WebKit only, because that is the engine Sift runs on. */
 export default defineConfig({
   testDir: 'e2e',
