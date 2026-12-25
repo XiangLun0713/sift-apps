@@ -144,7 +144,13 @@ export const world = {
     reading: 0,
   },
   queue: {
-    queue: { me: ME, asked: asked.map((m) => m.pr), mine: mine.map((m) => m.pr), failed: [] as string[] },
+    queue: {
+      me: ME,
+      asked: asked.map((m) => m.pr),
+      mine: mine.map((m) => m.pr),
+      agents: [] as RawPr[],
+      failed: [] as string[],
+    },
     briefs: {
       'acme/web#11': brief(),
       'acme/web#12': brief(LONG),

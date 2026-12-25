@@ -15,7 +15,7 @@ export type RawPr = {
   state: string;
   createdAt: string;
   updatedAt: string;
-  author: { login: string } | null;
+  author: { login: string; __typename?: string } | null;
   additions: number;
   deletions: number;
   changedFiles: number;
@@ -28,7 +28,15 @@ export type RawPr = {
   autoMergeRequest?: { enabledAt: string } | null;
   viewerLatestReview: { state: string; submittedAt: string; commit: { oid: string } | null } | null;
   reviewRequests: { nodes: { requestedReviewer: { login?: string; slug?: string } | null }[] };
-  latestReviews: { nodes: { author: { login: string } | null; state: string }[] };
+  latestReviews: { nodes: { author: { login: string; __typename?: string } | null; state: string }[] };
+  /** When a review was asked for, and when the PR left draft. A queue from before Sift asked for it has none. */
+  timelineItems?: {
+    nodes: {
+      __typename: string;
+      createdAt?: string;
+      requestedReviewer?: { login?: string; slug?: string } | null;
+    }[];
+  };
   commits: { nodes: { commit: { statusCheckRollup: { state: string } | null } }[] };
   reviewThreads: {
     nodes: {
@@ -50,6 +58,8 @@ export type Pr = {
   n: number;
   title: string;
   author: string;
+  /** You opened it. */
+  own: boolean;
   ci: 'passing' | 'failing' | 'running' | 'none';
   byName: boolean;
   asked: number;
@@ -101,6 +111,7 @@ export function toPr(
     n: raw.number,
     title: title.charAt(0).toUpperCase() + title.slice(1),
     author: raw.author?.login ?? 'ghost',
+    own: raw.author?.login === me,
     ci: !roll
       ? 'none'
       : roll === 'SUCCESS'

@@ -9,6 +9,7 @@ use base64::{Engine, engine::general_purpose::STANDARD};
 use serde::Deserialize;
 use serde_json::{Value, json};
 use std::{
+    collections::HashSet,
     io::Write,
     path::PathBuf,
     process::{Command, Output, Stdio},
@@ -19,7 +20,7 @@ use std::{
     thread,
 };
 
-const PR: &str = "fragment F on PullRequest{repository{name owner{login}} number title body url isDraft state createdAt updatedAt author{login} additions deletions changedFiles baseRefName headRefName headRefOid mergeable isInMergeQueue autoMergeRequest{enabledAt} reviewDecision viewerLatestReview{state submittedAt commit{oid}} reviewRequests(first:30){nodes{requestedReviewer{__typename ... on User{login} ... on Team{slug}}}} latestReviews(first:20){nodes{author{login} state}} commits(last:1){nodes{commit{statusCheckRollup{state}}}} reviewThreads(first:60){nodes{id isResolved path line comments(first:20){nodes{author{__typename login} bodyText createdAt}}}}}";
+const PR: &str = "fragment F on PullRequest{repository{name owner{login}} number title body url isDraft state createdAt updatedAt author{__typename login} additions deletions changedFiles baseRefName headRefName headRefOid mergeable isInMergeQueue autoMergeRequest{enabledAt} reviewDecision viewerLatestReview{state submittedAt commit{oid}} reviewRequests(first:30){nodes{requestedReviewer{__typename ... on User{login} ... on Team{slug}}}} latestReviews(first:20){nodes{author{__typename login} state}} timelineItems(last:30,itemTypes:[REVIEW_REQUESTED_EVENT,READY_FOR_REVIEW_EVENT]){nodes{__typename ... on ReviewRequestedEvent{createdAt requestedReviewer{... on User{login} ... on Team{slug}}} ... on ReadyForReviewEvent{createdAt}}} commits(last:1){nodes{commit{statusCheckRollup{state}}}} reviewThreads(first:60){nodes{id isResolved path line comments(first:20){nodes{author{__typename login} bodyText createdAt}}}}}";
 
 /// An app started from Finder or at login does not get the shell's PATH.
 pub fn program() -> Result<PathBuf, String> {
@@ -398,24 +399,35 @@ fn needs_you_again(pr: &Value, me: &str) -> bool {
         })
 }
 
+/// PRs that a bot opened and gave to you. One that also waits for your review is in the queue already.
+fn opened_for_you(found: Vec<Value>, asked: &[Value]) -> Vec<Value> {
+    let queued: HashSet<&str> = asked.iter().map(|p| s(&p["url"])).collect();
+    (found.into_iter())
+        .filter(|p| p["author"]["__typename"] == "Bot" && !queued.contains(s(&p["url"])))
+        .collect()
+}
+
 /// Reads the queue and your own PRs, then the files of every PR that is new or was pushed to.
 /// `scope` limits it to your owners.
 pub fn sync(store: &Store, scope: &str) -> Result<String, String> {
     let base = format!("is:pr is:open archived:false {scope}");
-    let (asked, mine, before) = thread::scope(|t| {
+    let (asked, mine, before, agents) = thread::scope(|t| {
         let asked = t.spawn(|| search(&format!("{base} review-requested:@me"), PR));
         let mine = t.spawn(|| search(&format!("{base} author:@me"), PR));
         let before = format!("{base} reviewed-by:@me -author:@me -review-requested:@me");
         let before = t.spawn(move || search(&before, PR));
+        let agents = t.spawn(|| search(&format!("{base} assignee:@me -author:@me"), PR));
         (
             asked.join().unwrap(),
             mine.join().unwrap(),
             before.join().unwrap(),
+            agents.join().unwrap(),
         )
     });
     let ((me, mut asked), (_, mine)) = (asked?, mine?);
     asked.extend(before?.1.into_iter().filter(|p| needs_you_again(p, &me)));
-    let all: Vec<&Value> = asked.iter().chain(&mine).collect();
+    let agents = opened_for_you(agents?.1, &asked);
+    let all: Vec<&Value> = asked.iter().chain(&mine).chain(&agents).collect();
     let (next, failed) = (AtomicUsize::new(0), Mutex::new(Vec::new()));
     thread::scope(|t| {
         for _ in 0..6 {
@@ -432,7 +444,8 @@ pub fn sync(store: &Store, scope: &str) -> Result<String, String> {
         }
     });
     let failed = failed.into_inner().unwrap();
-    let doc = json!({ "me": me, "asked": asked, "mine": mine, "failed": failed }).to_string();
+    let doc = json!({ "me": me, "asked": asked, "mine": mine, "agents": agents, "failed": failed })
+        .to_string();
     store.put("queue", &doc)?;
     Ok(doc)
 }
@@ -561,6 +574,13 @@ mod tests {
         )));
         assert!(!needs(pr("COMMENTED", "old", false, vec![me, bot])));
         assert!(!needs(pr("COMMENTED", "old", false, vec![lee])));
+    }
+
+    #[test]
+    fn only_a_bot_opens_a_pr_for_you_and_none_is_listed_twice() {
+        let pr = |n: u64, kind: &str| json!({ "url": format!("u/{n}"), "author": { "__typename": kind } });
+        let found = vec![pr(1, "Bot"), pr(2, "User"), pr(3, "Bot")];
+        assert_eq!(opened_for_you(found, &[pr(3, "Bot")]), [pr(1, "Bot")]);
     }
 
     #[test]

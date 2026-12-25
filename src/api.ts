@@ -8,7 +8,7 @@ import { sift } from './api/sift';
 import { talking } from './api/talking';
 import { work } from './api/work';
 
-export type { Behind, EditNow, Label, Plan, Reviewer, Way } from './api/own';
+export type { Behind, EditNow, Given, Label, Plan, Reviewer, Way } from './api/own';
 export type { FoundPr, Queue } from './api/queue';
 export type { Commit, Left } from './api/reading';
 export { type PrRef, refFrom, refOf } from './api/ref';

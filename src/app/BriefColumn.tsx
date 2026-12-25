@@ -3,6 +3,7 @@ import { Analysing, Brief, StackBrief } from '../Brief';
 import { CiFact } from '../ChecksList';
 import { Commits, Files } from '../Contents';
 import type { Pr } from '../model';
+import { Next } from '../own/Next';
 import { BotRemarks, Remarks } from '../Remarks';
 import { ReviewList } from '../ReviewPanel';
 import { Sections } from '../shell/Sections';
@@ -112,15 +113,18 @@ function PrBrief({ sift, pr, sections }: { sift: Sift; pr: Pr; sections: ReactNo
       behind={own.behind}
       onUpdate={own.canUpdate ? own.update : null}
       review={
-        review.draft && (
-          <ReviewList
-            draft={review.draft}
-            stop={pane.stop}
-            onNote={review.goNote}
-            onPreview={() => sift.sheet.setPanel('preview')}
-            onDiscard={review.discard}
-          />
-        )
+        <>
+          <Next sift={sift} pr={pr} />
+          {review.draft && (
+            <ReviewList
+              draft={review.draft}
+              stop={pane.stop}
+              onNote={review.goNote}
+              onPreview={() => sift.sheet.setPanel('preview')}
+              onDiscard={review.discard}
+            />
+          )}
+        </>
       }
     />
   );

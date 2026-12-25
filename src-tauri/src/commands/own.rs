@@ -2,7 +2,7 @@
 
 use crate::{
     app::{config, log, ours, sent},
-    edit, feature, github, handoff, own,
+    edit, feature, github, given, handoff, own,
     pr::PrRef,
     store::Store,
 };
@@ -18,7 +18,8 @@ feature![
     merge,
     set_draft,
     set_open,
-    hand_off
+    hand_off,
+    asked_and_given
 ];
 
 #[tauri::command(async)]
@@ -117,4 +118,10 @@ fn hand_off(
     let done = handoff::open(&store, &folder, &pr, &branch, &blockers);
     log(&app, &format!("hand-off of {pr}: {done:?}"));
     done
+}
+
+/// Reviews you asked for and gave since a day, written as 2026-01-31. Shown to you and sent nowhere.
+#[tauri::command(async)]
+fn asked_and_given(app: AppHandle, since: String) -> Result<given::Given, String> {
+    given::look(&config(&app)?, &since)
 }
