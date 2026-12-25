@@ -2,6 +2,7 @@
 import { checks } from './api/checks';
 import { drafting } from './api/drafting';
 import { guess } from './api/guess';
+import { judgement } from './api/judgement';
 import { own } from './api/own';
 import { phone } from './api/phone';
 import { questions } from './api/questions';
@@ -13,6 +14,7 @@ import { talking } from './api/talking';
 import { work } from './api/work';
 
 export type { Decision, Opened, Score, Sealed, ToGuess } from './api/guess';
+export type { KnownPr } from './api/judgement';
 export type { Behind, EditNow, Label, Plan, Reviewer, Way } from './api/own';
 export type { PhoneAnswer, PhoneState, PhoneYes } from './api/phone';
 export type { Question, Questions, Unsure } from './api/questions';
@@ -27,6 +29,7 @@ export const api = {
   ...checks,
   ...drafting,
   ...guess,
+  ...judgement,
   ...own,
   ...phone,
   ...questions,

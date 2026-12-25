@@ -38,6 +38,7 @@ const TABLE = {
   description: key('B', 'b'),
   whole: key('W', 'w'),
   guard: key('⇧G', '⇧g'),
+  script: key('K', 'k'),
   log: key('⇧L', '⇧l'),
   rerun: key('R', 'r'),
 
@@ -124,6 +125,7 @@ export const HELP: [string, [string, ...KeyId[]][]][] = [
       ['Edit a drafted comment', 'edit'],
       ['Post, or confirm', 'confirm'],
       ['Viewed: mark the file', 'viewed'],
+      ['Never say it again: a comment becomes a script', 'script'],
       ['Snooze, or wake', 'snooze'],
       ['Focus mode', 'focus'],
     ],

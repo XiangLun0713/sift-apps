@@ -57,13 +57,13 @@ export function useReview(
     change((d) => ({ ...d, notes: [...d.notes, { ...note, id: `note${Date.now().toString(36)}` }] }));
     return true;
   };
-  const add = (path: string | null, line: number, side: Side) => {
+  const add = (path: string | null, line: number, side: Side, text = '') => {
     if (!pr || !writes) return;
     if (stale) return oldCode();
     if (!path) turn('brief');
     const here = draft?.notes.find((n) => n.path === path && n.line === line && n.side === side);
     if (here) return document.querySelector<HTMLTextAreaElement>(`#${here.id} textarea`)?.focus();
-    put({ path, line, side, tag: null, text: '' });
+    put({ path, line, side, tag: null, text });
   };
   const edit = (id: string, c: Partial<Note>) =>
     change((d) => ({ ...d, notes: d.notes.map((n) => (n.id === id ? { ...n, ...c } : n)) }));
