@@ -7,69 +7,17 @@ import { excerpt } from './focus';
 import { Key } from './Key';
 import { mechanicalFile } from './mechanical';
 import type { ChangedFile, Pr, RawPr } from './model';
-import { type Line, tokens, toRows } from './patch';
+import { type Line, toRows } from './patch';
 import type { Place } from './reading';
+import { Code, CodeRow, indent } from './reading-aids/CodeRow';
+import { dotsOf, type Guard } from './reading-aids/guard';
+import { type LineAt, lineOf } from './reading-aids/rows';
 import { kindOf } from './risk';
 import { type Since, sinceRows } from './since';
 import { NoteCard, ReplyBox, TalkContext, useTalk } from './talk';
 
 type Thread = RawPr['reviewThreads']['nodes'][number];
 const LABEL = { generated: 'Generated', test: 'Test', doc: 'Docs', code: '' };
-
-const Text = ({ text }: { text: string }) => (
-  <>
-    {tokens(text).map((t, i) =>
-      t.kind ? (
-        <span key={i} className={t.kind}>
-          {t.text}
-        </span>
-      ) : (
-        t.text
-      ),
-    )}
-  </>
-);
-function Code({ line, plain }: { line: Line; plain: boolean }) {
-  const skip = line.text.match(/^[\t ]*/)![0].length;
-  const text = line.text.slice(skip);
-  const show = (t: string) => (plain ? t : <Text text={t} />);
-  if (!line.mark) return show(text);
-  const [a, b] = line.mark.map((n) => Math.max(0, n - skip)) as [number, number];
-  return a < b ? (
-    <>
-      {show(text.slice(0, a))}
-      <mark>{show(text.slice(a, b))}</mark>
-      {show(text.slice(b))}
-    </>
-  ) : (
-    show(text)
-  );
-}
-/** The indent is padding, so a wrapped line lines up under its own start. */
-const indent = (text: string) =>
-  ({ '--in': `${Math.min(48, text.match(/^[\t ]*/)![0].replace(/\t/g, '    ').length)}ch` }) as React.CSSProperties;
-const TONE = { '+': 'a', '-': 'd', ' ': '' };
-/** `fixed` is a line that is not in the PR's own diff, where GitHub takes no comments. */
-const Side = ({ line, n, plain, fixed }: { line: Line | null; n: 'old' | 'new'; plain: boolean; fixed?: boolean }) =>
-  line ? (
-    <>
-      <i
-        className={TONE[line.type]}
-        data-line={fixed ? undefined : line[n]}
-        data-side={fixed ? undefined : n === 'old' ? 'LEFT' : 'RIGHT'}
-      >
-        {line[n] || ''}
-      </i>
-      <span className={TONE[line.type]} style={indent(line.text)}>
-        <Code line={line} plain={plain} />
-      </span>
-    </>
-  ) : (
-    <>
-      <i />
-      <span className="e" />
-    </>
-  );
 
 function Suggested({ extra }: { extra: Extra }) {
   const { apply } = useTalk();
@@ -207,6 +155,9 @@ function Gap({ gap, from, to, end, busy, onOpen }: GapProps) {
 
 export type Spot = { id: string; path: string; line: number; side: 'LEFT' | 'RIGHT' };
 
+/** Picking a line and guarding it. Null in one commit, which is not what gets merged. */
+export type Aids = { guards: Guard[]; onLine(line: LineAt): void; onGuard(row: HTMLElement): void };
+
 type Steps = Exclude<ReturnType<Since['files']['get']>, 'whole' | undefined>;
 type FileProps = {
   file: ChangedFile;
@@ -219,6 +170,9 @@ type FileProps = {
   unread: boolean;
   only: boolean;
   steps: Steps | undefined;
+  aids: Aids | null;
+  /** The line you are on, when it is in this file. */
+  cursor: LineAt | null;
   read(path: string): Promise<string>;
   onFold(path: string): void;
   onViewed(path: string): void;
@@ -234,6 +188,8 @@ const File = memo(function File({
   unread,
   only,
   steps,
+  aids,
+  cursor,
   read,
   onFold,
   onViewed,
@@ -274,6 +230,10 @@ const File = memo(function File({
       tail: f.status !== 'added' || only || !!steps,
     });
   }, [base, f, only, steps, text, opened]);
+  const dots = useMemo(
+    () => dotsOf(aids?.guards.filter((g) => g.path === f.path) ?? [], rows),
+    [aids?.guards, f.path, rows],
+  );
   const count = (type: Line['type'], all: number) =>
     num(steps ? steps.filter((s) => s.line.type === type).length : all);
   const plain = /\.(mdx?|json|ya?ml)$/.test(f.path);
@@ -311,8 +271,14 @@ const File = memo(function File({
         <div
           className={`code${canComment ? ' ask-line' : ''}`}
           onClick={(e) => {
-            const cell = e.target instanceof HTMLElement ? e.target.closest<HTMLElement>('[data-line]') : null;
-            if (canComment && cell) add(f.path, Number(cell.dataset.line), cell.dataset.side as Spot['side']);
+            const on = e.target instanceof HTMLElement ? e.target : null;
+            const row = on?.closest<HTMLElement>('.l2');
+            if (row && on?.closest('.gd')) return aids?.onGuard(row);
+            const cell = on?.closest<HTMLElement>('[data-line]');
+            if (canComment && cell) return add(f.path, Number(cell.dataset.line), cell.dataset.side as Spot['side']);
+            // Marking words with the mouse ends in a click too.
+            const line = row && getSelection()?.isCollapsed ? lineOf(row, f.path) : null;
+            if (line) aids?.onLine(line);
           }}
         >
           {unread && kindOf(f.path) === 'code' && (
@@ -350,14 +316,17 @@ const File = memo(function File({
                     <Words>{place.why}</Words>
                   </div>
                 )}
-                <div
-                  data-at={r.at.toFixed(4)}
-                  className={`l2${starts ? ' hs' : ''}${inPlace ? ' r' : ''}`}
+                <CodeRow
+                  row={r}
                   id={starts ? `h${index}-${spot}` : undefined}
-                >
-                  <Side line={r.left} n="old" plain={plain} fixed={!!steps || r.extra} />
-                  <Side line={r.right} n="new" plain={plain} fixed={r.extra} />
-                </div>
+                  className={`l2${starts ? ' hs' : ''}${inPlace ? ' r' : ''}`}
+                  plain={plain}
+                  fixedLeft={!!steps || !!r.extra}
+                  guard={(r.right && dots.get(`n${r.right.new}`)) ?? (r.left && dots.get(`o${r.left.old}`))}
+                  gone={r.left?.type === '-' && dots.has(`o${r.left.old}`)}
+                  on={!!cursor && cursor.n === (cursor.side === 'new' ? r.right?.new : r.right ? 0 : r.left?.old)}
+                  canGuard={!!aids}
+                />
                 {here?.map((t) => (
                   <ThreadBox key={t.id} t={t} />
                 ))}
@@ -397,6 +366,8 @@ type Props = {
   find: string;
   /** The chart of the whole diff, which shows where you are in it. */
   map: ReactNode;
+  aids: Aids;
+  cursor: LineAt | null;
 };
 export const isShut = (
   pr: Pr,
@@ -433,6 +404,8 @@ export function Diff({
   whole,
   find,
   map,
+  aids,
+  cursor,
 }: Props) {
   const threads = useMemo(() => Map.groupBy(pr.raw.reviewThreads.nodes, (t) => t.path), [pr.raw]);
   const placesBy = useMemo(() => Map.groupBy(pr.reading?.places ?? [], (x) => x.path), [pr.reading]);
@@ -510,6 +483,8 @@ export function Diff({
           unread={!!pr.reading?.unread.some((u) => u.path === f.path)}
           only={only && placesBy.has(f.path)}
           steps={stepsOf(since, f.path)}
+          aids={aids}
+          cursor={cursor?.path === f.path ? cursor : null}
           onFold={onFold}
           onViewed={onViewed}
         />
@@ -647,6 +622,8 @@ export function CommitView({ pr, commit, position, find, onHop, onStep, onReady,
           unread={false}
           only={false}
           steps={undefined}
+          aids={null}
+          cursor={null}
           onFold={(path) => setFolds((o) => ({ ...o, [path]: !shut(f) }))}
           onViewed={never}
         />

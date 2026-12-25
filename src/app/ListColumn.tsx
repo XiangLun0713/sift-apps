@@ -12,8 +12,11 @@ import type { Sift } from './useSift';
 const toggle = (list: string[], id: string) => (list.includes(id) ? list.filter((x) => x !== id) : [...list, id]);
 
 /** The word beside a PR in the list. The last one that applies wins. */
-const marksOf = ({ queue, own, drafts, drafting }: Sift): Record<string, string> =>
+const marksOf = ({ queue, guards, own, drafts, drafting }: Sift): Record<string, string> =>
   Object.fromEntries([
+    ...queue.items.flatMap((i) =>
+      i.prs.filter((p) => guards.hits(p).length).map((p) => [p.key, 'guarded line'] as const),
+    ),
     ...queue.items
       .filter((i) => i.group === 'later')
       .flatMap((i) => i.prs.map((p) => [p.key, untilWords(queue.snoozes[p.key]!, new Date(queue.now))] as const)),

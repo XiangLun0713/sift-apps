@@ -13,6 +13,8 @@ const REPEATS: KeyId[] = [
   'nextPr',
   'previousPlace',
   'nextPlace',
+  'previousLine',
+  'nextLine',
   'scroll',
   'nextMatch',
   'previousMatch',

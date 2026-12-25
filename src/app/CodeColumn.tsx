@@ -1,3 +1,4 @@
+import { useCallback, useMemo, useRef } from 'react';
 import { refOf } from '../api';
 import { Bars } from '../Bars';
 import { StackMap } from '../Brief';
@@ -5,6 +6,8 @@ import { CommitView, Diff } from '../Diff';
 import { Find } from '../Find';
 import { LogView } from '../LogView';
 import type { Pr } from '../model';
+import { guardRow } from '../reading-aids/feature';
+import { repoOf } from '../reading-aids/guard';
 import { Under } from '../shell/Sections';
 import type { Features } from './useFeatures';
 import { onceDrawn } from './useScroll';
@@ -35,6 +38,15 @@ function Code({ sift, pr }: { sift: Sift; pr: Pr }) {
   const { diff, glideTo } = sift.scroll;
   const { log, commit } = pane;
   const find = pane.find?.query ?? '';
+  const latest = useRef(sift);
+  latest.current = sift;
+  const onGuard = useCallback((row: HTMLElement) => guardRow(latest.current, row), []);
+  const onLine = sift.trail.pick;
+  const repo = repoOf(pr);
+  const aids = useMemo(
+    () => ({ guards: sift.guards.all.filter((g) => g.repo === repo), onLine, onGuard }),
+    [sift.guards.all, repo, onLine, onGuard],
+  );
   if (log)
     return (
       <LogView
@@ -89,6 +101,8 @@ function Code({ sift, pr }: { sift: Sift; pr: Pr }) {
       map={<Bars pr={pr} pane={diff} onJump={reading.jump} />}
       onWhole={reading.canShorten ? reading.flipWhole : null}
       note={reading.sinceNote}
+      aids={aids}
+      cursor={sift.trail.cursor}
     />
   );
 }

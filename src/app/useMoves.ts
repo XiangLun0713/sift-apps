@@ -6,6 +6,7 @@ import type { Focus } from '../focus';
 import { ACTIVE } from '../groups';
 import { sections, type View } from '../List';
 import { keyOf, nameOf } from '../model';
+import type { Trail } from '../reading-aids/useTrail';
 import { isPage, isRow } from '../shell/slots';
 import type { Shell } from '../shell/useShell';
 import type { Notices } from './useNotices';
@@ -24,6 +25,7 @@ export function useMoves(
   rows: Rows,
   { walk }: Shell,
   { reset: resetPane }: Pane,
+  { leave }: Trail,
   { reset: resetReading }: Reading,
   { known, fetchTalk }: RemarkState,
   { setReply }: Threads,
@@ -33,12 +35,13 @@ export function useMoves(
   const { view, setView, selected, setSelected, sorts, flats, setFocus, running, ids } = rows;
   const select = useCallback(
     (id: string) => {
+      leave(id);
       setSelected(id);
       setReply(null);
       resetReading();
       resetPane();
     },
-    [setSelected, setReply, resetReading, resetPane],
+    [leave, setSelected, setReply, resetReading, resetPane],
   );
   useEffect(() => {
     if (!selected && ids[0] && ready) select(ids.find((i) => !i.startsWith('stack:')) ?? ids[0]);

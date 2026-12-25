@@ -18,7 +18,7 @@
   "src/Diff.tsx lint/a11y/useKeyWithClickEvents": 1,
   "src/Diff.tsx lint/correctness/useExhaustiveDependencies": 5,
   "src/Diff.tsx lint/style/noExcessiveLinesPerFile": 1,
-  "src/Diff.tsx lint/suspicious/noArrayIndexKey": 4,
+  "src/Diff.tsx lint/suspicious/noArrayIndexKey": 3,
   "src/EditPanel.tsx lint/a11y/noAutofocus": 1,
   "src/EditPanel.tsx lint/a11y/noStaticElementInteractions": 1,
   "src/EditPanel.tsx lint/correctness/useExhaustiveDependencies": 2,
