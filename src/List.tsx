@@ -7,10 +7,10 @@ import {
   type MineGroup,
   mineGroupOf,
   opened,
-  SORTS,
-  type Sort,
   size,
+  type Sort,
   sortItems,
+  SORTS,
   updated,
 } from './groups';
 import { Key } from './Key';

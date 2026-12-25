@@ -6,7 +6,7 @@ import { ACTIVE, type Item, toItems } from '../groups';
 import { fileKey, keyOf, link, type RawPr, toPr } from '../model';
 import type { RawBrief } from '../reading';
 import { useSetting } from '../settings';
-import { type Snoozes, settle } from '../snooze';
+import { settle, type Snoozes } from '../snooze';
 import { useFiles } from './useFiles';
 import type { Notices } from './useNotices';
 

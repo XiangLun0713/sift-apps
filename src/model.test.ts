@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test';
-import { type ChangedFile, groupOf, link, type Pr, type RawPr, rate, sortItems, toItems, toPr } from './model';
+import { type ChangedFile, groupOf, link, type Pr, rate, type RawPr, sortItems, toItems, toPr } from './model';
 
 const file = (path: string, add = 10): ChangedFile => ({ path, status: 'modified', add, del: 0, patch: '' });
 const rules = {

@@ -1,7 +1,7 @@
 import { useCallback, useRef, useState } from 'react';
 import { api, type Commit } from '../api';
-import { useCommits } from '../Contents';
 import type { Check } from '../checks';
+import { useCommits } from '../Contents';
 import type { Notices } from './useNotices';
 import type { PanelState } from './usePanel';
 import type { Rows } from './useRows';

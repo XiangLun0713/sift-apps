@@ -1,4 +1,4 @@
-import { merging, mineGroupOf, SORTS, type Sort } from '../groups';
+import { merging, mineGroupOf, type Sort, SORTS } from '../groups';
 import type { KeyId } from '../keys';
 import { called } from '../model';
 import type { Command } from '../Palette';

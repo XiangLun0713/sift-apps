@@ -7,6 +7,7 @@ const rust = ['--manifest-path', 'src-tauri/Cargo.toml'];
 type Job = [name: string, ...steps: string[][]];
 const FAST: Job[] = [
   ['types', ['bunx', 'tsrs', '--noEmit']],
+  ['format', ['bun', 'fmt', '--check']],
   ['lint', ['bun', 'scripts/lint.ts']],
   ['rules', ['bun', 'scripts/rules.ts']],
   ['unit tests', ['bun', 'test', 'src', 'scripts']],

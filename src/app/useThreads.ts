@@ -22,7 +22,7 @@ export function useThreads(
   const [reply, setReply] = useState<Reply | null>(null);
   const [replies, setReplies] = useState<Record<string, string[]>>({});
   const [people, setPeople] = useState<Person[]>([]);
-  // biome-ignore lint/correctness/useExhaustiveDependencies: news from GitHub can bring people you have not met
+  // News from GitHub can bring people you have not met, so each one asks again.
   useEffect(() => {
     api.people().then(
       (p) => {

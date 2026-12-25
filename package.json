@@ -13,7 +13,7 @@
     "test": "bun test scripts src && cargo test --manifest-path src-tauri/Cargo.toml",
     "lint": "bun scripts/lint.ts",
     "check": "bun scripts/check.ts",
-    "fix": "biome check --write . ; cargo fmt --manifest-path src-tauri/Cargo.toml",
+    "fix": "bun fmt && bun lint --no-script --fix --quiet ; cargo fmt --manifest-path src-tauri/Cargo.toml",
     "test:ui": "bun scripts/ui.ts build && playwright test",
     "prepare": "git config core.hooksPath .githooks || true",
     "pictures": "bun scripts/ui.ts build && bun scripts/pictures/take.ts"
@@ -24,7 +24,6 @@
     "react-dom": "^19.3.1"
   },
   "devDependencies": {
-    "@biomejs/biome": "^2.6.12",
     "@playwright/test": "^1.66.1",
     "@tauri-apps/cli": "^2.13.1",
     "@types/bun": "^1.5.0",

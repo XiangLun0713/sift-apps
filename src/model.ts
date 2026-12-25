@@ -1,5 +1,5 @@
 import { type RawBrief, type RawCheck, type Reading, toReading } from './reading';
-import { type Risk, type RiskRules, rate } from './risk';
+import { rate, type Risk, type RiskRules } from './risk';
 
 export { groupOf, type Item, sortItems, toItems } from './groups';
 export { RULES, rate } from './risk';

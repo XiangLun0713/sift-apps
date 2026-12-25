@@ -5,8 +5,7 @@ import type { Snooze } from './useSnooze';
 /** Asks how long a PR may sleep. */
 export function SnoozePanel({ snooze: { stacked, snooze }, onClose }: { snooze: Snooze; onClose(): void }) {
   return (
-    // biome-ignore lint/a11y/noStaticElementInteractions: a press beside the sheet closes it, and esc does the same
-    // biome-ignore lint/a11y/useKeyWithClickEvents: esc is handled for the whole window
+    // eslint-disable-next-line jsx-a11y/no-static-element-interactions, jsx-a11y/click-events-have-key-events -- a press beside the sheet closes it, and esc does the same for the whole window
     <div
       className="veil"
       onClick={(e) => {

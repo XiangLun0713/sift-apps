@@ -22,6 +22,7 @@ Sift is a Mac app for clearing a pull request queue. Agents write most of its co
 | `src-tauri/prompts/` | What Claude is asked, with a JSON schema for each answer.                                                                                      |
 | `e2e/`               | Screen tests. `world.ts` is a made-up GitHub, `fake.ts` stands in for Rust with a part for each feature in `fake/`, `sift.ts` has the helpers. |
 | `scripts/`           | The checks, the install and the Chrome extension.                                                                                              |
+| `bunfig.toml`        | How Bun runs, and every lint and format rule.                                                                                                  |
 | `quality/lint.json`  | Lint findings from before the rules. They only go down.                                                                                        |
 
 ## What must always hold
