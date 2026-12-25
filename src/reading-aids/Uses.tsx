@@ -28,7 +28,7 @@ export function Uses({ sift }: { sift: Sift }) {
     if (!by) return;
     const next = (all.indexOf(name) + by + all.length) % all.length;
     pick(all[next]!);
-    (e.currentTarget.children[next] as HTMLElement).focus();
+    (e.currentTarget.parentElement!.children[next] as HTMLElement).focus();
   };
   const go = async (u: Use) => {
     trail.leave(pr.key);
@@ -52,7 +52,7 @@ export function Uses({ sift }: { sift: Sift }) {
   );
   return (
     <div className="uses">
-      <div className="nms" role="toolbar" aria-label="Names this PR changes" onKeyDown={keys}>
+      <div className="nms" role="toolbar" aria-label="Names this PR changes">
         {all.map((n) => (
           <button
             type="button"
@@ -60,6 +60,7 @@ export function Uses({ sift }: { sift: Sift }) {
             aria-pressed={n === name}
             tabIndex={n === name ? 0 : -1}
             onClick={() => pick(n)}
+            onKeyDown={keys}
           >
             {n}
           </button>

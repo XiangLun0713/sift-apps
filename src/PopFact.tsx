@@ -1,4 +1,4 @@
-import { type ReactNode, useEffect, useRef, useState } from 'react';
+import { type ReactNode, useCallback, useEffect, useRef, useState } from 'react';
 import { Chevron } from './bits';
 
 const WIDTH = 400;
@@ -21,10 +21,10 @@ export function PopFact({ name, tone, value, says, below, className = '', childr
     const r = box.current?.getBoundingClientRect();
     if (r) setPlace({ left: Math.max(8, Math.min(r.left - 14, innerWidth - WIDTH - 8)), top: r.bottom + 6 });
   };
-  const hide = () => {
+  const hide = useCallback(() => {
     clearTimeout(timer.current);
     setPlace(null);
-  };
+  }, []);
   // The delays let the pointer pass over without opening it, and cross the gap without closing it.
   const soon = (then: () => void, ms: number) => {
     clearTimeout(timer.current);
@@ -50,8 +50,9 @@ export function PopFact({ name, tone, value, says, below, className = '', childr
       removeEventListener('resize', hide);
       pane?.removeEventListener('scroll', hide);
     };
-  }, [open]);
+  }, [open, hide]);
   return (
+    // biome-ignore lint/a11y/noStaticElementInteractions: pointing is a shortcut, and the button inside does the same
     <div
       ref={box}
       className={`pf ${tone}`}
@@ -78,6 +79,7 @@ export function PopFact({ name, tone, value, says, below, className = '', childr
       </dd>
       {below && <dd>{below}</dd>}
       {place && (
+        // biome-ignore lint/a11y/useSemanticElements: these are facts, and a fieldset is for a form
         <dd className={`pop ${className}`} role="group" aria-label={name} style={{ ...place, width: WIDTH }}>
           {children(hide)}
         </dd>

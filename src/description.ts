@@ -13,7 +13,7 @@ export const withoutSignatures = (html: string) => html.replace(/\?jwt=[^"&]*/g,
 export function fetchDescription(raw: RawPr): Promise<void> {
   const key = keyOf(raw);
   const have = kept.get(key);
-  if (have && have.version === raw.updatedAt && Date.now() - have.at < FRESH) return Promise.resolve();
+  if (have?.version === raw.updatedAt && Date.now() - have.at < FRESH) return Promise.resolve();
   const running = asking.get(key);
   if (running) return running;
   const ask = api
@@ -32,6 +32,7 @@ export function useDescription(raw: RawPr) {
   const key = keyOf(raw);
   const [html, setHtml] = useState(() => kept.get(key)?.html);
   const [error, setError] = useState('');
+  // biome-ignore lint/correctness/useExhaustiveDependencies: other news about the PR leaves its text as it was
   useEffect(() => {
     let live = true;
     const show = () => live && setHtml(kept.get(key)?.html);
