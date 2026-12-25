@@ -5,6 +5,8 @@ import { type Config, rulesOf } from '../config';
 import { ACTIVE, type Item, toItems } from '../groups';
 import { fileKey, keyOf, link, type RawPr, toPr } from '../model';
 import type { RawBrief } from '../reading';
+import { outOfFastLane } from '../reading-aids/guard';
+import type { Guards } from '../reading-aids/useGuards';
 import { useSetting } from '../settings';
 import { type Snoozes, settle } from '../snooze';
 import { useFiles } from './useFiles';
@@ -12,7 +14,7 @@ import type { Notices } from './useNotices';
 
 export type QueueState = ReturnType<typeof useQueue>;
 /** Everything GitHub and Claude have said about your PRs, as the items of the list. */
-export function useQueue(config: Config, { say }: Notices) {
+export function useQueue(config: Config, { say }: Notices, { hits }: Guards) {
   const rules = useMemo(() => rulesOf(config), [config]);
   const [queue, setQueue] = useState<Queue>();
   const [status, setStatus] = useState<Status>();
@@ -76,8 +78,8 @@ export function useQueue(config: Config, { say }: Notices) {
     [wanted, done],
   );
   const items = useMemo(
-    () => settle(toItems(build(queue?.queue?.asked ?? [])), snoozes, now),
-    [build, queue, snoozes, now],
+    () => settle(outOfFastLane(toItems(build(queue?.queue?.asked ?? [])), hits), snoozes, now),
+    [build, queue, hits, snoozes, now],
   );
   const mine = useMemo<Item[]>(
     () => build(queue?.queue?.mine ?? []).map((p) => ({ id: p.key, prs: [p], risk: p.risk, group: 'read' })),

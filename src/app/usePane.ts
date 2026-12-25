@@ -35,6 +35,11 @@ export function usePane(
   const findStep = useRef<(by: 1 | -1) => void>(() => {});
 
   const showDiff = useCallback(() => setCommit(null), []);
+  /** Puts the diff in front of you, also where another part has its place. */
+  const showCode = () => {
+    showDiff();
+    turn('code');
+  };
   /** Back to the diff, where you were. */
   const closeCommit = () => {
     showDiff();
@@ -104,6 +109,7 @@ export function usePane(
     findStep,
     openFind,
     showDiff,
+    showCode,
     closeCommit,
     closeLog,
     showLog,

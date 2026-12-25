@@ -1,6 +1,7 @@
 import { useCallback, useLayoutEffect, useMemo, useState } from 'react';
 import { isShut } from '../Diff';
 import type { LayoutState } from '../panels/useLayout';
+import type { Trail } from '../reading-aids/useTrail';
 import { reviewedAt, toSince } from '../since';
 import { undecided } from '../talk';
 import type { Drafts } from './useDrafts';
@@ -20,6 +21,7 @@ export function useReading(
   { drafts }: Drafts,
   pane: Pane,
   { diff, goTo: scrollTo }: Scroll,
+  { leave }: Trail,
   { say }: Notices,
 ) {
   const { stop, setStop, commit, arrived, showDiff } = pane;
@@ -129,6 +131,7 @@ export function useReading(
   const jump = (path: string, at: number) => {
     const i = pr?.files?.findIndex((f) => f.path === path) ?? -1;
     if (!pr?.files || i < 0) return;
+    leave(pr.key);
     showDiff();
     if (since || (only && !document.getElementById(`f${i}`))) setWhole(true);
     if (pr.files[i]!.patch) unfold(path);

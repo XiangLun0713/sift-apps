@@ -1,8 +1,11 @@
+import { useCallback, useMemo, useRef } from 'react';
 import { Bars } from '../Bars';
 import { StackMap } from '../Brief';
 import { CommitView, Diff } from '../Diff';
 import { Find } from '../Find';
 import type { Pr } from '../model';
+import { guardRow } from '../reading-aids/feature';
+import { repoOf } from '../reading-aids/guard';
 import { Under } from '../shell/Sections';
 import type { Features } from './useFeatures';
 import type { Sift } from './useSift';
@@ -32,6 +35,15 @@ function Code({ sift, pr }: { sift: Sift; pr: Pr }) {
   const { diff } = sift.scroll;
   const { commit } = pane;
   const find = pane.find && !pane.find.log ? pane.find.query : '';
+  const latest = useRef(sift);
+  latest.current = sift;
+  const onGuard = useCallback((row: HTMLElement) => guardRow(latest.current, row), []);
+  const onLine = sift.trail.pick;
+  const repo = repoOf(pr);
+  const aids = useMemo(
+    () => ({ guards: sift.guards.all.filter((g) => g.repo === repo), onLine, onGuard }),
+    [sift.guards.all, repo, onLine, onGuard],
+  );
   if (commit)
     return (
       <CommitView
@@ -64,6 +76,8 @@ function Code({ sift, pr }: { sift: Sift; pr: Pr }) {
       map={<Bars pr={pr} pane={diff} onJump={reading.jump} />}
       onWhole={reading.canShorten ? reading.flipWhole : null}
       note={reading.sinceNote}
+      aids={aids}
+      cursor={sift.trail.cursor}
     />
   );
 }

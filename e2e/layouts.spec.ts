@@ -63,40 +63,33 @@ test('the layout you pick stays, for the next PR and after a restart', async ({ 
   await expect(app(page)).toHaveAttribute('data-layout', 'fast');
 });
 
-test('every layout fits the smallest window at every text size, and the code can always be seen', async ({
-  sift,
-  page,
-}) => {
-  await page.setViewportSize({ width: 1100, height: 640 });
-  await sift.open(broken);
-  for (const text of [10, 13, 18]) {
-    for (const layout of IDS) {
-      await page.evaluate(
-        ([t, l]) => {
-          localStorage.setItem('sift.text', String(t));
-          localStorage.setItem('sift.layout', JSON.stringify(l));
-          // As wide as the edges can go.
-          localStorage.setItem('sift.widths', '{"list":480,"brief":720}');
-        },
-        [text, layout] as const,
-      );
-      await page.reload();
-      await sift.pick('Change sign-in');
+for (const text of [10, 13, 18])
+  test(`every layout fits the smallest window at text size ${text}, and the code can always be seen`, async ({
+    sift,
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1100, height: 640 });
+    await page.addInitScript((t) => {
+      localStorage.setItem('sift.text', String(t));
+      // As wide as the edges can go.
+      localStorage.setItem('sift.widths', '{"list":480,"brief":720}');
+    }, text);
+    await sift.open(broken);
+    await sift.pick('Change sign-in');
+    for (const [i, layout] of IDS.entries()) {
+      await choose(sift, NAMES[i]!);
       if (layout === 'corner') await page.getByRole('button', { name: 'Code', exact: true }).click();
-      const say = `${layout} at ${text}`;
-      expect(await page.evaluate(() => document.documentElement.scrollWidth), say).toBe(1100);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth), layout).toBe(1100);
       const [code, act] = [await box(page, '#diff'), await box(page, '#act')];
-      expect(code.width, say).toBeGreaterThanOrEqual(300);
-      expect(code.height, say).toBeGreaterThan(150);
-      expect(act.y + act.height, say).toBeLessThanOrEqual(641);
-      expect((await box(page, '#brief')).height, say).toBeGreaterThan(90);
+      expect(code.width, layout).toBeGreaterThanOrEqual(300);
+      expect(code.height, layout).toBeGreaterThan(150);
+      expect(act.y + act.height, layout).toBeLessThanOrEqual(641);
+      expect((await box(page, '#brief')).height, layout).toBeGreaterThan(90);
     }
     await sift.press('l');
     const last = await box(page, '.lays button:last-child');
-    expect(last.y + last.height, `the last layout at ${text}`).toBeLessThanOrEqual(640);
-    await sift.press('Escape');
-  }
-});
+    expect(last.y + last.height, 'the last layout').toBeLessThanOrEqual(640);
+  });
 
 test('Broken build has the log beside the code, and its keys do not leave the code', async ({ sift, page }) => {
   await sift.open(broken);

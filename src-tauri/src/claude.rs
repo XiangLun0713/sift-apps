@@ -57,12 +57,12 @@ pub fn brief_key(pr: &Value, code: &str) -> String {
 }
 
 /// A PR you open while the background is reading it waits for that answer, so nothing is paid for twice.
-struct Turn(String);
+pub struct Turn(String);
 static BUSY: Mutex<BTreeSet<String>> = Mutex::new(BTreeSet::new());
 static DONE: Condvar = Condvar::new();
 
 impl Turn {
-    fn take(key: &str) -> Self {
+    pub fn take(key: &str) -> Self {
         let mut busy = BUSY.lock().unwrap();
         while busy.contains(key) {
             busy = DONE.wait(busy).unwrap();
