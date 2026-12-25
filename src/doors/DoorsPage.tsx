@@ -9,6 +9,7 @@ import type { Doors } from './useDoors';
 const CAN: [can: boolean, what: string][] = [
   [true, 'Read the PRs in your queue'],
   [true, 'Suggest a comment, for you to keep or drop'],
+  [true, 'Ask you to allow something it wants to do itself'],
   [false, 'Approve'],
   [false, 'Post or merge'],
 ];

@@ -1,6 +1,6 @@
 import { listen } from '@tauri-apps/api/event';
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { api, type Door, refFrom, type Suggestion } from '../api';
+import { api, type Door, type Permission, refFrom, type Suggestion } from '../api';
 import type { Sift } from '../app/useSift';
 import { type Batch, toBatches, toNote } from './batches';
 
@@ -11,14 +11,16 @@ export function useDoors({ config, queue, drafts, moves, notices }: Sift) {
   const [program, setProgram] = useState('');
   const [doors, setDoors] = useState<Door[]>([]);
   const [all, setAll] = useState<Suggestion[]>([]);
+  const [permissions, setPermissions] = useState<Permission[]>([]);
   /** Decided here, while the database is still told. */
   const [gone, setGone] = useState<number[]>([]);
   const load = useCallback(
     () =>
-      Promise.all([api.doors(), api.suggestions()]).then(([d, s]) => {
+      Promise.all([api.doors(), api.suggestions(), api.permissions()]).then(([d, s, q]) => {
         setProgram(d.program);
         setDoors(d.all);
         setAll(s);
+        setPermissions(q);
       }, say),
     [say],
   );
@@ -65,6 +67,13 @@ export function useDoors({ config, queue, drafts, moves, notices }: Sift) {
     );
   };
 
+  /** The answer goes to the AI, and Sift does nothing else with it. */
+  const answer = (q: Permission, yes: boolean) =>
+    api.answerPermission(q.id, yes).then((waited) => {
+      if (waited) say(yes ? `Allowed ${q.door} once` : `Refused ${q.door}`);
+      return load();
+    }, say);
+
   const save = (d: Door, change: Partial<Door>) => {
     const { name, owners, code } = { ...d, ...change };
     return api.saveDoor(name, owners, code).then(load, say);
@@ -75,5 +84,5 @@ export function useDoors({ config, queue, drafts, moves, notices }: Sift) {
       return true;
     }, say);
   const remove = (name: string) => api.removeDoor(name).then(load, say);
-  return { program, doors, batches, prs, stuck, decide, save, add, remove };
+  return { program, doors, batches, permissions, prs, stuck, decide, answer, save, add, remove };
 }

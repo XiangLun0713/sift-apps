@@ -9,7 +9,9 @@ use std::{
 };
 
 mod doors;
+mod permissions;
 pub use doors::{Comment, Door, Suggestion};
+pub use permissions::{Answer, Permission};
 
 /// How many days `used` may run behind. Telling the day costs one write of the document.
 const FRESH: u32 = 1;
@@ -44,6 +46,7 @@ impl Store {
         db.execute_batch(crate::guess::TABLE)?;
         db.execute_batch(crate::phone::TABLES)?;
         db.execute_batch(doors::TABLES)?;
+        db.execute_batch(permissions::TABLE)?;
         // Answers were once stored under the repository's name, which can change.
         for kind in ["brief:1:", "check:1:"] {
             db.execute(
@@ -170,6 +173,7 @@ impl Store {
         for old in [
             "delete from doc where used < unixepoch() - ? * 86400",
             "delete from suggestion where at < unixepoch() - ? * 86400",
+            "delete from permission where at < unixepoch() - ? * 86400",
         ] {
             let _ = self.db().execute(old, [days]);
         }
