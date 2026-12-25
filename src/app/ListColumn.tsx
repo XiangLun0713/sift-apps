@@ -1,3 +1,4 @@
+import { aboutOf } from '../day/glance';
 import { merging } from '../groups';
 import { List } from '../List';
 import { ExtraGroups } from '../shell/ExtraGroups';
@@ -42,6 +43,7 @@ export function ListColumn({ sift, features }: { sift: Sift; features: Features 
       done={queue.doneNow}
       drafts={marksOf(sift)}
       titles={claude.titles}
+      about={(i) => (view === 'mine' ? '' : aboutOf(i, sorts.queue, rows.known))}
       sort={sorts[view]}
       flat={flats[view]}
       count={view === 'mine' ? mine.length : count}
