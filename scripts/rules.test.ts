@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test';
-import { commands, guarded, leaks, risky } from './rules';
+import { commands, doubles, guarded, leaks, risky } from './rules';
 
 const file = (text: string, path = 'a.rs') => ({ path, text });
 const rustFn = (name: string, head = '#[tauri::command(async)]\nfn') => `${head} ${name}() {\n}\n`;
@@ -62,6 +62,13 @@ test('shortcuts around the rules are refused', () => {
   expect(one('src/a.ts', "import { invoke } from '@tauri-apps/api/core'")).toBe(1);
   expect(one('src/api/a.ts', "import { invoke } from '@tauri-apps/api/core'")).toBe(0);
   expect(one('src/a.test.ts', 'test.skip("x", f)')).toBe(1);
-  expect(one('src/a.ts', '// biome-ignore lint/a11y: \n')).toBe(1);
-  expect(one('src/a.ts', '// biome-ignore lint/a11y: the list handles keys\n')).toBe(0);
+  expect(one('src/a.ts', '// eslint-disable-next-line jsx-a11y/lang\n')).toBe(1);
+  expect(one('src/a.ts', '// eslint-disable-next-line -- no rule is named\n')).toBe(1);
+  expect(one('src/a.ts', '/* eslint-disable jsx-a11y/lang -- the whole file */\n')).toBe(1);
+  expect(one('src/a.ts', '// eslint-disable-next-line jsx-a11y/lang -- the list handles keys\n')).toBe(0);
+});
+test('a name can be in an object of a JSON file only once', () => {
+  const found = (text: string) => doubles({ path: 'a.json', text });
+  expect(found('{ "a": 1, "b": { "a": 2 }, "a": 3 }')).toEqual(['a.json has "a" twice']);
+  expect(found('{ "a": [{ "b": "a: {" }, { "b": "\\"b\\":" }], "c": "a" }')).toEqual([]);
 });

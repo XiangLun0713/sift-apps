@@ -198,8 +198,7 @@ export const File = memo(function File({
         )}
       </div>
       {rows.length > 0 && (
-        // biome-ignore lint/a11y/noStaticElementInteractions: one listener for every line, which can each be reached with ⇧↑ and ⇧↓
-        // biome-ignore lint/a11y/useKeyWithClickEvents: the same, and keys are handled for the whole window
+        // eslint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-static-element-interactions -- one listener for every line, which can each be reached with ⇧↑ and ⇧↓
         <div
           className={`code${canComment ? ' ask-line' : ''}`}
           onClick={(e) => {

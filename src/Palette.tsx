@@ -6,10 +6,10 @@ import { HELP, type KeyId, keyLabel } from './keys';
 import { isWrapped, pasted, toAddress } from './links/address';
 import { nameOf } from './model';
 import type { Risk } from './risk';
-import { Sheet } from './Sheet';
 import { foundFits, holds, toQuery } from './search/filters';
 import { type Here, look } from './search/results';
 import { type Ask, useAsk } from './search/useAsk';
+import { Sheet } from './Sheet';
 
 export type Command = {
   /** For rows whose name and note can be the same as another's. */
@@ -114,9 +114,9 @@ export function Palette({ commands, prs, onPr, onAsk, onClose, onHelp }: Props) 
     c.run?.();
   };
   useEffect(() => input.current?.focus(), []);
-  // biome-ignore lint/correctness/useExhaustiveDependencies: any of these changes which row is the chosen one
   useEffect(() => {
     document.querySelector('#pal .o.on')?.scrollIntoView({ block: 'nearest' });
+    // eslint-disable-next-line react-hooks/exhaustive-effect-dependencies -- any of these changes which row is the chosen one
   }, [at, query, menu]);
   return (
     <Sheet name="Search" id="pal" onClose={onClose}>

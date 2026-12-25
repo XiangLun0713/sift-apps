@@ -123,7 +123,7 @@ export function LogView({ pr, check, find, opened, lines, onGo, onSay }: Props) 
         className="ls scroll"
         ref={lines}
         aria-label={`Log of ${check.name}`}
-        // biome-ignore lint/a11y/noNoninteractiveTabindex: a part that scrolls must be reached without a mouse
+        // eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- a part that scrolls must be reached without a mouse
         tabIndex={0}
         onKeyDown={(e) => {
           if (e.key === 'Escape') e.currentTarget.blur();

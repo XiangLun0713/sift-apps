@@ -1,10 +1,10 @@
 import type { Sift } from '../app/useSift';
 import { feature } from '../feature';
-import { GuardList } from './GuardList';
 import { repoOf, telling } from './guard';
+import { GuardList } from './GuardList';
 import { neighbour, pathOf, textOf } from './rows';
-import { Uses } from './Uses';
 import { useBack } from './useBack';
+import { Uses } from './Uses';
 
 /** Guards the line, or stops guarding it. */
 export function guardRow({ rows, guards, notices, layout, pane }: Sift, row: HTMLElement | null) {

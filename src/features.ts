@@ -7,6 +7,7 @@ import { keyboard } from './keyboard';
 import { open } from './open';
 import { own } from './own';
 import { panels } from './panels/feature';
+import { pet } from './pet';
 import { phone } from './phone';
 import { plugins } from './plugins';
 import { questions } from './questions/feature';
@@ -27,6 +28,7 @@ export const FEATURES: Feature[] = [
   keyboard,
   judgement,
   panels,
+  pet,
   phone,
   plugins,
   doors,

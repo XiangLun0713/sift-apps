@@ -27,6 +27,7 @@ mod pr;
 mod questions;
 mod read;
 mod same;
+mod scars;
 mod setup;
 mod since;
 mod stacks;

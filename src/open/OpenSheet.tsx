@@ -55,7 +55,7 @@ function Words({ sift, own, onClose, branch }: Props & { branch: Pushed }) {
         <label>
           Title
           <input
-            // biome-ignore lint/a11y/noAutofocus: the sheet opens for writing
+            // eslint-disable-next-line jsx-a11y/no-autofocus -- the sheet opens for writing
             autoFocus
             value={text.title}
             onChange={(e) => own.type(branch, { title: e.target.value })}

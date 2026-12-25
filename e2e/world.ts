@@ -197,6 +197,7 @@ export const world = {
   /** Pushed branches without a PR, and what every one of them holds. */
   branches: [] as Pushed[],
   look: { commits: [], files: [], template: '' } as BranchLook,
+  scars: { back: [] as unknown[], looked: 0, waiting: 2 },
   answers: {} as Record<string, unknown>,
   /** Commands that fail, with what they say. */
   fails: {} as Record<string, string>,

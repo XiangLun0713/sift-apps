@@ -13,7 +13,7 @@ type Go = StackState['goLine'];
 
 const Text = ({ line }: { line: Line }) =>
   tokens(line.text).map((t, i) => (
-    // biome-ignore lint/suspicious/noArrayIndexKey: the parts of one line never move
+    // eslint-disable-next-line react/no-array-index-key -- the parts of one line never move
     <span key={i} className={t.kind || undefined}>
       {t.text}
     </span>

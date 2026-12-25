@@ -1,8 +1,8 @@
 import { ago } from '../bits';
 import { feature } from '../feature';
+import { keyOfBranch } from './branch';
 import { BranchDiff } from './BranchDiff';
 import { BranchActions, BranchBrief } from './BranchView';
-import { keyOfBranch } from './branch';
 import './open.css';
 import { OpenSheet } from './OpenSheet';
 import { ID, useOpen } from './useOpen';

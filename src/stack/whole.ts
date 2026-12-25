@@ -56,7 +56,7 @@ function join(a: StackLine[], b: StackLine[]): { lines: StackLine[]; skipped: nu
 function settle(lines: StackLine[]): { lines: StackLine[]; skipped: number } {
   const out: StackLine[] = [];
   let skipped = 0;
-  for (let i = 0; i < lines.length; ) {
+  for (let i = 0; i < lines.length;) {
     if (lines[i]!.type === ' ') {
       out.push(lines[i++]!);
       continue;

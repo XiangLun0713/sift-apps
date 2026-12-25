@@ -26,7 +26,7 @@ export function ScorePart({ score }: { score: Score | undefined }) {
           </p>
           <div className="dots2" aria-hidden="true">
             {last.toReversed().map((o, i) => (
-              // biome-ignore lint/suspicious/noArrayIndexKey: a PR can be in it more than once, and the order never changes
+              // eslint-disable-next-line react/no-array-index-key -- a PR can be in it more than once, and the order never changes
               <i key={i} className={o.guessed === o.decided ? '' : 'wrong'} />
             ))}
           </div>
@@ -57,7 +57,7 @@ export function LatestGuesses({ score }: { score: Score | undefined }) {
           </thead>
           <tbody>
             {last.map((o, i) => (
-              // biome-ignore lint/suspicious/noArrayIndexKey: a PR can be in it more than once
+              // eslint-disable-next-line react/no-array-index-key -- a PR can be in it more than once
               <tr key={i} className={o.guessed === o.decided ? '' : 'wrong'}>
                 <td>{called(o.pr)}</td>
                 <td>{DID[o.guessed]}</td>

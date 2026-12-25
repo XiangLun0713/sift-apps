@@ -22,7 +22,6 @@ export function Bars({
   const root = useRef<HTMLDivElement>(null);
   const frame = useRef<HTMLElement>(null);
 
-  // biome-ignore lint/correctness/useExhaustiveDependencies: another PR, or news about it, draws other files to measure
   useEffect(() => {
     const d = pane.current;
     if (!d) return;
@@ -73,6 +72,7 @@ export function Bars({
       watch.disconnect();
       d.removeEventListener('scroll', soon);
     };
+    // eslint-disable-next-line react-hooks/exhaustive-effect-dependencies -- another PR, or news about it, draws other files to measure
   }, [pr, pane]);
 
   return (

@@ -4,8 +4,8 @@ use crate::{
     after, alerts,
     app::{Shared, config, log, update},
     claude::Reader,
-    config::Reading,
-    find, github, notify,
+    config::{Config, Reading},
+    find, github, notify, scars,
     store::Store,
 };
 use serde_json::Value;
@@ -84,10 +84,24 @@ pub fn poll(app: &AppHandle) {
             after::follow(&app, &config.scope());
             // Has the list of people ready, so the first search of the day is as quick as the others.
             find::people(&app.state::<Store>(), &config.owners);
+            look_back(&app, &config);
             if config.reading == Reading::All {
                 read_all(&app, &queue);
             }
         });
+    }
+}
+
+/// Looks at a few PRs you approved long enough ago, whether a later one undid or fixed them.
+fn look_back(app: &AppHandle, config: &Config) {
+    match scars::round(
+        &app.state::<Store>(),
+        |owner| config.has(owner),
+        scars::now(),
+        scars::ask,
+    ) {
+        Ok(0) => {}
+        done => log(app, &format!("looked back at approvals: {done:?}")),
     }
 }
 

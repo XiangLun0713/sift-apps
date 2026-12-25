@@ -8,6 +8,15 @@ export type KnownPr = PrRef & { commit: string };
 export type TastePage = { lines: string[]; decided: number; enough: number };
 export type Suggested = { line: string; why: string };
 
+/** A later PR that undid or fixed one you approved. */
+export type Later = { pr: PrRef; title: string; how: 'undid' | 'fixed'; days: number };
+/** `looked` counts the merged PRs whose thirty days are over. Only the ones that came back are listed. */
+export type ScarsPage = {
+  back: { pr: PrRef; title: string; merged: number; by: Later[] }[];
+  looked: number;
+  waiting: number;
+};
+
 /** What Sift takes from your own decisions. */
 export const judgement = {
   pastPrs: () => invoke<KnownPr[]>('past_prs'),
@@ -18,4 +27,5 @@ export const judgement = {
   saveTaste: (lines: string[]) => invoke<string[]>('save_taste', { lines }),
   /** Asks Claude, once for the same decisions. `no` holds the lines you turned down. */
   suggestTaste: (no: string[]) => invoke<{ lines: Suggested[] }>('suggest_taste', { no }),
+  scarsPage: () => invoke<ScarsPage>('scars_page'),
 };

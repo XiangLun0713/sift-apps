@@ -55,8 +55,8 @@ export function useOpen({ config, queue, rows, moves, sheet, notices, pane }: Si
   const idOf = (b: Pushed) => `${versionOf(b)} into ${baseOf(b)}`;
   const id = at && idOf(at);
   const raws = mine.flatMap((i) => i.prs.map((p) => p.raw));
-  // biome-ignore lint/correctness/useExhaustiveDependencies: once for each version of the branch you go to
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/exhaustive-effect-dependencies -- once for each version of the branch you go to
     if (!at || !id || (id in looks && typeof looks[id] !== 'string')) return;
     const key = keyOfBranch(at.at);
     const t = setTimeout(() => {
@@ -70,13 +70,16 @@ export function useOpen({ config, queue, rows, moves, sheet, notices, pane }: Si
       );
     }, 150);
     return () => clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- the same
   }, [id]);
   const known = id ? looks[id] : undefined;
+  const checkedNow = id && checks[id];
   // The way through the changes is read from the page, so it is looked for again once they are drawn.
-  // biome-ignore lint/correctness/useExhaustiveDependencies: only new changes or questions on screen bring new places
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/exhaustive-effect-dependencies -- only new changes or questions on screen bring new places
     if (known) pane.onArrive();
-  }, [known, id && checks[id]]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- the same
+  }, [known, checkedNow]);
   useEffect(() => {
     if (!going || !mine.some((i) => i.id === going)) return;
     setGoing('');

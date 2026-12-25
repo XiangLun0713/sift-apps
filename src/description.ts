@@ -32,12 +32,12 @@ export function useDescription(raw: RawPr) {
   const key = keyOf(raw);
   const [html, setHtml] = useState(() => kept.get(key)?.html);
   const [error, setError] = useState('');
-  // biome-ignore lint/correctness/useExhaustiveDependencies: other news about the PR leaves its text as it was
   useEffect(() => {
     let live = true;
     const show = () => live && setHtml(kept.get(key)?.html);
     // After a restart, the stored text comes first.
     if (!kept.has(key))
+      // eslint-disable-next-line react-hooks/exhaustive-effect-dependencies -- other news about the PR leaves its text as it was
       api.knownDescription(refOf(raw)).then(
         (h) => {
           if (h && live && !kept.has(key)) setHtml(h);
@@ -48,6 +48,7 @@ export function useDescription(raw: RawPr) {
     return () => {
       live = false;
     };
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- the same
   }, [key, raw.updatedAt]);
   return { html, error };
 }

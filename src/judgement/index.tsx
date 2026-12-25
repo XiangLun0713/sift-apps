@@ -2,6 +2,7 @@ import { useEffect } from 'react';
 import type { Sift } from '../app/useSift';
 import { feature } from '../feature';
 import { FoundList } from './FoundList';
+import { Scars } from './Scars';
 import { LatestGuesses, ScorePart } from './ScorePart';
 import { ScriptList } from './ScriptList';
 import { ScriptSheet } from './ScriptSheet';
@@ -58,6 +59,7 @@ export const judgement = feature({
       code: () => (
         <div className="judge">
           <LatestGuesses score={sift.guess.score} />
+          <Scars sift={sift} />
           <ScriptList sift={sift} making={making} />
         </div>
       ),
