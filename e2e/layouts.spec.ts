@@ -91,6 +91,10 @@ test('every layout fits the smallest window at every text size, and the code can
       expect(act.y + act.height, say).toBeLessThanOrEqual(641);
       expect((await box(page, '#brief')).height, say).toBeGreaterThan(90);
     }
+    await sift.press('l');
+    const last = await box(page, '.lays button:last-child');
+    expect(last.y + last.height, `the last layout at ${text}`).toBeLessThanOrEqual(640);
+    await sift.press('Escape');
   }
 });
 
