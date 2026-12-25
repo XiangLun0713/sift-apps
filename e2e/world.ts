@@ -3,6 +3,7 @@ import type {
   BranchLook,
   Clash,
   Door,
+  Issue,
   Merged,
   Permission,
   PetNow,
@@ -206,6 +207,12 @@ export const world = {
   look: { commits: [], files: [], template: '' } as BranchLook,
   permissions: [] as Permission[],
   scars: { back: [] as unknown[], looked: 0, waiting: 2 },
+  /** Issues that ask before the code, and where you can ask. */
+  plans: { asked: [] as Issue[], mine: [] as Issue[] },
+  places: [
+    { owner: 'acme', repo: 'web' },
+    { owner: 'globex', repo: 'app' },
+  ],
   answers: {} as Record<string, unknown>,
   /** Commands that fail, with what they say. */
   fails: {} as Record<string, string>,

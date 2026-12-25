@@ -10,6 +10,7 @@ import { own } from './own';
 import { panels } from './panels/feature';
 import { pet } from './pet';
 import { phone } from './phone';
+import { plans } from './plans';
 import { plugins } from './plugins';
 import { questions } from './questions/feature';
 import { readingAids } from './reading-aids/feature';
@@ -26,6 +27,7 @@ export const FEATURES: Feature[] = [
   clash,
   own,
   open,
+  plans,
   questions,
   keyboard,
   judgement,

@@ -32,8 +32,10 @@ pub struct Pushed {
     commits: u64,
 }
 
-#[derive(Clone, Deserialize)]
-struct Repo {
+#[derive(Clone, Deserialize, Serialize)]
+pub struct Repo {
+    /// Whether issues are turned on.
+    pub issues: bool,
     owner: String,
     repo: String,
     base: String,
@@ -70,12 +72,13 @@ fn each<T: Sync, R: Send>(
     done.into_iter().map(|(_, r)| r).collect()
 }
 
-fn repos(config: &Config) -> Result<Vec<Repo>, String> {
+/// Where you can push at your owners, the one with the latest push first.
+pub fn repos(config: &Config) -> Result<Vec<Repo>, String> {
     let said = github::gh(&[
         "api",
         "user/repos?sort=pushed&per_page=100",
         "--jq",
-        "[.[]|select((.archived|not) and .permissions.push)|{owner:.owner.login,repo:.name,base:.default_branch,at:.pushed_at}]",
+        "[.[]|select((.archived|not) and .permissions.push)|{owner:.owner.login,repo:.name,base:.default_branch,issues:.has_issues,at:.pushed_at}]",
     ])?;
     let mut all: Vec<Repo> = serde_json::from_str(&said).map_err(|e| e.to_string())?;
     all.retain(|r| config.has(&r.owner));
@@ -265,6 +268,7 @@ mod tests {
     fn a_repository_nobody_pushed_to_is_not_asked_about_again() {
         let store = Store::memory();
         let repo = Repo {
+            issues: true,
             owner: "acme".into(),
             repo: "web".into(),
             base: "main".into(),

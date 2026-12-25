@@ -1,15 +1,21 @@
 import { useEffect, useState } from 'react';
-import { api, type Pushed, type Reviewer } from '../api';
-import type { Open } from './useOpen';
+import { api, type Branch, type Reviewer } from '../api';
 
 const called = (r: Reviewer) => `${r.team ? 'team ' : ''}${r.name}`;
 const same = (a: Reviewer, b: Reviewer) => a.name === b.name && a.team === b.team;
 
+type Props = {
+  at: Omit<Branch, 'branch'>;
+  asked: Reviewer[];
+  suggested: Reviewer[];
+  /** Only people can be asked, no teams. */
+  people?: boolean;
+  onChange(asked: Reviewer[]): void;
+};
 /** Who is asked to review it: someone you asked before, or anyone you look up. */
-export function Reviewers({ own, branch }: { own: Open; branch: Pushed }) {
+export function Reviewers({ at: { owner, repo }, asked, suggested, people = false, onChange }: Props) {
   const [query, setQuery] = useState('');
   const [found, setFound] = useState<Reviewer[] | string>();
-  const { owner, repo } = branch.at;
   useEffect(() => {
     const text = query.trim();
     if (text.length < 2) return setFound(undefined);
@@ -20,7 +26,7 @@ export function Reviewers({ own, branch }: { own: Open; branch: Pushed }) {
     const t = setTimeout(
       () =>
         api.editFind({ owner, repo, number: 0 }, text).then(
-          (f) => put(f.people),
+          (f) => put(f.people.filter((r) => !people || !r.team)),
           (e) => put(String(e)),
         ),
       250,
@@ -29,14 +35,13 @@ export function Reviewers({ own, branch }: { own: Open; branch: Pushed }) {
       live = false;
       clearTimeout(t);
     };
-  }, [query, owner, repo]);
-  const asked = own.askedOf(branch);
+  }, [query, owner, repo, people]);
   const add = (r: Reviewer) => {
-    own.choose(branch, { asked: [...asked.filter((x) => !same(x, r)), r] });
+    onChange([...asked.filter((x) => !same(x, r)), r]);
     setQuery('');
   };
   const typed = !!query.trim();
-  const offers = typed ? (Array.isArray(found) ? found : []) : own.suggested(branch);
+  const offers = typed ? (Array.isArray(found) ? found : []) : suggested;
   return (
     <>
       <div className="chips">
@@ -46,7 +51,7 @@ export function Reviewers({ own, branch }: { own: Open; branch: Pushed }) {
             type="button"
             key={called(r)}
             title="Remove"
-            onClick={() => own.choose(branch, { asked: asked.filter((x) => !same(x, r)) })}
+            onClick={() => onChange(asked.filter((x) => !same(x, r)))}
           >
             {called(r)} ×
           </button>
@@ -57,7 +62,7 @@ export function Reviewers({ own, branch }: { own: Open; branch: Pushed }) {
         Ask
         <input
           value={query}
-          placeholder="A person or team"
+          placeholder={people ? 'A person' : 'A person or team'}
           spellCheck={false}
           autoComplete="off"
           onChange={(e) => setQuery(e.target.value)}

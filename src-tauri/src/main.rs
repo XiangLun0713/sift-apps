@@ -23,6 +23,7 @@ mod open;
 mod own;
 mod pet;
 mod phone;
+mod plans;
 mod plugins;
 mod poll;
 mod pr;
