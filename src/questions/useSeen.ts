@@ -37,7 +37,8 @@ export function useSeen(pr: Pr, pane: RefObject<HTMLElement | null>, off: boolea
     let done = '';
     const t = setInterval(() => {
       const d = pane.current;
-      if (!d) return;
+      // A layout can hide the code, and then nothing of it is on screen.
+      if (!d?.checkVisibility({ visibilityProperty: true })) return;
       const now = { top: d.scrollTop, height: d.scrollHeight };
       const flew = last.top < 0 || Math.abs(now.top - last.top) > d.clientHeight / 2;
       last = now;

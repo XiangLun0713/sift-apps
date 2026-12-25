@@ -257,3 +257,27 @@ test('answers are there after a restart, and gone after a push', async ({ sift, 
     true,
   );
 });
+
+test('where the layout hides the code, a question brings it back before you answer', async ({ sift, page }) => {
+  await page.addInitScript(() => localStorage.setItem('sift.layout', JSON.stringify('corner')));
+  await sift.open(two);
+  await sift.pick('Change sign-in');
+  await expect(sift.diff).not.toBeVisible();
+  await page.clock.runFor(2_000);
+  await expect(ways(sift)).toContainText('0 of 3 changed lines');
+  await sift.press('q');
+  await expect(pin(page)).toBeInViewport();
+});
+
+test('in focus mode the short diff has the lines of the questions', async ({ sift, page }) => {
+  await sift.open((w) => {
+    w.queue.queue.asked = w.queue.queue.asked.filter((p) => p.title === 'Add a long table');
+    w.questions.all = [ask('src/long.ts', 150, 'Is this row needed?')];
+  });
+  await sift.press('f');
+  await sift.dialog('Focus mode').getByRole('button', { name: /min/ }).first().click();
+  await expect(sift.diff).toContainText('The parts to read');
+  await sift.press('ArrowRight');
+  await expect(pin(page)).toContainText('Is this row needed?');
+  await expect(sift.diff).toContainText('The parts to read');
+});

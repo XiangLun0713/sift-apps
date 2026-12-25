@@ -13,7 +13,7 @@ const LANDS = 800;
 
 export type Trail = ReturnType<typeof useTrail>;
 /** The line you are on, and the lines you left. */
-export function useTrail({ pr, selected }: Rows, { stop, commit }: Pane, { diff, glideTo }: Scroll) {
+export function useTrail({ pr, selected }: Rows, { stop, commit, showCode }: Pane, { diff, glideTo }: Scroll) {
   const [picked, setPicked] = useState<{ id: string | null; stop: string; line: LineAt } | null>(null);
   // Going to another place or PR leaves the line you picked.
   const cursor = picked && picked.id === selected && picked.stop === stop ? picked.line : null;
@@ -73,6 +73,7 @@ export function useTrail({ pr, selected }: Rows, { stop, commit }: Pane, { diff,
     const pane = diff.current;
     const on = row();
     if (!pane || !on || !pr) return;
+    showCode();
     const all = allRows(pane);
     // The first press only shows which line you are on.
     const next = cursor && rowAt(pr, cursor) === on ? all[all.indexOf(on) + by] : on;

@@ -98,13 +98,17 @@ function OwnActions({ sift: { own }, pr }: { sift: Sift; pr: Pr }) {
 }
 
 function Decide({ sift }: { sift: Sift }) {
-  const { claude, review, answers, drafting } = sift;
+  const { claude, review, answers, drafting, layout } = sift;
   const open = answers.left.length;
   return (
     <>
       {open ? (
         <button type="button" className="btn main" onClick={answers.next}>
           {open} {open === 1 ? 'question' : 'questions'} left <Key id="questions" />
+        </button>
+      ) : layout.hidesCode ? (
+        <button type="button" className="btn main" onClick={() => layout.turn('code')}>
+          Show the code to approve
         </button>
       ) : (
         <HoldButton sift={sift}>

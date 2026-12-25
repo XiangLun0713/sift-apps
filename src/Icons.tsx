@@ -53,6 +53,12 @@ export const UnderIcon = () => (
     <path d="M1.8 9.5h12.4" />
   </Icon>
 );
+export const LayoutIcon = () => (
+  <Icon>
+    <rect x="1.6" y="2.2" width="12.8" height="11.6" rx="2" />
+    <path d="M6 2.4v11.2M6.2 8.5h8" />
+  </Icon>
+);
 export const SearchIcon = () => (
   <Icon>
     <circle cx="7" cy="7" r="4.4" />

@@ -30,10 +30,14 @@ export function useFeatures(sift: Sift, all = FEATURES) {
   );
   const goSection = (id: string) => {
     const { order, under } = sift.shell;
-    if (placesOf(sections, { order, under, log: !!sift.pane.log }).under?.id === id)
-      return document.getElementById('unpin')?.focus();
-    sift.shell.openSection(id);
-    onceDrawn(() => document.getElementById(`section ${id}`)?.focus());
+    const { side, turn } = sift.layout;
+    const below = placesOf(sections, { order, under, side, log: !!sift.pane.log }).under?.id === id;
+    turn(side === id ? 'talk' : below ? 'code' : 'brief');
+    if (side !== id && !below) sift.shell.openSection(id);
+    onceDrawn(() => {
+      const there = side === id ? '#side button, #side [tabindex]' : below ? '#unpin' : `[id="section ${id}"]`;
+      document.querySelector<HTMLElement>(there)?.focus();
+    });
   };
   return {
     keys: () =>

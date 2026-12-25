@@ -1,7 +1,9 @@
-import { feature } from '../feature';
+import { feature, sheetOf } from '../feature';
 import { CheckLog, countOf } from './CheckLog';
 import { Comments } from './Comments';
 import { Layers } from './Layers';
+import { LayoutButton, LayoutSheet } from './LayoutSheet';
+import { LAYOUT_IDS, LAYOUTS, TABS, type Tab } from './layouts';
 import { hasPictures, Pictures } from './Pictures';
 import { stackOf } from './stack';
 import { useWriting } from './useWriting';
@@ -10,6 +12,26 @@ import { useWriting } from './useWriting';
 export const panels = feature({
   id: 'panels',
   use: useWriting,
+  keys: ({ sheet }) => ({ layouts: () => sheet.setPanel(sheetOf('panels')) }),
+  strip: (sift) => <LayoutButton sift={sift} />,
+  Sheet: LayoutSheet,
+  actions: ({ layout }) => [
+    {
+      name: 'Layout',
+      key: 'layouts',
+      note: LAYOUTS[layout.chosen].name,
+      also: 'columns arrange preset',
+      menu: LAYOUT_IDS.map((id) => ({
+        name: LAYOUTS[id].name,
+        note: LAYOUTS[id].about,
+        on: layout.chosen === id,
+        run: () => layout.choose(id),
+      })),
+    },
+    ...(Object.entries(TABS) as [Tab, string][]).map(
+      ([id, name]) => layout.at === 'corner' && { name: `Show the ${name.toLowerCase()}`, run: () => layout.turn(id) },
+    ),
+  ],
   sections: (sift) => {
     const { pr } = sift.rows;
     if (!pr) return [];

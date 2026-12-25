@@ -4,6 +4,7 @@ import type { Config } from '../config';
 import type { Spot } from '../Diff';
 import { keyLabel } from '../keys';
 import { called, fileKey } from '../model';
+import type { LayoutState } from '../panels/useLayout';
 import type { QuestionState } from '../questions/useQuestions';
 import { lessons } from '../review';
 import { type Draft, type Note, type Side, toReview, undecided, type Verdict, written } from '../talk';
@@ -25,6 +26,7 @@ export function useReview(
   config: Config,
   { doneNow, setDone }: QueueState,
   { pr, setView, setFocus }: Rows,
+  { turn }: LayoutState,
   { drafts, change: changeAny, remove: removeDraft, restore }: Drafts,
   { stop, setStop }: Pane,
   { marks: answers }: QuestionState,
@@ -56,6 +58,7 @@ export function useReview(
   const add = (path: string | null, line: number, side: Side) => {
     if (!pr || !writes) return;
     if (stale) return oldCode();
+    if (!path) turn('brief');
     const here = draft?.notes.find((n) => n.path === path && n.line === line && n.side === side);
     if (here) return document.querySelector<HTMLTextAreaElement>(`#${here.id} textarea`)?.focus();
     put({ path, line, side, tag: null, text: '' });

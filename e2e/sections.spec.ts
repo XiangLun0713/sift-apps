@@ -116,7 +116,7 @@ test('an open log has the arrows until you leave it, and then they go through th
   await sift.open(broken);
   await sift.pick('Change sign-in');
   await page.clock.runFor(1_000);
-  await sift.press('l');
+  await sift.press('Shift+L');
   const lines = page.getByRole('region', { name: 'Log of unit' });
   await expect(lines).toBeFocused();
   await expect(under(sift)).toContainText('1 of 1');
@@ -150,7 +150,7 @@ test('the keys inside a log follow the ones you chose', async ({ sift, page }) =
   });
   await sift.pick('Change sign-in');
   await page.clock.runFor(1_000);
-  await sift.press('l');
+  await sift.press('Shift+L');
   await expect(under(sift)).toContainText('1 of 2');
   await sift.press('j');
   await expect(under(sift)).toContainText('2 of 2');
@@ -165,7 +165,7 @@ test('going to a place in the code leaves the open log where it is', async ({ si
   await sift.open(broken);
   await sift.pick('Change sign-in');
   await page.clock.runFor(1_000);
-  await sift.press('l');
+  await sift.press('Shift+L');
   await expect(under(sift)).toContainText('It broke here');
   await sift.brief.locator('.reads>button').first().click();
   await expect(page.locator('#diff .why2.at')).toBeVisible();

@@ -16,7 +16,7 @@ export async function goLine({ pr, pane, reading, trail, scroll }: With, { line,
     if (at) trail.pick(at);
     if (scroll.diff.current) scroll.glideTo(scroll.diff.current, row, height);
   };
-  pane.showDiff();
+  pane.showCode();
   reading.unfold(line.path);
   for (const all of [false, true]) {
     if (all) reading.setWhole(true);

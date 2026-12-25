@@ -11,15 +11,21 @@ import type { Section } from './slots';
 type Props = { sift: Sift; features: Features };
 /** The button that was pressed goes away with the move, so the cursor follows the section. */
 const follow = (id: string) => onceDrawn(() => document.getElementById(id)?.focus());
-const whereOf = ({ shell, pane }: Sift) => ({ order: shell.order, under: shell.under, log: !!pane.log });
+const whereOf = ({ shell, layout, pane }: Sift) => ({
+  order: shell.order,
+  under: shell.under,
+  side: layout.side,
+  log: !!pane.log,
+});
 
 /** The folded parts of the brief that features add, in your order. */
 export function Sections({ sift, features }: Props) {
-  const { shell, notices } = sift;
+  const { shell, layout, notices } = sift;
   const { brief } = placesOf(features.sections, whereOf(sift));
   const putUnder = (s: Section) => {
     if (s.idle) return notices.say(s.idle);
     shell.setUnder(s.id);
+    layout.turn('code');
     follow('unpin');
   };
   const put = (id: string, to: string, below: boolean) => {
@@ -89,7 +95,7 @@ export function Sections({ sift, features }: Props) {
 
 /** The one section that stands under the code, so both can be read together. */
 export function Under({ sift, features }: Props) {
-  const { shell, pane } = sift;
+  const { shell, layout, pane } = sift;
   const { under: s } = placesOf(features.sections, whereOf(sift));
   if (!s) return null;
   const opened = s.id === LOG && !!pane.log;
@@ -106,6 +112,7 @@ export function Under({ sift, features }: Props) {
           onClick={() => {
             if (opened) pane.closeLog();
             if (shell.under === s.id) shell.setUnder(null);
+            layout.turn('brief');
             follow(`section ${s.id}`);
           }}
         >
