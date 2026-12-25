@@ -1,6 +1,6 @@
 import { expect, test } from 'bun:test';
 import type { ChangedFile } from './model';
-import { RULES, rate } from './risk';
+import { rate, RULES } from './risk';
 
 type Over = Partial<ChangedFile>;
 /** A file from its diff lines, each starting with a space, a plus or a minus. */

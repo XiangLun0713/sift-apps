@@ -9,8 +9,8 @@ import {
   MINE,
   mineGroupOf,
   opened,
-  type Sort,
   size,
+  type Sort,
   sortItems,
   updated,
 } from './groups';

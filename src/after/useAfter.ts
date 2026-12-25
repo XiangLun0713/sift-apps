@@ -20,9 +20,10 @@ export function useAfter({ queue, rows, moves, sheet, notices }: Sift) {
   /** Reverts that are on their way. */
   const [sending, setSending] = useState<string[]>([]);
   const load = () => api.mergedPrs().then((next) => setAll((old) => keep(old, next)), say);
-  // biome-ignore lint/correctness/useExhaustiveDependencies: every news from GitHub can be about a merge
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/exhaustive-effect-dependencies -- every news from GitHub can be about a merge
     void load();
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- every news from GitHub can be about a merge
   }, [checked]);
 
   const canRevert = (m: Merged) => !m.revert && !sending.includes(keyOfMerged(m));

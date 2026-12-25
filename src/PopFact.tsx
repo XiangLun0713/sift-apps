@@ -52,7 +52,6 @@ export function PopFact({ name, tone, value, says, below, className = '', childr
     };
   }, [open, hide]);
   return (
-    // biome-ignore lint/a11y/noStaticElementInteractions: pointing is a shortcut, and the button inside does the same
     <div
       ref={box}
       className={`pf ${tone}`}
@@ -79,7 +78,7 @@ export function PopFact({ name, tone, value, says, below, className = '', childr
       </dd>
       {below && <dd>{below}</dd>}
       {place && (
-        // biome-ignore lint/a11y/useSemanticElements: these are facts, and a fieldset is for a form
+        // eslint-disable-next-line jsx-a11y/prefer-tag-over-role -- these are facts, and a fieldset is for a form
         <dd className={`pop ${className}`} role="group" aria-label={name} style={{ ...place, width: WIDTH }}>
           {children(hide)}
         </dd>

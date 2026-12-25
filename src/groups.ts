@@ -1,7 +1,7 @@
 import type { Pr, RawPr } from './model';
-import { MOVES, moveOf } from './own/move';
+import { moveOf, MOVES } from './own/move';
 import { heldBack } from './reading';
-import { type Risk, rank } from './risk';
+import { rank, type Risk } from './risk';
 
 export type Group = 'reply' | 'again' | 'fast' | 'read' | 'author' | 'enough' | 'team' | 'later';
 export type Item = { id: string; prs: Pr[]; risk: Risk | null; group: Group };

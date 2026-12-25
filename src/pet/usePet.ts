@@ -54,7 +54,6 @@ export function usePet({ queue, own, moves }: Sift) {
 
   /** How everything stood the last time it looked. The first look is silent. */
   const was = useRef<Standing | null>(null);
-  // biome-ignore lint/correctness/useExhaustiveDependencies: only a change in the queue can be news
   useEffect(() => {
     if (!shown || !loaded) {
       was.current = null;
@@ -63,11 +62,13 @@ export function usePet({ queue, own, moves }: Sift) {
     const before = was.current;
     was.current = standing(items, mine);
     if (!before) return;
+    // eslint-disable-next-line react-hooks/exhaustive-effect-dependencies -- only a change in the queue can be news
     const news = newsOf(before, items, mine, over).filter((n) => levels[n.kind] !== 'ignore');
     const [first] = news.filter((n) => levels[n.kind] === 'speak');
     const rest = news.filter((n) => n !== first);
     if (rest.length) setCounted((o) => [...rest, ...o.filter((x) => !news.some((n) => n.key === x.key))]);
     if (first) say({ text: first.text, key: first.key, pr: refTo(first.key) });
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- the same
   }, [items, mine, shown, loaded]);
 
   const first = () => {

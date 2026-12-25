@@ -108,8 +108,8 @@ export function useOwn(
   const [behinds, setBehinds] = useState<Record<string, Behind>>({});
   const mineOpen = acts ? pr.raw : undefined;
   const mineId = mineOpen && fileKey(mineOpen);
-  // biome-ignore lint/correctness/useExhaustiveDependencies: every news from GitHub can mean that the target branch moved
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/exhaustive-effect-dependencies -- every news from GitHub can mean that the target branch moved
     if (!mineOpen) return;
     const id = fileKey(mineOpen);
     const t = setTimeout(
@@ -121,6 +121,7 @@ export function useOwn(
       200,
     );
     return () => clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- the same
   }, [mineId, refreshed]);
   const behind = mineId ? behinds[mineId] : undefined;
   const canUpdate = !!behind?.can && behind.commits > 0;

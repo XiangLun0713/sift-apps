@@ -32,7 +32,9 @@ export function Scars({ sift }: { sift: Sift }) {
         Thirty days after a PR you approved is merged, Sift looks whether a later PR undid or fixed it. It only sees a
         PR that names yours, so it can miss some.
       </p>
-      <p role="status">{problem || (page ? summary(page) : 'Looking back')}</p>
+      <p>
+        <output>{problem || (page ? summary(page) : 'Looking back')}</output>
+      </p>
       {page?.back.map((b) => (
         <article key={nameOf(b.pr.owner, b.pr.repo, b.pr.number)} className="scr" aria-label={b.title}>
           <button type="button" onClick={() => openRef(b.pr)}>

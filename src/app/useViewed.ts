@@ -10,8 +10,8 @@ export function useViewed(pr: Pr | undefined, say: (m: unknown) => void, setFold
   const ghIds = useRef<Record<string, string>>({});
   const touched = useRef(new Set<string>());
   const seenFor = pr && `${pr.key}@${pr.raw.headRefOid}`;
-  // biome-ignore lint/correctness/useExhaustiveDependencies: asked once for each version, not for every news about the PR
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/exhaustive-effect-dependencies -- asked once for each version, not for every news about the PR
     if (!pr || !seenFor) return;
     const { key, raw } = pr;
     const t = setTimeout(
@@ -37,6 +37,7 @@ export function useViewed(pr: Pr | undefined, say: (m: unknown) => void, setFold
       200,
     );
     return () => clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- the same
   }, [seenFor]);
   const onViewed = useCallback(
     (path: string) => {

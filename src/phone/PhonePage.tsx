@@ -152,6 +152,7 @@ const Squares = ({ text }: { text: string }) => {
     [text],
   );
   return (
+    // eslint-disable-next-line jsx-a11y/prefer-tag-over-role -- it is drawn here, so there is no file for an img
     <svg className="qr" viewBox="0 0 45 45" role="img" aria-label="Code to scan" shapeRendering="crispEdges">
       <path d={path} />
     </svg>

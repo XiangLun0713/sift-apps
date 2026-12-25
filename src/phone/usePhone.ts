@@ -168,6 +168,7 @@ export function usePhone(sift: Sift) {
   // An answer is looked at beside the queue, so it waits until that is there.
   useEffect(() => {
     if (!ready) return;
+    // eslint-disable-next-line react-hooks/exhaustive-effect-dependencies -- the ref always holds the newest one
     void collecting.current();
     const off = listen('phone', () => {
       look();
@@ -176,7 +177,6 @@ export function usePhone(sift: Sift) {
     return () => void off.then((f) => f());
   }, [ready, look]);
 
-  // biome-ignore lint/correctness/useExhaustiveDependencies: packed again once Claude wrote questions
   useEffect(() => {
     if (!on || !ready) return;
     let stop = false;
@@ -214,6 +214,7 @@ export function usePhone(sift: Sift) {
     drafts.drafts,
     questions.fine,
     questionsOf,
+    // eslint-disable-next-line react-hooks/exhaustive-effect-dependencies -- packed again once Claude wrote questions
     learnt,
     allowed,
     guards.hits,

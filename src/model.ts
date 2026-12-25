@@ -1,6 +1,6 @@
 import { foundBy, type Script } from './judgement/script';
 import { type RawBrief, type RawCheck, type Reading, toReading } from './reading';
-import { areasOf, type Risk, type RiskRules, rate } from './risk';
+import { areasOf, rate, type Risk, type RiskRules } from './risk';
 
 export { groupOf, type Item, sortItems, toItems } from './groups';
 export { RULES, rate } from './risk';
