@@ -1,8 +1,10 @@
 import { after } from './after';
 import { day } from './day/TimeChoice';
+import { doors } from './doors';
 import type { Feature } from './feature';
 import { judgement } from './judgement';
 import { keyboard } from './keyboard';
+import { own } from './own';
 import { panels } from './panels/feature';
 import { phone } from './phone';
 import { plugins } from './plugins';
@@ -18,11 +20,13 @@ export const FEATURES: Feature[] = [
   day,
   after,
   stack,
+  own,
   questions,
   keyboard,
   judgement,
   panels,
   phone,
   plugins,
+  doors,
   readingAids,
 ];

@@ -108,6 +108,7 @@ fn read_all(app: &AppHandle, queue: &Value) {
     let (first, rest): (Vec<Value>, Vec<Value>) = list("asked").into_iter().partition(names_me);
     let prs: Vec<(Value, String, bool)> = (first.into_iter().map(|p| (p, false)))
         .chain(list("mine").into_iter().map(|p| (p, true)))
+        .chain(list("agents").into_iter().map(|p| (p, false)))
         .chain(rest.into_iter().map(|p| (p, false)))
         .filter_map(|(pr, own)| github::files(&store, &pr).ok().map(|f| (pr, f, own)))
         .collect();

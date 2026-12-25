@@ -20,7 +20,7 @@ import type { Threads } from './useThreads';
 export type Moves = ReturnType<typeof useMoves>;
 /** Going from one PR to the next: with the keys, in focus mode, after a decision, or from a link. */
 export function useMoves(
-  { queue, status, items, wanted, doneNow, ready, guest, setGuest }: QueueState,
+  { queue, status, items, mine, wanted, doneNow, ready, guest, setGuest }: QueueState,
   rows: Rows,
   { walk }: Shell,
   { reset: resetPane }: Pane,
@@ -121,7 +121,7 @@ export function useMoves(
   const openRef = (ref: PrRef) => {
     if (!queue) return;
     const key = nameOf(ref.owner, ref.repo, ref.number);
-    const own = queue.queue?.mine.some((r) => keyOf(r) === key);
+    const own = mine.some((i) => i.id === key);
     setFocus(null);
     setView(own ? 'mine' : 'queue');
     // It has to be in the list, also when it is not among what fits in your time.

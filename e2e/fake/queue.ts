@@ -2,7 +2,10 @@ import type { Part } from '../fake';
 
 export const queue: Part = (world, { keyOf }) => ({
   queue: () => world.queue,
-  one: (a) => [...world.queue.queue.asked, ...world.queue.queue.mine].find((p) => keyOf(p) === keyOf(a.pr)) ?? null,
+  one: (a) =>
+    [...world.queue.queue.asked, ...world.queue.queue.mine, ...world.queue.queue.agents].find(
+      (p) => keyOf(p) === keyOf(a.pr),
+    ) ?? null,
   find_prs: () => [],
   people: () => [{ login: 'kim', name: 'Kim' }],
   description: () => world.description,

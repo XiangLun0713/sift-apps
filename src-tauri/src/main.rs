@@ -10,10 +10,12 @@ mod draft;
 mod edit;
 mod find;
 mod github;
+mod given;
 mod guess;
 mod handoff;
 #[cfg(test)]
 mod live;
+mod mcp;
 mod menu;
 mod notify;
 mod own;
@@ -48,6 +50,10 @@ fn main() {
     // A plugin runs in a process of its own, which is Sift again but never the app.
     if plugins::ran_as_child() {
         return;
+    }
+    // An AI session starts Sift like this, to talk to it. No window opens.
+    if let Some(key) = mcp::asked_for(std::env::args()) {
+        return mcp::run(key);
     }
     tauri::Builder::default()
         .plugin(tauri_plugin_deep_link::init())
@@ -92,6 +98,7 @@ fn main() {
             });
             poll::start(app.handle().clone());
             phone::settle(app.handle());
+            mcp::watch(app.handle().clone());
             let has = |arg: &str| std::env::args().any(|a| a == arg);
             log(
                 app.handle(),
