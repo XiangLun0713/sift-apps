@@ -19,12 +19,12 @@ export default defineConfig({
   projects: [{ name: 'webkit', use: { ...devices['Desktop Safari'], viewport: { width: 1512, height: 945 } } }],
   webServer: [
     {
-      command: `bunx vite preview --port ${PORT} --strictPort`,
+      command: `bun scripts/ui.ts show ${PORT}`,
       url: `http://localhost:${PORT}`,
       reuseExistingServer: false,
     },
     {
-      command: `bunx vite build --mode slots && bunx vite preview --mode slots --port ${SLOTS} --strictPort`,
+      command: `bun scripts/ui.ts slots ${SLOTS}`,
       url: `http://localhost:${SLOTS}`,
       reuseExistingServer: false,
     },

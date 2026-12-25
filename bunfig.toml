@@ -1,0 +1,3 @@
+# Tools written for Node run on Bun too, so Bun is all you install.
+[run]
+bun = true

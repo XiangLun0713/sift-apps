@@ -6,12 +6,12 @@ const root = join(import.meta.dir, '..');
 const rust = ['--manifest-path', 'src-tauri/Cargo.toml'];
 type Job = [name: string, ...steps: string[][]];
 const FAST: Job[] = [
-  ['types', ['bunx', 'tsc', '--noEmit']],
+  ['types', ['bunx', 'tsrs', '--noEmit']],
   ['lint', ['bun', 'scripts/lint.ts']],
   ['rules', ['bun', 'scripts/rules.ts']],
   ['unit tests', ['bun', 'test', 'src', 'scripts']],
 ];
-const SCREEN: Job = ['screen tests', ['bunx', 'vite', 'build'], ['bunx', 'playwright', 'test']];
+const SCREEN: Job = ['screen tests', ['bun', 'scripts/ui.ts', 'build'], ['bunx', 'playwright', 'test']];
 const FORMAT: Job = ['rust format', ['cargo', 'fmt', ...rust, '--check']];
 /** Needs a Mac, because the app uses its alerts and menus. */
 const RUST: Job = [
