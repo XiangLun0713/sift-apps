@@ -27,7 +27,7 @@ test('left and right go through What to read, in its order, and always land on t
 test('the sections are in the order of a review', async ({ sift, page }) => {
   await sift.open();
   await sift.pick('Add a long table');
-  const names = await page.locator('#brief h2, #brief summary').allInnerTexts();
+  const names = await page.locator('#brief h2, #brief .st, #brief summary').allInnerTexts();
   const at = (name: string) => names.findIndex((n) => n.startsWith(name));
   const order = [
     'What to read',

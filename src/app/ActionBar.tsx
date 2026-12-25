@@ -2,6 +2,7 @@ import { blockers, merging } from '../groups';
 import { Key } from '../Key';
 import type { Pr } from '../model';
 import { VERDICTS } from '../ReviewPanel';
+import { HoldButton } from '../shell/HoldButton';
 import { type Verdict, written } from '../talk';
 import type { Features } from './useFeatures';
 import type { Sift } from './useSift';
@@ -52,9 +53,9 @@ export function ActionBar({ sift, features }: { sift: Sift; features: Features }
             ))}
           </div>
           <span className="sp" />
-          <button type="button" className="btn main" disabled={!review.canPost} onClick={review.postDraft}>
+          <HoldButton sift={sift} off={!review.canPost}>
             Post {written(draft).length || ''} <Key id="confirm" />
-          </button>
+          </HoldButton>
         </>
       )}
       {pr && !draft && (
@@ -96,12 +97,19 @@ function OwnActions({ sift: { own }, pr }: { sift: Sift; pr: Pr }) {
   );
 }
 
-function Decide({ sift: { claude, review, drafting } }: { sift: Sift }) {
+function Decide({ sift }: { sift: Sift }) {
+  const { claude, review, drafting, layout } = sift;
   return (
     <>
-      <button type="button" className="btn main" onClick={review.approve}>
-        Approve <Key id="approve" />
-      </button>
+      {layout.hidesCode ? (
+        <button type="button" className="btn main" onClick={() => layout.turn('code')}>
+          Show the code to approve
+        </button>
+      ) : (
+        <HoldButton sift={sift}>
+          Approve <Key id="approve" />
+        </HoldButton>
+      )}
       {claude.ai && !drafting.step && (
         <button
           type="button"

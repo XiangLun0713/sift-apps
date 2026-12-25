@@ -1,5 +1,6 @@
-import { merging, mineGroupOf, SORTS, type Sort } from '../groups';
+import { merging, mineGroupOf, SORTS, sortsOf } from '../groups';
 import type { KeyId } from '../keys';
+import { opening } from '../List';
 import { called } from '../model';
 import type { Command } from '../Palette';
 import { onceDrawn } from './useScroll';
@@ -22,7 +23,7 @@ export function keysOf(s: Sift): Partial<Record<KeyId, (e: KeyboardEvent) => voi
     },
     queue: () => moves.show('queue'),
     mine: () => moves.show('mine'),
-    approve: review.approve,
+    approve: (e) => s.hold.approve(e.code),
     comment: () => {
       if (review.writes) review.add(null, 0, 'RIGHT');
       else if (rows.pr?.raw.state === 'OPEN') s.remarks.openSay();
@@ -40,10 +41,12 @@ export function keysOf(s: Sift): Partial<Record<KeyId, (e: KeyboardEvent) => voi
       if (!rows.focus) moves.startFocus();
     },
     take: reading.showTake,
-    description: () => look.setDescription((x) => !x),
+    description: () => {
+      look.setDescription((x) => !x);
+      s.layout.turn('brief');
+    },
     whole: () => {
-      if (pane.log) pane.setWholeLog((x) => !x);
-      else if (reading.canShorten && !pane.commit) reading.flipWhole();
+      if (reading.canShorten && !pane.commit) reading.flipWhole();
     },
     log: checked.firstLog,
     rerun: checked.rerun,
@@ -57,17 +60,21 @@ export function keysOf(s: Sift): Partial<Record<KeyId, (e: KeyboardEvent) => voi
     undo: s.notices.outbox.undo,
     list: () => look.setList((x) => !x),
     help: () => sheet.setPanel('help'),
+    // Only with a key of their own. Their keys with ⌘ also work in a text box.
+    search: () => sheet.setPanel('search'),
+    find: pane.openFind,
   };
 }
 
 /** The actions in ⌘K. Only those that can do something now are listed. */
 export function commandsOf(s: Sift): Command[] {
   const { rows, moves, reading, review, own, pane, checked, sheet, look, claude } = s;
-  const { pr, view, stack, sorts, setSorts, flats, setFlats, running } = rows;
+  const { pr, view, stack, sorts, sortBy, flats, setFlats, running } = rows;
   const { acts, behind, canUpdate, canReopen } = own;
   const { draft, writes, stale } = review;
   const all: (Command | false | undefined)[] = [
-    writes && !draft && { name: 'Approve', key: 'approve', run: review.approve },
+    writes && !draft && { name: 'Approve', key: 'approve', run: s.hold.ask },
+    review.canPost && { name: 'Post the review', key: 'confirm', also: 'approve send', run: s.hold.ask },
     writes &&
       claude.ai &&
       (stale || !draft?.claude) && {
@@ -120,6 +127,7 @@ export function commandsOf(s: Sift): Command[] {
       also: 'history',
       run: () => {
         pane.setCommitsOpen(true);
+        s.layout.turn('brief');
         onceDrawn(() => document.querySelector('.commits')?.closest('details')?.scrollIntoView({ block: 'start' }));
       },
     },
@@ -133,7 +141,6 @@ export function commandsOf(s: Sift): Command[] {
     },
     checked.canRerun && { name: 'Run failed checks again', key: 'rerun', also: 'ci rerun retry', run: checked.rerun },
     reading.canShorten &&
-      !pane.log &&
       !pane.commit && {
         name: reading.whole ? 'Show less of the diff' : 'Show the whole diff',
         key: 'whole',
@@ -154,12 +161,12 @@ export function commandsOf(s: Sift): Command[] {
     {
       name: 'Sort the list',
       note: SORTS[sorts[view]].toLowerCase(),
-      also: 'order risk updated newest oldest smallest largest groups',
+      also: 'order risk unblocks guess updated newest oldest smallest largest groups',
       menu: [
-        ...Object.entries(SORTS).map(([k, name]) => ({
+        ...sortsOf(view, rows.known).map(([k, name]) => ({
           name,
           on: sorts[view] === k,
-          run: () => setSorts((o) => ({ ...o, [view]: k as Sort })),
+          run: () => sortBy(k),
         })),
         {
           name: 'Keep the groups',
@@ -201,8 +208,9 @@ export const everyPr = ({ queue, rows, moves }: Sift): Command[] =>
         risk: p.risk,
         run: () => {
           rows.setFocus(null);
+          rows.fit(null);
           rows.setView(v);
-          rows.setOpen((o) => [...new Set([...o, v === 'mine' ? mineGroupOf(p) : i.group])]);
+          rows.setOpen((o) => opening(o, v === 'mine' ? mineGroupOf(p) : i.group));
           moves.select(p.key);
         },
       })),

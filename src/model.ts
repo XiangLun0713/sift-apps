@@ -1,5 +1,5 @@
 import { type RawBrief, type RawCheck, type Reading, toReading } from './reading';
-import { type Risk, type RiskRules, rate } from './risk';
+import { areasOf, type Risk, type RiskRules, rate } from './risk';
 
 export { groupOf, type Item, sortItems, toItems } from './groups';
 export { RULES, rate } from './risk';
@@ -26,6 +26,8 @@ export type RawPr = {
   reviewDecision: string | null;
   isInMergeQueue?: boolean;
   autoMergeRequest?: { enabledAt: string } | null;
+  /** Set by the Rust side when the author changed their own code after your review. */
+  changedSince?: boolean;
   viewerLatestReview: { state: string; submittedAt: string; commit: { oid: string } | null } | null;
   reviewRequests: { nodes: { requestedReviewer: { login?: string; slug?: string } | null }[] };
   latestReviews: { nodes: { author: { login: string } | null; state: string }[] };
@@ -60,6 +62,8 @@ export type Pr = {
   files: ChangedFile[] | null;
   risk: Risk | null;
   why: string[];
+  /** The sensitive parts it touches, by name. */
+  areas: string[];
   parent: string | null;
   reading: Reading | null;
 };
@@ -110,12 +114,13 @@ export function toPr(
           : 'running',
     byName: reviewers.some((r) => r.login === me),
     asked: reviewers.length,
-    again: last?.state === 'DISMISSED' && last.commit?.oid !== raw.headRefOid,
+    again: !!raw.changedSince || (last?.state === 'DISMISSED' && last.commit?.oid !== raw.headRefOid),
     answered: raw.author?.login === me ? [] : waitsForYou(raw, me),
     approvals: raw.latestReviews.nodes.filter((r) => r.state === 'APPROVED').length,
     lines: raw.additions + raw.deletions,
     files,
     parent: null,
+    areas: files ? areasOf(files, rules) : [],
     reading: files && brief ? toReading(brief, files, check) : null,
     ...(files ? rate(files, rules) : { risk: null, why: [] }),
   };

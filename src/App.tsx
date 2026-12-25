@@ -6,12 +6,13 @@ import { Header } from './app/Header';
 import { ListColumn } from './app/ListColumn';
 import { Notices } from './app/Notices';
 import { Panels } from './app/Panels';
-import { talkOf } from './app/talk';
+import { useTalkOf } from './app/talk';
 import { useFeatures } from './app/useFeatures';
 import { useKeys } from './app/useKeys';
 import { useSift } from './app/useSift';
 import type { Config } from './config';
 import { Grip } from './Grip';
+import { Side, Tabs } from './panels/Side';
 import { isPage } from './shell/slots';
 import { useWalk } from './shell/useWalk';
 import { TalkContext } from './talk';
@@ -24,19 +25,27 @@ export function App({ config, drafts, onConfig }: Props) {
   const features = useFeatures(sift);
   useKeys(sift, features);
   useWalk(sift, features);
-  const { look, queue, rows } = sift;
+  const talk = useTalkOf(sift);
+  const { look, queue, rows, layout } = sift;
   const { widths, setWidths } = look;
   const synced = syncedWords(queue.status?.synced_at ?? null, new Date(queue.now));
   return (
-    <TalkContext value={talkOf(sift)}>
+    <TalkContext value={talk}>
       <Header sift={sift} synced={synced} />
-      <main id="app" className={(look.list || isPage(rows.selected)) && !rows.running ? '' : 'nolist'}>
+      <main
+        id="app"
+        className={(look.list || isPage(rows.selected)) && !rows.running ? '' : 'nolist'}
+        data-layout={layout.at}
+        data-tab={layout.at === 'corner' ? layout.tab : undefined}
+      >
         <ListColumn sift={sift} features={features} />
+        <Tabs sift={sift} />
         <section id="mid">
           <BriefColumn sift={sift} features={features} />
           <ActionBar sift={sift} features={features} />
         </section>
         <CodeColumn sift={sift} features={features} />
+        <Side sift={sift} features={features} />
         <CodeSearch sift={sift} />
         <Grip
           n={1}
@@ -54,6 +63,7 @@ export function App({ config, drafts, onConfig }: Props) {
           start={450}
           min={320}
           max={720}
+          flip={layout.at === 'deep'}
           onWidth={(w) => setWidths((o) => ({ ...o, brief: w }))}
         />
       </main>

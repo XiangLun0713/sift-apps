@@ -50,6 +50,8 @@ export function toItems(prs: Pr[]): Item[] {
 
 export const SORTS = {
   suggested: 'Suggested',
+  unblocks: 'Who it unblocks',
+  unsure: "What Sift can't guess",
   updated: 'Last updated',
   newest: 'Newest',
   oldest: 'Oldest',
@@ -59,12 +61,22 @@ export const SORTS = {
   large: 'Largest',
 };
 export type Sort = keyof typeof SORTS;
+/**
+ * What a sort needs that is not in the PRs themselves, by the id of the item. `sure` is how sure Sift is of what you
+ * will decide, from 0 to 1. Without it that sort is not offered.
+ */
+export type Known = { unblocks: Record<string, number>; sure?: Record<string, number> };
+/** The sorts a list offers. Nobody waits for you to review your own PRs, and there is nothing to guess about them. */
+export const sortsOf = (view: 'queue' | 'mine', known: Known) =>
+  (Object.entries(SORTS) as [Sort, string][]).filter(([s]) =>
+    s === 'unblocks' ? view === 'queue' : s === 'unsure' ? view === 'queue' && !!known.sure : true,
+  );
 const at = (iso: string) => Date.parse(iso);
 export const opened = (i: Item) => Math.min(...i.prs.map((p) => at(p.raw.createdAt)));
 export const updated = (i: Item) => Math.max(...i.prs.map((p) => at(p.raw.updatedAt)));
 export const size = (i: Item) => i.prs.reduce((sum, p) => sum + p.lines, 0);
 
-export function sortItems(items: Item[], sort: Sort): Item[] {
+export function sortItems(items: Item[], sort: Sort, known: Known = { unblocks: {} }): Item[] {
   const by: Record<Sort, (a: Item, b: Item) => number> = {
     suggested: (a, b) =>
       ACTIVE.indexOf(a.group) - ACTIVE.indexOf(b.group) ||
@@ -73,6 +85,8 @@ export function sortItems(items: Item[], sort: Sort): Item[] {
         : a.group === 'again'
           ? Math.min(a.prs.length, 2) - Math.min(b.prs.length, 2)
           : 0),
+    unblocks: (a, b) => (known.unblocks[b.id] ?? 0) - (known.unblocks[a.id] ?? 0),
+    unsure: (a, b) => (known.sure?.[a.id] ?? 1) - (known.sure?.[b.id] ?? 1),
     updated: (a, b) => updated(b) - updated(a),
     newest: (a, b) => opened(b) - opened(a),
     oldest: () => 0,
@@ -88,6 +102,11 @@ export function sortItems(items: Item[], sort: Sort): Item[] {
 export const merging = (r: RawPr) => (r.isInMergeQueue ? 'in the queue' : r.autoMergeRequest ? 'waits to merge' : '');
 
 export type MineGroup = 'out' | 'clear' | 'blocked';
+export const MINE: [MineGroup, string][] = [
+  ['out', 'Out of draft'],
+  ['clear', 'No blockers found'],
+  ['blocked', 'Something is blocking'],
+];
 export function blockers(p: Pr): string[] {
   const open = p.raw.reviewThreads.nodes.filter((t) => !t.isResolved).length;
   return [
