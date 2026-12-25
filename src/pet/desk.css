@@ -1,0 +1,33 @@
+/* The window over the desktop is see-through, so nothing but the pet and its words may have a colour. */
+:root:has(.desk),
+body:has(.desk) {
+  background: none;
+}
+.desk {
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+}
+.petbubble {
+  position: absolute;
+  bottom: 6px;
+  left: 90px;
+  display: grid;
+  gap: 8px;
+  width: max-content;
+  max-width: 24rem;
+  padding: 10px 12px;
+  border-radius: 12px 12px 12px 3px;
+  background: var(--raise);
+  box-shadow: var(--shadow);
+  overflow-wrap: anywhere;
+}
+.pet[data-side='left'] .petbubble {
+  left: auto;
+  right: 90px;
+  border-radius: 12px 12px 3px;
+}
+.petbubble > div {
+  display: flex;
+  gap: 6px;
+}

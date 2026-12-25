@@ -43,6 +43,7 @@ const FEATURES: &[Feature] = &[
     crate::after::FEATURE,
     crate::clash::FEATURE,
     crate::menu::FEATURE,
+    crate::pet::FEATURE,
     crate::plugins::FEATURE,
     crate::setup::FEATURE,
     crate::stacks::FEATURE,
@@ -60,9 +61,17 @@ macro_rules! feature {
     };
 }
 
-/// False for a command that no feature has, which Tauri then refuses.
+#[cfg(test)]
+pub fn names() -> Vec<&'static str> {
+    FEATURES.iter().flat_map(|f| f.commands).copied().collect()
+}
+
+/// False for a command that no feature has, or that this window may not use. Tauri then refuses it.
 pub fn run(invoke: Invoke<Wry>) -> bool {
     let name = invoke.message.command();
+    if !crate::pet::may_use(invoke.message.webview_ref().label(), name) {
+        return false;
+    }
     match FEATURES.iter().find(|f| f.commands.contains(&name)) {
         Some(feature) => (feature.run)(invoke),
         None => false,

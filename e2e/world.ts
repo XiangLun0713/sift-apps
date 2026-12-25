@@ -1,5 +1,5 @@
 /** A made-up GitHub for the screen tests. Never put real names, code or pull requests here. */
-import type { Clash, Door, Merged, PhoneAnswer, PhoneState, PhoneYes, Score, Suggestion } from '../src/api';
+import type { Clash, Door, Merged, PetNow, PhoneAnswer, PhoneState, PhoneYes, Score, Suggestion } from '../src/api';
 import type { Question } from '../src/api/questions';
 import type { Config, SetupState } from '../src/config';
 import type { ChangedFile, RawPr } from '../src/model';
@@ -172,6 +172,8 @@ export const world = {
   /** How sure Sift is about a PR, by its key, and how its guesses did. */
   sure: {} as Record<string, number>,
   score: { last: [], right: 0, always: 0, enough: 20, beats: false } as Score,
+  /** What the pet on the desktop was told, and where the pointer is over the desktop. */
+  pet: { now: null as PetNow | null, pointer: [0, 0] as [number, number] },
   phone: { phones: [], address: null, print: null, pairing: null, problem: null } as PhoneState,
   /** What a phone handed in and the window has not taken yet. */
   phoneAnswers: [] as PhoneAnswer[],
