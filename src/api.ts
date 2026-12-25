@@ -2,6 +2,7 @@
 import { checks } from './api/checks';
 import { drafting } from './api/drafting';
 import { own } from './api/own';
+import { plugins } from './api/plugins';
 import { questions } from './api/questions';
 import { queue } from './api/queue';
 import { reading } from './api/reading';
@@ -10,6 +11,7 @@ import { talking } from './api/talking';
 import { work } from './api/work';
 
 export type { Behind, EditNow, Label, Plan, Reviewer, Way } from './api/own';
+export type { Part, Plugin, Seen } from './api/plugins';
 export type { Question, Questions, Unsure } from './api/questions';
 export type { FoundPr, Queue } from './api/queue';
 export type { Commit, Left } from './api/reading';
@@ -22,6 +24,7 @@ export const api = {
   ...checks,
   ...drafting,
   ...own,
+  ...plugins,
   ...questions,
   ...queue,
   ...reading,
