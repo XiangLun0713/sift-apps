@@ -1,7 +1,12 @@
 import { merging } from '../groups';
 import { List } from '../List';
+import { ExtraGroups } from '../shell/ExtraGroups';
+import { PageList } from '../shell/PageList';
+import { Strip } from '../shell/Strip';
+import { isPage } from '../shell/slots';
 import { untilWords } from '../snooze';
 import { undecided } from '../talk';
+import type { Features } from './useFeatures';
 import type { Sift } from './useSift';
 
 const toggle = (list: string[], id: string) => (list.includes(id) ? list.filter((x) => x !== id) : [...list, id]);
@@ -20,12 +25,14 @@ const marksOf = ({ queue, own, drafts, drafting }: Sift): Record<string, string>
     ...Object.keys(drafting.drafting).map((k) => [k, 'drafting'] as const),
   ]);
 
-/** The first column: the queue, or your own PRs. */
-export function ListColumn({ sift }: { sift: Sift }) {
+/** The first column: the queue, your own PRs, or the settings pages. */
+export function ListColumn({ sift, features }: { sift: Sift; features: Features }) {
   const { queue, rows, moves, claude } = sift;
   const { view, sorts, setSorts, flats, setFlats } = rows;
   const { count, mine } = queue;
   const inDraft = mine.filter((i) => i.prs[0]!.raw.isDraft).length;
+  const foot = <Strip sift={sift} features={features} />;
+  if (isPage(rows.selected)) return <PageList sift={sift} features={features} foot={foot} />;
   return (
     <List
       view={view}
@@ -44,6 +51,8 @@ export function ListColumn({ sift }: { sift: Sift }) {
       onStep={moves.step}
       onSort={(s) => setSorts((o) => ({ ...o, [view]: s }))}
       onFlat={(f) => setFlats((o) => ({ ...o, [view]: f }))}
+      more={<ExtraGroups sift={sift} features={features} />}
+      foot={foot}
     />
   );
 }

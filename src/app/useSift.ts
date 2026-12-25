@@ -1,5 +1,6 @@
 import { api, type StoredDrafts } from '../api';
 import type { Config } from '../config';
+import { useShell } from '../shell/useShell';
 import { useChecked } from './useChecked';
 import { useClaude } from './useClaude';
 import { useDrafting } from './useDrafting';
@@ -25,6 +26,7 @@ export type Sift = ReturnType<typeof useSift>;
 export function useSift(config: Config, onConfig: (next: Config) => Promise<void>, stored: StoredDrafts) {
   const ai = config.reading !== 'off';
   const look = useLook();
+  const shell = useShell();
   const notices = useNotices();
   const sheet = usePanel();
   const queue = useQueue(config, notices);
@@ -38,7 +40,7 @@ export function useSift(config: Config, onConfig: (next: Config) => Promise<void
   const reading = useReading(queue, rows, drafts, pane, scroll, notices);
   const remarks = useRemarks(queue, rows, notices);
   const threads = useThreads(queue, rows, reading, own, remarks, notices);
-  const moves = useMoves(queue, rows, pane, reading, remarks, threads, sheet, notices);
+  const moves = useMoves(queue, rows, shell, pane, reading, remarks, threads, sheet, notices);
   const review = useReview(config, queue, rows, drafts, pane, reading, own, moves, sheet, notices);
   const drafting = useDrafting(ai, queue, rows, drafts, review, notices);
   const snooze = useSnooze(queue, rows, moves, sheet, notices);
@@ -50,6 +52,7 @@ export function useSift(config: Config, onConfig: (next: Config) => Promise<void
     config,
     onConfig,
     look,
+    shell,
     notices,
     sheet,
     queue,

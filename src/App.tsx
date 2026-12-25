@@ -12,6 +12,8 @@ import { useKeys } from './app/useKeys';
 import { useSift } from './app/useSift';
 import type { Config } from './config';
 import { Grip } from './Grip';
+import { isPage } from './shell/slots';
+import { useWalk } from './shell/useWalk';
 import { TalkContext } from './talk';
 import { syncedWords } from './when';
 
@@ -21,22 +23,24 @@ export function App({ config, drafts, onConfig }: Props) {
   const sift = useSift(config, onConfig, drafts);
   const features = useFeatures(sift);
   useKeys(sift, features);
+  useWalk(sift, features);
   const { look, queue, rows } = sift;
   const { widths, setWidths } = look;
   const synced = syncedWords(queue.status?.synced_at ?? null, new Date(queue.now));
   return (
     <TalkContext value={talkOf(sift)}>
       <Header sift={sift} synced={synced} />
-      <main id="app" className={look.list && !rows.running ? '' : 'nolist'}>
-        <ListColumn sift={sift} />
+      <main id="app" className={(look.list || isPage(rows.selected)) && !rows.running ? '' : 'nolist'}>
+        <ListColumn sift={sift} features={features} />
         <section id="mid">
-          <BriefColumn sift={sift} />
-          <ActionBar sift={sift} />
+          <BriefColumn sift={sift} features={features} />
+          <ActionBar sift={sift} features={features} />
         </section>
-        <CodeColumn sift={sift} />
+        <CodeColumn sift={sift} features={features} />
         <CodeSearch sift={sift} />
         <Grip
           n={1}
+          name="Width of the list"
           width={widths.list}
           start={300}
           min={220}
@@ -45,6 +49,7 @@ export function App({ config, drafts, onConfig }: Props) {
         />
         <Grip
           n={2}
+          name="Width of the brief"
           width={widths.brief}
           start={450}
           min={320}

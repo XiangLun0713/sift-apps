@@ -3,6 +3,7 @@ import { createElement, useState } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { type Feature, feature, sheetOf } from '../feature';
 import { FEATURES } from '../features';
+import { pageOf, rowOf } from '../shell/slots';
 import { type Features, useFeatures } from './useFeatures';
 import type { PanelState } from './usePanel';
 import type { Sift } from './useSift';
@@ -14,6 +15,13 @@ const bell = feature<number>({
   keys: (_, own) => ({ take: () => pressed.push(`bell ${own}`) }),
   actions: (_, own) => [{ name: `Ring ${own} times` }, own > 5 && { name: 'Stop' }],
   Sheet: ({ own }) => createElement('p', null, `Rang ${own} times`),
+});
+const rows = (...ids: string[]) => ids.map((id) => ({ id, title: id, brief: () => id }));
+const full = feature({
+  id: 'full',
+  groups: () => [{ id: 'plans', name: 'Plans', rows: rows('one') }, { id: 'none', name: 'None', rows: [] }, false],
+  sections: () => [{ id: 'log', title: 'Log', body: () => 'log' }, undefined],
+  pages: () => [{ id: 'keys', name: 'Keyboard', brief: () => 'keys' }],
 });
 const plain = feature({ id: 'plain', actions: () => [{ name: 'Plain' }] });
 
@@ -37,6 +45,21 @@ test('its sheet shows only while it is the open one', () => {
   expect(draw([bell])).toBe('');
   expect(draw([bell], 'help')).toBe('');
   expect(draw([bell], sheetOf('bell'))).toBe('<p>Rang 3 times</p>');
+});
+
+test('what it puts in the columns carries its name, and what is empty or does not apply is left out', () => {
+  draw([full, feature({ ...full, id: 'other' })]);
+  expect(live.groups.map((g) => g.id)).toEqual(['full/plans', 'other/plans']);
+  expect(live.sections.map((s) => s.id)).toEqual(['full/log', 'other/log']);
+  expect(live.pages.map((p) => p.id)).toEqual([pageOf('full', 'keys'), pageOf('other', 'keys')]);
+  expect(live.at(rowOf('other', 'one'))?.brief()).toBe('one');
+  expect(live.at(pageOf('full', 'keys'))?.brief()).toBe('keys');
+  expect(live.at('acme/web#11')).toBeUndefined();
+});
+
+test('its sections and pages are in ⌘K', () => {
+  draw([full]);
+  expect(live.actions().map((c) => c.name)).toEqual(['Go to Log', 'Settings: Keyboard']);
 });
 
 test('no two features have the same name', () => {

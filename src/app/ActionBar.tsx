@@ -3,13 +3,19 @@ import { Key } from '../Key';
 import type { Pr } from '../model';
 import { VERDICTS } from '../ReviewPanel';
 import { type Verdict, written } from '../talk';
+import type { Features } from './useFeatures';
 import type { Sift } from './useSift';
 
 /** What you can do now, always in the same place under the brief. */
-export function ActionBar({ sift }: { sift: Sift }) {
+export function ActionBar({ sift, features }: { sift: Sift; features: Features }) {
   const { queue, rows, own, review, drafting, moves } = sift;
   const { pr, stack } = rows;
   const { draft, writes, stale } = review;
+  const extra = features.at(rows.selected);
+  if (extra) {
+    const actions = 'actions' in extra && extra.actions?.();
+    return actions ? <div id="act">{actions}</div> : null;
+  }
   return (
     <div id="act">
       {pr && queue.doneNow[pr.key] && <span className="mid">{queue.doneNow[pr.key]}.</span>}
