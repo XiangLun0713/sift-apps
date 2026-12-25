@@ -55,9 +55,11 @@ export function useQueue(config: Config, { say }: Notices, { hits }: Guards, { a
     return () => clearInterval(t);
   }, []);
 
+  /** Yours, and what agents opened for you. */
+  const yours = useMemo(() => [...(queue?.queue?.mine ?? []), ...(queue?.queue?.agents ?? [])], [queue]);
   const wanted = useMemo(
-    () => [...(queue?.queue?.asked ?? []), ...(queue?.queue?.mine ?? []), ...(guest ? [guest] : [])],
-    [queue, guest],
+    () => [...(queue?.queue?.asked ?? []), ...yours, ...(guest ? [guest] : [])],
+    [queue, yours, guest],
   );
   const me = queue?.queue?.me ?? '';
   const { files, pasts } = useFiles(wanted, me, say);
@@ -89,8 +91,8 @@ export function useQueue(config: Config, { say }: Notices, { hits }: Guards, { a
     [build, queue, hits, snoozes, now],
   );
   const mine = useMemo<Item[]>(
-    () => build(queue?.queue?.mine ?? []).map((p) => ({ id: p.key, prs: [p], risk: p.risk, group: 'read' })),
-    [build, queue],
+    () => build(yours).map((p) => ({ id: p.key, prs: [p], risk: p.risk, group: 'read' })),
+    [build, yours],
   );
   const count = items.filter((i) => ACTIVE.includes(i.group) && i.prs.some((p) => !doneNow[p.key])).length;
   const ready = !!queue?.queue && queue.queue.asked.every((r) => files[fileKey(r)]);

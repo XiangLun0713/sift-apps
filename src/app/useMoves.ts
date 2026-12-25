@@ -5,7 +5,7 @@ import { fetchDescription } from '../description';
 import type { Focus } from '../focus';
 import { needsYou, type View } from '../List';
 import type { Spot } from '../links/address';
-import { keyOf, nameOf, type RawPr } from '../model';
+import { keyOf, nameOf } from '../model';
 import type { Trail } from '../reading-aids/useTrail';
 import { isPage, isRow } from '../shell/slots';
 import type { Shell } from '../shell/useShell';
@@ -21,7 +21,7 @@ import type { Threads } from './useThreads';
 export type Moves = ReturnType<typeof useMoves>;
 /** Going from one PR to the next: with the keys, in focus mode, after a decision, or from a link. */
 export function useMoves(
-  { queue, status, items, wanted, doneNow, ready, guest, setGuest }: QueueState,
+  { queue, status, items, mine, wanted, doneNow, ready, guest, setGuest }: QueueState,
   rows: Rows,
   { walk }: Shell,
   { reset: resetPane }: Pane,
@@ -124,23 +124,22 @@ export function useMoves(
   const openRef = (ref: PrRef, spot: Spot | null = null) => {
     if (!queue) return;
     // A link may write a name in other letters than GitHub does.
-    const typed = nameOf(ref.owner, ref.repo, ref.number);
-    const here = (r: RawPr) => keyOf(r).toLowerCase() === typed.toLowerCase();
-    const own = queue.queue?.mine.find(here);
-    const known = own ?? queue.queue?.asked.find(here);
-    const go = (r: RawPr) => {
-      setTarget((o) => ({ key: keyOf(r), spot, n: (o?.n ?? 0) + 1 }));
-      select(keyOf(r));
+    const typed = nameOf(ref.owner, ref.repo, ref.number).toLowerCase();
+    const own = mine.find((i) => i.id.toLowerCase() === typed)?.id;
+    const known = own ?? queue.queue?.asked.map(keyOf).find((k) => k.toLowerCase() === typed);
+    const go = (key: string) => {
+      setTarget((o) => ({ key, spot, n: (o?.n ?? 0) + 1 }));
+      select(key);
     };
     setFocus(null);
     setView(own ? 'mine' : 'queue');
     // It has to be in the list, also when it is not among what fits in your time.
-    if (!known || !rows.fitted?.set.includes(keyOf(known))) rows.fit(null);
+    if (!known || !rows.fitted?.set.includes(known)) rows.fit(null);
     if (known) return go(known);
     api.one(ref).then((r) => {
       if (r) {
         setGuest(r);
-        go(r);
+        go(keyOf(r));
       } else say('GitHub does not know this PR');
     }, say);
   };
