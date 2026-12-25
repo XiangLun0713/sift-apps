@@ -126,7 +126,7 @@ export function PetBody({ look, stays, count, says, onPress }: Props) {
     <div className="pet" ref={box}>
       <button
         type="button"
-        aria-label={`Ask ${look.name} what to do first`}
+        aria-label={`Ask ${look.name} ${count ? 'what changed' : 'what to do first'}`}
         onPointerDown={pickUp}
         onClick={(e) => {
           // The press that ends a drag is not a question.

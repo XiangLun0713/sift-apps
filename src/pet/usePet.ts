@@ -121,6 +121,8 @@ export function usePet({ queue, own, moves }: Sift) {
     says,
     hush: () => setSaid(null),
     count: unseen.length,
+    /** Pressing the pet: what it only counted, or else what to do first. */
+    ask: unseen.length ? askNews : askFirst,
     askFirst,
     askNews,
     askApprove: () => say({ text: 'No. That one is always yours.' }),

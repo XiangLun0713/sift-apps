@@ -2,7 +2,7 @@ import { expect, type Sift, test } from './sift';
 import type { World } from './world';
 
 const pet = (sift: Sift) => sift.page.getByRole('region', { name: 'Pet' });
-const body = (sift: Sift) => pet(sift).getByRole('button', { name: /^Ask .* what to do first$/ });
+const body = (sift: Sift) => pet(sift).getByRole('button', { name: /^Ask \w+ what / });
 const says = (sift: Sift) => pet(sift).getByRole('status');
 const grip = (sift: Sift) => pet(sift).getByRole('button', { name: /^Move the window/ });
 const SENDS =
@@ -92,6 +92,14 @@ test('news can be a number on the pet, or nothing at all', async ({ sift, page }
   await expect(body(sift).locator('b')).toHaveText('1');
   await expect(says(sift)).toHaveText('Ask me something, or just watch.');
   await pet(sift).getByRole('button', { name: 'What changed?' }).click();
+  await expect(says(sift)).toHaveText('kim needs your review of web #31.');
+  await expect(body(sift).locator('b')).toHaveCount(0);
+  // The same with a press on the pet, which is all there is at the foot of the list.
+  await sift.news((w) => {
+    w.queue.queue.asked = w.queue.queue.asked.filter((p) => p.number !== 31);
+  });
+  await sift.news(lessRisk);
+  await body(sift).click();
   await expect(says(sift)).toHaveText('kim needs your review of web #31.');
   await expect(body(sift).locator('b')).toHaveCount(0);
   await page.reload();
