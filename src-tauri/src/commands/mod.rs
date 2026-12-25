@@ -26,6 +26,7 @@ const FEATURES: &[Feature] = &[
     sift::FEATURE,
     talking::FEATURE,
     work::FEATURE,
+    crate::links::FEATURE,
     crate::menu::FEATURE,
     crate::update::FEATURE,
 ];

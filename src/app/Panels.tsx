@@ -29,7 +29,7 @@ export function Panels({ sift, features, synced }: Props) {
           prs={everyPr(sift)}
           onPr={(p) => {
             notices.say(`Opening ${p.repo} #${p.number}`);
-            moves.openRef(p);
+            moves.openRef(p, p.spot);
           }}
           onClose={close}
           onHelp={() => setPanel('help')}

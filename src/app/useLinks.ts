@@ -1,19 +1,32 @@
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
 import { api } from '../api';
+import type { Config } from '../config';
+import { fromAddress, toAddress } from '../links/address';
+import { owned } from '../links/owned';
+import type { Moves } from './useMoves';
+import type { Notices } from './useNotices';
 
-/** Links inside descriptions open in the browser, never in this window. */
-export function useLinks(say: (m: unknown) => void) {
+/** A link to a PR opens here. Any other link, or one pressed with ⌘, opens in the browser, never in this window. */
+export function useLinks(config: Config, { openRef }: Moves, { say }: Notices) {
+  const follow = (e: MouseEvent, href: string) => {
+    const at = fromAddress(href);
+    if (at && !e.metaKey && owned(config, at)) return openRef(at, at.spot);
+    api.browse(at ? toAddress(at) : href).catch(say);
+    if (at && !e.metaKey) say(`${at.owner} is not among the organisations in Settings, so your browser has it`);
+  };
+  const latest = useRef(follow);
+  latest.current = follow;
   useEffect(() => {
     const click = (e: MouseEvent) => {
       const a = e.target instanceof Element ? e.target.closest('a') : null;
       if (a) {
         e.preventDefault();
-        if (a.protocol === 'https:') api.browse(a.href).catch(say);
+        if (a.protocol === 'https:') latest.current(e, a.href);
       }
       // A clicked button must not swallow the next space or enter.
       if (e.detail && document.activeElement instanceof HTMLButtonElement) document.activeElement.blur();
     };
     addEventListener('click', click);
     return () => removeEventListener('click', click);
-  }, [say]);
+  }, []);
 }

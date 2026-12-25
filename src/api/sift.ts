@@ -1,10 +1,13 @@
 import { invoke } from '@tauri-apps/api/core';
 import type { Config, SetupState } from '../config';
+import type { Spot } from '../links/address';
 import type { PrRef } from './ref';
 
 export type Status = {
   problem: string | null;
   opened: PrRef | null;
+  /** The place in that PR that the link points at. */
+  spot: Spot | null;
   opens: number;
   syncing: boolean;
   synced_at: number | null;

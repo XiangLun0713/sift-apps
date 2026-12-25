@@ -2,6 +2,7 @@
 
 use crate::{
     config::{Config, Reading},
+    links::{Link, Spot},
     notify,
     pr::PrRef,
 };
@@ -19,6 +20,8 @@ use tauri::{AppHandle, Emitter, Manager};
 pub struct Shell {
     pub problem: Option<String>,
     pub opened: Option<PrRef>,
+    /// The place in that PR that the link points at.
+    pub spot: Option<Spot>,
     /// Goes up each time, so the same PR can be opened twice in a row.
     pub opens: u64,
     pub syncing: bool,
@@ -57,9 +60,12 @@ pub fn reveal(app: &AppHandle) {
     }
 }
 
-pub fn open_pr(app: &AppHandle, pr: PrRef, from: &'static str) {
+pub fn open_pr(app: &AppHandle, link: impl Into<Link>, from: &'static str) {
+    let Link { pr, spot } = link.into();
     log(app, &format!("opened {pr} from {from}"));
-    update(app, |s| (s.opened, s.opens) = (Some(pr), s.opens + 1));
+    update(app, |s| {
+        (s.opened, s.spot, s.opens) = (Some(pr), spot, s.opens + 1);
+    });
     reveal(app);
 }
 
@@ -74,12 +80,12 @@ pub fn config(app: &AppHandle) -> Result<Config, String> {
 }
 
 /// Any page can open a `sift://` link, so only PRs of your owners are followed.
-pub fn follow_link(app: &AppHandle, pr: PrRef) {
+pub fn follow_link(app: &AppHandle, link: Link) {
     match config(app) {
-        Ok(c) if c.has(&pr.owner) => open_pr(app, pr, "link"),
+        Ok(c) if c.has(&link.pr.owner) => open_pr(app, link, "link"),
         _ => {
             log(app, "ignored a link from outside your organisations");
-            let _ = app.emit("refused", pr.owner);
+            let _ = app.emit("refused", link.pr.owner);
             reveal(app);
         }
     }

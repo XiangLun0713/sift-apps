@@ -3,7 +3,7 @@ import { api, type FoundPr, type PrRef } from './api';
 import { Chevron, Grain } from './bits';
 import { Key } from './Key';
 import { HELP, type KeyId, keyLabel } from './keys';
-import { isWrapped, pasted, toAddress } from './links/address';
+import { isWrapped, pasted, type Spot, toAddress } from './links/address';
 import type { Risk } from './risk';
 
 export type Command = {
@@ -17,7 +17,13 @@ export type Command = {
   menu?: Command[];
   run?(): void;
 };
-type Props = { commands: Command[]; prs: Command[]; onPr(pr: PrRef): void; onClose(): void; onHelp(): void };
+type Props = {
+  commands: Command[];
+  prs: Command[];
+  onPr(pr: PrRef & { spot?: Spot | null }): void;
+  onClose(): void;
+  onHelp(): void;
+};
 
 const nameOf = (p: PrRef) => `${p.repo} #${p.number}`;
 
@@ -75,7 +81,7 @@ export function Palette({ commands, prs, onPr, onClose, onHelp }: Props) {
   const direct: Command[] = linked.map((p) => ({
     name: `Open ${nameOf(p)}`,
     note: p.owner,
-    run: () => onPr({ owner: p.owner, repo: p.repo, number: p.number }),
+    run: () => onPr(p),
   }));
   const found = [...direct, ...actions, ...local, ...others];
   const firstOther = others.length ? found.length - others.length : -1;

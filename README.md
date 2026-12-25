@@ -103,7 +103,9 @@ Sift asks three things: whether `gh` is ready, whose pull requests to show, and 
 
 ## Open a PR from Chrome
 
-Each release has `open-in-sift-extension.zip`. Unzip it, open `chrome://extensions`, turn on Developer mode, choose **Load unpacked** and pick the folder. Click the icon on a pull request to open it in Sift. It does nothing by itself.
+Each release has `open-in-sift-extension.zip`. Unzip it, open `chrome://extensions`, turn on Developer mode, choose **Load unpacked** and pick the folder. Click the icon on a pull request to open it in Sift, at the comment, file or commit you are looking at. It does nothing by itself.
+
+A link you copied works too. Paste it in Sift with ⌘V, anywhere outside a text box.
 
 ## What it sends, and where
 

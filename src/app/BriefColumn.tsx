@@ -63,6 +63,8 @@ function PrBrief({ sift, pr, sections }: { sift: Sift; pr: Pr; sections: ReactNo
         <Remarks
           key={`remarks ${pr.key}`}
           all={extras?.remarks}
+          linked={remarks.linked}
+          onLinked={remarks.onLinked}
           sent={remarks.said}
           saying={remarks.saying}
           canSay={pr.raw.state === 'OPEN'}
@@ -73,7 +75,9 @@ function PrBrief({ sift, pr, sections }: { sift: Sift; pr: Pr; sections: ReactNo
           onCancel={() => remarks.closeSay(pr.key)}
         />
       }
-      bots={<BotRemarks key={`bots ${pr.key}`} all={extras?.remarks} />}
+      bots={
+        <BotRemarks key={`bots ${pr.key}`} all={extras?.remarks} linked={remarks.linked} onLinked={remarks.onLinked} />
+      }
       analysis={
         unread && (
           <Analysing
