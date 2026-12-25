@@ -1,5 +1,5 @@
 /** A made-up GitHub for the screen tests. Never put real names, code or pull requests here. */
-import type { Clash, Door, Merged, PhoneAnswer, PhoneState, PhoneYes, Score, Suggestion } from '../src/api';
+import type { Clash, Door, Merged, Permission, PhoneAnswer, PhoneState, PhoneYes, Score, Suggestion } from '../src/api';
 import type { Question } from '../src/api/questions';
 import type { Config, SetupState } from '../src/config';
 import type { ChangedFile, RawPr } from '../src/model';
@@ -186,6 +186,7 @@ export const world = {
   /** Other AIs, and what they suggested. */
   doors: { program: '/Applications/Sift.app/Contents/MacOS/sift', all: [] as Door[] },
   suggestions: [] as Suggestion[],
+  permissions: [] as Permission[],
   scars: { back: [] as unknown[], looked: 0, waiting: 2 },
   answers: {} as Record<string, unknown>,
   /** Commands that fail, with what they say. */
