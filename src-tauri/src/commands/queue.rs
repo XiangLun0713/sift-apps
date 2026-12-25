@@ -41,6 +41,7 @@ struct Named {
 struct Lists {
     asked: Vec<Named>,
     mine: Vec<Named>,
+    agents: Vec<Named>,
 }
 
 /// Puts the answer together from the stored texts, because taking them apart and writing them again took most
@@ -52,7 +53,7 @@ fn known(store: &Store) -> String {
     });
     let (queue, lists) = stored.unwrap_or_else(|| ("null".into(), Lists::default()));
     let (mut briefs, mut checks) = (Vec::new(), Vec::new());
-    for pr in lists.asked.iter().chain(&lists.mine) {
+    for pr in (lists.asked.iter()).chain(&lists.mine).chain(&lists.agents) {
         let pr = json!(pr);
         let Some(code) = github::known_code(store, &pr) else {
             continue;

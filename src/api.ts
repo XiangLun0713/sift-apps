@@ -20,7 +20,7 @@ import { work } from './api/work';
 export type { Door, Suggestion } from './api/doors';
 export type { Decision, Opened, Score, Sealed, ToGuess } from './api/guess';
 export type { KnownPr, Suggested, TastePage } from './api/judgement';
-export type { Behind, EditNow, Label, Plan, Reviewer, Way } from './api/own';
+export type { Behind, EditNow, Given, Label, Plan, Reviewer, Way } from './api/own';
 export type { PhoneAnswer, PhoneState, PhoneYes } from './api/phone';
 export type { Part, Plugin, Seen } from './api/plugins';
 export type { Question, Questions, Unsure } from './api/questions';

@@ -3,6 +3,7 @@ import { doors } from './doors';
 import type { Feature } from './feature';
 import { judgement } from './judgement';
 import { keyboard } from './keyboard';
+import { own } from './own';
 import { panels } from './panels/feature';
 import { phone } from './phone';
 import { plugins } from './plugins';
@@ -17,6 +18,7 @@ import { stack } from './stack';
 export const FEATURES: Feature[] = [
   day,
   stack,
+  own,
   questions,
   keyboard,
   judgement,

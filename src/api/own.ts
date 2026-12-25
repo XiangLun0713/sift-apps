@@ -20,6 +20,8 @@ export type Label = { name: string; color: string };
 export type Reviewer = { name: string; team: boolean; note: string };
 export type EditNow = { title: string; body: string; labels: Label[]; asked: Reviewer[]; reviewed: Reviewer[] };
 
+export type Given = { asked: number; given: number; more: boolean };
+
 /** Your own PRs. */
 export const own = {
   editNow: (pr: PrRef) => invoke<EditNow>('edit_now', { pr }),
@@ -33,4 +35,5 @@ export const own = {
   setDraft: (pr: PrRef, draft: boolean) => invoke<void>('set_draft', { pr, draft }),
   setOpen: (pr: PrRef, open: boolean) => invoke<void>('set_open', { pr, open }),
   handOff: (pr: PrRef, branch: string, blockers: string[]) => invoke<string>('hand_off', { pr, branch, blockers }),
+  askedAndGiven: (since: string) => invoke<Given>('asked_and_given', { since }),
 };
