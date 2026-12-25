@@ -1,3 +1,4 @@
+import type { Question } from '../api/questions';
 import type { Notices } from '../app/useNotices';
 import type { Pane } from '../app/usePane';
 import type { Reading } from '../app/useReading';
@@ -5,7 +6,16 @@ import type { Review } from '../app/useReview';
 import { keyLabel } from '../keys';
 import { plain } from '../review';
 import { marked, type Note, undecided, written } from '../talk';
+import { nameOf } from './stops';
 import type { QuestionState } from './useQuestions';
+
+/** The comment that asks the author. One without words is yours to write. */
+export function noteFor(q: Question): Omit<Note, 'id'> {
+  const text = plain(q.comment);
+  const note = { path: q.path, line: q.line, side: 'RIGHT', tag: null, text, asks: nameOf(q) } as const;
+  const drafted = { ...note, id: '', tag: 'Q', by: 'claude', keep: true } as const;
+  return text ? { ...drafted, was: marked(drafted) } : note;
+}
 
 export type Answers = ReturnType<typeof useAnswers>;
 /** Going through the questions. "It's fine" and "ask the author" are the only answers, and neither one approves. */
@@ -53,14 +63,11 @@ export function useAnswers(
       editNote(q.note.id);
       return true;
     }
-    const text = plain(q.comment);
-    const note: Omit<Note, 'id'> = { path: q.path, line: q.line, side: 'RIGHT', tag: null, text, asks: q.name };
-    // One without words is yours to write.
-    const drafted = { ...note, id: '', tag: 'Q', by: 'claude', keep: true } as const;
-    if (!put(text ? { ...drafted, was: marked(drafted) } : note)) return true;
+    const note = noteFor(q);
+    if (!put(note)) return true;
     setFine(q.name, false);
     goPlace(q.id);
-    if (text) say(`On the line. ${keyLabel('edit')} changes the words, ${keyLabel('nextPlace')} goes on.`);
+    if (note.text) say(`On the line. ${keyLabel('edit')} changes the words, ${keyLabel('nextPlace')} goes on.`);
     return true;
   };
   return {
