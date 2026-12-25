@@ -23,13 +23,16 @@ use std::{
 
 const PR: &str = "fragment F on PullRequest{repository{name owner{login}} number title body url isDraft state createdAt updatedAt author{login} additions deletions changedFiles baseRefName headRefName headRefOid mergeable isInMergeQueue autoMergeRequest{enabledAt} reviewDecision viewerLatestReview{state submittedAt commit{oid}} reviewRequests(first:30){nodes{requestedReviewer{__typename ... on User{login} ... on Team{slug}}}} latestReviews(first:20){nodes{author{login} state}} commits(last:1){nodes{commit{statusCheckRollup{state}}}} reviewThreads(first:60){nodes{id isResolved path line comments(first:20){nodes{author{__typename login} bodyText createdAt}}}}}";
 
+/// Your own `gh` when you have one, otherwise the one inside the app. Both keep the login in the same place.
 /// An app started from Finder or at login does not get the shell's PATH.
 pub fn program() -> Result<PathBuf, String> {
+    let shipped = std::env::current_exe().map(|sift| sift.with_file_name("gh"));
     ["/opt/homebrew/bin/gh", "/usr/local/bin/gh"]
         .iter()
         .map(PathBuf::from)
+        .chain(shipped)
         .find(|p| p.exists())
-        .ok_or("gh was not found in /opt/homebrew/bin or /usr/local/bin".into())
+        .ok_or("gh was not found in the app, /opt/homebrew/bin or /usr/local/bin".into())
 }
 
 fn command(args: &[&str]) -> Result<Command, String> {

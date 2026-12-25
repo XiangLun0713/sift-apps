@@ -83,6 +83,18 @@ test('A goes to the open question, and approving without an answer is asked once
   await expect.poll(() => sift.calls('review')).toHaveLength(1);
 });
 
+test('open questions hold back A from the first moment', async ({ sift, page }) => {
+  await sift.open((w) => {
+    w.questions.all = [ask('docs/a.md', 1, 'Is this still true?')];
+  });
+  await page.clock.pauseAt(new Date('2026-01-07T10:00:00Z'));
+  await sift.pick('Tidy the docs');
+  await expect(sift.actions).toContainText('1 question left');
+  await sift.press('a');
+  await sift.wait();
+  expect(await sift.calls('review')).toEqual([]);
+});
+
 test('a draft that approves is not posted past an open question', async ({ sift, page }) => {
   await sift.open(two);
   await sift.pick('Change sign-in');

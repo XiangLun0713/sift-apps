@@ -6,7 +6,7 @@ import type { Drafts } from '../app/useDrafts';
 import type { QueueState } from '../app/useQueue';
 import type { Rows } from '../app/useRows';
 import type { Scroll } from '../app/useScroll';
-import { fileKey, type RawPr } from '../model';
+import { fileKey, type Pr, type RawPr } from '../model';
 import { firstInView } from '../reading-aids/rows';
 import { useSetting } from '../settings';
 import type { Note } from '../talk';
@@ -31,16 +31,26 @@ function inPlace(pane: HTMLElement | null, change: () => void) {
 
 export type QuestionState = ReturnType<typeof useQuestions>;
 /** The questions about the PR you are on, and what you answered. Asked once you stay on a PR that is not low risk. */
-export function useQuestions(ai: boolean, { me }: QueueState, { pr }: Rows, { drafts }: Drafts, { diff }: Scroll) {
+export function useQuestions(
+  ai: boolean,
+  { me }: QueueState,
+  { pr, ids, shown }: Rows,
+  { drafts }: Drafts,
+  { diff }: Scroll,
+) {
   const [known, setKnown] = useState<Record<string, Known>>({});
   const [fine, setFines] = useSetting<Record<string, string[]>>('fine', {});
-  const on = me && pr && pr.author !== me && pr.raw.state === 'OPEN' && pr.files?.length ? pr : undefined;
+  /** What is stored for the PRs next to yours in the list, looked up before you get there. */
+  const ahead = useRef(new Map<string, { said: Questions; doubts: string }>());
+  const has = (p: Pr | undefined) =>
+    me && p && p.author !== me && p.raw.state === 'OPEN' && p.files?.length ? p : undefined;
+  const on = has(pr);
   const id = on ? fileKey(on.raw) : '';
   const doubts = JSON.stringify(on ? doubtsOf(on.raw) : []);
   const now = (id && known[id]) || {};
-  const { said } = now;
-  const latest = useRef({ id, doubts });
-  latest.current = { id, doubts };
+  const said = now.said ?? ahead.current.get(id)?.said;
+  const latest = useRef({ id, doubts, said, error: now.error });
+  latest.current = { id, doubts, said, error: now.error };
 
   const learn = (of: string, what: Known) =>
     inPlace(of === latest.current.id ? diff.current : null, () =>
@@ -50,13 +60,39 @@ export function useQuestions(ai: boolean, { me }: QueueState, { pr }: Rows, { dr
   const look = (raw: RawPr) => {
     const of = fileKey(raw);
     api.questions(raw, false, doubtsOf(raw), 'never').then(
-      (q) => learn(of, { said: q, error: undefined }),
+      (q) => {
+        const { id, said: old, error } = latest.current;
+        // The same answer again would only draw the window again. An older one must not replace what Claude said since.
+        if (of === id && !error && old && (JSON.stringify(old) === JSON.stringify(q) || (old.told && !q.told))) return;
+        const what = { said: q, error: undefined };
+        // Only questions change the diff, so only they need its place kept.
+        if (q.questions.length || old?.questions.length) learn(of, what);
+        else setKnown((o) => ({ ...o, [of]: { ...o[of], ...what } }));
+      },
       (e) => learn(of, { error: String(e) }),
     );
   };
+  /** Costs no drawing, and leaves no moment on the next PR in which its open questions are not known. */
+  const lookAhead = () => {
+    const at = pr ? ids.indexOf(pr.key) : -1;
+    if (at < 0) return;
+    const listed = shown.flatMap((s) => s.items.flatMap((i) => i.prs));
+    for (const key of [ids[at + 1], ids[at - 1]]) {
+      const p = has(listed.find((x) => x.key === key));
+      const of = p && fileKey(p.raw);
+      if (!of || known[of] || ahead.current.has(of)) continue;
+      const doubts = doubtsOf(p.raw);
+      // When this fails, it is looked up again on the PR itself, and says so there.
+      api.questions(p.raw, false, doubts, 'never').then(
+        (q) => ahead.current.set(of, { said: q, doubts: JSON.stringify(doubts) }),
+        () => {},
+      );
+    }
+  };
   // biome-ignore lint/correctness/useExhaustiveDependencies: once for each version of the code and of the author's doubts
   useEffect(() => {
-    if (on) look(on.raw);
+    if (on && (known[id] || ahead.current.get(id)?.doubts !== doubts)) look(on.raw);
+    lookAhead();
   }, [id, doubts]);
 
   const canAsk = ai && !!on && !!said && !said.told && !now.since;
