@@ -116,9 +116,13 @@ Sift asks three things: whether `gh` is ready, whose pull requests to show, and 
 
 Each release has `open-in-sift-extension.zip`. Unzip it, open `chrome://extensions`, turn on Developer mode, choose **Load unpacked** and pick the folder. Click the icon on a pull request to open it in Sift, at the comment, file or commit you are looking at. It does nothing by itself.
 
-Right-click the icon and choose **Options** to send every open pull request tab to Sift as one list, or to open pull request links with a click on GitHub and in Outlook on the web. Both are off until you use them, and Chrome asks you first. In Sift, the **Links** page of the settings shows every way in, and can count what you still open GitHub for.
+Right-click the icon and choose **Options** to send every open pull request tab to Sift as one list, or to open pull request links with a click on GitHub and in Outlook on the web. Both are off until you use them, and Chrome asks you first.
 
-A link you copied works too. Paste it in Sift with ⌘V, anywhere outside a text box.
+## PR links in any app
+
+On the **Links** page of the settings, turn on **Open PR links from other apps here**. macOS then asks to make Sift your default browser. A link to a PR of an owner you chose opens in Sift, also from a mail that Outlook wrapped. Everything else goes on to the browser you had. Turn it off there, or pick another browser in System Settings. Sift keeps no list of the links it passes on.
+
+A link you copied works too. Paste it in Sift with ⌘V, anywhere outside a text box. The same page shows every way in, and can count what you still open GitHub for.
 
 ## What it sends, and where
 
@@ -135,7 +139,7 @@ A link you copied works too. Paste it in Sift with ⌘V, anywhere outside a text
 - Tested on macOS 26 with Apple silicon. Intel Macs and macOS 14 and 15 should work, but nobody has tried them yet. Please report what you find.
 - macOS may refuse alerts from the prebuilt app, because it is not notarised. Building it yourself with a free Apple Development certificate avoids that.
 
-To remove Sift, delete `~/Applications/Sift.app` and the folder above.
+To remove Sift, pick another default browser if you let it take PR links, and delete `~/Applications/Sift.app` and the folder above.
 
 ## Contributing
 

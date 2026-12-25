@@ -1,6 +1,7 @@
 //! What every command builds on: the log, your settings, the window, and who may be asked about what.
 
 use crate::{
+    browser,
     config::{Config, Reading},
     links::{self, Link, Spot},
     notify,
@@ -85,6 +86,9 @@ pub fn config(app: &AppHandle) -> Result<Config, String> {
 
 /// Any page can open a `sift://` link, so only PRs of your owners are opened at once. You decide about the rest.
 pub fn follow_link(app: &AppHandle, link: &str) {
+    if link.starts_with("http") {
+        return follow_web(app, link);
+    }
     match Link::from_sift(link) {
         Some(link) if config(app).is_ok_and(|c| c.has(&link.pr.owner)) => {
             open_pr(app, link, "link");
@@ -112,6 +116,22 @@ pub fn checkouts(app: &AppHandle) -> Result<Option<PathBuf>, String> {
 pub fn code_folder(app: &AppHandle) -> Result<PathBuf, String> {
     let cache = app.path().app_cache_dir().map_err(|e| e.to_string())?;
     Ok(cache.join("code"))
+}
+
+/// Only comes in once you let Sift take over links. All that it does not show goes on to your browser, unread.
+fn follow_web(app: &AppHandle, link: &str) {
+    match Link::from_web(link) {
+        Some(at) if config(app).is_ok_and(|c| c.has(&at.pr.owner)) => open_pr(app, at, "web link"),
+        _ => {
+            let (app, link) = (app.clone(), link.to_owned());
+            // macOS hands links over on the main thread, which must not wait for another app.
+            std::thread::spawn(move || {
+                if browser::open(&app, &link).is_err() {
+                    log(&app, "a link could not be passed on to the browser");
+                }
+            });
+        }
+    }
 }
 
 fn offer(app: &AppHandle, pile: Vec<Link>) {

@@ -37,6 +37,7 @@ const FEATURES: &[Feature] = &[
     reading::FEATURE,
     search::FEATURE,
     sift::FEATURE,
+    crate::browser::FEATURE,
     talking::FEATURE,
     uses::FEATURE,
     work::FEATURE,
