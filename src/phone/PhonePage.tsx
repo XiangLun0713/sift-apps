@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { called } from '../model';
-import { qr } from './qr';
+import { Row, Switch } from '../settingParts';
+import { qr, scanned } from './qr';
 import type { Phone } from './usePhone';
 import './phone.css';
 
@@ -73,6 +74,17 @@ export function PhonePage({ phone }: { phone: Phone }) {
             </button>
           )}
           <p className="mid">Open Sift on the phone before you leave. It takes the newest queue along then.</p>
+          <h2>Watch</h2>
+          <p className="mid">
+            It taps you when checks pass on a PR you have answered every question about. It needs Sift’s iPhone app,
+            which is not in the App Store yet.
+          </p>
+          <Row
+            name="Approve from the watch"
+            note="Low and medium risk only. High risk stays on the Mac, and you still get five seconds to undo here."
+          >
+            <Switch name="Approve from the watch" on={phone.allowed} onChange={phone.setAllowed} />
+          </Row>
         </>
       )}
       {last && (
@@ -147,7 +159,7 @@ const Squares = ({ text }: { text: string }) => {
 };
 
 /** The code while it holds, and otherwise what a phone can and cannot do. */
-export function PhoneCode({ phone: { state } }: { phone: Phone }) {
+export function PhoneCode({ phone: { state, allowed } }: { phone: Phone }) {
   const pairing = state?.pairing;
   const until = (pairing?.until ?? 0) * 1000;
   const [over, setOver] = useState(false);
@@ -162,7 +174,7 @@ export function PhoneCode({ phone: { state } }: { phone: Phone }) {
       {pairing && state.address && !over ? (
         <>
           <h2>Scan this with your phone</h2>
-          <Squares text={`${state.address}#${pairing.digits}`} />
+          <Squares text={scanned(state.address, pairing.digits, state.print)} />
           <p>
             Or type <b className="mono">{state.address}</b> and the code{' '}
             <b className="mono digits">{pairing.digits.replace(/^(.{4})/, '$1 ')}</b>
@@ -176,8 +188,8 @@ export function PhoneCode({ phone: { state } }: { phone: Phone }) {
         <>
           <h2>What the phone gets</h2>
           <p>
-            Open questions, the lines they are about, and the title and summary of those pull requests. That code stays
-            on the phone, so pair only one you lock.
+            Open questions, the lines they are about, and the title and summary of those pull requests. Also which ones
+            you have read, with their checks. It all stays on the phone, so pair only one you lock.
           </p>
           <h2>What it can do</h2>
           <p>
@@ -185,7 +197,10 @@ export function PhoneCode({ phone: { state } }: { phone: Phone }) {
             it. Then it goes into your review here, and nothing is posted until you post it.
           </p>
           <h2>What it can never do</h2>
-          <p>Approve, comment on GitHub, merge, change a setting or see your GitHub or Claude login.</p>
+          <p>
+            {allowed ? 'Approve a high risk' : 'Approve'}, comment on GitHub, merge, change a setting or see your GitHub
+            or Claude login.
+          </p>
           <h2>When answers arrive</h2>
           <p>
             When Sift is open on the phone, the Mac is awake and both are on the same network. The hotspot of the phone

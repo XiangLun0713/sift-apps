@@ -3,6 +3,7 @@
 //! A phone that trusts a certificate authority believes everything it signs. So this one may only speak for this Mac's
 //! name, signs a single certificate, and then its key is thrown away: nobody can sign a second one, not even Sift.
 
+use base64::{Engine, engine::general_purpose::URL_SAFE_NO_PAD};
 use rcgen::{
     BasicConstraints, CertificateParams, DnType, ExtendedKeyUsagePurpose, GeneralSubtree, IsCa,
     Issuer, KeyPair, KeyUsagePurpose, NameConstraints, date_time_ymd,
@@ -11,6 +12,7 @@ use rustls::{
     ServerConfig,
     pki_types::{CertificateDer, PrivateKeyDer, pem::PemObject},
 };
+use sha2::{Digest, Sha256};
 use std::{
     fs,
     io::Write,
@@ -111,6 +113,12 @@ fn sign(name: &str, until: u64) -> Result<(String, String, String), rcgen::Error
     let own = authority.self_signed(&authority_key)?;
     let signed = server.signed_by(&server_key, &Issuer::new(authority, authority_key))?;
     Ok((own.pem(), signed.pem(), server_key.serialize_pem()))
+}
+
+/// The SHA-256 of the certificate for the phone. Someone who scans it from this screen needs nothing else to be sure.
+pub fn print(dir: &Path) -> Option<String> {
+    let own = CertificateDer::from_pem_file(for_phone(dir)).ok()?;
+    Some(URL_SAFE_NO_PAD.encode(Sha256::digest(&own)))
 }
 
 pub fn server(dir: &Path) -> Result<Arc<ServerConfig>, String> {

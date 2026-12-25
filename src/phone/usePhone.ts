@@ -9,7 +9,9 @@ import { doubtsOf } from '../questions/stops';
 import { keep } from '../same';
 import { useSetting } from '../settings';
 import { packPr } from './pack';
+import { type Known, readPr } from './read';
 import { take } from './take';
+import { useYes } from './useYes';
 
 /** Answering one question after the other should pack the queue once. */
 const SETTLE = 800;
@@ -20,12 +22,26 @@ type Last = { at: number; came: number };
 /** An answer that no longer fitted. `text` is what you typed on the phone, which is nowhere else any more. */
 type Held = { id: string; pr: string; why: string; text: string };
 
+const NOBODY: Known = {
+  me: '',
+  done: false,
+  draft: undefined,
+  fine: [],
+  questions: [],
+  guarded: false,
+  allowed: false,
+};
+
 export type Phone = ReturnType<typeof usePhone>;
 /** Keeps the queue packed while a phone is paired, and puts what a phone answered in your reviews. */
-export function usePhone({ queue, drafts, questions, claude, rows, notices: { say } }: Sift) {
-  const { items, doneNow, ready } = queue;
+export function usePhone(sift: Sift) {
+  const { queue, drafts, questions, claude, rows, guards } = sift;
+  const { say } = sift.notices;
+  const { items, doneNow, ready, me } = queue;
   const [state, setState] = useState<PhoneState>();
   const [last, setLast] = useSetting<Last | null>('phoneLast', null);
+  /** Approving from the watch is off until you turn it on here. */
+  const [allowed, setAllowed] = useSetting('watchApproves', false);
   /** Kept until you dismiss them. */
   const [held, setHeld] = useSetting<Held[]>('phoneHeld', []);
   const [packed, setPacked] = useState<{ prs: number; questions: number; more: number }>();
@@ -38,8 +54,22 @@ export function usePhone({ queue, drafts, questions, claude, rows, notices: { sa
   const look = useCallback(() => {
     api.phoneState().then((next) => setState((old) => keep(old, next)), say);
   }, [say]);
-  const latest = useRef({ items, doneNow, drafts: drafts.drafts, fine: questions.fine });
-  latest.current = { items, doneNow, drafts: drafts.drafts, fine: questions.fine };
+  const now = { items, doneNow, drafts: drafts.drafts, fine: questions.fine, me, allowed, hits: guards.hits };
+  const latest = useRef(now);
+  latest.current = now;
+  const find = (key: string) => latest.current.items.flatMap((i) => i.prs).find((p) => p.key === key);
+  const knownOf = useCallback((pr: Pr, { questions: asked }: Pick<Said, 'questions'>): Known => {
+    const { doneNow: done, drafts: all, fine, me: you, allowed: may, hits } = latest.current;
+    return {
+      me: you,
+      done: !!done[pr.key],
+      draft: all[pr.key],
+      fine: fine[fileKey(pr.raw)] ?? [],
+      questions: asked,
+      guarded: hits(pr).length > 0,
+      allowed: may,
+    };
+  }, []);
 
   const questionsOf = useCallback(async ({ raw }: Pr): Promise<Said> => {
     const doubts = doubtsOf(raw);
@@ -78,7 +108,7 @@ export function usePhone({ queue, drafts, questions, claude, rows, notices: { sa
       const draftsNow = { ...now.drafts };
       const back: Held[] = [];
       for (const a of came) {
-        const pr = now.items.flatMap((i) => i.prs).find((p) => p.key === a.pr);
+        const pr = find(a.pr);
         const id = pr ? fileKey(pr.raw) : '';
         const what = take(a, pr, {
           done: !!now.doneNow[a.pr],
@@ -102,7 +132,7 @@ export function usePhone({ queue, drafts, questions, claude, rows, notices: { sa
         }
       }
       // Before the database lets go of the words. An answer can come by twice when that fails.
-      if (back.length) setHeld((old) => [...old.filter((h) => !back.some((b) => b.id === h.id)), ...back]);
+      if (back.length) holdBack(back);
       await api.phoneTook(came.map((a) => a.id));
       setLast({ at: Date.now(), came: came.length });
       const more = back.length ? ` ${back.length} held back, see Phone in Settings.` : '';
@@ -119,6 +149,20 @@ export function usePhone({ queue, drafts, questions, claude, rows, notices: { sa
   };
   const collecting = useRef(collect);
   collecting.current = collect;
+
+  const holdBack = (back: Held[]) =>
+    setHeld((old) => [...old.filter((h) => !back.some((b) => b.id === h.id)), ...back]);
+  useYes(sift, {
+    knownOf: async (key) => {
+      const pr = find(key);
+      const said = pr ? (await questionsOf(pr)).questions : [];
+      return { pr, known: pr ? knownOf(pr, { questions: said }) : NOBODY };
+    },
+    hold: (id, pr, why) => {
+      holdBack([{ id, pr, why, text: '' }]);
+      say('A yes from your watch was held back, see Phone in Settings.');
+    },
+  });
 
   useEffect(look, [look]);
   // An answer is looked at beside the queue, so it waits until that is there.
@@ -151,7 +195,8 @@ export function usePhone({ queue, drafts, questions, claude, rows, notices: { sa
         return packPr(p, said[i]!.questions, (name) => fine.includes(name) || asked(p.key, name)) ?? [];
       });
       const more = said.filter((q) => !q.questions.length).length;
-      await api.phonePack(prs, more);
+      const read = all.flatMap((p, i) => readPr(p, knownOf(p, said[i]!)) ?? []);
+      await api.phonePack(prs, more, read);
       if (stop) return;
       setPacked({ prs: prs.length, questions: prs.reduce((n, p) => n + p.questions.length, 0), more });
       setWithout(all.filter((p, i) => !said[i]!.told && p.risk !== 'low'));
@@ -161,7 +206,20 @@ export function usePhone({ queue, drafts, questions, claude, rows, notices: { sa
       stop = true;
       clearTimeout(t);
     };
-  }, [on, ready, items, doneNow, drafts.drafts, questions.fine, questionsOf, learnt, say]);
+  }, [
+    on,
+    ready,
+    items,
+    doneNow,
+    drafts.drafts,
+    questions.fine,
+    questionsOf,
+    learnt,
+    allowed,
+    guards.hits,
+    knownOf,
+    say,
+  ]);
 
   const does = (what: Promise<void>) => what.then(look, say);
   return {
@@ -170,6 +228,8 @@ export function usePhone({ queue, drafts, questions, claude, rows, notices: { sa
     held,
     dismiss: (id: string) => setHeld((old) => old.filter((h) => h.id !== id)),
     packed,
+    allowed,
+    setAllowed,
     without: claude.ai ? without.length : 0,
     asking,
     certificate: () => does(api.phoneCertificate()),

@@ -92,3 +92,9 @@ export function qr(text: string): boolean[][] {
   }
   return dark;
 }
+
+/** With the print, the app needs no certificate sent to it. A Mac with a very long name leaves no room for that. */
+export const scanned = (address: string, digits: string, print: string | null) => {
+  const all = `${address}#${digits}.${print}`;
+  return print && all.length <= DATA - 2 ? all : `${address}#${digits}`;
+};

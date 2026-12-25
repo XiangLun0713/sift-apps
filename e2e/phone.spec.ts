@@ -178,3 +178,97 @@ test('A goes to a question that was written from the Phone page, and approves no
   await expect(sift.brief).toContainText('0 of 1 answered');
   expect(await sift.calls('review')).toEqual([]);
 });
+
+const YES = { pr: { owner: 'acme', repo: 'web', number: 12 }, commit: HEAD };
+/** You answered every question about #12, and its checks passed. */
+async function allRead(sift: Sift) {
+  await sift.open(paired);
+  await expect(sift.page.locator('#rows .row').first()).toBeVisible();
+  await comeIn(
+    sift,
+    LONG.map((q) => answer(q, 'fine', { pr: 'acme/web#12' })),
+  );
+  await expect(sift.toast).toContainText('2 answers came in');
+}
+async function allow(sift: Sift) {
+  await openPhone(sift);
+  await sift.brief.getByRole('checkbox', { name: 'Approve from the watch' }).check();
+  await sift.press('Escape');
+}
+async function sayYes(sift: Sift, yes = YES) {
+  await sift.page.evaluate((y) => {
+    window.__fake.world.phoneYes = [y];
+    window.__fake.fire('phone');
+  }, yes);
+}
+
+test('the watch may ask about a PR you have read only once you allow it', async ({ sift }) => {
+  await allRead(sift);
+  await sift.page.clock.runFor(1000);
+  await expect.poll(async () => (await lastBag(sift))?.read[0]?.key).toBe('acme/web#12');
+  expect((await lastBag(sift))!.read[0]!.stays).toBe('Approve it on your Mac.');
+  await sayYes(sift);
+  await expect(sift.toast).toContainText('held back');
+  await sift.wait();
+  expect(await sift.calls('review')).toEqual([]);
+
+  await allow(sift);
+  await sift.page.clock.runFor(1000);
+  await expect.poll(async () => (await lastBag(sift))!.read[0]!.stays).toBeUndefined();
+});
+
+test('a yes on the watch approves after five seconds, and you stay where you are', async ({ sift }) => {
+  await allRead(sift);
+  await allow(sift);
+  await sift.pick('Change sign-in');
+  await sayYes(sift);
+  await expect(sift.page.getByText('Approving web #12 from your watch')).toBeVisible();
+  expect(await sift.calls('review')).toEqual([]);
+  await expect(sift.brief.locator('h1')).toHaveText('Change sign-in');
+  await sift.wait();
+  await expect.poll(() => sift.calls('review')).toHaveLength(1);
+  expect(await sift.calls('review')).toMatchObject([
+    { pr: { owner: 'acme', number: 12 }, review: { event: 'APPROVE', commit: HEAD } },
+  ]);
+});
+
+test('a yes from the watch can be undone on the Mac, and waits for the approval before it', async ({ sift }) => {
+  await allRead(sift);
+  await allow(sift);
+  await sift.pick('Tidy the docs');
+  await sift.press('a');
+  await expect(sift.page.getByText('Approving web #11')).toBeVisible();
+  await sayYes(sift);
+  await sift.page.clock.runFor(1000);
+  expect(await sift.calls('review')).toEqual([]);
+  await sift.wait();
+  await expect(sift.page.getByText('Approving web #12 from your watch')).toBeVisible();
+  expect(await sift.calls('review')).toHaveLength(1);
+  await sift.press('z');
+  await sift.wait();
+  expect(await sift.calls('review')).toHaveLength(1);
+});
+
+test('a yes for older code or a high risk is held back', async ({ sift }) => {
+  await allRead(sift);
+  await allow(sift);
+  await sayYes(sift, { ...YES, commit: NEXT_HEAD });
+  await expect(sift.toast).toContainText('held back');
+  await openPhone(sift);
+  await expect(sift.brief.locator('.held')).toContainText('web #12 The author has pushed new code since.');
+  await sift.press('Escape');
+  await comeIn(
+    sift,
+    ASKED.map((q) => answer(q, 'fine')),
+  );
+  await expect(sift.toast).toContainText('3 answers came in');
+  await sift.page.clock.runFor(1000);
+  await expect
+    .poll(async () => (await lastBag(sift))!.read.find((r) => r.key === 'acme/web#13')?.stays)
+    .toBe('High risk stays on the Mac.');
+  await sayYes(sift, { ...YES, pr: { ...YES.pr, number: 13 } });
+  await openPhone(sift);
+  await expect(sift.brief.locator('.held')).toContainText('web #13 High risk stays on the Mac.');
+  await sift.wait();
+  expect(await sift.calls('review')).toEqual([]);
+});

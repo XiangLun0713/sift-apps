@@ -27,5 +27,16 @@ export type PackedPr = {
   /** Only those that are still open. */
   questions: PackedQuestion[];
 };
+/** A PR of which you answered every question, for the watch. With `stays` it has to be approved on the Mac, and why. */
+export type ReadPr = {
+  pr: PrRef;
+  key: string;
+  commit: string;
+  title: string;
+  author: string;
+  risk: 'low' | 'medium' | 'high' | 'unknown';
+  checks: 'passing' | 'failing' | 'running';
+  stays?: string;
+};
 /** `at` is in seconds. `more` counts the PRs to review that have no questions. */
-export type Bag = { at: number; prs: PackedPr[]; more: number };
+export type Bag = { at: number; prs: PackedPr[]; more: number; read: ReadPr[] };

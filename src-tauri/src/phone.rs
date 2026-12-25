@@ -1,13 +1,16 @@
 //! The phone. It gets a packed copy of your queue from this Mac and hands in answers to questions, over the network both
-//! are on and nothing else. It cannot approve, comment or merge: an answer only waits in your review on this Mac.
+//! are on and nothing else. It cannot comment or merge: an answer only waits in your review on this Mac. A watch behind it
+//! can approve what this Mac offers, once you allow that.
 
 mod cert;
 mod desk;
 mod http;
 mod kept;
+mod yes;
 
 pub use desk::{Code, Desk, Packed, Page};
 pub use kept::{Answer, Paired, TABLES};
+pub use yes::{Offers, ReadPr, Yes};
 
 use crate::{
     app::{config, log},
@@ -40,6 +43,7 @@ pub struct Phones {
     pub code: Mutex<Option<Code>>,
     /// The queue as the window packed it last. It is made again at each start, so it is never stored.
     pub bag: Mutex<Option<String>>,
+    pub offers: Mutex<Offers>,
     /// Set to true to close the port.
     open: Mutex<Option<Arc<AtomicBool>>>,
     problem: Mutex<Option<String>>,
@@ -95,6 +99,11 @@ fn name() -> Result<String, String> {
 pub fn address(app: &AppHandle) -> Result<Option<String>, String> {
     let name = name()?;
     Ok(cert::fits(&dir(app)?, &name).then(|| format!("https://{name}:{PORT}/")))
+}
+
+/// What the app on the phone knows this Mac by. The page needs the whole certificate.
+pub fn print(app: &AppHandle) -> Option<String> {
+    cert::print(&dir(app).ok()?)
 }
 
 /// Makes a certificate when there is none that fits, and says where the file for the phone is.

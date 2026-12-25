@@ -5,6 +5,7 @@ import type { Bag } from '../src/phone/bag';
 const bag = (names: string[], comment = 'Should this have an end date?'): Bag => ({
   at: 1_767_776_400,
   more: 1,
+  read: [],
   prs: [
     {
       pr: { owner: 'acme', repo: 'web', number: 13 },
