@@ -18,11 +18,11 @@ Sift is a Mac app for clearing your GitHub pull request queue. It lists what nee
 
 ## Know where to look
 
-A summary, a risk rating with its reasons, and the few places worth reading. `←` and `→` take you through them, `A` approves, and `↓` goes on to the next one.
+A summary, a risk rating with its reasons, and the few places worth reading. What needs your judgement is a question on its line. `←` and `→` take you through them, `A` approves, and `↓` goes on to the next one.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/read-dark.png">
-  <img src="docs/read-light.png" alt="A low-risk pull request with the reasons for its rating, three places to read, and the diff at the first of them">
+  <img src="docs/read-light.png" alt="A low-risk pull request with the reasons for its rating, two questions and one place to read, and the diff at the first question">
 </picture>
 
 ## Let Claude draft, and decide yourself
@@ -36,7 +36,7 @@ Claude reads the whole code, checks each finding again, and writes in your tone.
 
 ## Install
 
-You need a Mac with macOS 14 or later and [GitHub's `gh`](https://cli.github.com), signed in with `gh auth login`. [Claude Code](https://claude.com/claude-code) is optional.
+You need a Mac with macOS 14 or later and a GitHub account. [Claude Code](https://claude.com/claude-code) is optional.
 
 ```sh
 curl -fsSL https://raw.githubusercontent.com/XiangLun0713/sift-apps/main/install.sh | sh
@@ -55,15 +55,17 @@ bun install && bun run app
 
 ### First start
 
-Sift asks three things: whether `gh` is ready, whose pull requests to show, and when Claude may read them. You can change all of it in Settings (`⌘,`).
+Press **Sign in with GitHub**, and type the code Sift shows on the page that opens. Sift brings GitHub's own command line tool, [`gh`](https://cli.github.com), for this. If you already use `gh` and are signed in, Sift uses that and skips this step.
+
+Then it asks whose pull requests to show, and when Claude may read them. You can change both in Settings (`⌘,`).
 
 ## Everything it does
 
 **Your queue**
 
-- Every open pull request that asks for your review, across the organisations you choose, grouped by what it needs from you. Stacked pull requests show as one item.
+- Every open pull request that asks for your review, across the organisations you choose, grouped by what it needs from you. Stacked pull requests show as one item, and you can read the whole stack as one diff.
 - A fast lane for low-risk changes with green checks and no bugs found by a second read.
-- Focus mode: say how much time you have, and Sift fills it.
+- Sort by who it unblocks, or fit the list into 10 or 20 minutes. In focus mode, Sift takes you through them one at a time.
 - Snooze until tomorrow or the next push. The menu bar shows how many are waiting.
 - `⌘K` finds any pull request in your organisations, every action, and any line in the diffs of your lists. Narrow it with `risk:high`, `from:kim`, `checks:failing` or `file:auth`, or ask in plain words and Claude writes the filters.
 
@@ -72,6 +74,8 @@ Sift asks three things: whether `gh` is ready, whose pull requests to show, and 
 - Low, medium or high risk from fixed rules you can change, with facts from the diff such as an export that goes away. Point at the rating to see why.
 - A summary, and the few places worth reading. `←` and `→` take you through them.
 - A side-by-side diff. After your review, only what changed since. Hidden lines open on a click, and `⌘F` searches everything.
+- `I` shows who else uses a name, also in files the pull request does not touch. `⇧G` guards a line, so that an approval stops when a later pull request changes it. `⇧B` goes back to the line you left.
+- Approving takes a tap for a low risk, and a longer hold for a higher one.
 - Comments on lines, replies, reactions, suggested changes and pictures. Everything waits five seconds, so you can undo it.
 - Checks at a glance, with the log of a failed one opened at its first error.
 
@@ -91,12 +95,29 @@ Sift asks three things: whether `gh` is ready, whose pull requests to show, and 
 - A comment must quote code that is in the diff, or Sift refuses it. You keep or drop each one. No AI can approve, post or merge through Sift.
 - It can also stop and ask you to allow something, such as running a command. Your answer goes back to it, and Sift does nothing else with it.
 
+**Your own judgement**
+
+- Sift guesses what you will decide, seals the guess, and opens it once your review is sent. A page shows how often it was right, next to how often "always approve" would have been.
+- `K` turns a comment into a script that finds the same thing next time. It is tried on past pull requests first, and it can hold one back but never wave one through.
+- A page of what you care about, which Claude reads before it asks you anything. Another list shows which pull requests you approved were undone or fixed later.
+
 **Your own pull requests**
 
+- Grouped by whose move it is, each with its next step, also the ones an agent opened for you.
+- Open one from a branch you pushed. Claude drafts the words, you can check it privately first, and you see how many minutes it asks of the reviewer.
+- Ask before the code: three lines in a GitHub issue, which the people you ask answer in Sift.
+- After the merge, Sift follows `main` until its checks are green, names the pull request that broke it, and writes a revert for you to send. It also says which open pull requests will clash.
 - What blocks each one, and what is left to do on a draft.
 - Mark ready, edit, update from the target branch, merge by the repository's rules, close and reopen.
 - "Fix in Claude Code" opens your checkout on that branch, in Terminal or Rex.
 - Alerts when one needs you: changes asked for, a new comment, failed checks, or ready to merge.
+
+**Made yours**
+
+- Seven layouts under `L`. Sift never switches by itself. Sections of the brief can be moved, and one can stand under the code.
+- Every key can be changed, or start from Vim or Gmail keys.
+- Plugins: one function that gets a pull request and gives back what to show. It has no network, no files and no way to act.
+- A pet, if you want one. It tells you what is worth stopping for, in Sift or on the desktop, and you can design your own.
 
 ## Keys
 
@@ -109,6 +130,8 @@ Sift asks three things: whether `gh` is ready, whose pull requests to show, and 
 | `⌘K` `⌘F` | Search PRs, find in the diff   | `⌘⏎`        | Post                                 |
 | `Q`       | Next question                  | `Y` `C`     | It's fine, or ask the author         |
 | `1` `2`   | To review, yours               | `Z`         | Undo                                 |
+| `I` `⇧G`  | Who uses a name, guard a line  | `K`         | Turn a comment into a script         |
+| `L`       | Layout                         | `P`         | The pet                              |
 
 `?` shows all of them.
 
@@ -131,11 +154,12 @@ A link you copied works too. Paste it in Sift with ⌘V, anywhere outside a text
 - **Another AI, only if you let it in:** the titles, descriptions, sizes and check results of the pull requests in the organisations you gave it, and the summaries Claude wrote. The diff goes too only if you turn that on. It goes to the company behind that AI, through its own session on your Mac.
 - **This repository:** once a day Sift asks GitHub whether there is a new release.
 - **Your phone, if you pair one:** open questions, the lines of code they are about, and the title and summary of those pull requests. Also the title, author, risk and checks of those you have read. All of it is encrypted and comes straight from your Mac over the network both are on. While a phone is paired, Sift listens on port 47438 for it. The phone never gets your GitHub login. An unpaired phone deletes its copy the next time it reaches your Mac, so pair only one that you lock.
-- **Nowhere else.** There are no analytics. Everything Sift remembers is in `~/Library/Application Support/dev.sift.desktop` on your Mac, and is deleted 30 days after a pull request closes.
+- **Nowhere else.** There are no analytics. Everything Sift remembers is in `~/Library/Application Support/dev.sift.desktop` on your Mac. The code, descriptions and Claude's answers are deleted 30 days after a pull request closes. Your own work stays until you remove Sift: drafts, what you approved or commented, and what Sift learned from it.
 
 ## Known limits
 
 - GitHub.com only, not GitHub Enterprise Server.
+- Merging a whole stack at once is not in Sift yet. Merge it on GitHub.
 - Tested on macOS 26 with Apple silicon. Intel Macs and macOS 14 and 15 should work, but nobody has tried them yet. Please report what you find.
 - macOS may refuse alerts from the prebuilt app, because it is not notarised. Building it yourself with a free Apple Development certificate avoids that.
 
