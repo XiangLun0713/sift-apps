@@ -1,0 +1,23 @@
+import type { Part } from '../fake';
+import type { World } from '../world';
+
+export const sift: Part = (world) => {
+  const saved = sessionStorage.getItem('fake.settings');
+  if (saved) world.settings = JSON.parse(saved);
+  return {
+    status: () => world.status,
+    settings: () => world.settings,
+    save_settings: (a) => {
+      world.settings = a.next as World['settings'];
+      sessionStorage.setItem('fake.settings', JSON.stringify(a.next));
+    },
+    setup_state: () => world.setup_state,
+    check_now: () => null,
+    browse: () => null,
+    test_alert: () => null,
+    set_at_login: () => null,
+    set_waiting: () => null,
+    newer_version: () => null,
+    install_update: () => null,
+  };
+};
