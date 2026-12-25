@@ -164,7 +164,6 @@ export function Brief({
   review,
   ci,
   sections,
-  remarks,
   bots,
   contents,
   analysis,
@@ -180,7 +179,6 @@ export function Brief({
   review: ReactNode;
   ci(tone: string, label: string): ReactNode;
   sections: ReactNode;
-  remarks: ReactNode;
   bots: ReactNode;
   contents: ReactNode;
   analysis: ReactNode;
@@ -409,7 +407,6 @@ export function Brief({
           )}
         </>
       )}
-      {sections}
       <details open={guide.description} onToggle={(e) => guide.onDescription(e.currentTarget.open)}>
         <summary>
           Description
@@ -470,7 +467,7 @@ export function Brief({
           )}
         </div>
       )}
-      {remarks}
+      {sections}
       <div className="refs">
         {threads.length > 0 && (
           <details>
