@@ -32,6 +32,62 @@ test('approving waits five seconds, then sends one approval for the commit on sc
   });
 });
 
+/** What a Mac sends for a key that stays down: the same key again and again, with no release between. */
+async function hold(page: Page, key: string) {
+  for (let i = 0; i < 5; i++) await page.keyboard.down(key);
+  await page.keyboard.up(key);
+}
+
+test('holding A approves one PR, and it can still be undone', async ({ sift, page }) => {
+  await sift.open();
+  await sift.pick('Tidy the docs');
+  await hold(page, 'a');
+  await expect(sift.toast).toContainText('Undo');
+  expect(await sift.calls('review')).toEqual([]);
+  await sift.wait();
+  await expect.poll(() => sift.calls('review')).toHaveLength(1);
+  await sift.wait();
+  expect(await sift.calls('review')).toHaveLength(1);
+});
+
+test('holding Enter on the Approve button approves one PR', async ({ sift, page }) => {
+  await sift.open();
+  await sift.pick('Tidy the docs');
+  await sift.actions.getByRole('button', { name: 'Approve' }).focus();
+  await hold(page, 'Enter');
+  await expect(sift.toast).toContainText('Undo');
+  expect(await sift.calls('review')).toEqual([]);
+  await sift.wait();
+  await expect.poll(() => sift.calls('review')).toHaveLength(1);
+  await sift.wait();
+  expect(await sift.calls('review')).toHaveLength(1);
+});
+
+test('holding ⌘⏎ posts one review', async ({ sift, page }) => {
+  await sift.open();
+  await sift.pick('Tidy the docs');
+  await sift.press('c');
+  await sift.type('Looks tidy');
+  await page.keyboard.down('Meta');
+  await hold(page, 'Enter');
+  await page.keyboard.up('Meta');
+  await expect(sift.toast).toContainText('Undo');
+  expect(await sift.calls('review')).toEqual([]);
+  await sift.wait();
+  await expect.poll(() => sift.calls('review')).toHaveLength(1);
+});
+
+test('holding an arrow still goes through the PRs', async ({ sift, page }) => {
+  await sift.open();
+  const first = await sift.brief.locator('h1').innerText();
+  await page.keyboard.down('ArrowDown');
+  await expect(sift.brief.locator('h1')).not.toHaveText(first);
+  const second = await sift.brief.locator('h1').innerText();
+  await page.keyboard.down('ArrowDown');
+  await expect(sift.brief.locator('h1')).not.toHaveText(second);
+  await page.keyboard.up('ArrowDown');
+});
+
 test('undo sends nothing at all', async ({ sift }) => {
   await sift.open();
   await sift.pick('Tidy the docs');
