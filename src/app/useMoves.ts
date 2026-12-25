@@ -122,6 +122,8 @@ export function useMoves(
     const own = queue.queue?.mine.some((r) => keyOf(r) === key);
     setFocus(null);
     setView(own ? 'mine' : 'queue');
+    // It has to be in the list, also when it is not among what fits in your time.
+    if (!rows.fitted?.set.includes(key)) rows.fit(null);
     if (own || queue.queue?.asked.some((r) => keyOf(r) === key)) return select(key);
     api.one(ref).then((r) => {
       if (r) {
