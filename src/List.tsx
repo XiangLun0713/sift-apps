@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { ago, Chevron, Grain, num } from './bits';
 import {
   ACTIVE,
@@ -82,6 +83,9 @@ type Props = {
   onStep(by: 1 | -1): void;
   onSort(sort: Sort): void;
   onFlat(flat: boolean): void;
+  /** Below the PRs, and at the foot of the column. */
+  more: ReactNode;
+  foot: ReactNode;
 };
 
 export function List(p: Props) {
@@ -208,7 +212,9 @@ export function List(p: Props) {
             {(s.name === null || p.open.includes(s.id)) && s.items.map(row)}
           </section>
         ))}
+        {p.more}
       </div>
+      {p.foot}
     </nav>
   );
 }

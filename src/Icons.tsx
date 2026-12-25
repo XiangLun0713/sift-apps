@@ -47,6 +47,12 @@ export const KeysIcon = () => (
     <path d="M4.2 6.6h.01M6.7 6.6h.01M9.3 6.6h.01M11.8 6.6h.01M5.2 9.5h5.6" />
   </Icon>
 );
+export const UnderIcon = () => (
+  <Icon>
+    <rect x="1.6" y="2.2" width="12.8" height="11.6" rx="2" />
+    <path d="M1.8 9.5h12.4" />
+  </Icon>
+);
 export const SearchIcon = () => (
   <Icon>
     <circle cx="7" cy="7" r="4.4" />

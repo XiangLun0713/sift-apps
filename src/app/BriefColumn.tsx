@@ -1,28 +1,36 @@
-import { Fragment } from 'react';
+import { Fragment, type ReactNode } from 'react';
 import { Analysing, Brief, StackBrief } from '../Brief';
 import { CiFact } from '../ChecksList';
 import { Commits, Files } from '../Contents';
 import type { Pr } from '../model';
 import { BotRemarks, Remarks } from '../Remarks';
 import { ReviewList } from '../ReviewPanel';
+import { Sections } from '../shell/Sections';
+import type { Features } from './useFeatures';
 import type { Sift } from './useSift';
 
 /** The second column: what a PR or a stack is about, and what to read in it. */
-export function BriefColumn({ sift }: { sift: Sift }) {
+export function BriefColumn({ sift, features }: { sift: Sift; features: Features }) {
   const { queue, rows, claude, reading, moves } = sift;
   const { stack, pr } = rows;
+  const extra = features.at(rows.selected);
   return (
     <div id="brief" className="scroll" key={rows.selected}>
-      {stack ? (
-        <StackBrief
-          item={stack}
-          said={claude.stacks[stack.id]}
-          take={reading.take}
-          onTake={reading.setTake}
-          onSelect={moves.select}
-        />
+      {extra ? (
+        extra.brief()
+      ) : stack ? (
+        <>
+          <StackBrief
+            item={stack}
+            said={claude.stacks[stack.id]}
+            take={reading.take}
+            onTake={reading.setTake}
+            onSelect={moves.select}
+          />
+          <Sections sift={sift} features={features} />
+        </>
       ) : pr ? (
-        <PrBrief sift={sift} pr={pr} />
+        <PrBrief sift={sift} pr={pr} sections={<Sections sift={sift} features={features} />} />
       ) : (
         <p className="mid">{queue.queue?.queue ? 'Nothing selected' : 'Reading your queue from GitHub'}</p>
       )}
@@ -30,7 +38,7 @@ export function BriefColumn({ sift }: { sift: Sift }) {
   );
 }
 
-function PrBrief({ sift, pr }: { sift: Sift; pr: Pr }) {
+function PrBrief({ sift, pr, sections }: { sift: Sift; pr: Pr; sections: ReactNode }) {
   const { claude, reading, look, pane, checked, own, remarks, review } = sift;
   const { extras } = remarks;
   const { unread } = claude;
@@ -50,6 +58,7 @@ function PrBrief({ sift, pr }: { sift: Sift; pr: Pr }) {
       }}
       onThread={sift.threads.onThread}
       onGithub={sift.github}
+      sections={sections}
       remarks={
         <Remarks
           key={`remarks ${pr.key}`}

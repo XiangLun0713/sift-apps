@@ -73,12 +73,12 @@ export function Panels({ sift, features, synced }: Props) {
       {panel === 'snooze' && <SnoozePanel snooze={sift.snooze} onClose={close} />}
       {features.sheets}
       {panel === 'help' && <Help onClose={close} />}
-      {panel === 'settings' && <SettingsSheet sift={sift} synced={synced} />}
+      {panel === 'settings' && <SettingsSheet sift={sift} features={features} synced={synced} />}
     </>
   );
 }
 
-function SettingsSheet({ sift, synced }: { sift: Sift; synced: string }) {
+function SettingsSheet({ sift, features, synced }: Props) {
   const { config, onConfig, queue, look, sheet, notices } = sift;
   const { say } = notices;
   return (
@@ -108,6 +108,8 @@ function SettingsSheet({ sift, synced }: { sift: Sift; synced: string }) {
         api.openTone().catch(say);
       }}
       onSync={queue.sync}
+      pages={features.pages}
+      onPage={sift.moves.openPage}
       onKeys={() => sheet.setPanel('help')}
       onClose={() => sheet.setPanel(null)}
     />

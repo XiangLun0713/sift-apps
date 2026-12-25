@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react';
 import { type KeyId, pressed } from '../keys';
+import { isPage } from '../shell/slots';
 import { keysOf } from './actions';
 import type { Features } from './useFeatures';
 import type { Sift } from './useSift';
@@ -53,6 +54,7 @@ function press(e: KeyboardEvent, s: Sift, features: Features) {
     if (panel === 'search') return;
     if (panel) return setPanel(null);
     if (find) return s.pane.setFind(null);
+    if (isPage(s.rows.selected)) return s.moves.leavePage();
     return log || commit ? s.pane.closeLog() : s.moves.leaveFocus();
   }
   if (panel === 'snooze') {

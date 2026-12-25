@@ -2,6 +2,7 @@ import { FocusBar } from '../FocusBar';
 import { FocusIcon, GearIcon, KeysIcon, SearchIcon, SyncIcon } from '../Icons';
 import { Key } from '../Key';
 import { keyLabel } from '../keys';
+import { isPage } from '../shell/slots';
 import { Update } from '../Update';
 import type { Sift } from './useSift';
 
@@ -30,7 +31,12 @@ export function Header({ sift, synced }: { sift: Sift; synced: string }) {
               ['mine', 'Yours', queue.mine.length],
             ] as const
           ).map(([v, name, n]) => (
-            <button type="button" key={v} aria-pressed={rows.view === v} onClick={() => moves.show(v)}>
+            <button
+              type="button"
+              key={v}
+              aria-pressed={rows.view === v && !isPage(rows.selected)}
+              onClick={() => moves.show(v)}
+            >
               {name}
               <b>{n}</b>
             </button>
