@@ -16,7 +16,7 @@ import { uses } from './api/uses';
 import { work } from './api/work';
 
 export type { Decision, Opened, Score, Sealed, ToGuess } from './api/guess';
-export type { KnownPr } from './api/judgement';
+export type { KnownPr, Suggested, TastePage } from './api/judgement';
 export type { Behind, EditNow, Label, Plan, Reviewer, Way } from './api/own';
 export type { PhoneAnswer, PhoneState, PhoneYes } from './api/phone';
 export type { Part, Plugin, Seen } from './api/plugins';

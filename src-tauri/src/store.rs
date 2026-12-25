@@ -11,6 +11,7 @@ use std::{
 /// How many days `used` may run behind. Telling the day costs one write of the document.
 const FRESH: u32 = 1;
 
+mod marks;
 mod past;
 
 pub struct Store {
@@ -154,25 +155,6 @@ impl Store {
             all.execute(
                 "insert or ignore into draft (pr, value) values (?, ?)",
                 [pr, text],
-            )
-            .map_err(|e| e.to_string())?;
-        }
-        all.commit().map_err(|e| e.to_string())
-    }
-
-    /// Adds to the list of what you decided. `marks` holds what was done, and to which comment.
-    pub fn mark(
-        &self,
-        pr: &str,
-        code: &str,
-        marks: &[(&str, Option<String>)],
-    ) -> Result<(), String> {
-        let mut db = self.db();
-        let all = db.transaction().map_err(|e| e.to_string())?;
-        for (what, note) in marks {
-            all.execute(
-                "insert into mark (pr, code, what, note) values (?, ?, ?, ?)",
-                (pr, code, what, note),
             )
             .map_err(|e| e.to_string())?;
         }

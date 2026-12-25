@@ -110,3 +110,53 @@ test('nothing in the sheet or on the page is cut off, at every text size', async
     await expect(sheet(sift)).toBeHidden();
   }
 });
+
+test('the page of what you care about is written by you, one line at a time', async ({ sift }) => {
+  await sift.open();
+  await openPage(sift);
+  const add = sift.brief.getByLabel('Add a line');
+  const line = (n: number) => sift.brief.getByLabel(`Line ${n}`, { exact: true });
+  await add.fill('Ask for a test when a date is worked out');
+  await add.press('Enter');
+  await add.pressSequentially('No new flags');
+  await add.press('Enter');
+  await expect(line(2)).toHaveValue('No new flags');
+  await line(1).fill('Ask for a test when a price is worked out');
+  // Pressing the button beside a line you are still changing must reach that line.
+  await sift.brief.getByRole('button', { name: 'Remove No new flags' }).click();
+  await expect(line(2)).toHaveCount(0);
+  await expect(line(1)).toHaveValue('Ask for a test when a price is worked out');
+  const saved = await sift.calls('save_taste');
+  expect(saved.at(-1)).toEqual({ lines: ['Ask for a test when a price is worked out'] });
+  expect(await sift.calls('suggest_taste')).toEqual([]);
+});
+
+test('Claude suggests lines only when asked, and only you put them on the page', async ({ sift, page }) => {
+  await sift.open();
+  await openPage(sift);
+  const suggest = sift.brief.getByRole('button', { name: 'Suggest lines from my reviews' });
+  await suggest.click();
+  const one = sift.brief.getByRole('article', { name: 'Leave naming alone' });
+  await expect(one).toContainText('You dropped 4 of 5 comments about names.');
+  expect(await sift.calls('save_taste')).toEqual([]);
+  await one.getByRole('button', { name: 'No' }).click();
+  await sift.brief.getByRole('button', { name: 'Add it' }).click();
+  await expect(sift.brief.getByLabel('Line 1')).toHaveValue('Ask for a test when money is involved');
+  await expect(sift.brief).toContainText('Nothing new to suggest.');
+  await page.reload();
+  await expect(page.locator('#app')).toBeVisible();
+  await openPage(sift);
+  await suggest.click();
+  await expect.poll(() => sift.calls('suggest_taste')).toEqual([{ no: ['Leave naming alone'] }]);
+  await expect(one).toHaveCount(0);
+});
+
+test('with Claude off or too little to go on, nothing can be suggested', async ({ sift }) => {
+  await sift.open((w) => {
+    w.decided = 2;
+  });
+  await openPage(sift);
+  const suggest = sift.brief.getByRole('button', { name: 'Suggest lines from my reviews' });
+  await expect(suggest).toBeDisabled();
+  await expect(sift.brief).toContainText('once you have kept, changed or dropped 5 of Claude’s comments. So far: 2.');
+});
