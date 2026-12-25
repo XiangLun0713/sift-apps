@@ -8,9 +8,12 @@ export type Mark = {
   note: { path: string | null; was: string; text: string } | null;
 };
 
+/** Your drafts by PR, and the PRs whose draft could not be read. */
+export type StoredDrafts = { drafts: Record<string, Draft>; unreadable: string[] };
+
 /** Your own work, which stays on this Mac. */
 export const work = {
-  drafts: () => invoke<Record<string, Draft>>('drafts'),
+  drafts: () => invoke<StoredDrafts>('drafts'),
   saveDraft: (pr: PrRef, draft: Draft | null) => invoke<void>('save_draft', { pr, draft }),
   bringDrafts: (old: Record<string, Draft>) => invoke<void>('bring_drafts', { old }),
   mark: (pr: PrRef, commit: string, marks: Mark[]) => invoke<void>('mark', { pr, commit, marks }),

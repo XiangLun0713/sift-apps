@@ -37,6 +37,15 @@ test('old drafts that could not come over stay where they are, and Sift says so'
   expect(await page.evaluate(inWindow)).toContain('Written long ago');
 });
 
+test('a draft that cannot be read is named, and the rest of Sift opens', async ({ sift, page }) => {
+  await sift.open((w) => {
+    w.answers.drafts = { drafts: { 'acme/web#11': old['acme/web#11'] }, unreadable: ['acme/web#13'] };
+  });
+  await expect(page.locator('body')).toContainText('Your draft of web #13 could not be read');
+  await sift.pick('Change sign-in');
+  await expect(sift.brief.locator('.review')).toHaveCount(0);
+});
+
 test('a draft that is not saved is told', async ({ sift, page }) => {
   await sift.open((w) => {
     w.fails.save_draft = 'disk full';

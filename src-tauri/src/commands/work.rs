@@ -2,7 +2,7 @@
 
 use crate::{app::ours, feature, pr::PrRef, store::Store};
 use serde::{Deserialize, Serialize};
-use serde_json::{Map, Value};
+use serde_json::{Map, Value, json};
 use tauri::{AppHandle, State};
 
 feature![drafts, save_draft, bring_drafts, mark];
@@ -12,14 +12,27 @@ fn name(pr: &PrRef) -> String {
     format!("{}/{}#{}", pr.owner, pr.repo, pr.number)
 }
 
-/// One that cannot be read is an error, so it is never taken for no draft and written over.
+/// Every draft, and the PRs whose draft cannot be read. Such a draft is set aside, so that the others still open and a
+/// new one never writes over it.
+fn readable(store: &Store) -> Result<Value, String> {
+    let (mut drafts, mut unreadable) = (Map::new(), Vec::new());
+    for (pr, text) in store.drafts()? {
+        match serde_json::from_str::<Value>(&text) {
+            Ok(d) if d["notes"].is_array() && d["verdict"].is_string() => {
+                drafts.insert(pr, d);
+            }
+            _ => {
+                store.set_draft_aside(&pr)?;
+                unreadable.push(pr);
+            }
+        }
+    }
+    Ok(json!({ "drafts": drafts, "unreadable": unreadable }))
+}
+
 #[tauri::command(async)]
-fn drafts(store: State<'_, Store>) -> Result<Map<String, Value>, String> {
-    let read = |(pr, text): (String, String)| match serde_json::from_str(&text) {
-        Ok(draft) => Ok((pr, draft)),
-        Err(e) => Err(format!("The draft of {pr}: {e}")),
-    };
-    store.drafts()?.into_iter().map(read).collect()
+fn drafts(store: State<'_, Store>) -> Result<Value, String> {
+    readable(&store)
 }
 
 #[tauri::command(async)]
@@ -89,4 +102,30 @@ fn mark(
         &commit,
         &marks.iter().map(row).collect::<Vec<_>>(),
     )
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn one_unreadable_draft_is_kept_aside_and_the_others_open() {
+        let s = Store::memory();
+        let good = r#"{"verdict":"COMMENT","notes":[]}"#;
+        for (pr, text) in [
+            ("acme/web#1", good),
+            ("acme/web#2", "{ broken"),
+            ("acme/web#3", "{}"),
+        ] {
+            s.save_draft(pr, Some(text)).unwrap();
+        }
+        let first = readable(&s).unwrap();
+        assert_eq!(first["unreadable"], json!(["acme/web#2", "acme/web#3"]));
+        assert_eq!(first["drafts"].as_object().unwrap().len(), 1);
+        // A new draft of that PR leaves the old one alone.
+        s.save_draft("acme/web#2", Some(good)).unwrap();
+        s.save_draft("acme/web#2", None).unwrap();
+        assert_eq!(s.drafts_aside(), ["{ broken", "{}"]);
+        assert_eq!(readable(&s).unwrap()["unreadable"], json!([]));
+    }
 }

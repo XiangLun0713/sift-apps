@@ -14,7 +14,7 @@ export type { Commit, Left } from './api/reading';
 export { type PrRef, refFrom, refOf } from './api/ref';
 export type { Status } from './api/sift';
 export type { Extra, Reaction, Remark } from './api/talking';
-export type { Mark } from './api/work';
+export type { Mark, StoredDrafts } from './api/work';
 
 export const api = {
   ...checks,

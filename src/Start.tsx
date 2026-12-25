@@ -1,9 +1,8 @@
 import { useCallback, useEffect, useState } from 'react';
 import { App } from './App';
-import { api } from './api';
+import { api, type StoredDrafts } from './api';
 import { type Config, withOwner } from './config';
 import { Setup } from './Setup';
-import type { Draft } from './talk';
 import { loadDrafts } from './work';
 
 const SNOOZES = 'sift.snoozes';
@@ -21,7 +20,7 @@ const HELP = {
 /** Loads your choices and your drafts first. Without them nothing can be shown, or a draft could be written over. */
 export function Start() {
   const [config, setConfig] = useState<Config>();
-  const [drafts, setDrafts] = useState<Record<string, Draft>>();
+  const [drafts, setDrafts] = useState<StoredDrafts>();
   const [error, setError] = useState<{ of: keyof typeof HELP; why: string }>();
   const enter = useCallback(async (c: Config) => {
     const [owner] = c.owners;

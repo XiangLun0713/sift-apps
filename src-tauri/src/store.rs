@@ -98,10 +98,34 @@ impl Store {
     pub fn drafts(&self) -> Result<Vec<(String, String)>, String> {
         let db = self.db();
         let mut all = db
-            .prepare_cached("select pr, value from draft order by pr")
+            .prepare_cached(
+                "select pr, value from draft where pr not like 'unreadable:%' order by pr",
+            )
             .map_err(|e| e.to_string())?;
         let rows = all.query_map([], |r| Ok((r.get(0)?, r.get(1)?)));
         rows.and_then(Iterator::collect).map_err(|e| e.to_string())
+    }
+
+    /// Renames a draft that cannot be read. It stays here for whoever wants to rescue it.
+    pub fn set_draft_aside(&self, pr: &str) -> Result<(), String> {
+        self.db()
+            .execute(
+                "update draft set pr = 'unreadable:' || pr || ':' || unixepoch('subsec') where pr = ?",
+                [pr],
+            )
+            .map(|_| ())
+            .map_err(|e| e.to_string())
+    }
+
+    #[cfg(test)]
+    pub fn drafts_aside(&self) -> Vec<String> {
+        self.db()
+            .prepare("select value from draft where pr like 'unreadable:%' order by pr")
+            .unwrap()
+            .query_map([], |r| r.get(0))
+            .unwrap()
+            .collect::<Result<_, _>>()
+            .unwrap()
     }
 
     /// Without a draft, the stored one goes.

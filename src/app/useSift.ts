@@ -1,6 +1,5 @@
-import { api } from '../api';
+import { api, type StoredDrafts } from '../api';
 import type { Config } from '../config';
-import type { Draft } from '../talk';
 import { useChecked } from './useChecked';
 import { useClaude } from './useClaude';
 import { useDrafting } from './useDrafting';
@@ -23,7 +22,7 @@ import { useThreads } from './useThreads';
 
 export type Sift = ReturnType<typeof useSift>;
 /** All of Sift's state, one part for each job. A part may only use the ones above it. */
-export function useSift(config: Config, onConfig: (next: Config) => Promise<void>, stored: Record<string, Draft>) {
+export function useSift(config: Config, onConfig: (next: Config) => Promise<void>, stored: StoredDrafts) {
   const ai = config.reading !== 'off';
   const look = useLook();
   const notices = useNotices();

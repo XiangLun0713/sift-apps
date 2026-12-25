@@ -5,7 +5,7 @@ export const work: Part = (_world, { keyOf }) => {
   const read = () => JSON.parse(sessionStorage.getItem('fake.drafts') ?? '{}') as Record<string, unknown>;
   const write = (all: Record<string, unknown>) => sessionStorage.setItem('fake.drafts', JSON.stringify(all));
   return {
-    drafts: () => read(),
+    drafts: () => ({ drafts: read(), unreadable: [] }),
     save_draft: (a) => {
       const { [keyOf(a.pr)]: _, ...rest } = read();
       write(a.draft ? { ...rest, [keyOf(a.pr)]: a.draft } : rest);

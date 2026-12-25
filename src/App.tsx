@@ -1,3 +1,4 @@
+import type { StoredDrafts } from './api';
 import { ActionBar } from './app/ActionBar';
 import { BriefColumn } from './app/BriefColumn';
 import { CodeColumn, CodeSearch } from './app/CodeColumn';
@@ -11,10 +12,10 @@ import { useKeys } from './app/useKeys';
 import { useSift } from './app/useSift';
 import type { Config } from './config';
 import { Grip } from './Grip';
-import { type Draft, TalkContext } from './talk';
+import { TalkContext } from './talk';
 import { syncedWords } from './when';
 
-type Props = { config: Config; drafts: Record<string, Draft>; onConfig(next: Config): Promise<void> };
+type Props = { config: Config; drafts: StoredDrafts; onConfig(next: Config): Promise<void> };
 /** The window: a list, a brief and the code. The state is in `useSift`, and each part draws its own. */
 export function App({ config, drafts, onConfig }: Props) {
   const sift = useSift(config, onConfig, drafts);
