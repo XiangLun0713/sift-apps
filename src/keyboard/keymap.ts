@@ -74,7 +74,7 @@ export const PRESETS: Record<string, Keymap> = {
     find: '/',
     undo: 'u',
     update: 'p',
-    log: 'o',
+    layouts: 'o',
     handOff: 'i',
   },
   Gmail: {

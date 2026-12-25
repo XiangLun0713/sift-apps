@@ -1,0 +1,25 @@
+{
+ "type": "object",
+ "additionalProperties": false,
+ "required": ["questions"],
+ "properties": {
+  "questions": {
+   "type": "array",
+   "maxItems": 5,
+   "items": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": ["path", "line", "lines", "code", "question", "why", "comment"],
+    "properties": {
+     "path": { "type": "string" },
+     "line": { "type": "integer" },
+     "lines": { "type": "integer" },
+     "code": { "type": "string" },
+     "question": { "type": "string" },
+     "why": { "type": "string" },
+     "comment": { "type": "string" }
+    }
+   }
+  }
+ }
+}

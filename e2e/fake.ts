@@ -1,11 +1,19 @@
 import { checks } from './fake/checks';
 import { doors } from './fake/doors';
 import { drafting } from './fake/drafting';
+import { guess } from './fake/guess';
+import { judgement } from './fake/judgement';
 import { own } from './fake/own';
+import { phone } from './fake/phone';
+import { plugins } from './fake/plugins';
+import { questions } from './fake/questions';
 import { queue } from './fake/queue';
 import { reading } from './fake/reading';
+import { search } from './fake/search';
 import { sift } from './fake/sift';
+import { stack } from './fake/stack';
 import { talking } from './fake/talking';
+import { uses } from './fake/uses';
 import { work } from './fake/work';
 import type { World } from './world';
 
@@ -22,7 +30,25 @@ type Tools = { keyOf(pr: unknown): string };
 /** The answers of one feature. Each part runs in the page, so it must not use anything from outside its own body. */
 export type Part = (world: World, tools: Tools) => Record<string, (args: Args) => unknown>;
 
-const PARTS: Part[] = [checks, doors, drafting, own, queue, reading, sift, talking, work];
+const PARTS: Part[] = [
+  checks,
+  doors,
+  drafting,
+  guess,
+  judgement,
+  own,
+  phone,
+  plugins,
+  questions,
+  queue,
+  reading,
+  search,
+  sift,
+  stack,
+  talking,
+  uses,
+  work,
+];
 /** What a page runs before it loads, so that it talks to a made-up Rust side. */
 export const fakeScript = (world: World) =>
   `(${install})(${JSON.stringify(world)}, [${PARTS.map((p) => `(${p})`).join(', ')}])`;
