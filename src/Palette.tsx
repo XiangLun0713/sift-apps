@@ -1,12 +1,14 @@
 import { useEffect, useRef, useState } from 'react';
 import { api, type FoundPr, type PrRef } from './api';
 import { Chevron, Grain } from './bits';
-import { KEYS } from './keys';
-import type { Risk } from './model';
+import { Key } from './Key';
+import { HELP, type KeyId, keyLabel } from './keys';
+import { isWrapped, pasted, toAddress } from './links/address';
+import type { Risk } from './risk';
 
 export type Command = {
   name: string;
-  key?: string;
+  key?: KeyId;
   note?: string;
   also?: string;
   on?: boolean;
@@ -17,11 +19,6 @@ export type Command = {
 };
 type Props = { commands: Command[]; prs: Command[]; onPr(pr: PrRef): void; onClose(): void; onHelp(): void };
 
-/** The PR that a pasted GitHub address points at. */
-export function fromAddress(text: string): PrRef | null {
-  const m = /^https:\/\/github\.com\/([\w.-]+)\/([\w.-]+)\/pull\/(\d+)(?:[/?#]\S*)?$/.exec(text.trim());
-  return m ? { owner: m[1]!, repo: m[2]!, number: Number(m[3]) } : null;
-}
 const nameOf = (p: PrRef) => `${p.repo} #${p.number}`;
 
 const hits = (c: Command, query: string) => {
@@ -36,14 +33,14 @@ export function Palette({ commands, prs, onPr, onClose, onHelp }: Props) {
   const [at, setAt] = useState(0);
   const input = useRef<HTMLInputElement>(null);
   const q = query.trim().toLowerCase();
-  const byKey = (c: Command) => !!q && c.key?.toLowerCase() === q;
+  const byKey = (c: Command) => !!q && !!c.key && keyLabel(c.key).toLowerCase() === q;
   const actions = (menu?.menu ?? commands)
     .filter((c) => byKey(c) || hits(c, q))
     .sort((a, b) => Number(byKey(b)) - Number(byKey(a)));
   const local = q && !menu ? prs.filter((c) => hits(c, q)).slice(0, 30) : [];
-  const address = fromAddress(query);
+  const linked = pasted(query);
   const [remote, setRemote] = useState<{ q: string; all: FoundPr[]; error: string }>({ q: '', all: [], error: '' });
-  const wanted = !menu && !address && q.length > 1 ? q : '';
+  const wanted = !menu && !linked.length && !isWrapped(q) && q.length > 1 ? q : '';
   useEffect(() => {
     if (!wanted) return;
     let live = true;
@@ -75,9 +72,11 @@ export function Palette({ commands, prs, onPr, onClose, onHelp }: Props) {
       run: () => onPr(p),
     }))
     .filter((c) => !busy || hits(c, q));
-  const direct: Command[] = address
-    ? [{ name: `Open ${nameOf(address)}`, note: address.owner, run: () => onPr(address) }]
-    : [];
+  const direct: Command[] = linked.map((p) => ({
+    name: `Open ${nameOf(p)}`,
+    note: p.owner,
+    run: () => onPr({ owner: p.owner, repo: p.repo, number: p.number }),
+  }));
   const found = [...direct, ...actions, ...local, ...others];
   const firstOther = others.length ? found.length - others.length : -1;
   const enter = (next: Command | null) => {
@@ -122,6 +121,14 @@ export function Palette({ commands, prs, onPr, onClose, onHelp }: Props) {
               setQuery(e.target.value);
               setAt(0);
             }}
+            onPaste={(e) => {
+              // A link can sit behind words, and one from Outlook holds more than its address.
+              const all = pasted(e.clipboardData.getData('text/plain'), e.clipboardData.getData('text/html'));
+              if (!all.length) return;
+              e.preventDefault();
+              setQuery(all.map(toAddress).join(' '));
+              setAt(0);
+            }}
             onKeyDown={(e) => {
               if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
                 e.preventDefault();
@@ -148,7 +155,7 @@ export function Palette({ commands, prs, onPr, onClose, onHelp }: Props) {
                 <span className="ck">{c.risk !== undefined ? <Grain risk={c.risk} /> : c.on ? '✓' : ''}</span>
                 <span className="z">{c.name}</span>
                 {c.note && <span className="dim">{c.note}</span>}
-                {c.menu ? <Chevron /> : c.key && <kbd>{c.key}</kbd>}
+                {c.menu ? <Chevron /> : c.key && <Key id={c.key} />}
               </button>
             </div>
           ))}
@@ -179,16 +186,16 @@ export const Help = ({ onClose }: { onClose(): void }) => (
     <div className="sheet ask wide" role="dialog" aria-label="Keys">
       <h3>Keys</h3>
       <div className="keyset">
-        {KEYS.map(([title, list]) => (
+        {HELP.map(([title, list]) => (
           <section key={title}>
             <h4>{title}</h4>
             <ul>
-              {list.map(([what, keys]) => (
+              {list.map(([what, ...ids]) => (
                 <li key={what}>
                   <span className="mid">{what}</span>
                   <span>
-                    {keys.split(' ').map((k) => (
-                      <kbd key={k}>{k}</kbd>
+                    {ids.map((id) => (
+                      <Key key={id} id={id} />
                     ))}
                   </span>
                 </li>

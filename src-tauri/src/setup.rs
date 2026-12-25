@@ -1,7 +1,7 @@
 //! What the first-run setup needs to know: whether `gh` and Claude Code are there, and whose PRs you can see.
 //! It also signs in to GitHub, through `gh`, so Sift itself never holds the token.
 
-use crate::{claude, github};
+use crate::{claude, feature, github};
 use serde::Serialize;
 use serde_json::Value;
 use std::{
@@ -96,6 +96,8 @@ pub fn look() -> State {
 fn refused(problem: &str) -> bool {
     problem.contains("(HTTP 401)")
 }
+
+feature![sign_in, stop_sign_in];
 
 /// Where GitHub asks for the code. Fixed, so nothing `gh` prints decides what opens.
 const PAGE: &str = "https://github.com/login/device";
@@ -192,7 +194,7 @@ fn copy(text: &str) -> std::io::Result<bool> {
 
 /// Opens GitHub's page for the code. The event `signed-in` follows, with what went wrong or nothing.
 #[tauri::command(async)]
-pub fn sign_in(app: AppHandle) -> Result<Code, String> {
+fn sign_in(app: AppHandle) -> Result<Code, String> {
     let code = start(&github::program()?, move |done| {
         let _ = app.emit("signed-in", done.err());
     })?;
@@ -203,7 +205,7 @@ pub fn sign_in(app: AppHandle) -> Result<Code, String> {
 }
 
 #[tauri::command(async)]
-pub fn stop_sign_in() {
+fn stop_sign_in() {
     stop();
 }
 

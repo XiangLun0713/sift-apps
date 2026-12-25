@@ -1,6 +1,8 @@
 import { type KeyboardEvent, type ReactNode, useEffect, useState } from 'react';
 import { api, type Status } from './api';
 import type { Config, SetupState, TagStyle } from './config';
+import { Key } from './Key';
+import { keyLabel } from './keys';
 import { RiskRules } from './RiskRules';
 import { Owners, ReadingChoice } from './Setup';
 import { Field, Pick, Row, Size, Switch } from './settingParts';
@@ -44,6 +46,9 @@ type Props = {
   onTone(): void;
   onSync(): void;
   onKeys(): void;
+  /** The pages that need more room than this sheet. They open in the columns. */
+  pages: { id: string; name: string }[];
+  onPage(id: string): void;
   onClose(): void;
 };
 type Shared = Props & { state: SetupState | undefined; save(next: Config): void; say(m: string): void };
@@ -68,7 +73,7 @@ const General = ({ status, synced, onLogin, onAlert, onSync, onKeys }: Shared) =
     </Row>
     <Row name="Keyboard shortcuts">
       <button type="button" className="btn sm" onClick={onKeys}>
-        Show all <kbd>?</kbd>
+        Show all <Key id="help" />
       </button>
     </Row>
     <Row name="Version">
@@ -82,7 +87,7 @@ const Appearance = ({ theme, text, code, description, onTheme, onText, onCode, o
     <Row name="Theme">
       <Pick value={theme} names={{ dark: 'Dark', light: 'Light' }} onPick={onTheme} />
     </Row>
-    <Row name="Text size" note="⌘+ and ⌘− change both sizes">
+    <Row name="Text size" note={`${keyLabel('larger')} and ${keyLabel('smaller')} change both sizes`}>
       <Size name="Text size" value={text} min={10} onSize={onText} />
     </Row>
     <Row name="Code size">
@@ -206,20 +211,28 @@ export function Settings(p: Props) {
     <div className="veil mid1">
       <button type="button" className="behind1" aria-label="Close settings" tabIndex={-1} onClick={p.onClose} />
       <div className="sheet settings" role="dialog" aria-label="Settings">
-        <div className="setnav" role="tablist" aria-label="Settings" aria-orientation="vertical" onKeyDown={walk}>
+        <div className="setnav">
           <h3>Settings</h3>
-          {SECTIONS.map(([n], i) => (
-            <button
-              type="button"
-              key={n}
-              role="tab"
-              id={`tab-${i}`}
-              aria-controls="setpane"
-              aria-selected={i === at}
-              tabIndex={i === at ? 0 : -1}
-              onClick={() => go(i)}
-            >
-              {n}
+          <div role="tablist" aria-label="Settings" aria-orientation="vertical" onKeyDown={walk}>
+            {SECTIONS.map(([n], i) => (
+              <button
+                type="button"
+                key={n}
+                role="tab"
+                id={`tab-${i}`}
+                aria-controls="setpane"
+                aria-selected={i === at}
+                tabIndex={i === at ? 0 : -1}
+                onClick={() => go(i)}
+              >
+                {n}
+              </button>
+            ))}
+          </div>
+          {p.pages.length > 0 && <hr />}
+          {p.pages.map((page) => (
+            <button type="button" key={page.id} onClick={() => p.onPage(page.id)}>
+              {page.name}
             </button>
           ))}
         </div>
@@ -227,7 +240,7 @@ export function Settings(p: Props) {
           <h4>
             {name}
             <button type="button" className="btn sm bare" onClick={p.onClose}>
-              Close <kbd>esc</kbd>
+              Close <Key id="close" />
             </button>
           </h4>
           <Section key={name} {...p} state={state} save={save} say={setSaid} />

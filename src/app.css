@@ -33,10 +33,10 @@ kbd{font:500 .85rem/1.35 var(--sans);min-width:1.3em;padding:0 .3em;text-align:c
 /* columns */
 #app{position:relative;display:grid;grid-template-columns:var(--w1) var(--w2) minmax(0,1fr);min-height:0}
 #app.nolist{grid-template-columns:var(--w2) minmax(0,1fr)}#app.nolist #list,#app.nolist [data-grip="1"]{display:none}
-#list{background:var(--side);border-right:1px solid var(--line);display:grid;grid-template-rows:auto minmax(0,1fr);min-height:0}#lhead{padding:0 8px 5px}#rows{padding:0 8px 24px}
+#list{background:var(--side);border-right:1px solid var(--line);display:grid;grid-template-rows:auto minmax(0,1fr) auto;min-height:0}#lhead{padding:0 8px 5px}#rows{padding:0 8px 24px}
 #mid{display:grid;grid-template-rows:minmax(0,1fr) auto;min-height:0;border-right:1px solid var(--line)}
-#diff,.fd{background:var(--src);min-height:0;container-type:inline-size}
-.grip{position:absolute;top:0;bottom:0;width:9px;margin-left:-5px;cursor:col-resize;z-index:9;touch-action:none}.grip::after{content:"";position:absolute;inset:0 4px;background:var(--ink);opacity:0;transition:opacity .12s}.grip:hover::after,.grip.on::after{opacity:.5}
+#code{display:grid;grid-template-rows:minmax(0,1fr) auto;min-height:0}#diff,.fd{background:var(--src);min-height:0;container-type:inline-size}
+.grip{position:absolute;top:0;bottom:0;width:9px;margin-left:-5px;cursor:col-resize;z-index:9;touch-action:none}.grip::after{content:"";position:absolute;inset:0 4px;background:var(--ink);opacity:0;transition:opacity .12s}.grip:hover::after,.grip.on::after,.grip:focus-visible::after{opacity:.5}.grip:focus-visible{outline:0}
 .grip[data-grip="1"]{left:var(--w1)}.grip[data-grip="2"]{left:calc(var(--w1) + var(--w2))}.nolist .grip[data-grip="2"]{left:var(--w2)}
 
 /* list */
@@ -188,7 +188,7 @@ summary,.grp,.pf>dt,.pf .c>button{cursor:pointer}summary:hover{color:var(--ink)}
 /* settings */
 .veil.mid1{place-items:center;padding:0}.behind1{position:absolute;inset:0;border-radius:0}
 .sheet.settings{position:relative;display:grid;grid-template-columns:172px minmax(0,1fr);width:min(800px,94vw);height:min(500px,86vh)}
-.setnav{display:flex;flex-direction:column;gap:2px;padding:18px 10px;background:var(--hover);border-right:1px solid var(--line)}.setnav h3{font-size:1.2rem;font-weight:620;margin:0 10px 12px}.setnav button{padding:6px 10px;border-radius:7px;color:var(--mid);cursor:pointer}.setnav button:hover{color:var(--ink)}.setnav [aria-selected=true]{background:var(--sel);color:var(--ink);font-weight:550}
+.setnav,.setnav>div{display:flex;flex-direction:column;gap:2px}.setnav{overflow:hidden auto;padding:18px 10px;background:var(--hover);border-right:1px solid var(--line)}.setnav h3{font-size:1.2rem;font-weight:620;margin:0 10px 12px}.setnav hr{width:calc(100% - 20px);margin:8px 10px;border:0;border-top:1px solid var(--line);flex:none}.setnav button{padding:6px 10px;border-radius:7px;color:var(--mid);cursor:pointer}.setnav button:hover{color:var(--ink)}.setnav [aria-selected=true]{background:var(--sel);color:var(--ink);font-weight:550}
 .setpane{padding:16px 24px 20px}.setpane h4{display:flex;justify-content:space-between;align-items:center;font-size:1.1rem;font-weight:620;margin:0 -10px 6px 0}.setpane .ctl .btn:not(.bare){background:var(--sel)}.setpane .setrow{min-height:52px;padding:9px 0}.setrow>span:first-child{flex:1}.setrow small{margin-top:1px}
 .setrow.wide{display:block}.setrow.wide .ctl{display:block;margin-top:9px}.setrow.wide .field{width:100%}.setrow.wide .ctl .mid{margin-top:8px}
 .switch{appearance:none;-webkit-appearance:none;position:relative;width:34px!important;height:20px!important;margin:0;border-radius:99px;background:var(--line);transition:background .15s;cursor:pointer}.switch::after{content:"";position:absolute;top:2px;left:2px;width:16px;height:16px;border-radius:50%;background:#fff;box-shadow:0 1px 2px #0006;transition:transform .15s}.switch:checked{background:var(--low)}.switch:checked::after{transform:translateX(14px)}
@@ -197,3 +197,9 @@ summary,.grp,.pf>dt,.pf .c>button{cursor:pointer}summary:hover{color:var(--ink)}
 .owners input[type=checkbox],.setrow .owners input[type=checkbox]{order:1;appearance:none;-webkit-appearance:none;flex:none;width:16px;height:16px;margin:0;cursor:pointer}.owners input[type=checkbox]:checked::after{content:"";display:block;width:5px;height:10px;margin:0 auto;border:solid var(--ink);border-width:0 2px 2px 0;transform:rotate(45deg)}.owners label:has(:checked){font-weight:550}
 /* the chart of the diff, under its header */
 .mapbar{position:sticky;top:2.9rem;z-index:4;height:1.8rem;padding:.35rem 14px;background:var(--src);border-bottom:1px solid var(--line)}.mapbar .sieve{height:1.1rem;margin:0;gap:1.5px}.mapbar .here{top:-3px;bottom:-3px}.mapbar~.f .fh{top:4.7rem}
+/* the foot of the list, and what features add to the three columns */
+#strip{display:flex;align-items:center;gap:2px;min-height:3.8rem;padding:6px 8px 6px 19px;border-top:1px solid var(--line)}.who{flex:1;line-height:1.3}.who b,.who span{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.who b{font-weight:600;min-height:1.3em}.who span{font-size:.92rem;color:var(--dim)}#strip [data-tip]::after{top:auto;bottom:calc(100% + 6px)}
+.row.one{grid-template-columns:1fr}h2.grp{margin:0}.btn.back{margin:9px 0 0 -2px;gap:.5em}.back kbd{margin-left:.2em}
+.secs{margin-top:19px}.sec{border-top:1px solid var(--line)}.sh{display:flex;align-items:center;gap:4px}.st{flex:1;display:flex;align-items:center;gap:.6em;padding:9px 0;font-weight:600;cursor:pointer}.st>span{margin-left:auto;color:var(--dim);font-weight:400}.secs+details{margin-top:0}
+.pinb{flex:none;width:1.9rem;height:1.9rem;display:grid;place-items:center;border-radius:6px;color:var(--dim);opacity:0}.sec:hover .pinb,.pinb:focus-visible{opacity:1}.pinb:hover{background:var(--hover);color:var(--ink)}.sb{padding-bottom:14px;overflow-wrap:anywhere}
+#under{height:min(38vh,22rem);display:grid;grid-template-rows:auto minmax(0,1fr);background:var(--src);border-top:1px solid var(--line)}#under .sh{gap:8px;padding:5px 8px 5px 14px}#under .sh b{font-weight:600}#under .sb{padding:4px 14px 14px}

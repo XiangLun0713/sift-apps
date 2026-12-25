@@ -1,6 +1,7 @@
 //! Everything Sift asks GitHub, through the `gh` login.
 
 use crate::{
+    claude,
     pr::{PrRef, is_name},
     store::Store,
 };
@@ -219,8 +220,21 @@ fn s(v: &Value) -> &str {
     v.as_str().unwrap_or_default()
 }
 
-pub fn known_files(store: &Store, pr: &Value) -> Option<String> {
+fn known_files(store: &Store, pr: &Value) -> Option<String> {
     store.get(&files_key(pr))
+}
+
+/// The hash of the stored diff, worked out once. A diff can be 400 KB, and the list needs only this.
+pub fn known_code(store: &Store, pr: &Value) -> Option<String> {
+    let files = files_key(pr);
+    let key = files.replacen("files:", "code:", 1);
+    if let Some(known) = store.get(&key) {
+        store.in_use(&files);
+        return Some(known);
+    }
+    let code = claude::hash(&[&store.get(&files)?]);
+    let _ = store.put(&key, &code);
+    Some(code)
 }
 
 /// Every changed file with its whole patch, kept per commit so a PR is fetched again only after a push.

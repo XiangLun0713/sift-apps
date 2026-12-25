@@ -46,7 +46,7 @@ This puts Sift in `~/Applications` and opens it. Run it again to update, or use 
 
 **Sift is not notarised by Apple**, because that needs a paid developer account. The script checks the download against the checksum in the same release. If you download the app from [Releases](https://github.com/XiangLun0713/sift-apps/releases) with a browser instead, macOS blocks the first start: go to System Settings > Privacy & Security and choose **Open Anyway**.
 
-**To build it yourself**, install [Bun](https://bun.sh), [Rust](https://rustup.rs) and Xcode's command line tools, then:
+**To build it yourself**, install [Bun](https://bun.sh) 1.5 or later, [Rust](https://rustup.rs) and Xcode's command line tools, then:
 
 ```sh
 git clone https://github.com/XiangLun0713/sift-apps.git && cd sift-apps

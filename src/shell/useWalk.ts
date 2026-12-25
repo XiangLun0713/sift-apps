@@ -1,0 +1,21 @@
+import { useEffect } from 'react';
+import type { Features } from '../app/useFeatures';
+import type { Sift } from '../app/useSift';
+import { isPage, isRow } from './slots';
+
+/** Lets ↑ and ↓ reach what the features added, and leaves a row that is gone. */
+export function useWalk({ rows, shell }: Sift, { groups, pages }: Features) {
+  const { selected, setSelected, view, ids } = rows;
+  const here = groups.filter((g) => g.view === view);
+  useEffect(() => {
+    shell.walk.current = isPage(selected)
+      ? pages.map((p) => p.id)
+      : [...ids, ...here.filter((g) => !shell.shut.includes(g.id)).flatMap((g) => g.rows.map((r) => r.id))];
+  });
+  const gone =
+    (isRow(selected) && !here.some((g) => g.rows.some((r) => r.id === selected))) ||
+    (isPage(selected) && !pages.some((p) => p.id === selected));
+  useEffect(() => {
+    if (gone) setSelected(null);
+  }, [gone, setSelected]);
+}
