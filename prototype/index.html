@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<title>Sift with everything in</title>
+<meta name="claude:search" content="A clickable prototype of a pull request review app with every proposed feature in it. It opens on a desk with a Mac, a phone, a watch, a chat, an AI terminal and a desktop pet that all share one queue. Inside are a map of reviews, movable panels, changeable shortcuts, a plugin workbench and a page that scores its guesses. A list of 53 ideas jumps to each one. Sample data. Also: code review inbox, PR triage tool, Sift redesign.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600&family=Schibsted+Grotesk:wght@400;500;600;700&family=Source+Serif+4:opsz,wght@8..60,400;8..60,500&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="app">
+<header>
+<button class="logo" data-a="desk" aria-label="Sift, your desk"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="1" y="1" width="13" height="13" rx="2" fill="var(--high)"/><rect x="16" y="1" width="7" height="13" rx="2" fill="var(--medium)"/><rect x="1" y="16" width="22" height="7" rx="2" fill="var(--low)"/></svg>Sift</button>
+<nav id="nav" aria-label="Where to">
+<button data-a="desk">Desk</button><button data-a="day">Your day</button><button data-a="enter">Review</button><button data-a="judge">Judgement</button><button data-a="keys">Keyboard</button><button data-a="plugins">Plugins</button><button data-a="tour">All 53 ideas</button>
+</nav>
+<button id="find" data-a="find"><span>Find</span><kbd>⌘K</kbd></button>
+</header>
+<main id="main" tabindex="-1"></main>
+<nav id="keys" aria-label="What you can do here"></nav>
+</div>
+<div id="toast" role="status"></div>
+<div id="pet"></div>
+<div id="ghost" hidden></div>
+<dialog id="dlg" aria-label="Sift"></dialog>
+<dialog id="pal" aria-label="Find"><input id="in" type="text" autocomplete="off" spellcheck="false" aria-label="Find" placeholder="Try: Date.now, risk:high, from:kim"><div id="res"></div></dialog>
+<script src="data.js"></script>
+<script src="core.js"></script>
+<script src="day.js"></script>
+<script src="panels.js"></script>
+<script src="desk.js"></script>
+<script src="side.js"></script>
+<script src="main.js"></script>
+</body>
+</html>
