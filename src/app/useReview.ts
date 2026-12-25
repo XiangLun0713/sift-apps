@@ -1,7 +1,7 @@
 import { useMemo } from 'react';
 import { api, type Mark, refOf } from '../api';
 import type { Config } from '../config';
-import type { Spot } from '../Diff';
+import type { Spot } from '../diff/File';
 import type { Guess } from '../judgement/useGuess';
 import { keyLabel } from '../keys';
 import { called, fileKey, type Pr } from '../model';

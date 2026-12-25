@@ -85,6 +85,7 @@ fn the_door_has_no_way_to_github() {
         "write::",
         "own::",
         "open::",
+        "after::",
         "edit::",
         "threads::",
         "commands::",

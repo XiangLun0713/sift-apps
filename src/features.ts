@@ -1,3 +1,4 @@
+import { after } from './after';
 import { day } from './day/TimeChoice';
 import { doors } from './doors';
 import type { Feature } from './feature';
@@ -18,6 +19,7 @@ import { stack } from './stack';
  */
 export const FEATURES: Feature[] = [
   day,
+  after,
   stack,
   own,
   open,

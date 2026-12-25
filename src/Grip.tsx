@@ -15,6 +15,7 @@ export const Grip = ({ n, name, width, start, min, max, flip, onWidth }: Props) 
   const way = flip ? -1 : 1;
   const to = (w: number) => onWidth(Math.round(Math.max(min, Math.min(max, w))));
   return (
+    // biome-ignore lint/a11y/useSemanticElements: an edge you can move has a value and takes the focus, which a plain line has not
     <div
       className="grip"
       data-grip={n}

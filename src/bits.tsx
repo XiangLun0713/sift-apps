@@ -1,7 +1,9 @@
+import type { ReactNode } from 'react';
+import { keyed } from './keyed';
 import type { Risk } from './risk';
 
 export const Chevron = () => (
-  <svg className="chev" viewBox="0 0 8 12">
+  <svg className="chev" viewBox="0 0 8 12" aria-hidden="true">
     <path
       d="M1.5 1l5 5-5 5"
       fill="none"
@@ -36,6 +38,15 @@ export const age = (iso: string) => {
 };
 /** Claude's words, with `code` set as code. */
 export const Words = ({ children }: { children: string }) => (
-  <>{children.split(/`([^`]+)`/).map((t, i) => (i % 2 ? <code key={i}>{t}</code> : t))}</>
+  <>{keyed(children.split(/`([^`]+)`/), (t) => t).map(([key, t], i) => (i % 2 ? <code key={key}>{t}</code> : t))}</>
+);
+/** A part that cannot be opened yet. It looks like the ones that can, so nothing moves when it is ready. */
+export const Still = ({ name, children }: { name: string; children: ReactNode }) => (
+  <details className="still">
+    <summary tabIndex={-1}>
+      {name}
+      <span>{children}</span>
+    </summary>
+  </details>
 );
 export const num = (n: number) => n.toLocaleString('en-GB');

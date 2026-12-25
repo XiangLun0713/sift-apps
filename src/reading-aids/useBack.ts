@@ -20,7 +20,7 @@ export function useBack(sift: Sift) {
   // biome-ignore lint/correctness/useExhaustiveDependencies: it waits for the PR it was sent to, and its files
   useEffect(() => {
     const to = trail.back.current;
-    if (to && to.id === selected && (!pr || pr.files)) void arrive(to);
+    if (to?.id === selected && (!pr || pr.files)) void arrive(to);
   }, [selected, pr?.files]);
   return () => {
     const to = trail.last();

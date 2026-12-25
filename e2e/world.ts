@@ -1,5 +1,15 @@
 /** A made-up GitHub for the screen tests. Never put real names, code or pull requests here. */
-import type { BranchLook, Door, PhoneAnswer, PhoneState, PhoneYes, Pushed, Score, Suggestion } from '../src/api';
+import type {
+  BranchLook,
+  Door,
+  Merged,
+  PhoneAnswer,
+  PhoneState,
+  PhoneYes,
+  Pushed,
+  Score,
+  Suggestion,
+} from '../src/api';
 import type { Question } from '../src/api/questions';
 import type { Config, SetupState } from '../src/config';
 import type { ChangedFile, RawPr } from '../src/model';
@@ -176,6 +186,8 @@ export const world = {
   /** What a phone handed in and the window has not taken yet. */
   phoneAnswers: [] as PhoneAnswer[],
   phoneYes: [] as PhoneYes[],
+  /** Your PRs after their merge. */
+  merged: [] as Merged[],
   taste: [] as string[],
   /** How many of Claude's comments you kept, changed or dropped. */
   decided: 8,

@@ -51,9 +51,11 @@ function SignIn({ onDone }: { onDone(): void }) {
     <div className="signin">
       {now.at === 'code' ? (
         <>
-          <p role="status">
-            Enter <code className="cmd">{now.code}</code> on the GitHub page in your browser.
-            {now.copied && ' It is copied, so you can paste it.'}
+          <p>
+            <output>
+              Enter <code className="cmd">{now.code}</code> on the GitHub page in your browser.
+              {now.copied && ' It is copied, so you can paste it.'}
+            </output>
           </p>
           <p className="go1">
             <button type="button" className="btn" onClick={() => void api.browse('https://github.com/login/device')}>
@@ -215,8 +217,8 @@ export function Setup({ config, onDone }: { config: Config; onDone(next: Config)
           you check before anything is posted.
         </p>
         {!state && !error && (
-          <p className="mid" role="status">
-            Looking for your GitHub login and Claude Code
+          <p className="mid">
+            <output>Looking for your GitHub login and Claude Code</output>
           </p>
         )}
         {state && (

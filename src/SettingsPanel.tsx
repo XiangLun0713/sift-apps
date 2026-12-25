@@ -204,16 +204,16 @@ export function Settings(p: Props) {
     e.preventDefault();
     const to = (at + by + SECTIONS.length) % SECTIONS.length;
     go(to);
-    e.currentTarget.querySelectorAll<HTMLElement>('[role=tab]')[to]?.focus();
+    e.currentTarget.parentElement?.querySelectorAll<HTMLElement>('[role=tab]')[to]?.focus();
   };
   const [name, Section] = SECTIONS[at]!;
   return (
     <div className="veil mid1">
       <button type="button" className="behind1" aria-label="Close settings" tabIndex={-1} onClick={p.onClose} />
-      <div className="sheet settings" role="dialog" aria-label="Settings">
+      <dialog open className="sheet settings" aria-label="Settings">
         <div className="setnav">
           <h3>Settings</h3>
-          <div role="tablist" aria-label="Settings" aria-orientation="vertical" onKeyDown={walk}>
+          <div role="tablist" aria-label="Settings" aria-orientation="vertical">
             {SECTIONS.map(([n], i) => (
               <button
                 type="button"
@@ -224,6 +224,7 @@ export function Settings(p: Props) {
                 aria-selected={i === at}
                 tabIndex={i === at ? 0 : -1}
                 onClick={() => go(i)}
+                onKeyDown={walk}
               >
                 {n}
               </button>
@@ -244,13 +245,9 @@ export function Settings(p: Props) {
             </button>
           </h4>
           <Section key={name} {...p} state={state} save={save} say={setSaid} />
-          {said && (
-            <p className="said" role="status">
-              {said}
-            </p>
-          )}
+          {said && <output className="said">{said}</output>}
         </div>
-      </div>
+      </dialog>
     </div>
   );
 }
