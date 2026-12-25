@@ -1,0 +1,30 @@
+import { invoke } from '@tauri-apps/api/core';
+import type { Config, SetupState } from '../config';
+import type { PrRef } from './ref';
+
+export type Status = {
+  problem: string | null;
+  opened: PrRef | null;
+  opens: number;
+  syncing: boolean;
+  synced_at: number | null;
+  version: string;
+  alerts: string;
+  at_login: boolean;
+  reading: number;
+};
+
+/** Sift itself. */
+export const sift = {
+  status: () => invoke<Status>('status'),
+  settings: () => invoke<Config>('settings'),
+  saveSettings: (next: Config) => invoke<void>('save_settings', { next }),
+  setupState: () => invoke<SetupState>('setup_state'),
+  newerVersion: () => invoke<string | null>('newer_version'),
+  installUpdate: () => invoke<void>('install_update'),
+  checkNow: () => invoke<void>('check_now'),
+  setWaiting: (count: number) => invoke<void>('set_waiting', { count }),
+  browse: (url: string) => invoke<void>('browse', { url }),
+  testAlert: () => invoke<void>('test_alert'),
+  setAtLogin: (on: boolean) => invoke<void>('set_at_login', { on }),
+};
