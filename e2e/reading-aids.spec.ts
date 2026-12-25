@@ -143,3 +143,22 @@ test('without the files nobody can tell, so an approval is held back once', asyn
   await sift.wait();
   await expect.poll(async () => (await sift.calls('review')).length).toBe(1);
 });
+
+test('the lines still work while a log is open under the code', async ({ sift, page }) => {
+  await sift.open((w) => {
+    const times = { started: '', ended: '', note: '', url: '' };
+    w.checks.all = [{ name: 'unit', workflow: 'CI', state: 'failed', required: true, job: 5, run: 7, ...times }];
+  });
+  await sift.pick('Change sign-in');
+  await page.clock.runFor(1_000);
+  await sift.press('l');
+  await expect(page.getByRole('region', { name: 'Check log', exact: true })).toContainText('It broke here');
+  await down(sift, 2);
+  await expect(on(page)).toHaveAttribute('data-now', '2');
+  await sift.press('Shift+G');
+  await expect(page.locator('#diff .gd[aria-pressed=true]')).toBeVisible();
+  await sift.press('ArrowDown');
+  await sift.press('Shift+B');
+  await expect(sift.brief.locator('h1')).toHaveText('Change sign-in');
+  await expect(on(page)).toHaveAttribute('data-now', '2');
+});

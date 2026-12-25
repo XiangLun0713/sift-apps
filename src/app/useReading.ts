@@ -22,7 +22,7 @@ export function useReading(
   { leave }: Trail,
   { say }: Notices,
 ) {
-  const { stop, setStop, log, commit, wholeLog, arrived, showDiff } = pane;
+  const { stop, setStop, commit, arrived, showDiff } = pane;
   const draft = pr && drafts[pr.key];
   const [folds, setFolds] = useState<Record<string, boolean>>({});
   const [places, setPlaces] = useState<string[]>([]);
@@ -49,7 +49,7 @@ export function useReading(
   const claudes = undecided(draft).length;
   /** Straight down the panel: the comments of your draft, "What to read", then the code Claude has not read. */
   const guide = useMemo(() => {
-    if (!pr || pr.author === me || log || commit || !(pr.reading || claudes)) return [];
+    if (!pr || pr.author === me || commit || !(pr.reading || claudes)) return [];
     const notes = draft?.notes ?? [];
     const missing = new Set(pr.reading?.unread.filter((u) => u.code).map((u) => u.path));
     return [
@@ -59,18 +59,13 @@ export function useReading(
       ...(pr.reading?.places ?? []),
       ...(pr.files ?? []).flatMap((f, n) => (missing.has(f.path) ? [{ id: `unread${n}`, path: f.path }] : [])),
     ].map(({ id, path }) => ({ id, path }));
-  }, [pr, me, log, commit, claudes, draft]);
+  }, [pr, me, commit, claudes, draft]);
   // biome-ignore lint/correctness/useExhaustiveDependencies: the places are read from the page, so everything that redraws it counts
   useLayoutEffect(() => {
     if (guide.length) return setPlaces(guide.map((g) => g.id));
     // Without a list every change is a stop, in the order they are on screen.
-    const guided = !commit && !!log;
-    setPlaces(
-      [
-        ...document.querySelectorAll(`#brief .card, ${guided ? '#diff [data-stop]' : '#diff [data-stop], #diff .hs'}`),
-      ].map((e) => e.id),
-    );
-  }, [guide, pr, folds, viewed, noteCount, claudes, focus, whole, since, log, commit, wholeLog, arrived]);
+    setPlaces([...document.querySelectorAll('#brief .card, #diff [data-stop], #diff .hs')].map((e) => e.id));
+  }, [guide, pr, folds, viewed, noteCount, claudes, focus, whole, since, commit, arrived]);
 
   const unfold = (path: string | null | undefined) => {
     if (pr && path) setFolds((old) => ({ ...old, [`${pr.key}|${path}`]: false }));
@@ -104,7 +99,7 @@ export function useReading(
   };
   const hop = (by: 1 | -1) => {
     const all = places;
-    if (!all.length) return say(log ? 'No line here is marked as an error' : 'Every file here is folded');
+    if (!all.length) return say('Every file here is folded');
     const i = all.indexOf(stop);
     const next = (i < 0 ? (by > 0 ? 0 : all.length - 1) : i + by + all.length) % all.length;
     const id = all[next]!;

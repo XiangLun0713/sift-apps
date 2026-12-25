@@ -13,7 +13,7 @@ const LANDS = 800;
 
 export type Trail = ReturnType<typeof useTrail>;
 /** The line you are on, and the lines you left. */
-export function useTrail({ pr, selected }: Rows, { stop, log, commit }: Pane, { diff, glideTo }: Scroll) {
+export function useTrail({ pr, selected }: Rows, { stop, commit }: Pane, { diff, glideTo }: Scroll) {
   const [picked, setPicked] = useState<{ id: string | null; stop: string; line: LineAt } | null>(null);
   // Going to another place or PR leaves the line you picked.
   const cursor = picked && picked.id === selected && picked.stop === stop ? picked.line : null;
@@ -30,7 +30,7 @@ export function useTrail({ pr, selected }: Rows, { stop, log, commit }: Pane, { 
   /** The row you are on: the one you picked, the place you went to, or else the first one you can see. */
   const row = (): HTMLElement | null => {
     const pane = diff.current;
-    if (!pr?.files || !pane || log || commit) return null;
+    if (!pr?.files || !pane || commit) return null;
     const on = cursor ? rowAt(pr, cursor) : rowOfStop(stop);
     // On its way there it is not in view yet. Later on, you scrolled away from it.
     const arriving = Date.now() - went.current.at < LANDS;

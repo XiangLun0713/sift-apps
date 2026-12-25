@@ -43,8 +43,7 @@ export function keysOf(s: Sift): Partial<Record<KeyId, (e: KeyboardEvent) => voi
     take: reading.showTake,
     description: () => look.setDescription((x) => !x),
     whole: () => {
-      if (pane.log) pane.setWholeLog((x) => !x);
-      else if (reading.canShorten && !pane.commit) reading.flipWhole();
+      if (reading.canShorten && !pane.commit) reading.flipWhole();
     },
     log: checked.firstLog,
     rerun: checked.rerun,
@@ -138,7 +137,6 @@ export function commandsOf(s: Sift): Command[] {
     },
     checked.canRerun && { name: 'Run failed checks again', key: 'rerun', also: 'ci rerun retry', run: checked.rerun },
     reading.canShorten &&
-      !pane.log &&
       !pane.commit && {
         name: reading.whole ? 'Show less of the diff' : 'Show the whole diff',
         key: 'whole',
