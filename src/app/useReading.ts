@@ -1,5 +1,6 @@
 import { useCallback, useLayoutEffect, useMemo, useState } from 'react';
 import { isShut } from '../Diff';
+import type { QuestionState } from '../questions/useQuestions';
 import type { Trail } from '../reading-aids/useTrail';
 import { reviewedAt, toSince } from '../since';
 import { undecided } from '../talk';
@@ -17,6 +18,7 @@ export function useReading(
   { me, pasts }: QueueState,
   { pr, focus, running }: Rows,
   { drafts }: Drafts,
+  { stops, all: questions }: QuestionState,
   pane: Pane,
   { diff, goTo }: Scroll,
   { leave }: Trail,
@@ -35,8 +37,8 @@ export function useReading(
   const changes = useMemo(() => (past && pr?.files ? toSince(past, pr.files) : null), [past, pr?.files]);
   // A note on the old side has no place beside the version you reviewed.
   const since = whole || draft?.notes.some((n) => n.side === 'LEFT') ? null : changes;
-  const only = !!running && !whole && !changes && !draft && !!pr?.reading?.places.length;
-  const canShorten = !!changes || (!!running && !draft && !!pr?.reading?.places.length);
+  const only = !!running && !whole && !changes && !draft && !!stops.length;
+  const canShorten = !!changes || (!!running && !draft && !!stops.length);
   /** What the diff says about your last review when it cannot start from there. */
   const sinceNote =
     past === undefined
@@ -47,19 +49,21 @@ export function useReading(
 
   const noteCount = draft?.notes.length ?? 0;
   const claudes = undecided(draft).length;
+  /** On your comment to the author you are still at its question. */
+  const here = questions.find((q) => q.note?.id === stop)?.id ?? stop;
   /** Straight down the panel: the comments of your draft, "What to read", then the code Claude has not read. */
   const guide = useMemo(() => {
-    if (!pr || pr.author === me || commit || !(pr.reading || claudes)) return [];
-    const notes = draft?.notes ?? [];
+    if (!pr || pr.author === me || commit || !(pr.reading || claudes || stops.length)) return [];
+    const notes = (draft?.notes ?? []).filter((n) => !n.asks);
     const missing = new Set(pr.reading?.unread.filter((u) => u.code).map((u) => u.path));
     return [
       // Those on the whole PR are shown above those on lines.
       ...notes.filter((n) => !n.path),
       ...notes.filter((n) => n.path),
-      ...(pr.reading?.places ?? []),
+      ...stops,
       ...(pr.files ?? []).flatMap((f, n) => (missing.has(f.path) ? [{ id: `unread${n}`, path: f.path }] : [])),
     ].map(({ id, path }) => ({ id, path }));
-  }, [pr, me, commit, claudes, draft]);
+  }, [pr, me, commit, claudes, draft, stops]);
   // biome-ignore lint/correctness/useExhaustiveDependencies: the places are read from the page, so everything that redraws it counts
   useLayoutEffect(() => {
     if (guide.length) return setPlaces(guide.map((g) => g.id));
@@ -76,10 +80,18 @@ export function useReading(
       if (pr && f)
         setFolds((old) => ({
           ...old,
-          [`${pr.key}|${path}`]: !isShut(pr, f, old, viewed, !!since, !!draft?.notes.some((n) => n.path === path)),
+          [`${pr.key}|${path}`]: !isShut(
+            pr,
+            f,
+            stops,
+            old,
+            viewed,
+            !!since,
+            !!draft?.notes.some((n) => n.path === path),
+          ),
         }));
     },
-    [pr, viewed, since, draft],
+    [pr, stops, viewed, since, draft],
   );
   /** Shows the whole diff when the shorter one leaves this place out. */
   const reveal = (id: string, then: (found: boolean) => void = () => {}) => {
@@ -92,7 +104,7 @@ export function useReading(
     });
   };
   const goPlace = (id: string) => {
-    const p = guide.find((x) => x.id === id) ?? pr?.reading?.places.find((x) => x.id === id);
+    const p = guide.find((x) => x.id === id);
     unfold(p?.path);
     setStop(id);
     reveal(id);
@@ -100,7 +112,7 @@ export function useReading(
   const hop = (by: 1 | -1) => {
     const all = places;
     if (!all.length) return say('Every file here is folded');
-    const i = all.indexOf(stop);
+    const i = all.indexOf(here);
     const next = (i < 0 ? (by > 0 ? 0 : all.length - 1) : i + by + all.length) % all.length;
     const id = all[next]!;
     if (guide.length) {
@@ -170,7 +182,7 @@ export function useReading(
     take,
     setTake,
     showTake,
-    position: `${places.indexOf(stop) + 1} of ${places.length}`,
+    position: `${places.indexOf(here) + 1} of ${places.length}`,
     reveal,
     goPlace,
     hop,

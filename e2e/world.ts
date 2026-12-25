@@ -1,4 +1,5 @@
 /** A made-up GitHub for the screen tests. Never put real names, code or pull requests here. */
+import type { Question } from '../src/api/questions';
 import type { Config, SetupState } from '../src/config';
 import type { ChangedFile, RawPr } from '../src/model';
 
@@ -159,6 +160,8 @@ export const world = {
   description: '<h2>Why</h2><p>Because it is needed.</p>',
   talk: { extras: [] as unknown[], remarks: [] as unknown[] },
   checks: { all: [] as unknown[], older: 0 },
+  /** What Claude asks about each file. Until it is told, Claude has not read the code. */
+  questions: { told: true, all: [] as Question[] },
   answers: {} as Record<string, unknown>,
   /** Commands that fail, with what they say. */
   fails: {} as Record<string, string>,

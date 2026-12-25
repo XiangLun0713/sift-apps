@@ -1,0 +1,51 @@
+import { type RefObject, useEffect } from 'react';
+import { fileKey, type Pr } from '../model';
+import { allRows, covered } from '../reading-aids/rows';
+import { see } from './seen';
+
+/** How often Sift looks at what is on screen, in milliseconds. */
+const LOOK = 400;
+
+/** The changed lines you can see now, by file. A line counts when its middle is in view, because a long one may never fit. */
+function look(pane: HTMLElement, pr: Pr) {
+  const box = pane.getBoundingClientRect();
+  const top = box.top + covered(pane);
+  for (const f of pane.querySelectorAll<HTMLElement>('.f')) {
+    const at = f.getBoundingClientRect();
+    if (at.bottom < top) continue;
+    if (at.top > box.bottom) return;
+    const path = pr.files?.[Number(f.id.slice(1))]?.path;
+    if (!path) continue;
+    const lines: string[] = [];
+    for (const row of allRows(f)) {
+      const r = row.getBoundingClientRect();
+      const middle = (r.top + r.bottom) / 2;
+      if (middle > box.bottom) break;
+      if (middle < top) continue;
+      for (const n of row.querySelectorAll<HTMLElement>('i.a[data-line], i.d[data-line]'))
+        lines.push(`${n.dataset.side}${n.dataset.line}`);
+    }
+    see(fileKey(pr.raw), path, lines);
+  }
+}
+
+/** Notes which changed lines have been on screen. What only flies past does not count. A single commit is not the PR. */
+export function useSeen(pr: Pr, pane: RefObject<HTMLElement | null>, off: boolean) {
+  useEffect(() => {
+    if (off) return;
+    let last = { top: -1, height: 0 };
+    let done = '';
+    const t = setInterval(() => {
+      const d = pane.current;
+      if (!d) return;
+      const now = { top: d.scrollTop, height: d.scrollHeight };
+      const flew = last.top < 0 || Math.abs(now.top - last.top) > d.clientHeight / 2;
+      last = now;
+      const place = `${now.top} ${now.height} ${d.clientHeight}`;
+      if (flew || place === done) return;
+      done = place;
+      look(d, pr);
+    }, LOOK);
+    return () => clearInterval(t);
+  }, [pr, pane, off]);
+}

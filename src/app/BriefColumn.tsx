@@ -3,6 +3,7 @@ import { Analysing, Brief, StackBrief } from '../Brief';
 import { CiFact } from '../ChecksList';
 import { Commits, Files } from '../Contents';
 import type { Pr } from '../model';
+import { ToRead } from '../questions/ToRead';
 import { BotRemarks } from '../Remarks';
 import { ReviewList } from '../ReviewPanel';
 import { Sections } from '../shell/Sections';
@@ -48,16 +49,14 @@ function PrBrief({ sift, pr, sections }: { sift: Sift; pr: Pr; sections: ReactNo
       ai={claude.ai}
       mine={own.own}
       guide={{
-        stop: pane.stop,
         take: reading.take,
         description: look.description,
         onDescription: look.setDescription,
         onTake: reading.setTake,
-        onPlace: reading.goPlace,
-        onJump: reading.jump,
       }}
       onThread={sift.threads.onThread}
       onGithub={sift.github}
+      read={<ToRead key={`read ${pr.key}`} sift={sift} pr={pr} />}
       sections={sections}
       bots={<BotRemarks key={`bots ${pr.key}`} all={extras?.remarks} />}
       analysis={

@@ -8,7 +8,7 @@ import type { Sift } from './useSift';
 
 /** What each key does to the PR you are on. A key that has nothing to do here says so, or stays quiet. */
 export function keysOf(s: Sift): Partial<Record<KeyId, (e: KeyboardEvent) => void>> {
-  const { rows, moves, reading, review, own, pane, checked, sheet, look } = s;
+  const { rows, moves, reading, review, answers, own, pane, checked, sheet, look } = s;
   return {
     nextPr: () => moves.step(1),
     previousPr: () => moves.step(-1),
@@ -25,15 +25,16 @@ export function keysOf(s: Sift): Partial<Record<KeyId, (e: KeyboardEvent) => voi
     mine: () => moves.show('mine'),
     approve: (e) => s.hold.approve(e.code),
     comment: () => {
+      if (answers.ask()) return;
       if (review.writes) review.add(null, 0, 'RIGHT');
       else if (rows.pr?.raw.state === 'OPEN') s.remarks.openSay();
     },
     draft: s.drafting.startDraft,
-    keep: () => review.decide(true),
-    drop: () => review.decide(false),
+    keep: answers.keep,
+    drop: answers.drop,
     edit: () => {
       if (own.acts) own.openEdit();
-      else review.editNote();
+      else review.editNote(answers.at?.note?.id);
     },
     viewed: reading.viewFile,
     snooze: s.snooze.askSnooze,
