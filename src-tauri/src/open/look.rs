@@ -77,7 +77,7 @@ pub fn look(store: &Store, at: &Branch, base: &str, commit: &str) -> Result<Look
     let look = from(compared, template);
     if let Some(files) = &look.files {
         let text = Value::Array(files.clone()).to_string();
-        store.put(&github::files_key_of(&at.pr(0), commit), &text)?;
+        store.put(&github::files_key_into(&at.pr(0), commit, base), &text)?;
     }
     Ok(look)
 }

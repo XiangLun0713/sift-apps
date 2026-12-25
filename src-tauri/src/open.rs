@@ -134,7 +134,7 @@ fn open_pull_request(
         done.as_ref().map(|_| ()).map_err(String::clone),
     )?;
     let done = done?;
-    keep_answers(&store, &at, &new.commit, done.number);
+    keep_answers(&store, &at, &new.commit, &new.base, done.number);
     Ok(done)
 }
 
@@ -200,8 +200,8 @@ fn open(at: &Branch, new: &New) -> Result<Opened, String> {
 }
 
 /// What Claude asked about the branch counts for the PR too, because the code is the same.
-fn keep_answers(store: &Store, at: &Branch, commit: &str, number: u64) {
-    let Some(files) = store.get(&github::files_key_of(&at.pr(0), commit)) else {
+fn keep_answers(store: &Store, at: &Branch, commit: &str, base: &str, number: u64) {
+    let Some(files) = store.get(&github::files_key_into(&at.pr(0), commit, base)) else {
         return;
     };
     let key = |n: u64| questions::key(&json!({ "number": n }), &files);
@@ -271,11 +271,24 @@ mod tests {
     fn the_same_code_is_not_asked_about_again_once_it_is_a_pr() {
         let store = Store::memory();
         store
-            .put(&github::files_key_of(&at().pr(0), "abc"), "[1]")
+            .put(&github::files_key_into(&at().pr(0), "abc", "main"), "[1]")
             .unwrap();
         let key = |n: u64| questions::key(&json!({ "number": n }), "[1]");
         store.put(&key(0), "said").unwrap();
-        keep_answers(&store, &at(), "abc", 7);
+        keep_answers(&store, &at(), "abc", "main", 7);
         assert_eq!(store.get(&key(7)).as_deref(), Some("said"));
+    }
+
+    #[test]
+    fn claude_reads_the_changes_for_the_target_on_screen_also_after_going_back_to_it() {
+        let store = Store::memory();
+        // main, then release, and then main again, which is not looked at twice.
+        for (base, files) in [("main", "[1]"), ("release", "[1,2]")] {
+            let key = github::files_key_into(&at().pr(0), "abc", base);
+            store.put(&key, files).unwrap();
+        }
+        let pr = |base: &str| json!({ "repository": { "name": "web", "owner": { "login": "acme" } }, "number": 0, "headRefOid": "abc", "baseRefName": base });
+        assert_eq!(github::files(&store, &pr("main")).unwrap(), "[1]");
+        assert_eq!(github::files(&store, &pr("release")).unwrap(), "[1,2]");
     }
 }
