@@ -1,0 +1,123 @@
+.plugs {
+  margin: 0 -10px 8px;
+}
+.plugs li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding-right: 10px;
+}
+.plugs button {
+  flex: 1;
+  min-width: 0;
+  padding: 5px 10px;
+  border-radius: 8px;
+  overflow-wrap: anywhere;
+}
+.plugs button:hover {
+  background: var(--hover);
+}
+.plugs button[aria-pressed="true"] {
+  background: var(--sel);
+}
+.plugs small {
+  display: block;
+}
+.wrong {
+  color: var(--high);
+  overflow-wrap: anywhere;
+}
+.tryon {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+.tryon > select {
+  flex: 1;
+  min-width: 0;
+  padding: 0.35em 0.6em;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  background: var(--src);
+  font: inherit;
+  color: var(--ink);
+}
+.drawn {
+  display: grid;
+  gap: 8px;
+  min-height: 3.4rem;
+  align-content: start;
+  overflow-wrap: anywhere;
+}
+.drawn p {
+  margin: 0;
+}
+.drawn .big b {
+  font-size: 1.7rem;
+  font-weight: 620;
+  font-variant-numeric: tabular-nums;
+}
+.drawn .lines li {
+  padding: 4px 0;
+  border-top: 1px solid var(--hair);
+  font: 0.92rem / 1.5 var(--mono);
+}
+.drawn .pbars li {
+  display: grid;
+  grid-template-columns: minmax(0, 9rem) minmax(0, 1fr) auto;
+  gap: 8px;
+  align-items: center;
+  padding: 2px 0;
+}
+.drawn .pbars span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.drawn .pbars i {
+  height: 0.7rem;
+  min-width: 1px;
+  border-radius: 3px;
+  background: var(--mid);
+}
+.drawn .pbars b {
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+.plugcode {
+  display: grid;
+  grid-template-rows: auto minmax(14rem, 1fr) auto;
+  gap: 12px;
+  height: 100%;
+  padding: 14px 24px 20px;
+}
+.plughead {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 2.4rem;
+}
+.plughead h2 {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.plugcode textarea {
+  width: 100%;
+  resize: none;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--src);
+  font: var(--code) / 1.6 var(--mono);
+  tab-size: 2;
+  white-space: pre;
+  overflow: auto;
+}
+.plugcode p {
+  margin: 0 0 4px;
+}
+.plugcode code {
+  font: 0.92em var(--mono);
+  color: var(--ink);
+}

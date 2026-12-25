@@ -17,6 +17,7 @@ mod menu;
 mod notify;
 mod own;
 mod phone;
+mod plugins;
 mod poll;
 mod pr;
 mod questions;
@@ -42,6 +43,10 @@ use tauri_plugin_autostart::MacosLauncher;
 use tauri_plugin_deep_link::DeepLinkExt;
 
 fn main() {
+    // A plugin runs in a process of its own, which is Sift again but never the app.
+    if plugins::ran_as_child() {
+        return;
+    }
     tauri::Builder::default()
         .plugin(tauri_plugin_deep_link::init())
         .plugin(tauri_plugin_updater::Builder::new().build())
