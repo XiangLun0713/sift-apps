@@ -63,6 +63,21 @@ test('opening a PR seals its guess, and your own PRs have none', async ({ sift }
   await expect(seal(sift)).toHaveCount(0);
 });
 
+test('news that comes the moment you open a PR no longer reaches its guess', async ({ sift, page }) => {
+  await sift.open();
+  await page.clock.pauseAt(new Date('2026-01-07T10:00:00Z'));
+  await sift.pick('Change sign-in');
+  const before = (await sift.calls('guesses')).length;
+  await sift.news((w) => {
+    for (const p of w.queue.queue.asked) p.mergeable = 'CONFLICTING';
+  });
+  type Sent = { pr: { number: number }; facts: string[]; looked: boolean };
+  const sent = async () => (await sift.calls('guesses')).slice(before).flatMap((c) => c.prs as Sent[]);
+  await expect.poll(async () => (await sent()).some((p) => p.facts.includes('conflict'))).toBe(true);
+  expect((await sent()).filter((p) => p.pr.number === 13).every((p) => p.looked)).toBe(true);
+  expect((await sent()).filter((p) => p.pr.number === 12).some((p) => p.looked)).toBe(false);
+});
+
 test('guesses that beat “always approve” can order the list', async ({ sift, page }) => {
   await sift.open((w) => {
     w.score.beats = true;
