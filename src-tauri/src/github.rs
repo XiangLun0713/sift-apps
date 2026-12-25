@@ -134,8 +134,12 @@ fn upload(
     }
 }
 
-/// Text goes in through stdin, so nothing a person typed becomes an argument.
 pub fn send(args: &[&str], body: &Value) -> Result<(), String> {
+    answer(args, body).map(|_| ())
+}
+
+/// Text goes in through stdin, so nothing a person typed becomes an argument.
+pub fn answer(args: &[&str], body: &Value) -> Result<String, String> {
     let mut child = command(args)?
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())
@@ -148,7 +152,7 @@ pub fn send(args: &[&str], body: &Value) -> Result<(), String> {
         .unwrap()
         .write_all(body.to_string().as_bytes())
         .map_err(|e| e.to_string())?;
-    read(child.wait_with_output().map_err(|e| e.to_string())?).map(|_| ())
+    read(child.wait_with_output().map_err(|e| e.to_string())?)
 }
 
 pub fn graphql(query: &str, vars: &[(&str, &str)]) -> Result<Value, String> {
@@ -223,7 +227,7 @@ pub fn files_key_of(pr: &PrRef, commit: &str) -> String {
     format!("files:{}/{}#{}@{commit}", pr.owner, pr.repo, pr.number)
 }
 
-/// The other way round.
+/// The other way round. A branch without a PR has the number 0, and is no PR.
 pub fn from_files_key(key: &str) -> Option<(PrRef, String)> {
     let (name, commit) = key.strip_prefix("files:")?.split_once('@')?;
     let (repo, number) = name.split_once('#')?;
@@ -231,7 +235,7 @@ pub fn from_files_key(key: &str) -> Option<(PrRef, String)> {
     let pr = PrRef {
         owner: owner.into(),
         repo: repo.into(),
-        number: number.parse().ok()?,
+        number: number.parse().ok().filter(|n| *n > 0)?,
     };
     Some((pr, commit.into()))
 }

@@ -1,5 +1,5 @@
 /** A made-up GitHub for the screen tests. Never put real names, code or pull requests here. */
-import type { Door, PhoneAnswer, PhoneState, PhoneYes, Score, Suggestion } from '../src/api';
+import type { BranchLook, Door, PhoneAnswer, PhoneState, PhoneYes, Pushed, Score, Suggestion } from '../src/api';
 import type { Question } from '../src/api/questions';
 import type { Config, SetupState } from '../src/config';
 import type { ChangedFile, RawPr } from '../src/model';
@@ -182,6 +182,9 @@ export const world = {
   /** Other AIs, and what they suggested. */
   doors: { program: '/Applications/Sift.app/Contents/MacOS/sift', all: [] as Door[] },
   suggestions: [] as Suggestion[],
+  /** Pushed branches without a PR, and what every one of them holds. */
+  branches: [] as Pushed[],
+  look: { commits: [], files: [], template: '' } as BranchLook,
   answers: {} as Record<string, unknown>,
   /** Commands that fail, with what they say. */
   fails: {} as Record<string, string>,
