@@ -76,6 +76,20 @@ function facts(files: ChangedFile[], shipped: ChangedFile[]): Fact[] {
   return now;
 }
 
+/** The sensitive parts a change touches, by name: your rules, then what every app has. */
+export function areasOf(files: ChangedFile[], rules: RiskRules): string[] {
+  const shipped = files.filter(ships);
+  const areas = (rules.high ?? [])
+    .filter((r) => {
+      const path = fits(r.path);
+      return shipped.some((f) => path.test(f.path));
+    })
+    .map((r) => r.label);
+  if (files.some((f) => NATIVE.test(f.path) && !DOC.test(f.path))) areas.push('Native code');
+  if (files.some((f) => RELEASE.test(f.path))) areas.push('Release workflow');
+  return areas;
+}
+
 const rated = new WeakMap<ChangedFile[], string | null>();
 /** Fixed rules only, so nothing written in a PR can talk its rating down. */
 export function rate(files: ChangedFile[], rules: RiskRules): { risk: Risk; why: string[] } {
@@ -86,14 +100,7 @@ export function rate(files: ChangedFile[], rules: RiskRules): { risk: Risk; why:
   const size = `${lines} ${lines === 1 ? 'line' : 'lines'} of ${what}`;
   const found = facts(files, shipped);
   const also = found.map((f) => f.says);
-  const why = (rules.high ?? [])
-    .filter((r) => {
-      const path = fits(r.path);
-      return shipped.some((f) => path.test(f.path));
-    })
-    .map((r) => r.label);
-  if (files.some((f) => NATIVE.test(f.path) && !DOC.test(f.path))) why.push('Native code');
-  if (files.some((f) => RELEASE.test(f.path))) why.push('Release workflow');
+  const why = areasOf(files, rules);
   if (lines > 800) why.push(size);
   if (why.length) return { risk: 'high', why: [...why, ...also] };
   if (!shipped.length) {
