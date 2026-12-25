@@ -13,6 +13,13 @@ export class Sift {
     // Keys pressed before this would reach nobody.
     await expect(this.page.locator('#app, .setup')).toBeVisible();
   }
+  /** Opens only the window of the pet on the desktop. */
+  async openPet(change: (w: World) => void) {
+    const world = structuredClone(start);
+    change(world);
+    await this.page.addInitScript({ content: fakeScript(world) });
+    await this.page.goto('/#pet');
+  }
   /** Changes the world while the app runs, as if GitHub had news. */
   async news(change: (w: World) => void) {
     await this.page.evaluate(`(${change.toString()})(window.__fake.world); window.__fake.fire('changed')`);

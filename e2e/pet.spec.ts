@@ -19,6 +19,11 @@ async function openPage(sift: Sift) {
   await sift.page.locator('#strip').getByRole('button', { name: 'Pet' }).click();
   await expect(sift.brief.locator('h1')).toHaveText('Pet');
 }
+/** On its page: it stays put, because a press waits until what it presses stands still. */
+async function stay(sift: Sift) {
+  await sift.brief.getByRole('button', { name: 'Stays put' }).click();
+  await expect(pet(sift).locator('.pet')).toHaveAttribute('data-does', /sit|sleep/);
+}
 const failing = (w: World) => {
   w.queue.queue.mine[1]!.isDraft = false;
   w.queue.queue.mine[1]!.commits.nodes[0]!.commit.statusCheckRollup = { state: 'FAILURE' };
@@ -83,6 +88,7 @@ test('news can be a number on the pet, or nothing at all', async ({ sift, page }
   await sift.open();
   await show(sift);
   await openPage(sift);
+  await stay(sift);
   const level = (kind: string) => sift.brief.locator('.setrow', { hasText: kind });
   await level('Someone needs your review').getByRole('button', { name: 'Count' }).click();
   await level('Your own work needs you').getByRole('button', { name: 'Ignore' }).click();
@@ -114,6 +120,7 @@ test('it cannot approve, post or merge, and says so', async ({ sift }) => {
   await sift.open();
   await show(sift);
   await openPage(sift);
+  await stay(sift);
   await sift.brief.getByRole('button', { name: 'Floating' }).click();
   await sift.press('Escape');
   await sift.pick('Tidy the docs');
@@ -237,6 +244,7 @@ test('nothing in its window or on its page is cut off, at every text size, in li
     );
     await page.reload();
     await openPage(sift);
+    await stay(sift);
     const wide = (e: Element) => e.scrollWidth - e.clientWidth;
     expect(await sift.brief.evaluate(wide)).toBe(0);
     await body(sift).click();

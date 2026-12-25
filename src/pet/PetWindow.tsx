@@ -132,6 +132,14 @@ export function PetWindow({ own }: { own: PetState }) {
         >
           {pet.name}
         </button>
+        <button
+          type="button"
+          className="btn sm bare"
+          title="Let it walk on the desktop"
+          onClick={() => own.goOut(true)}
+        >
+          Let it out
+        </button>
         <button type="button" className="btn sm bare" title={`Hide it ${keyLabel('pet')}`} onClick={own.flip}>
           Hide
         </button>

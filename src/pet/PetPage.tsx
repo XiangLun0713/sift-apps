@@ -17,6 +17,12 @@ export function PetPage({ own }: { own: PetState }) {
         <Row name="Show the pet" note={`${keyLabel('pet')} shows or hides it`}>
           <Switch name="Show the pet" on={own.shown} onChange={own.flip} />
         </Row>
+        <Row
+          name="On the desktop"
+          note="It leaves its window and walks along the foot of your screen, also when Sift is closed"
+        >
+          <Switch name="On the desktop" on={own.out} onChange={own.goOut} />
+        </Row>
         <Row name="Its window" note="Or drag it by its name. It floats where a column has no room" wide>
           <Pick value={own.spot.place} names={PLACES} onPick={(place) => own.setSpot({ place, x: null, y: null })} />
         </Row>
