@@ -4,7 +4,7 @@ import { join } from 'node:path';
 import { type Browser, type Page, webkit } from '@playwright/test';
 import { fakeScript } from '../../e2e/fake';
 import { show } from '../ui';
-import { closeUp, hero, THEMES, type Theme } from './art';
+import { closeUp, hero, type Theme, THEMES } from './art';
 import { story } from './story';
 
 const PORT = 4189;

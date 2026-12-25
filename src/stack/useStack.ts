@@ -50,11 +50,12 @@ export function useStack(sift: Sift) {
         throw e;
       },
     );
-  // biome-ignore lint/correctness/useExhaustiveDependencies: every news from GitHub can bring a new layer
   useEffect(() => {
     if (!raw || !shows) return;
+    // eslint-disable-next-line react-hooks/exhaustive-effect-dependencies -- every news from GitHub can bring a new layer
     const t = setTimeout(() => ask(raw).catch(() => {}), 200);
     return () => clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- the same
   }, [key, shows, queue.queue]);
 
   const read = (r: RawPr) => {
@@ -75,10 +76,10 @@ export function useStack(sift: Sift) {
   /** A merged layer is already in the code that the others change. */
   const layers = useMemo(() => whole?.layers.filter((l) => l.pr.state === 'OPEN') ?? [], [whole]);
   const wants = reads ? layers.map((l) => fileKey(l.pr)).join(' ') : '';
-  // biome-ignore lint/correctness/useExhaustiveDependencies: `wants` names every version that is needed
   useEffect(() => {
     if (!wants) return;
     let live = true;
+    // eslint-disable-next-line react-hooks/exhaustive-effect-dependencies -- `wants` names every version that is needed
     const missing = layers.filter((l) => typeof files[fileKey(l.pr)] !== 'object');
     void Promise.all(
       missing.map(({ pr }) =>
@@ -93,6 +94,7 @@ export function useStack(sift: Sift) {
     return () => {
       live = false;
     };
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- the same
   }, [wants]);
   const failed = layers.map((l) => files[fileKey(l.pr)]).find((f) => typeof f === 'string');
   const change = useMemo(() => {
@@ -100,9 +102,10 @@ export function useStack(sift: Sift) {
     return all.length && all.length === layers.length ? toWhole(all) : undefined;
   }, [layers, files]);
   // The way through the changes is read from the page, so it is looked for again once they are drawn.
-  // biome-ignore lint/correctness/useExhaustiveDependencies: only a new change on screen brings new places
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/exhaustive-effect-dependencies -- only a new change on screen brings new places
     if (reads && change) pane.onArrive();
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- only a new change on screen brings new places
   }, [reads, change]);
 
   /** To a line in the PR that wrote it, where you can comment on it. */
@@ -110,14 +113,15 @@ export function useStack(sift: Sift) {
     setGoing(place);
     moves.openRef(refFrom(place.key));
   };
-  // biome-ignore lint/correctness/useExhaustiveDependencies: it goes there once, when that PR and its files are there
   useEffect(() => {
     if (!going || reads) return;
     if (rows.pr?.key !== going.key) return setGoing(undefined);
     if (!rows.pr.files) return;
     setGoing(undefined);
     // A place in the patch is written with four digits on the page.
+    // eslint-disable-next-line react-hooks/exhaustive-effect-dependencies -- it goes there once, when that PR and its files are there
     reading.jump(going.path, Math.max(going.at - 0.0001, 0.00001));
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- the same
   }, [going, reads, rows.pr?.key, rows.pr?.files]);
 
   return {

@@ -1,6 +1,6 @@
 import { keyLabel } from '../keys';
 import { Pick, Row, Switch } from '../settingParts';
-import { KINDS, type Kind, LEVELS } from './news';
+import { type Kind, KINDS, LEVELS } from './news';
 import { PetArt } from './PetArt';
 import { type PetState, PLACES } from './usePet';
 

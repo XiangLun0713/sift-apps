@@ -99,7 +99,7 @@
   border-radius: 9px;
   background: var(--hover);
 }
-.pets button[aria-pressed="true"] {
+.pets button[aria-pressed='true'] {
   background: var(--sel);
   box-shadow: inset 0 0 0 1.5px var(--ink);
 }
@@ -132,7 +132,7 @@
   user-select: none;
   -webkit-user-select: none;
 }
-.pet[data-does="held"] > button {
+.pet[data-does='held'] > button {
   cursor: grabbing;
 }
 .pet > button > b {
@@ -189,39 +189,39 @@
 .paw {
   transform-origin: 74px 58px;
 }
-[data-way="left"] svg {
+[data-way='left'] svg {
   transform: scaleX(-1);
 }
-[data-does="wave"] .paw,
-[data-does="sleep"] .shut,
-[data-does="sleep"][data-way="right"] .zz {
+[data-does='wave'] .paw,
+[data-does='sleep'] .shut,
+[data-does='sleep'][data-way='right'] .zz {
   display: block;
 }
-[data-does="wave"] .paw {
+[data-does='wave'] .paw {
   transform: rotate(120deg);
 }
-[data-does="wave"] .head {
+[data-does='wave'] .head {
   transform: rotate(-5deg);
 }
-[data-does="sleep"] .all {
+[data-does='sleep'] .all {
   transform: translateY(11px);
 }
-[data-does="sleep"] .leg {
+[data-does='sleep'] .leg {
   transform: scaleY(0.35);
 }
-[data-does="sleep"] .head {
+[data-does='sleep'] .head {
   transform: translate(2px, 7px) rotate(5deg);
 }
-[data-does="sleep"] .open {
+[data-does='sleep'] .open {
   display: none;
 }
-[data-does="held"] .all {
+[data-does='held'] .all {
   transform-origin: 69px 10px;
 }
-:is([data-does="air"], [data-does="held"]) .leg.a {
+:is([data-does='air'], [data-does='held']) .leg.a {
   transform: rotate(-24deg);
 }
-:is([data-does="air"], [data-does="held"]) .leg.b {
+:is([data-does='air'], [data-does='held']) .leg.b {
   transform: rotate(26deg);
 }
 
@@ -233,34 +233,34 @@
   .pet .open {
     animation: pet-blink 4.5s infinite;
   }
-  [data-does="sit"] .all {
+  [data-does='sit'] .all {
     animation: pet-breathe 2.4s ease-in-out infinite alternate;
   }
-  [data-does="sleep"] .trunk {
+  [data-does='sleep'] .trunk {
     animation: pet-breathe 2s ease-in-out infinite alternate;
   }
-  [data-does="sleep"] .zz {
+  [data-does='sleep'] .zz {
     animation: pet-doze 2.2s infinite;
   }
-  [data-does="held"] .all {
+  [data-does='held'] .all {
     animation: pet-swing 0.5s ease-in-out infinite alternate;
   }
-  [data-does="held"] .leg {
+  [data-does='held'] .leg {
     animation: pet-leg 0.24s infinite alternate;
   }
-  [data-does="walk"] :is(.head, .dbody) {
+  [data-does='walk'] :is(.head, .dbody) {
     animation: pet-bob 0.46s ease-in-out infinite alternate;
   }
-  [data-does="wave"] .paw {
+  [data-does='wave'] .paw {
     animation: pet-wave 0.3s ease-in-out infinite alternate;
   }
-  [data-does="wave"] .cells .all {
+  [data-does='wave'] .cells .all {
     animation: pet-rock 0.4s ease-in-out infinite alternate;
   }
-  [data-does="walk"] .leg.a {
+  [data-does='walk'] .leg.a {
     animation: pet-leg 0.46s ease-in-out infinite alternate;
   }
-  [data-does="walk"] .leg.b {
+  [data-does='walk'] .leg.b {
     animation: pet-leg 0.46s ease-in-out infinite alternate-reverse;
   }
 }

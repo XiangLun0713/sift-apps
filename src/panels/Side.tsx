@@ -1,6 +1,6 @@
 import type { Features } from '../app/useFeatures';
 import type { Sift } from '../app/useSift';
-import { TABS, type Tab } from './layouts';
+import { type Tab, TABS } from './layouts';
 import { COMMENTS, LOG, STACK } from './places';
 
 const NAMES: Record<string, string> = { [LOG]: 'Check log', [STACK]: 'Stack', [COMMENTS]: 'Comments' };

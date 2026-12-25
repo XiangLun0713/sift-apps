@@ -1,8 +1,8 @@
 import { feature, sheetOf } from '../feature';
 import { CheckLog, countOf } from './CheckLog';
 import { Comments } from './Comments';
+import { LAYOUT_IDS, LAYOUTS, type Tab, TABS } from './layouts';
 import { LayoutButton, LayoutSheet } from './LayoutSheet';
-import { LAYOUT_IDS, LAYOUTS, TABS, type Tab } from './layouts';
 import { hasPictures, Pictures } from './Pictures';
 import { useWriting } from './useWriting';
 

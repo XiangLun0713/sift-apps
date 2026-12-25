@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { unblocks } from '../day/unblocks';
-import { type Focus, fill, within } from '../focus';
+import { fill, type Focus, within } from '../focus';
 import { type Known, type Sort, sortsOf } from '../groups';
 import type { Guess } from '../judgement/useGuess';
 import { isStack, needsYou, OPEN_AT_FIRST, rowIds, sections, type View } from '../List';

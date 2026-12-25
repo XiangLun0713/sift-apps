@@ -11,11 +11,12 @@ export function Uses({ sift }: { sift: Sift }) {
   const { pr } = rows;
   const { name, names, answer, outside, inside, getting, ask, pick } = uses;
   // Going along the names asks only for the one you stop at.
-  // biome-ignore lint/correctness/useExhaustiveDependencies: once for each name that has no answer
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/exhaustive-effect-dependencies -- once for each name that has no answer
     if (!name || answer || getting) return;
     const t = setTimeout(() => ask(name), PAUSE);
     return () => clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- the same
   }, [name, !answer, getting, pr?.raw.headRefOid]);
   if (!pr || !name) return null;
   const all = names.includes(name) ? names : [name, ...names];

@@ -1,6 +1,6 @@
 import { expect, test } from 'bun:test';
 import type { Section } from '../shell/slots';
-import { COMMENTS, LOG, lineUp, moveBeside, placesOf } from './places';
+import { COMMENTS, lineUp, LOG, moveBeside, placesOf } from './places';
 
 const section = (id: string, idle?: string): Section => ({ id, title: id, idle, body: () => null });
 const names = (all: Section[]) => all.map((s) => s.id);

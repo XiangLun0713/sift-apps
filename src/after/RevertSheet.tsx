@@ -2,6 +2,7 @@ import { useEffect, useRef } from 'react';
 import type { Sift } from '../app/useSift';
 import { Key } from '../Key';
 import { called } from '../model';
+import { Sheet } from '../Sheet';
 import type { After } from './useAfter';
 import { keyOfMerged } from './words';
 
@@ -28,41 +29,33 @@ export function RevertSheet({ own, onClose }: Props) {
   }, []);
   if (!merged || !text) return null;
   return (
-    // biome-ignore lint/a11y/noStaticElementInteractions: a press beside the sheet closes it, and esc does the same
-    <div
-      className="veil"
-      onMouseDown={(e) => {
-        if (e.target === e.currentTarget) onClose();
-      }}
-    >
-      <div className="sheet ask edit" role="dialog" aria-label="Write a revert">
-        <h3>Write a revert</h3>
-        <p className="mid">
-          GitHub makes a new PR that takes {called(keyOfMerged(merged))} out of {merged.base} again. Nothing changes
-          there until that PR is merged.
-        </p>
-        <label>
-          Title
-          <input
-            // biome-ignore lint/a11y/noAutofocus: the sheet opens for writing
-            autoFocus
-            value={text.title}
-            onChange={(e) => own.type(merged, { title: e.target.value })}
-          />
-        </label>
-        <label>
-          Description
-          <textarea rows={6} value={text.body} onChange={(e) => own.type(merged, { body: e.target.value })} />
-        </label>
-        <div className="go">
-          <button type="button" className="btn bare" onClick={onClose}>
-            Close <Key id="close" />
-          </button>
-          <button type="button" className="btn main" disabled={!text.title.trim()} onClick={send}>
-            Open the revert <Key id="confirm" />
-          </button>
-        </div>
+    <Sheet name="Write a revert" className="ask edit" onClose={onClose}>
+      <h3>Write a revert</h3>
+      <p className="mid">
+        GitHub makes a new PR that takes {called(keyOfMerged(merged))} out of {merged.base} again. Nothing changes there
+        until that PR is merged.
+      </p>
+      <label>
+        Title
+        <input
+          // eslint-disable-next-line jsx-a11y/no-autofocus -- the sheet opens for writing
+          autoFocus
+          value={text.title}
+          onChange={(e) => own.type(merged, { title: e.target.value })}
+        />
+      </label>
+      <label>
+        Description
+        <textarea rows={6} value={text.body} onChange={(e) => own.type(merged, { body: e.target.value })} />
+      </label>
+      <div className="go">
+        <button type="button" className="btn bare" onClick={onClose}>
+          Close <Key id="close" />
+        </button>
+        <button type="button" className="btn main" disabled={!text.title.trim()} onClick={send}>
+          Open the revert <Key id="confirm" />
+        </button>
       </div>
-    </div>
+    </Sheet>
   );
 }

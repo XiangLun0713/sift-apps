@@ -1,5 +1,5 @@
 import type { CSSProperties, ReactNode } from 'react';
-import { type Built, type Drawn, HIGH, INKS, type Ink, LEGS, type Look, WIDE } from './look';
+import { type Built, type Drawn, HIGH, type Ink, INKS, LEGS, type Look, WIDE } from './look';
 
 const LINE = '#17171a';
 const DARKER = `color-mix(in srgb,var(--pet) 72%,${LINE})`;

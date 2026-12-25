@@ -76,7 +76,7 @@ export function useHold(
   };
   // Another PR, new code, another rating or a sheet on top: what was held is no longer what you see.
   const what = `${pr ? fileKey(pr.raw) : ''} ${ms} ${panel} ${ready} ${!draft} ${hidesCode} ${!left.length}`;
-  // biome-ignore lint/correctness/useExhaustiveDependencies: it stops because this changed
+  // eslint-disable-next-line react-hooks/exhaustive-effect-dependencies -- it stops because this changed
   useEffect(() => stop, [what, stop]);
   useEffect(() => {
     const early = () => {
@@ -102,7 +102,7 @@ export function useHold(
   }, [stop]);
   // The question is about the PR and the code it was asked for, and nothing else.
   const about = `${pr ? fileKey(pr.raw) : ''} ${ms} ${ready} ${hidesCode}`;
-  // biome-ignore lint/correctness/useExhaustiveDependencies: it closes because this changed
+  // eslint-disable-next-line react-hooks/exhaustive-effect-dependencies -- it closes because this changed
   useEffect(() => () => setPanel((p) => (p === 'approve' ? null : p)), [about, setPanel]);
   const ask = () => {
     if (unseen()) return;
