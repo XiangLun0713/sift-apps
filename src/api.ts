@@ -1,5 +1,6 @@
 /** Everything the interface can ask of the Rust side. Each feature has its own part in `src/api/`, and one line here. */
 import { checks } from './api/checks';
+import { doors } from './api/doors';
 import { drafting } from './api/drafting';
 import { guess } from './api/guess';
 import { judgement } from './api/judgement';
@@ -16,6 +17,7 @@ import { talking } from './api/talking';
 import { uses } from './api/uses';
 import { work } from './api/work';
 
+export type { Door, Suggestion } from './api/doors';
 export type { Decision, Opened, Score, Sealed, ToGuess } from './api/guess';
 export type { KnownPr, Suggested, TastePage } from './api/judgement';
 export type { Behind, EditNow, Label, Plan, Reviewer, Way } from './api/own';
@@ -33,6 +35,7 @@ export type { Mark, StoredDrafts } from './api/work';
 
 export const api = {
   ...checks,
+  ...doors,
   ...drafting,
   ...guess,
   ...judgement,

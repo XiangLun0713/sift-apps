@@ -240,6 +240,7 @@ fn s(v: &Value) -> &str {
     v.as_str().unwrap_or_default()
 }
 
+/// The files as last fetched. It never asks GitHub.
 pub fn known_files(store: &Store, pr: &Value) -> Option<String> {
     store.get(&files_key(pr))
 }
