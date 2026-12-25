@@ -16,6 +16,7 @@ import type {
 } from '../src/api';
 import type { Question } from '../src/api/questions';
 import type { Config, SetupState } from '../src/config';
+import type { Spot } from '../src/links/address';
 import type { ChangedFile, RawPr } from '../src/model';
 
 export const ME = 'robin';
@@ -38,7 +39,7 @@ export const file = (path: string, lines: string[], from = 1): ChangedFile => ({
   del: 0,
   patch: adds(from, lines),
 });
-const many = (n: number, what: string) => Array.from({ length: n }, (_, i) => `const ${what}${i} = ${i};`);
+export const many = (n: number, what: string) => Array.from({ length: n }, (_, i) => `const ${what}${i} = ${i};`);
 
 type Made = { pr: RawPr; files: ChangedFile[] };
 export function pull(number: number, title: string, files: ChangedFile[], over: Partial<RawPr> = {}): Made {
@@ -151,6 +152,7 @@ export const world = {
   status: {
     problem: null as string | null,
     opened: null as { owner: string; repo: string; number: number } | null,
+    spot: null as Spot | null,
     opens: 0,
     syncing: false,
     synced_at: 1_767_600_000,

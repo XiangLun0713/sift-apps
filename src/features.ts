@@ -5,6 +5,7 @@ import { doors } from './doors';
 import type { Feature } from './feature';
 import { judgement } from './judgement';
 import { keyboard } from './keyboard';
+import { links } from './links/feature';
 import { open } from './open';
 import { own } from './own';
 import { panels } from './panels/feature';
@@ -31,6 +32,7 @@ export const FEATURES: Feature[] = [
   questions,
   keyboard,
   judgement,
+  links,
   panels,
   pet,
   phone,

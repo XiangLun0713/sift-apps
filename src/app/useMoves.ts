@@ -1,8 +1,9 @@
-import { useCallback, useEffect, useRef } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { api, type PrRef } from '../api';
 import { prefetchChecks } from '../ChecksList';
 import { fetchDescription } from '../description';
 import type { Focus } from '../focus';
+import type { Spot } from '../links/address';
 import { needsYou, type View } from '../List';
 import { keyOf, nameOf } from '../model';
 import type { Trail } from '../reading-aids/useTrail';
@@ -119,19 +120,27 @@ export function useMoves(
     if (there) select(back);
     else setSelected(null);
   };
-  const openRef = (ref: PrRef) => {
+  /** The PR of the last link, and the place in it. `n` goes up each time, so the same link works twice. */
+  const [target, setTarget] = useState<{ key: string; spot: Spot | null; n: number } | null>(null);
+  const openRef = (ref: PrRef, spot: Spot | null = null) => {
     if (!queue) return;
-    const key = nameOf(ref.owner, ref.repo, ref.number);
-    const own = mine.some((i) => i.id === key);
+    // A link may write a name in other letters than GitHub does.
+    const typed = nameOf(ref.owner, ref.repo, ref.number).toLowerCase();
+    const own = mine.find((i) => i.id.toLowerCase() === typed)?.id;
+    const known = own ?? queue.queue?.asked.map(keyOf).find((k) => k.toLowerCase() === typed);
+    const go = (key: string) => {
+      setTarget((o) => ({ key, spot, n: (o?.n ?? 0) + 1 }));
+      select(key);
+    };
     setFocus(null);
     setView(own ? 'mine' : 'queue');
     // It has to be in the list, also when it is not among what fits in your time.
-    if (!rows.fitted?.set.includes(key)) rows.fit(null);
-    if (own || queue.queue?.asked.some((r) => keyOf(r) === key)) return select(key);
+    if (!known || !rows.fitted?.set.includes(known)) rows.fit(null);
+    if (known) return go(known);
     api.one(ref).then((r) => {
       if (r) {
         setGuest(r);
-        select(keyOf(r));
+        go(keyOf(r));
       } else say('GitHub does not know this PR');
     }, say);
   };
@@ -141,7 +150,7 @@ export function useMoves(
     const ref = status?.opened;
     if (!ref || !queue || followed.current === status.opens) return;
     followed.current = status.opens;
-    openRef(ref);
+    openRef(ref, status.spot);
   });
-  return { select, step, goFocus, startFocus, leaveFocus, advance, show, openPage, leavePage, openRef };
+  return { select, step, goFocus, startFocus, leaveFocus, advance, show, openPage, leavePage, openRef, target };
 }

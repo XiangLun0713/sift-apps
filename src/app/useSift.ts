@@ -84,7 +84,7 @@ export function useSift(config: Config, onConfig: (next: Config) => Promise<void
   const hold = useHold(rows, layout, review, answers, () => stop() || scriptStop(), sheet, notices);
   const drafting = useDrafting(ai, queue, rows, drafts, review, notices);
   const snooze = useSnooze(queue, rows, moves, sheet, notices);
-  useLinks(notices.say);
+  useLinks(config, moves, notices);
   const github = () => {
     if (rows.pr) api.browse(rows.pr.raw.url).catch(notices.say);
   };

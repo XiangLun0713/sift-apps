@@ -6,6 +6,7 @@ import { doors } from './api/doors';
 import { drafting } from './api/drafting';
 import { guess } from './api/guess';
 import { judgement } from './api/judgement';
+import { links } from './api/links';
 import { open } from './api/open';
 import { own } from './api/own';
 import { pet } from './api/pet';
@@ -27,6 +28,7 @@ export type { Clash } from './api/clash';
 export type { Door, Permission, Suggestion } from './api/doors';
 export type { Decision, Opened, Score, Sealed, ToGuess } from './api/guess';
 export type { KnownPr, Later, ScarsPage, Suggested, TastePage } from './api/judgement';
+export type { LinkPlace } from './api/links';
 export type { Branch, BranchLook, NewPr, Pushed } from './api/open';
 export type { Behind, EditNow, Given, Label, Plan, Reviewer, Way } from './api/own';
 export type { PetAsk, PetNow } from './api/pet';
@@ -51,6 +53,7 @@ export const api = {
   ...drafting,
   ...guess,
   ...judgement,
+  ...links,
   ...open,
   ...own,
   ...pet,

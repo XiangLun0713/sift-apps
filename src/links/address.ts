@@ -80,5 +80,14 @@ export function pasted(text: string, html = ''): Address[] {
   return [...found.values()];
 }
 
+/** For a paste into a comment: PR links that Outlook wrapped become short ones. All else stays as it is. */
+export const tidied = (text: string) =>
+  text.replace(LINK, (link) => {
+    if (!isWrapped(link)) return link;
+    const end = /[.,;:!?]+$/.exec(link)?.[0] ?? '';
+    const at = fromAddress(end ? link.slice(0, -end.length) : link);
+    return at ? toAddress(at) + end : link;
+  });
+
 /** Outlook's own address holds the reader's email address, so it must not go anywhere, also not into a search. */
 export const isWrapped = (text: string) => text.toLowerCase().includes(WRAPPED);
