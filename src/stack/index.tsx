@@ -2,6 +2,7 @@ import { feature } from '../feature';
 import { Key } from '../Key';
 import { keyOf } from '../model';
 import { StackSection, WholeBrief } from './Layers';
+import './stack.css';
 import { useStack } from './useStack';
 import { WholeDiff } from './WholeDiff';
 

@@ -69,7 +69,7 @@ Sift asks three things: whether `gh` is ready, whose pull requests to show, and 
 
 **Reviewing**
 
-- Low, medium or high risk from fixed rules you can change. Point at the rating to see why.
+- Low, medium or high risk from fixed rules you can change, with facts from the diff such as an export that goes away. Point at the rating to see why.
 - A summary, and the few places worth reading. `←` and `→` take you through them.
 - A side-by-side diff. After your review, only what changed since. Hidden lines open on a click, and `⌘F` searches everything.
 - Comments on lines, replies, reactions, suggested changes and pictures. Everything waits five seconds, so you can undo it.

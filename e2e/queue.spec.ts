@@ -70,3 +70,15 @@ test('search finds a PR, and runs an action', async ({ sift, page }) => {
   await page.keyboard.press('Enter');
   await expect(sift.brief.locator('h1')).toHaveText('Change sign-in');
 });
+
+test('a change to only a lockfile is not low, and the rating says why', async ({ sift, page }) => {
+  await sift.open((w) => {
+    w.files[`acme/web#11@${w.queue.queue.asked[0]!.headRefOid}`] = [
+      { path: 'bun.lock', status: 'modified', add: 1, del: 1, patch: '@@ -1,1 +1,1 @@\n-kit@1\n+kit@2' },
+    ];
+  });
+  await sift.pick('Tidy the docs');
+  const risk = sift.brief.getByRole('button', { name: 'Risk: Medium' });
+  await risk.hover();
+  await expect(page.locator('.reasons')).toContainText('A lockfile changed');
+});

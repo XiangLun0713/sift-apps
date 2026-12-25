@@ -204,7 +204,3 @@ summary,.grp,.pf>dt,.pf .c>button{cursor:pointer}summary:hover{color:var(--ink)}
 #under{height:min(38vh,22rem);display:grid;grid-template-rows:auto minmax(0,1fr);background:var(--src);border-top:1px solid var(--line)}#under .sh{gap:8px;padding:5px 8px 5px 14px}#under .sh b{font-weight:600}#under .sb{padding:4px 14px 14px}
 /* approving a riskier PR takes a hold, and the button fills meanwhile */
 .holds{position:relative;overflow:hidden;user-select:none;-webkit-user-select:none}.holds>span{position:relative;display:inline-flex;align-items:center;gap:.6em}.holds::before{content:"";position:absolute;inset:0;background:var(--low);transform:scaleX(0);transform-origin:left;transition:transform .15s}.holds.filling::before{transform:none;transition:transform var(--hold) linear!important}
-
-/* the whole stack */
-.layers{display:grid;gap:3px;margin-bottom:8px}.layers button{padding:8px 11px;border-radius:8px;background:var(--hover);text-align:left}.layers button:hover,.layers [aria-current=true]{background:var(--sel)}.layers b,.layers span{display:block;font-weight:550;overflow-wrap:anywhere}.layers span{font-weight:400;font-size:.92rem;color:var(--mid)}.sb>.btn{margin-top:9px}
-.by{display:block;width:100%;padding:2px 14px 2px calc(50% + 4em + 10px);font:.92rem/1.5 var(--sans);color:var(--mid);text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.by:hover{background:var(--hover);color:var(--ink)}.by b{font-weight:600;color:var(--ink)}

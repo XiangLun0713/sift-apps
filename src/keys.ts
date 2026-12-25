@@ -60,13 +60,32 @@ export type KeyId = keyof typeof TABLE;
 export const KEYS: Record<KeyId, Key> = TABLE;
 const ALL = Object.entries(KEYS) as [KeyId, Key][];
 
+/** The keys the user can change: the ones pressed alone. Arrows, Space, ⏎, esc and keys with ⌘ always stay. */
+export type Keymap = Partial<Record<KeyId, string>>;
+const isPlain = (press: string) => press.length === 1 && press !== ' ';
+export const PLAIN: Keymap = Object.fromEntries(
+  ALL.flatMap(([id, k]) => (k.in ? [] : k.press.filter(isPlain).map((press) => [id, press]))),
+);
+let chosen = PLAIN;
+/** From now on these are the plain keys, for what is pressed and for every label. */
+export const applyKeys = (map: Keymap) => {
+  chosen = map;
+};
+
+/** How a plain key is written on a button. */
+export const written = (press: string) => (press.toUpperCase().length === 1 ? press.toUpperCase() : press);
 /** A key as people read it. */
-export const keyLabel = (id: KeyId) => KEYS[id].label;
+export function keyLabel(id: KeyId) {
+  const own = KEYS[id].in ? undefined : chosen[id];
+  return own ? written(own) : KEYS[id].label;
+}
 
 /** The key that was pressed. The snooze question has keys of its own. */
 export function pressed(e: Pick<KeyboardEvent, 'key' | 'metaKey' | 'shiftKey'>, place?: Key['in']): KeyId | undefined {
   const press = `${e.metaKey ? '⌘' : ''}${e.key.toLowerCase()}`;
-  const find = (p: string) => ALL.find(([, k]) => k.in === place && k.press.includes(p))?.[0];
+  const has = (id: KeyId, k: Key, p: string) =>
+    !place && isPlain(p) ? chosen[id] === p : k.in === place && k.press.includes(p);
+  const find = (p: string) => ALL.find(([id, k]) => has(id, k, p))?.[0];
   // Shift only matters to a key that asks for it.
   return (e.shiftKey ? find(`⇧${press}`) : undefined) ?? find(press);
 }
