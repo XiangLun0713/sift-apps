@@ -1,0 +1,34 @@
+import { Fragment } from 'react';
+import { Key } from '../Key';
+import type { Notices as State } from './useNotices';
+
+/** What went wrong, and the message at the foot with the time to undo. */
+export function Notices({ notices: { problem, setProblem, outbox, message } }: { notices: State }) {
+  return (
+    <>
+      {problem && (
+        <div id="problem" role="alert">
+          <span>{problem}</span>
+          <button type="button" className="btn sm" onClick={() => setProblem('')}>
+            Close
+          </button>
+        </div>
+      )}
+      <div id="toast" role="status" className={outbox.label || message ? 'on' : ''}>
+        {outbox.label ? (
+          <Fragment key={outbox.label}>
+            <svg viewBox="0 0 18 18" aria-hidden="true">
+              <circle cx="9" cy="9" r="7" />
+            </svg>
+            <span>{outbox.label}</span>
+            <button type="button" onClick={outbox.undo}>
+              Undo <Key id="undo" />
+            </button>
+          </Fragment>
+        ) : (
+          <span>{message}</span>
+        )}
+      </div>
+    </>
+  );
+}

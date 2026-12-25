@@ -1,0 +1,49 @@
+import { merging } from '../groups';
+import { List } from '../List';
+import { untilWords } from '../snooze';
+import { undecided } from '../talk';
+import type { Sift } from './useSift';
+
+const toggle = (list: string[], id: string) => (list.includes(id) ? list.filter((x) => x !== id) : [...list, id]);
+
+/** The word beside a PR in the list. The last one that applies wins. */
+const marksOf = ({ queue, own, drafts, drafting }: Sift): Record<string, string> =>
+  Object.fromEntries([
+    ...queue.items
+      .filter((i) => i.group === 'later')
+      .flatMap((i) => i.prs.map((p) => [p.key, untilWords(queue.snoozes[p.key]!, new Date(queue.now))] as const)),
+    ...queue.mine.flatMap(({ prs: [p] }) => (merging(p!.raw) ? [[p!.key, merging(p!.raw)] as const] : [])),
+    ...Object.entries(own.acted).map(([k, what]) => [k, what.toLowerCase()] as const),
+    ...Object.entries(drafts.drafts).map(
+      ([k, d]) => [k, undecided(d).length ? `${undecided(d).length} to check` : 'draft'] as const,
+    ),
+    ...Object.keys(drafting.drafting).map((k) => [k, 'drafting'] as const),
+  ]);
+
+/** The first column: the queue, or your own PRs. */
+export function ListColumn({ sift }: { sift: Sift }) {
+  const { queue, rows, moves, claude } = sift;
+  const { view, sorts, setSorts, flats, setFlats } = rows;
+  const { count, mine } = queue;
+  const inDraft = mine.filter((i) => i.prs[0]!.raw.isDraft).length;
+  return (
+    <List
+      view={view}
+      list={rows.shown}
+      open={rows.open}
+      selected={rows.selected}
+      done={queue.doneNow}
+      drafts={marksOf(sift)}
+      titles={claude.titles}
+      sort={sorts[view]}
+      flat={flats[view]}
+      count={view === 'mine' ? mine.length : count}
+      note={view === 'mine' ? `open, ${inDraft} in draft` : count === 1 ? 'needs your review' : 'need your review'}
+      onOpen={(id) => rows.setOpen((o) => toggle(o, id))}
+      onSelect={moves.select}
+      onStep={moves.step}
+      onSort={(s) => setSorts((o) => ({ ...o, [view]: s }))}
+      onFlat={(f) => setFlats((o) => ({ ...o, [view]: f }))}
+    />
+  );
+}

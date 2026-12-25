@@ -67,6 +67,8 @@ const repoOf = (p: Pr) => p.key.split('#')[0]!;
 /** With the owner, because two of them can have a repository of the same name. */
 export const nameOf = (owner: string, repo: string, n: number) => `${owner}/${repo}#${n}`;
 export const keyOf = (r: RawPr) => nameOf(r.repository.owner.login, r.repository.name, r.number);
+/** A PR at one version of its code. */
+export const fileKey = (r: RawPr) => `${keyOf(r)}@${r.headRefOid}`;
 /** A key as people read it: "web #12". */
 export const called = (key: string) => key.slice(key.indexOf('/') + 1).replace('#', ' #');
 
