@@ -22,6 +22,7 @@ mod notify;
 mod open;
 mod own;
 mod phone;
+mod plans;
 mod plugins;
 mod poll;
 mod pr;

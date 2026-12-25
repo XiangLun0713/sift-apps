@@ -26,6 +26,11 @@ export const FocusIcon = () => (
     <circle cx="8" cy="8" r="1.7" fill="currentColor" stroke="none" />
   </Icon>
 );
+export const IdeaIcon = () => (
+  <Icon>
+    <path d="M6 11.2c0-1.4-2-2.1-2-4.5a4 4 0 0 1 8 0c0 2.4-2 3.1-2 4.5zM6.4 13.6h3.2" />
+  </Icon>
+);
 export const GearIcon = () => (
   <svg
     className="icon"

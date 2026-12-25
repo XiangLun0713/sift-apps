@@ -8,6 +8,7 @@ import { judgement } from './fake/judgement';
 import { open } from './fake/open';
 import { own } from './fake/own';
 import { phone } from './fake/phone';
+import { plans } from './fake/plans';
 import { plugins } from './fake/plugins';
 import { questions } from './fake/questions';
 import { queue } from './fake/queue';
@@ -44,6 +45,7 @@ const PARTS: Part[] = [
   open,
   own,
   phone,
+  plans,
   plugins,
   questions,
   queue,

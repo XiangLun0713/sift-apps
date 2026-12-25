@@ -99,7 +99,12 @@ function Words({ sift, own, onClose, branch }: Props & { branch: Pushed }) {
           />
         </label>
         {own.error && <p className="minus">{own.error}</p>}
-        <Reviewers own={own} branch={branch} />
+        <Reviewers
+          at={branch.at}
+          asked={own.askedOf(branch)}
+          suggested={own.suggested(branch)}
+          onChange={(asked) => own.choose(branch, { asked })}
+        />
         <label className="check">
           <span>As a draft</span>
           <input type="checkbox" checked={!ready} onChange={(e) => own.choose(branch, { ready: !e.target.checked })} />

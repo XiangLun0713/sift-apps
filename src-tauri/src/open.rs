@@ -10,6 +10,7 @@ use crate::{
 };
 use look::Look;
 use pushed::Pushed;
+pub use pushed::{Repo, repos};
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 use tauri::{AppHandle, State};
