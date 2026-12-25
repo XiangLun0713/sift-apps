@@ -7,9 +7,23 @@ import type { Sift } from './useSift';
 
 const on = (e: KeyboardEvent, what: string) => e.target instanceof HTMLElement && e.target.matches(what);
 
+/** Keys that may repeat while they are held, because they only move or resize. The rest could decide about the next PR. */
+const REPEATS: KeyId[] = [
+  'previousPr',
+  'nextPr',
+  'previousPlace',
+  'nextPlace',
+  'scroll',
+  'nextMatch',
+  'previousMatch',
+  'smaller',
+  'larger',
+];
+
 /** Decides who gets a key: a text box, the sheet that is open, focus mode, or the PR. */
 function press(e: KeyboardEvent, s: Sift, features: Features) {
   const id = pressed(e);
+  const held = e.repeat && !(id && REPEATS.includes(id));
   const { panel, setPanel } = s.sheet;
   const { outbox } = s.notices;
   const { reply, setReply } = s.threads;
@@ -40,9 +54,12 @@ function press(e: KeyboardEvent, s: Sift, features: Features) {
     const run = everywhere[id];
     if (run) {
       e.preventDefault();
-      return run();
+      if (!held) run();
+      return;
     }
   }
+  // The browser would press the button again for as long as ⏎ is held.
+  if (held && id === 'go' && on(e, 'button,summary')) return e.preventDefault();
   if (id === 'close') {
     if (e.target instanceof HTMLTextAreaElement) {
       e.target.blur();
@@ -77,7 +94,7 @@ function press(e: KeyboardEvent, s: Sift, features: Features) {
   const run = { ...keysOf(s), ...features.keys() }[id];
   if (run) {
     e.preventDefault();
-    run(e);
+    if (!held) run(e);
   }
 }
 

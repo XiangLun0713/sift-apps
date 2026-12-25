@@ -1,5 +1,5 @@
 import { test as base, expect, type Locator, type Page } from '@playwright/test';
-import { type Call, installFake } from './fake';
+import { type Call, fakeScript } from './fake';
 import { world as start, type World } from './world';
 
 export class Sift {
@@ -8,7 +8,7 @@ export class Sift {
   async open(change: (w: World) => void = () => {}) {
     const world = structuredClone(start);
     change(world);
-    await this.page.addInitScript(installFake, world);
+    await this.page.addInitScript({ content: fakeScript(world) });
     await this.page.goto('/');
     // Keys pressed before this would reach nobody.
     await expect(this.page.locator('#app, .setup')).toBeVisible();
