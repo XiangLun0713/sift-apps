@@ -12,7 +12,6 @@ import {
   type Sort,
   size,
   sortItems,
-  sortsOf,
   updated,
 } from './groups';
 import { Key } from './Key';
@@ -47,7 +46,7 @@ export function sections(view: View, items: Item[], sort: Sort, flat: boolean, k
     items: sortItems(items.filter(test), sort, known),
   });
   const first = (i: Item) =>
-    sort === 'unblocks' && !flat && ACTIVE.includes(i.group) && (known.unblocks[i.id] ?? 0) > 0;
+    !flat && ACTIVE.includes(i.group) && (sort === 'unsure' || (sort === 'unblocks' && !!known.unblocks[i.id]));
   const all =
     view === 'mine'
       ? flat
@@ -55,7 +54,7 @@ export function sections(view: View, items: Item[], sort: Sort, flat: boolean, k
         : MINE.map(([g, name]) => pick(g, name, (i) => mineGroupOf(i.prs[0]!) === g))
       : [
           ...(flat ? [pick('all', null, (i) => ACTIVE.includes(i.group))] : []),
-          pick(FIRST, 'Unblocks others', first),
+          pick(FIRST, sort === 'unsure' ? 'Least sure first' : 'Unblocks others', first),
           ...GROUPS.filter(([g]) => !flat || !ACTIVE.includes(g)).map(([g, name]) =>
             pick(g, name, (i) => i.group === g && !first(i)),
           ),
@@ -80,6 +79,7 @@ type Props = {
   open: string[];
   selected: string | null;
   sort: Sort;
+  sorts: [Sort, string][];
   flat: boolean;
   count: number;
   note: string;
@@ -95,6 +95,8 @@ type Props = {
   onStep(by: 1 | -1): void;
   onSort(sort: Sort): void;
   onFlat(flat: boolean): void;
+  /** Said when no PR is in the list. */
+  empty: string;
   /** Below the PRs, and at the foot of the column. */
   more: ReactNode;
   foot: ReactNode;
@@ -199,7 +201,7 @@ export function List(p: Props) {
         <label className="sortb">
           Sort:{' '}
           <select value={p.sort} onChange={(e) => p.onSort(e.target.value as Sort)}>
-            {sortsOf(p.view).map(([k, name]) => (
+            {p.sorts.map(([k, name]) => (
               <option key={k} value={k}>
                 {name}
               </option>
@@ -225,6 +227,7 @@ export function List(p: Props) {
             {isOpen(s, p.open) && s.items.map(row)}
           </section>
         ))}
+        {p.empty && !p.list.length && <p className="none">{p.empty}</p>}
         {p.more}
       </div>
       {p.foot}
