@@ -22,7 +22,7 @@ export function keysOf(s: Sift): Partial<Record<KeyId, (e: KeyboardEvent) => voi
     },
     queue: () => moves.show('queue'),
     mine: () => moves.show('mine'),
-    approve: review.approve,
+    approve: (e) => s.hold.approve(e.code),
     comment: () => {
       if (review.writes) review.add(null, 0, 'RIGHT');
       else if (rows.pr?.raw.state === 'OPEN') s.remarks.openSay();
@@ -67,7 +67,8 @@ export function commandsOf(s: Sift): Command[] {
   const { acts, behind, canUpdate, canReopen } = own;
   const { draft, writes, stale } = review;
   const all: (Command | false | undefined)[] = [
-    writes && !draft && { name: 'Approve', key: 'approve', run: review.approve },
+    writes && !draft && { name: 'Approve', key: 'approve', run: s.hold.ask },
+    review.canPost && { name: 'Post the review', key: 'confirm', also: 'approve send', run: s.hold.ask },
     writes &&
       claude.ai &&
       (stale || !draft?.claude) && {
