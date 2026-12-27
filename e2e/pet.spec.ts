@@ -101,10 +101,16 @@ test('news can be a number on the pet, or nothing at all', async ({ sift, page }
   await expect(says(sift)).toHaveText('kim needs your review of web #31.');
   await expect(body(sift).locator('b')).toHaveCount(0);
   // The same with a press on the pet, which is all there is at the foot of the list.
+  await sift.press('Escape');
+  const row = page.locator('#rows .row', { hasText: 'Rename a label' });
+  await expect(row).toBeVisible();
   await sift.news((w) => {
     w.queue.queue.asked = w.queue.queue.asked.filter((p) => p.number !== 31);
   });
+  // Sift must have seen it go, or its return is no news.
+  await expect(row).toHaveCount(0);
   await sift.news(lessRisk);
+  await expect(row).toBeVisible();
   await body(sift).click();
   await expect(says(sift)).toHaveText('kim needs your review of web #31.');
   await expect(body(sift).locator('b')).toHaveCount(0);
