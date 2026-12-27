@@ -214,7 +214,7 @@ test('a link to a PR in a description opens here, and any other in the browser',
   ]);
 });
 
-test('an Outlook link pasted into a comment gets short, and undo brings it back', async ({ sift, page }) => {
+test('an Outlook link pasted into a comment gets short, and undo brings it back', async ({ sift }) => {
   await sift.open();
   await sift.pick('Change sign-in');
   await sift.press('c');
@@ -228,6 +228,6 @@ test('an Outlook link pasted into a comment gets short, and undo brings it back'
   const saved = JSON.stringify(await sift.calls('save_draft'));
   expect(saved).toContain('issuecomment-7');
   expect(saved).not.toContain('outlook');
-  await page.evaluate(() => document.execCommand('undo'));
+  await sift.press('Meta+z');
   await expect(box).toHaveValue(`Same as ${link}`);
 });

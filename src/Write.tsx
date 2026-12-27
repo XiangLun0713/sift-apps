@@ -26,6 +26,8 @@ export function Write({ value, onText, box, images, onImage, onKeyDown, onBlur, 
   const own = useRef<HTMLTextAreaElement>(null);
   const area = box ?? own;
   const pick = useRef<HTMLInputElement>(null);
+  /** The last link that was made shorter, for as long as ⌘Z can bring back what was pasted. */
+  const pasted = useRef<{ from: number; short: string; text: string; after: string } | null>(null);
   const [asked, setAsked] = useState<{ from: number; query: string } | null>(null);
   const [at, setAt] = useState(0);
   const found = asked ? suggest(people, asked.query, near) : [];
@@ -102,10 +104,8 @@ export function Write({ value, onText, box, images, onImage, onKeyDown, onBlur, 
           if (short !== text) {
             e.preventDefault();
             const from = e.currentTarget.selectionStart;
-            // As two steps, so that ⌘Z brings back what was pasted. React only sees the last one.
-            document.execCommand('insertText', false, text);
-            e.currentTarget.setSelectionRange(from, e.currentTarget.selectionEnd);
             document.execCommand('insertText', false, short);
+            pasted.current = { from, short, text, after: e.currentTarget.value };
             return;
           }
           // Text copied from an app such as a spreadsheet can carry a picture of itself.
@@ -129,6 +129,15 @@ export function Write({ value, onText, box, images, onImage, onKeyDown, onBlur, 
               e.stopPropagation();
               return setAsked(null);
             }
+          }
+          const last = pasted.current;
+          if (last && e.metaKey && !e.shiftKey && e.key === 'z' && e.currentTarget.value === last.after) {
+            // Done here, because macOS takes back everything that one key did, which would be the whole paste.
+            e.preventDefault();
+            pasted.current = null;
+            e.currentTarget.setSelectionRange(last.from, last.from + last.short.length);
+            document.execCommand('insertText', false, last.text);
+            return;
           }
           onKeyDown?.(e);
         }}
