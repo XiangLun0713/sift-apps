@@ -24,8 +24,8 @@ export function Start() {
   const [error, setError] = useState<{ of: keyof typeof HELP; why: string }>();
   const enter = useCallback(async (c: Config) => {
     const [owner] = c.owners;
-    if (owner) {
-      bringOver(owner);
+    if (owner || c.repos) {
+      if (owner) bringOver(owner);
       try {
         setDrafts(await loadDrafts(owner));
       } catch (e) {
@@ -53,9 +53,5 @@ export function Start() {
       </main>
     );
   if (!config) return null;
-  return config.owners.length && drafts ? (
-    <App config={config} drafts={drafts} onConfig={save} />
-  ) : (
-    <Setup config={config} onDone={save} />
-  );
+  return drafts ? <App config={config} drafts={drafts} onConfig={save} /> : <Setup config={config} onDone={save} />;
 }

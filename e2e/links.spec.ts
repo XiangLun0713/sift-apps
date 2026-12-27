@@ -184,7 +184,7 @@ test('pasting a link outside a text box opens it, and several give a list', asyn
   await expect(sift.brief.locator('h1')).toHaveText('Tidy the docs');
 
   await paste(sift, wrap('https://github.com/initech/web/pull/7?email_token=MADEUP#issuecomment-1'));
-  await expect(list).toContainText('initech is not in Settings');
+  await expect(list).toContainText('You have not allowed this repository');
   await sift.press('Enter');
   expect(await sift.calls('browse')).toEqual([{ url: 'https://github.com/initech/web/pull/7#issuecomment-1' }]);
 });
@@ -201,7 +201,7 @@ test('a link to a PR in a description opens here, and any other in the browser',
   await sift.press('b');
   const press = (name: string, modifiers?: 'Meta'[]) => page.getByRole('link', { name }).click({ modifiers });
   await press('theirs');
-  await expect(sift.toast).toContainText('initech is not among the organisations in Settings');
+  await expect(sift.toast).toContainText('You have not allowed this repository');
   await press('a page');
   await press('the docs', ['Meta']);
   await expect(sift.brief.locator('h1')).toHaveText('Change sign-in');

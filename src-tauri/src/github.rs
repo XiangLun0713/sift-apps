@@ -1,11 +1,6 @@
 //! Everything Sift asks GitHub, through the `gh` login.
 
-use crate::{
-    claude,
-    pr::{PrRef, is_name},
-    since,
-    store::Store,
-};
+use crate::{claude, config::Config, pr::PrRef, repos, since, store::Store};
 use base64::{Engine, engine::general_purpose::STANDARD};
 use serde::Deserialize;
 use serde_json::{Value, json};
@@ -461,9 +456,10 @@ fn come_back(asked: Vec<Value>, sure: usize, news: &BTreeSet<usize>) -> Vec<Valu
 }
 
 /// Reads the queue and your own PRs, then the files of every PR that is new or was pushed to.
-/// `scope` limits it to your owners.
-pub fn sync(store: &Store, scope: &str) -> Result<String, String> {
-    let base = format!("is:pr is:open archived:false {scope}");
+/// Only in the repositories you allow.
+pub fn sync(store: &Store, config: &Config) -> Result<String, String> {
+    let base = "is:pr is:open archived:false";
+    let search = |what: &str, fields: &str| repos::search(config, what, fields);
     let (asked, mine, before, agents) = thread::scope(|t| {
         let asked = t.spawn(|| search(&format!("{base} review-requested:@me"), PR));
         let mine = t.spawn(|| search(&format!("{base} author:@me"), PR));
@@ -538,16 +534,7 @@ pub fn rules(pr: &PrRef, branch: &str) -> Result<Value, String> {
     rules_from(gh(&["api", &url]))
 }
 
-/// The name a repository has now. GitHub still answers to the old one after a rename.
-pub fn repo_name(owner: &str, repo: &str) -> Result<String, String> {
-    if !is_name(owner) || !is_name(repo) {
-        return Err("This is not a repository".into());
-    }
-    let url = format!("repos/{owner}/{repo}");
-    Ok(gh(&["api", &url, "--jq", ".name"])?.trim().into())
-}
-
-/// Any PR of your owners, in the queue or not.
+/// Any PR, in the queue or not.
 pub fn one(pr: &PrRef) -> Result<Value, String> {
     let query = format!(
         "query($o:String!,$r:String!,$n:Int!){{repository(owner:$o,name:$r){{pullRequest(number:$n){{...F}}}}}} {PR}"

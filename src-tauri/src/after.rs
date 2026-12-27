@@ -3,8 +3,10 @@
 
 use crate::{
     app::{config, log, ours, sent},
-    feature, github, notify,
+    config::Config,
+    feature, notify,
     pr::PrRef,
+    repos,
     store::Store,
 };
 use line::State;
@@ -53,7 +55,7 @@ fn merged_prs(app: AppHandle, store: Kept<'_, Store>) -> Result<Vec<Merged>, Str
     let config = config(&app)?;
     let (hour, day) = (ago(&store, "-3 hours")?, ago(&store, "-1 day")?);
     let mut all = known(&store);
-    all.retain(|m| config.has(&m.pr.owner) && matters(m, &hour, &day));
+    all.retain(|m| config.has(&m.pr.owner, &m.pr.repo) && matters(m, &hour, &day));
     Ok(all)
 }
 
@@ -179,15 +181,15 @@ fn alarm(m: &mut Merged) -> Option<(PrRef, String, String, String)> {
     Some((m.pr.clone(), title, m.title.clone(), body))
 }
 
-fn round(store: &Store, scope: &str) -> Result<Vec<(PrRef, String, String, String)>, String> {
+fn round(store: &Store, config: &Config) -> Result<Vec<(PrRef, String, String, String)>, String> {
     let (two_days, week) = (ago(store, "-2 days")?, ago(store, "-7 days")?);
-    let what = format!("is:pr is:merged {scope} author:@me merged:>={two_days} sort:updated-desc");
-    let new = (github::latest(&what, MERGED)?.1.iter())
+    let what = format!("is:pr is:merged author:@me merged:>={two_days} sort:updated-desc");
+    let new = (repos::latest(config, &what, MERGED)?.1.iter())
         .filter_map(found)
         .collect();
     change(store, |all| take_in(all, new, &week))?;
     let mut due = known(store);
-    due.retain(|m| is_due(m, &two_days));
+    due.retain(|m| config.has(&m.pr.owner, &m.pr.repo) && is_due(m, &two_days));
     let mut news = Vec::new();
     let mut problem = None;
     for m in due.iter().take(AT_ONCE) {
@@ -214,12 +216,12 @@ fn round(store: &Store, scope: &str) -> Result<Vec<(PrRef, String, String, Strin
 }
 
 /// Looks at your merged PRs, after each check with GitHub.
-pub fn follow(app: &AppHandle, scope: &str) {
+pub fn follow(app: &AppHandle, config: &Config) {
     static ONE: Mutex<()> = Mutex::new(());
     let Ok(_one) = ONE.try_lock() else { return };
     let store = app.state::<Store>();
     let before = store.get(KEY);
-    match round(&store, scope) {
+    match round(&store, config) {
         Ok(alarms) => {
             for (pr, title, subtitle, body) in alarms {
                 let shown = notify::show(&pr, &title, &subtitle, &body);

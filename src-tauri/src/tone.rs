@@ -1,6 +1,6 @@
 //! The file that shows Claude how you write. It stays on this Mac and goes to Claude only with a draft.
 
-use crate::github;
+use crate::{config::Config, repos};
 use serde_json::Value;
 use std::{collections::HashSet, fs, path::Path};
 
@@ -44,10 +44,11 @@ fn add(file: &str, comments: &[String]) -> String {
 }
 
 /// Copies your latest review comments into the file. Gives how many it found.
-pub fn learn(file: &Path, scope: &str) -> Result<usize, String> {
-    let (me, prs) = github::latest(
-        &format!("is:pr {scope} reviewed-by:@me -author:@me sort:updated-desc"),
-        "fragment F on PullRequest{reviewThreads(first:50){nodes{comments(first:20){nodes{author{login} body}}}}}",
+pub fn learn(file: &Path, config: &Config) -> Result<usize, String> {
+    let (me, prs) = repos::latest(
+        config,
+        "is:pr reviewed-by:@me -author:@me sort:updated-desc",
+        "fragment F on PullRequest{updatedAt reviewThreads(first:50){nodes{comments(first:20){nodes{author{login} body}}}}}",
     )?;
     let found = pick(&prs, &me);
     if !found.is_empty() {

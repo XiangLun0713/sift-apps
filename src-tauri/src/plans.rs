@@ -6,7 +6,7 @@ use crate::{
     feature, github,
     open::Repo,
     pr::PrRef,
-    threads,
+    repos, threads,
 };
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
@@ -29,8 +29,8 @@ struct Lists {
 /// The search can be a little behind, so what was closed a moment ago is left out here.
 fn open_ones(config: &Config, found: Vec<Value>) -> Vec<Value> {
     let ours = |i: &Value| {
-        let owner = i["repository"]["owner"]["login"].as_str();
-        config.has(owner.unwrap_or_default())
+        let at = PrRef::of(i);
+        config.has(&at.owner, &at.repo)
     };
     (found.into_iter())
         .filter(|i| i["state"] == "OPEN" && ours(i))
@@ -41,8 +41,9 @@ fn open_ones(config: &Config, found: Vec<Value>) -> Vec<Value> {
 #[tauri::command(async)]
 fn plans(app: AppHandle) -> Result<Lists, String> {
     let config = config(&app)?;
-    let base = format!("is:issue is:open archived:false {} {MARK}", config.scope());
-    let find = |who: &str| github::search(&format!("{base} {who}"), ISSUE).map(|(_, all)| all);
+    let base = format!("is:issue is:open archived:false {MARK}");
+    let find =
+        |who: &str| repos::search(&config, &format!("{base} {who}"), ISSUE).map(|(_, found)| found);
     let (asked, mine) = thread::scope(|t| {
         let asked = t.spawn(|| find("assignee:@me -author:@me"));
         (asked.join().unwrap(), find("author:@me"))

@@ -57,17 +57,17 @@ bun install && bun run app
 
 Press **Sign in with GitHub**, and type the code Sift shows on the page that opens. Sift brings GitHub's own command line tool, [`gh`](https://cli.github.com), for this. If you already use `gh` and are signed in, Sift uses that and skips this step.
 
-Then it asks whose pull requests to show, and when Claude may read them. You can change both in Settings (`⌘,`).
+Then it asks which repositories to show, and when Claude may read them. You can change both in Settings (`⌘,`).
 
 ## Everything it does
 
 **Your queue**
 
-- Every open pull request that asks for your review, across the organisations you choose, grouped by what it needs from you. Stacked pull requests show as one item, and you can read the whole stack as one diff.
+- Every open pull request that asks for your review, across the repositories you choose, grouped by what it needs from you. Stacked pull requests show as one item, and you can read the whole stack as one diff.
 - A fast lane for low-risk changes with green checks and no bugs found by a second read.
 - Sort by who it unblocks, or fit the list into 10 or 20 minutes. In focus mode, Sift takes you through them one at a time.
 - Snooze until tomorrow or the next push. The menu bar shows how many are waiting.
-- `⌘K` finds any pull request in your organisations, every action, and any line in the diffs of your lists. Narrow it with `risk:high`, `from:kim`, `checks:failing` or `file:auth`, or ask in plain words and Claude writes the filters.
+- `⌘K` finds any pull request in your repositories, every action, and any line in the diffs of your lists. Narrow it with `risk:high`, `from:kim`, `checks:failing` or `file:auth`, or ask in plain words and Claude writes the filters.
 
 **Reviewing**
 
@@ -91,7 +91,7 @@ Then it asks whose pull requests to show, and when Claude may read them. You can
 
 **With another AI, if you let it in**
 
-- Codex, Gemini CLI, Claude Code or any AI that speaks MCP can read your queue and hand in review comments, under **Settings, AI sessions**. Each is off until you turn it on, for the organisations you choose.
+- Codex, Gemini CLI, Claude Code or any AI that speaks MCP can read your queue and hand in review comments, under **Settings, AI sessions**. Each is off until you turn it on, for the organisations you choose, and gets nothing outside your repositories.
 - A comment must quote code that is in the diff, or Sift refuses it. You keep or drop each one. No AI can approve, post or merge through Sift.
 - It can also stop and ask you to allow something, such as running a command. Your answer goes back to it, and Sift does nothing else with it.
 
@@ -143,15 +143,15 @@ Right-click the icon and choose **Options** to send every open pull request tab 
 
 ## PR links in any app
 
-On the **Links** page of the settings, turn on **Open PR links from other apps here**. macOS then asks to make Sift your default browser. A link to a PR of an owner you chose opens in Sift, also from a mail that Outlook wrapped. Everything else goes on to the browser you had. Turn it off there, or pick another browser in System Settings. Sift keeps no list of the links it passes on.
+On the **Links** page of the settings, turn on **Open PR links from other apps here**. macOS then asks to make Sift your default browser. A link to a PR in a repository you chose opens in Sift, also from a mail that Outlook wrapped. Everything else goes on to the browser you had. Turn it off there, or pick another browser in System Settings. Sift keeps no list of the links it passes on.
 
 A link you copied works too. Paste it in Sift with ⌘V, anywhere outside a text box. The same page shows every way in, and can count what you still open GitHub for.
 
 ## What it sends, and where
 
-- **GitHub:** Sift works through your own `gh` login, and only with the organisations you choose. It never sees your token's value beyond that tool.
+- **GitHub:** Sift works through your own `gh` login, and only with the repositories you choose. It asks how many pull requests wait for you in others, and gets a number, never what they are. It never sees your token's value beyond that tool.
 - **Claude:** when Claude is on, the title, description, diff and comments of a pull request go to Claude through your own Claude Code account. For a drafted review, Claude can also read the rest of that repository's code. Reading in the background costs about US$0.10 for a typical PR at API prices, or counts towards your plan. Questions are one more read, when you stay on a pull request that is not low risk or press `Q`. Each version of the code is read once. Choose **Off** and nothing goes to Claude.
-- **Another AI, only if you let it in:** the titles, descriptions, sizes and check results of the pull requests in the organisations you gave it, and the summaries Claude wrote. The diff goes too only if you turn that on. It goes to the company behind that AI, through its own session on your Mac.
+- **Another AI, only if you let it in:** the titles, descriptions, sizes and check results of the pull requests in your repositories of the organisations you gave it, and the summaries Claude wrote. The diff goes too only if you turn that on. It goes to the company behind that AI, through its own session on your Mac.
 - **This repository:** once a day Sift asks GitHub whether there is a new release.
 - **Your phone, if you pair one:** open questions, the lines of code they are about, and the title and summary of those pull requests. Also the title, author, risk and checks of those you have read. All of it is encrypted and comes straight from your Mac over the network both are on. While a phone is paired, Sift listens on port 47438 for it. The phone never gets your GitHub login. An unpaired phone deletes its copy the next time it reaches your Mac, so pair only one that you lock.
 - **Nowhere else.** There are no analytics. Everything Sift remembers is in `~/Library/Application Support/dev.sift.desktop` on your Mac. The code, descriptions and Claude's answers are deleted 30 days after a pull request closes. Your own work stays until you remove Sift: drafts, what you approved or commented, and what Sift learned from it.

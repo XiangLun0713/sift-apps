@@ -34,13 +34,7 @@ fn who_uses(
 /// Fetches the code of a PR into Sift's own folder, when you ask for it. Claude is not involved.
 #[tauri::command(async)]
 fn get_code(app: AppHandle, trees: State<'_, code::Trees>, pr: Value) -> Result<(), String> {
-    let text = |v: &Value| v.as_str().unwrap_or_default().to_string();
-    let named = PrRef {
-        owner: text(&pr["repository"]["owner"]["login"]),
-        repo: text(&pr["repository"]["name"]),
-        number: pr["number"].as_u64().unwrap_or_default(),
-    };
-    ours(&app, &named)?;
+    ours(&app, &PrRef::of(&pr))?;
     let done = trees.with(&code_folder(&app)?, &pr, |_| Ok(()));
     log(&app, &format!("code of {}: {done:?}", claude::name(&pr)));
     done

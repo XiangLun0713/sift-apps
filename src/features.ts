@@ -1,4 +1,5 @@
 import { after } from './after';
+import { allowed } from './allowed';
 import { clash } from './clash';
 import { day } from './day/TimeChoice';
 import { doors } from './doors';
@@ -39,5 +40,6 @@ export const FEATURES: Feature[] = [
   phone,
   plugins,
   doors,
+  allowed,
   readingAids,
 ];

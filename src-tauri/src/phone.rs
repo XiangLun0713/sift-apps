@@ -165,7 +165,7 @@ fn listen(app: &AppHandle) -> Result<Arc<AtomicBool>, String> {
     log(&app, "phone: the port is open");
     thread::spawn(move || {
         serve(&door, &tls, &stopped, move |request| {
-            let owners = config(&app);
+            let list = config(&app);
             let page = |path: &str| {
                 let found = app.asset_resolver().get(format!("phone/{path}"))?;
                 Some(Page {
@@ -176,7 +176,7 @@ fn listen(app: &AppHandle) -> Result<Arc<AtomicBool>, String> {
             let desk = Desk {
                 store: &app.state::<Store>(),
                 phones: &app.state::<Phones>(),
-                has: &|owner| owners.as_ref().ok().map(|c| c.has(owner)),
+                has: &|pr| list.as_ref().ok().map(|c| c.has(&pr.owner, &pr.repo)),
                 page: &page,
             };
             let (reply, news) = desk.answer(&request);

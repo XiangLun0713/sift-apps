@@ -30,13 +30,7 @@ fn questions(
         _ => Ask::Never,
     };
     if how == Ask::Never {
-        let part = |v: &Value| v.as_str().unwrap_or_default().to_string();
-        let named = PrRef {
-            owner: part(&pr["repository"]["owner"]["login"]),
-            repo: part(&pr["repository"]["name"]),
-            number: pr["number"].as_u64().unwrap_or(0),
-        };
-        ours(&app, &named)?;
+        ours(&app, &PrRef::of(&pr))?;
     } else {
         may_read(&app, &pr)?;
     }

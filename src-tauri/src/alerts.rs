@@ -1,6 +1,6 @@
 //! Decides when one of your own PRs needs you, by comparing it with the last check.
 
-use crate::{checks, github, pr::PrRef, store::Store};
+use crate::{checks, config::Config, pr::PrRef, repos, store::Store};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use std::{
@@ -221,12 +221,11 @@ fn compare(memory: Option<Memory>, me: &str, prs: &[Value]) -> (Memory, Vec<Aler
 }
 
 /// Asks GitHub about your open PRs and says which of them need you since the last check.
-pub fn check(store: &Store, scope: &str) -> Result<Vec<Alert>, String> {
+pub fn check(store: &Store, config: &Config) -> Result<Vec<Alert>, String> {
     // "Check now" can run beside the timer, and both would send the same alerts.
     static ONE_AT_A_TIME: Mutex<()> = Mutex::new(());
     let _turn = ONE_AT_A_TIME.lock().unwrap_or_else(|e| e.into_inner());
-    let mine = format!("is:pr is:open archived:false {scope} author:@me");
-    let (me, prs) = github::search(&mine, PR)?;
+    let (me, prs) = repos::search(config, "is:pr is:open archived:false author:@me", PR)?;
     let memory = store.get(KEY).and_then(|m| serde_json::from_str(&m).ok());
     let (memory, mut alerts) = compare(memory, &me, &prs);
     let text = serde_json::to_string(&memory).map_err(|e| e.to_string())?;
@@ -459,17 +458,20 @@ mod tests {
         assert_eq!(q.chars().count(), "lee: ".len() + 161);
     }
 
-    /// `SIFT_SCOPE='user:<name>' cargo test your_real_prs -- --ignored --nocapture` shows what would be told if all were new.
+    /// `SIFT_OWNER=<name> cargo test your_real_prs -- --ignored --nocapture` shows what would be told if all were new.
     #[test]
     #[ignore = "asks GitHub"]
     fn your_real_prs() {
         let store = Store::memory();
-        let scope = std::env::var("SIFT_SCOPE").unwrap();
-        assert_eq!(check(&store, &scope).unwrap(), []);
+        let config = Config {
+            owners: vec![std::env::var("SIFT_OWNER").unwrap()],
+            ..Config::default()
+        };
+        assert_eq!(check(&store, &config).unwrap(), []);
         store.put(KEY, r#"{"newest":"","prs":{}}"#).unwrap();
-        for a in check(&store, &scope).unwrap() {
+        for a in check(&store, &config).unwrap() {
             println!("{a:#?}");
         }
-        assert_eq!(check(&store, &scope).unwrap(), []);
+        assert_eq!(check(&store, &config).unwrap(), []);
     }
 }

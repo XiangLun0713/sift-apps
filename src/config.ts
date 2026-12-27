@@ -4,7 +4,10 @@ export type Reading = 'all' | 'opened' | 'off';
 export type TagStyle = 'letters' | 'words' | 'none';
 /** The same fields as `Config` in Rust. */
 export type Config = {
+  /** Once you have chosen repositories, only the owners of those. */
   owners: string[];
+  /** The repositories Sift may touch, as `owner/name`. Null until you were asked, and then all of `owners` count. */
+  repos: string[] | null;
   reading: Reading;
   tags: TagStyle;
   about: string;

@@ -1,9 +1,10 @@
 //! Turns a question such as "what did Kim change in sign-in?" into filters you could have typed yourself.
 
-use super::{People, Person, s};
+use super::{People, Person};
 use crate::{
     claude::{self, Place},
     config::{Config, Reading},
+    pr::PrRef,
     store::Store,
 };
 use serde_json::Value;
@@ -16,7 +17,7 @@ const LONGEST: usize = 300;
 /// Who wrote the PRs in your lists, by login, with their names where they are known.
 fn authors(store: &Store, config: &Config) -> BTreeMap<String, String> {
     let read = |key: &str| store.get(key);
-    let names: Vec<Person> = (config.owners.iter())
+    let names: Vec<Person> = (config.owners_by_name().iter())
         .filter_map(|o| serde_json::from_str::<People>(&read(&format!("people:2:{o}"))?).ok())
         .flat_map(|p| p.all)
         .collect();
@@ -26,8 +27,11 @@ fn authors(store: &Store, config: &Config) -> BTreeMap<String, String> {
     ["asked", "mine", "agents"]
         .iter()
         .flat_map(|list| queue[list].as_array().into_iter().flatten())
-        // The list can be from before you changed your owners.
-        .filter(|pr| config.has(s(&pr["repository"]["owner"]["login"])))
+        // The queue can be from before you changed your list.
+        .filter(|pr| {
+            let at = PrRef::of(pr);
+            config.has(&at.owner, &at.repo)
+        })
         .filter_map(|pr| pr["author"]["login"].as_str())
         .map(|login| {
             let known = names.iter().find(|p| p.login == login);
@@ -80,7 +84,7 @@ mod tests {
 
     fn story() -> (Store, Config) {
         let store = Store::memory();
-        let pr = |owner: &str, who: &str| json!({ "title": "Secret title", "repository": { "owner": { "login": owner } }, "author": { "login": who } });
+        let pr = |owner: &str, who: &str| json!({ "title": "Secret title", "repository": { "name": "web", "owner": { "login": owner } }, "author": { "login": who } });
         let queue = json!({ "asked": [pr("acme", "kim42"), pr("acme", "guest"), pr("other", "stranger")], "mine": [pr("acme", "kim42")] });
         store.put("queue", &queue.to_string()).unwrap();
         let people = json!({ "at": 0, "all": [{ "login": "kim42", "name": "Kim Tan" }, { "login": "lee", "name": "Lee" }] });

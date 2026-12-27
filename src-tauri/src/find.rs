@@ -1,17 +1,19 @@
-//! Finds any PR of your owners by its number, title, author or text.
+//! Finds any PR in the repositories you allow by its number, title, author or text.
 
 use crate::{config::Config, github, pr::is_name, store::Store};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use std::{
     collections::HashSet,
+    thread,
     time::{SystemTime, UNIX_EPOCH},
 };
 
 mod filters;
+mod parts;
 pub use filters::filters;
 
-const FIELDS: &str = "nodes{... on PullRequest{number title state isDraft author{login} repository{name owner{login}}}}";
+const FIELDS: &str = "nodes{... on PullRequest{updatedAt number title state isDraft author{login} repository{name owner{login}}}}";
 const MOST: usize = 25;
 /// Searches that go out at once.
 const AT_ONCE: usize = 5;
@@ -213,7 +215,7 @@ fn merge(pages: &[&Value], text: &str, config: &Config) -> Vec<Found> {
                 },
             };
             // Words such as `repo:` typed in the search could reach outside.
-            let ours = config.has(&found.owner);
+            let ours = config.has(&found.owner, &found.repo);
             (ours && seen.insert((found.owner.to_lowercase(), found.repo.clone(), found.number)))
                 .then_some(found)
         })
@@ -231,7 +233,20 @@ pub fn find(store: &Store, config: &Config, text: &str) -> Result<Vec<Found>, St
     if text.trim().chars().count() < 2 {
         return Ok(Vec::new());
     }
-    let asked = searches(text, &config.scope(), &people(store, &config.owners));
+    let people = people(store, &config.owners_by_name());
+    let scopes = config.scopes();
+    let found: Vec<Result<Vec<Value>, String>> = thread::scope(|t| {
+        let each: Vec<_> = (scopes.iter())
+            .map(|scope| t.spawn(|| ask(&searches(text, scope, &people))))
+            .collect();
+        each.into_iter().map(|e| e.join().unwrap()).collect()
+    });
+    let pages = parts::side_by_side(found.into_iter().collect::<Result<_, _>>()?);
+    Ok(merge(&pages.iter().collect::<Vec<_>>(), text, config))
+}
+
+/// All searches of one scope at once, a page for each.
+fn ask(asked: &[String]) -> Result<Vec<Value>, String> {
     let names = &["a", "b", "c", "d", "e", "f"][..asked.len()];
     let head: Vec<String> = names.iter().map(|n| format!("${n}:String!")).collect();
     let body: String = names
@@ -244,9 +259,8 @@ pub fn find(store: &Store, config: &Config, text: &str) -> Result<Vec<Found>, St
         .copied()
         .zip(asked.iter().map(String::as_str))
         .collect();
-    let got = github::graphql(&query, &vars)?;
-    let pages: Vec<&Value> = names.iter().map(|n| &got["data"][*n]).collect();
-    Ok(merge(&pages, text, config))
+    let mut got = github::graphql(&query, &vars)?;
+    Ok(names.iter().map(|n| got["data"][*n].take()).collect())
 }
 
 #[cfg(test)]

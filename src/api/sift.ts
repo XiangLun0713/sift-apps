@@ -18,6 +18,8 @@ export type Status = {
   alerts: string;
   at_login: boolean;
   reading: number;
+  /** PRs that ask for your review in repositories you did not allow. Null when it is not known. */
+  missing: number | null;
 };
 
 /** Sift itself. */

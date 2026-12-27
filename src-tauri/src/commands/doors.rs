@@ -4,6 +4,7 @@ use crate::{
     app::{config, log},
     config::Config,
     feature,
+    pr::repository_in,
     store::{Door, Permission, Store, Suggestion},
 };
 use serde::Serialize;
@@ -47,7 +48,7 @@ fn named(name: &str) -> Result<String, String> {
 
 /// Letting an AI in for an owner that Sift itself may not look at would mean nothing, and looks as if it did.
 fn chosen(c: &Config, owners: Vec<String>) -> Result<Vec<String>, String> {
-    match owners.iter().find(|o| !c.has(o)) {
+    match owners.iter().find(|o| !c.names_owner(o)) {
         Some(o) => Err(format!("{o} is not among the organisations in Settings")),
         None => Ok(owners),
     }
@@ -80,9 +81,10 @@ fn remove_door(app: AppHandle, store: State<'_, Store>, name: String) -> Result<
 /// What an AI said while it was let in goes out of sight as soon as it is not.
 fn still_let_in(c: &Config, doors: &[Door], all: Vec<Suggestion>) -> Vec<Suggestion> {
     let may = |s: &Suggestion| {
-        let owner = s.pr.split('/').next().unwrap_or_default();
+        let (owner, name) = repository_in(&s.pr).unwrap_or_default();
         let door = doors.iter().find(|d| d.name.eq_ignore_ascii_case(&s.door));
-        c.has(owner) && door.is_some_and(|d| d.owners.iter().any(|o| o.eq_ignore_ascii_case(owner)))
+        c.has(owner, name)
+            && door.is_some_and(|d| d.owners.iter().any(|o| o.eq_ignore_ascii_case(owner)))
     };
     all.into_iter().filter(may).collect()
 }
@@ -105,7 +107,7 @@ fn decide_suggestion(store: State<'_, Store>, id: i64, keep: bool) -> Result<boo
 fn still_asking(c: &Config, doors: &[Door], all: Vec<Permission>) -> Vec<Permission> {
     let on = |q: &Permission| {
         let door = doors.iter().find(|d| d.name.eq_ignore_ascii_case(&q.door));
-        door.is_some_and(|d| d.owners.iter().any(|o| c.has(o)))
+        door.is_some_and(|d| d.owners.iter().any(|o| c.names_owner(o)))
     };
     all.into_iter().filter(on).collect()
 }

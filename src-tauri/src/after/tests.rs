@@ -231,7 +231,7 @@ fn follows_a_real_merge() {
     );
     let n = pr.number.to_string();
     let vars = [("o", &*pr.owner), ("r", &*pr.repo), ("n", &*n)];
-    let answer = github::graphql(&query, &vars).unwrap();
+    let answer = crate::github::graphql(&query, &vars).unwrap();
     let m = found(&answer["data"]["repository"]["pullRequest"]).unwrap();
     println!("{:#?}", look(&m));
 }

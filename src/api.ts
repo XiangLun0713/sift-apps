@@ -16,6 +16,7 @@ import { plugins } from './api/plugins';
 import { questions } from './api/questions';
 import { queue } from './api/queue';
 import { reading } from './api/reading';
+import { repos } from './api/repos';
 import { search } from './api/search';
 import { sift } from './api/sift';
 import { stack } from './api/stack';
@@ -63,6 +64,7 @@ export const api = {
   ...questions,
   ...queue,
   ...reading,
+  ...repos,
   ...search,
   ...sift,
   ...stack,

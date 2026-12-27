@@ -31,7 +31,7 @@ test('two features never share a name', () => {
     'e2e/fake has two answers for one',
   ]);
 });
-test('a command that takes a PR has to check its owner, in any file', () => {
+test('a command that takes a PR has to ask for its repository, in any file', () => {
   const make = (body: string, head = 'fn merge(app: AppHandle, pr: PrRef)') => [
     file(`#[tauri::command(async)]\n${head} {\n    ${body}\n}`, 'stacks.rs'),
   ];
@@ -44,6 +44,9 @@ test('a command that takes a PR has to check its owner, in any file', () => {
     'fn merge(\n    all: Vec<PrRef>,\n)',
     'fn read(pr: Value)',
     'fn open(at: Branch)',
+    'fn pack(prs: Vec<Packed>)',
+    'fn labels(owner: String, repo: String)',
+    'fn files(pr: Value)',
   ])
     expect(guarded(make('go(&pr)', head))).toHaveLength(1);
   expect(guarded(make('go(&text)', 'fn stack(text: String)'))).toEqual([]);
