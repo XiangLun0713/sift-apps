@@ -101,7 +101,7 @@ function fresh(files: ChangedFile[], shipped: ChangedFile[]): number {
   return now;
 }
 
-const number = (n: number) => n.toLocaleString('en-GB');
+const { format: number } = new Intl.NumberFormat('en-GB');
 const rated = new WeakMap<ChangedFile[], string | null>();
 /** Fixed rules only, so nothing written in a PR can talk its rating down. What your scripts found counts as facts. */
 export function rate(files: ChangedFile[], rules: RiskRules, scripted: Found[] = []): { risk: Risk; why: string[] } {
