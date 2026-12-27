@@ -21,6 +21,8 @@ jobs:
           - { os: ubuntu-latest, run: 2, slow: work-on-move }
           - { os: ubuntu-latest, run: 3, slow: work-on-move }
           - { os: ubuntu-latest, run: 1, slow: list-on-key }
+          - { os: ubuntu-latest, run: 4, slow: work-on-move }
+          - { os: ubuntu-latest, run: 5, slow: work-on-move }
     runs-on: ${{ matrix.os }}
     timeout-minutes: 15
     steps:
