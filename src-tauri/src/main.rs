@@ -103,6 +103,7 @@ fn main() {
                 Some(done) => log(&handle, &format!("remind later of {pr}: {done:?}")),
                 None => open_pr(&handle, pr, "alert"),
             });
+            pet::try_out::start(app.handle().clone());
             poll::start(app.handle().clone());
             phone::settle(app.handle());
             mcp::watch(app.handle().clone());

@@ -13,6 +13,7 @@ use tauri::{AppHandle, Emitter, State, WebviewWindow};
 
 mod over;
 mod screens;
+pub mod try_out;
 mod windows;
 
 feature![set_pet, pet_now, pet_pointer, pet_takes, ask_pet];
@@ -85,6 +86,9 @@ fn pet_pointer(
     window: WebviewWindow,
     now: State<'_, Now>,
 ) -> Result<Option<(f64, f64)>, String> {
+    if let Some(n) = WINDOWS.iter().position(|w| *w == window.label()) {
+        try_out::ASKS[n].fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+    }
     let at = windows::pointer(&app).map_err(|e| e.to_string())?;
     let found = now.places().pointer(window.label(), at);
     if let Some(Pointer::Elsewhere { new: true }) = found {
@@ -111,6 +115,7 @@ fn pet_takes(window: WebviewWindow, takes: bool) -> Result<(), String> {
 /// Passes on what you asked the pet. The main window answers, and shows itself when there is a PR to see.
 #[tauri::command(async)]
 fn ask_pet(app: AppHandle, ask: Ask) -> Result<(), String> {
+    try_out::asked(ask);
     if matches!(ask, Ask::Open | Ask::Home) {
         reveal(&app);
     }
