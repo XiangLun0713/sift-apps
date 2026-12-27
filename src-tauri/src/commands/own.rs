@@ -4,6 +4,7 @@ use crate::{
     app::{checkouts, config, log, ours, sent},
     edit, feature, github, given, handoff, own,
     pr::PrRef,
+    stacks::merge::Under,
     store::Store,
 };
 use tauri::{AppHandle, State};
@@ -78,9 +79,10 @@ fn merge(
     way: String,
     method: String,
     commit: String,
+    under: Option<Vec<Under>>,
 ) -> Result<(), String> {
     ours(&app, &pr)?;
-    let done = own::merge(&pr, &way, &method, &commit);
+    let done = own::merge(&pr, &way, &method, &commit, &under.unwrap_or_default());
     sent(&app, &format!("merge ({way}) of {pr}"), done)
 }
 

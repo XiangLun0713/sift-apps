@@ -224,9 +224,9 @@ fn live() {
         is(
             bad,
             "a merge of other code is refused",
-            own::merge(&pr, &way, "SQUASH", &"0".repeat(40)).is_err(),
+            own::merge(&pr, &way, "SQUASH", &"0".repeat(40), &[]).is_err(),
         );
-        step(bad, "merge", own::merge(&pr, &way, "SQUASH", &commit));
+        step(bad, "merge", own::merge(&pr, &way, "SQUASH", &commit, &[]));
         is(bad, "it is merged", soon(&pr, |p| p["state"] == "MERGED"));
     }
     assert!(bad.is_empty(), "failed: {bad:?}");

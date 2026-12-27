@@ -3,13 +3,18 @@
 use crate::{
     github,
     pr::PrRef,
+    stacks::merge::{self as stack, Under},
     write::{self, mutate},
 };
 use serde::Serialize;
 use serde_json::{Value, json};
 use std::{thread, time::Duration};
 
-const LOOK: &str = "query($o:String!,$r:String!,$n:Int!){repository(owner:$o,name:$r){viewerDefaultMergeMethod mergeCommitAllowed squashMergeAllowed rebaseMergeAllowed defaultBranchRef{name} pullRequest(number:$n){id viewerDidAuthor state isDraft baseRefName headRefOid mergeStateStatus isInMergeQueue isMergeQueueEnabled autoMergeRequest{enabledAt} viewerCanEnableAutoMerge reviewDecision mergeQueue{configuration{mergeMethod}} latestReviews(first:20){nodes{author{login} state}} reviewThreads(first:100){nodes{isResolved}} commits(last:1){nodes{commit{statusCheckRollup{contexts(first:100){totalCount nodes{... on CheckRun{name status conclusion} ... on StatusContext{context state}}}}}}}}}}";
+const LOOK: &str = concat!(
+    "query($o:String!,$r:String!,$n:Int!){repository(owner:$o,name:$r){viewerDefaultMergeMethod mergeCommitAllowed squashMergeAllowed rebaseMergeAllowed defaultBranchRef{name} pullRequest(number:$n){id viewerDidAuthor state isDraft baseRefName headRefOid ",
+    stack::fields!(),
+    " mergeStateStatus isInMergeQueue isMergeQueueEnabled autoMergeRequest{enabledAt} viewerCanEnableAutoMerge reviewDecision mergeQueue{configuration{mergeMethod}} latestReviews(first:20){nodes{author{login} state}} reviewThreads(first:100){nodes{isResolved}} commits(last:1){nodes{commit{statusCheckRollup{contexts(first:100){totalCount nodes{... on CheckRun{name status conclusion} ... on StatusContext{context state}}}}}}}}}}"
+);
 
 #[derive(Clone, Copy, Debug, PartialEq, Serialize)]
 #[serde(rename_all = "lowercase")]
@@ -39,6 +44,9 @@ pub struct Plan {
     pub failed: Vec<String>,
     pub running: Vec<String>,
     pub approved: Vec<String>,
+    /// The layers of a stack that merge along, the lowest first.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub under: Vec<Under>,
 }
 
 fn s(v: &Value) -> &str {
@@ -56,7 +64,7 @@ fn count(n: usize, one: &str, many: &str) -> String {
 /// `rules` is what GitHub lists for the target branch.
 fn plan(repo: &Value, rules: &Value) -> Plan {
     let pr = &repo["pullRequest"];
-    let base = s(&pr["baseRefName"]).to_string();
+    let base = stack::target(pr).to_string();
     let (mut passed, mut failed, mut running) = (0, Vec::new(), Vec::new());
     for c in nodes(&pr["commits"]["nodes"][0]["commit"]["statusCheckRollup"]["contexts"]) {
         let name = c["name"].as_str().or(c["context"].as_str()).unwrap_or("?");
@@ -182,6 +190,7 @@ fn plan(repo: &Value, rules: &Value) -> Plan {
         failed,
         running,
         approved,
+        under: Vec::new(),
     }
 }
 
@@ -209,8 +218,12 @@ fn fetch(pr: &PrRef) -> Result<Value, String> {
 
 fn planned(pr: &PrRef) -> Result<(Value, Plan), String> {
     let repo = fetch(pr)?;
-    let rules = github::rules(pr, s(&repo["pullRequest"]["baseRefName"]))?;
-    let plan = plan(&repo, &rules);
+    let p = &repo["pullRequest"];
+    let rules = github::rules(pr, stack::target(p))?;
+    let mut plan = plan(&repo, &rules);
+    if p["stack"].is_object() {
+        plan = stack::plan(p, &rules, plan)?;
+    }
     Ok((repo, plan))
 }
 
@@ -280,9 +293,26 @@ fn call(
     }
 }
 
-pub fn merge(pr: &PrRef, way: &str, method: &str, commit: &str) -> Result<(), String> {
+/// `under` are the layers you confirmed along with it. None for a PR that is in no stack.
+pub fn merge(
+    pr: &PrRef,
+    way: &str,
+    method: &str,
+    commit: &str,
+    under: &[Under],
+) -> Result<(), String> {
     let (repo, plan) = planned(pr)?;
     let (query, vars) = call(&repo, &plan, way, method, commit)?;
+    if plan.way != Way::Stop {
+        if plan.under != under {
+            return Err(
+                "The layers under it have changed since you looked, so nothing was merged.".into(),
+            );
+        }
+        if repo["pullRequest"]["stack"].is_object() {
+            return stack::merge(pr, plan.way, method, commit);
+        }
+    }
     mutate(query, vars)
 }
 
