@@ -105,5 +105,7 @@ test('the pet has no way to approve, post or merge', () => {
   for (const way of ['review', 'hold', 'answers', 'drafts', 'drafting', 'threads', 'remarks', 'notices', 'checked'])
     expect(code).not.toMatch(new RegExp(`\\bsift\\.${way}\\b|\\{[^}]*\\b${way}\\b[^}]*\\}: Sift\\b`));
   expect(code).not.toMatch(/\bown\.(openOwn|openEdit|confirmOwn|toDraft|close|reopen|save|update|handOff)\b/);
-  expect(code).not.toMatch(/\bapi\./);
+  // Only the four commands of its window on the desktop, which open and move nothing but the pet.
+  const calls = new Set([...code.matchAll(/\bapi\.(\w+)/g)].map((m) => m[1]!));
+  expect([...calls].sort()).toEqual(['askPet', 'petNow', 'petPointer', 'petTakes', 'setPet']);
 });

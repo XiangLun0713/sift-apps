@@ -1,7 +1,9 @@
 mod after;
 mod alerts;
 mod app;
+mod browser;
 mod checks;
+mod clash;
 mod claude;
 mod code;
 mod commands;
@@ -13,13 +15,17 @@ mod github;
 mod given;
 mod guess;
 mod handoff;
+mod links;
 #[cfg(test)]
 mod live;
 mod mcp;
 mod menu;
 mod notify;
+mod open;
 mod own;
+mod pet;
 mod phone;
+mod plans;
 mod plugins;
 mod poll;
 mod pr;
@@ -40,7 +46,6 @@ mod write;
 
 use app::{Shared, config, follow_link, log, open_pr, reveal, test_alert_now};
 use claude::Reader;
-use pr::PrRef;
 use std::{thread, time::Duration};
 use store::Store;
 use tauri::Manager;
@@ -67,6 +72,7 @@ fn main() {
         .manage(Reader::default())
         .manage(code::Trees::default())
         .manage(phone::Phones::default())
+        .manage(pet::Now::default())
         .invoke_handler(commands::run)
         .on_window_event(|window, event| {
             // Closing the window keeps the menu bar count running.
@@ -88,8 +94,8 @@ fn main() {
 
             let handle = app.handle().clone();
             app.deep_link().on_open_url(move |event| {
-                if let Some(pr) = event.urls().iter().find_map(|u| PrRef::parse(u.as_str())) {
-                    follow_link(&handle, pr);
+                for url in event.urls() {
+                    follow_link(&handle, url.as_str());
                 }
             });
             let handle = app.handle().clone();

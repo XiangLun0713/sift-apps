@@ -29,7 +29,7 @@ export function Panels({ sift, features, synced }: Props) {
           prs={everyPr(sift)}
           onPr={(p) => {
             notices.say(`Opening ${p.repo} #${p.number}`);
-            moves.openRef(p);
+            moves.openRef(p, p.spot);
           }}
           onAsk={config.reading === 'off' ? null : (question) => api.findFilters(question).then((a) => a.said)}
           onClose={close}

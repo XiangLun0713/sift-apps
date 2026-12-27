@@ -25,6 +25,9 @@ export type Suggestion = {
   why: string;
 };
 
+/** Something an AI wants to do itself, and has stopped for. `exactly` is the command, if there is one. */
+export type Permission = { id: number; door: string; what: string; exactly: string; why: string };
+
 /** Other AIs: who may come in, and what they suggested. */
 export const doors = {
   doors: () => invoke<{ program: string; all: Door[] }>('doors'),
@@ -33,4 +36,7 @@ export const doors = {
   suggestions: () => invoke<Suggestion[]>('suggestions'),
   /** False when it was decided on before. */
   decideSuggestion: (id: number, keep: boolean) => invoke<boolean>('decide_suggestion', { id, keep }),
+  permissions: () => invoke<Permission[]>('permissions'),
+  /** False when it was no longer waiting. */
+  answerPermission: (id: number, yes: boolean) => invoke<boolean>('answer_permission', { id, yes }),
 };

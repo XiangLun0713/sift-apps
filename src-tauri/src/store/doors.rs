@@ -65,7 +65,7 @@ fn door(r: &Row) -> rusqlite::Result<Door> {
     })
 }
 
-fn said(e: rusqlite::Error) -> String {
+pub(super) fn said(e: rusqlite::Error) -> String {
     e.to_string()
 }
 
@@ -112,6 +112,7 @@ impl Store {
         let all = db.transaction().map_err(said)?;
         for table in [
             "delete from suggestion where door = ?",
+            "delete from permission where door = ?",
             "delete from door where name = ?",
         ] {
             all.execute(table, [name]).map_err(said)?;

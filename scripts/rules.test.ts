@@ -39,7 +39,12 @@ test('a command that takes a PR has to check its owner, in any file', () => {
   expect(guarded(make('own::merge(&pr)'))).toEqual([
     'stacks.rs: merge takes a PR without calling ours() or may_read()',
   ]);
-  for (const head of ['pub async fn merge(pr: PrRef)', 'fn merge(\n    all: Vec<PrRef>,\n)', 'fn read(pr: Value)'])
+  for (const head of [
+    'pub async fn merge(pr: PrRef)',
+    'fn merge(\n    all: Vec<PrRef>,\n)',
+    'fn read(pr: Value)',
+    'fn open(at: Branch)',
+  ])
     expect(guarded(make('go(&pr)', head))).toHaveLength(1);
   expect(guarded(make('go(&text)', 'fn stack(text: String)'))).toEqual([]);
 });

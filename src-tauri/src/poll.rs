@@ -3,6 +3,7 @@
 use crate::{
     after, alerts,
     app::{Shared, config, log, update},
+    clash,
     claude::Reader,
     config::{Config, Reading},
     find, github, notify, scars,
@@ -85,6 +86,7 @@ pub fn poll(app: &AppHandle) {
             // Has the list of people ready, so the first search of the day is as quick as the others.
             find::people(&app.state::<Store>(), &config.owners);
             look_back(&app, &config);
+            clash::follow(&app, &queue);
             if config.reading == Reading::All {
                 read_all(&app, &queue);
             }

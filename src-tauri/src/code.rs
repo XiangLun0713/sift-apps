@@ -3,7 +3,11 @@
 //! The code is someone else's, so nothing in it may take effect: links become plain files, and settings
 //! that Claude Code would act on are never written to disk.
 
-use crate::{github, handoff::quoted, pr};
+use crate::{
+    github,
+    handoff::quoted,
+    pr::{self, PrRef},
+};
 use serde_json::Value;
 use std::{
     fs,
@@ -44,6 +48,22 @@ impl Trees {
         (0, self.slots[0].lock().unwrap_or_else(|e| e.into_inner()))
     }
 
+    /// Fetches commits without their history, and gives the folder of Sift's own copy that has them.
+    pub fn bring(&self, root: &Path, pr: &PrRef, oids: &[&str]) -> Result<PathBuf, String> {
+        let (owner, repo) = (&pr.owner, &pr.repo);
+        if !pr::is_name(owner) || !pr::is_name(repo) || !oids.iter().all(|o| github::is_commit(o)) {
+            return Err("This is not code of a PR".into());
+        }
+        let store = store_of(root, owner, repo);
+        let _one = self.fetching.lock().unwrap_or_else(|e| e.into_inner());
+        fetch(
+            &store,
+            &format!("https://github.com/{owner}/{repo}.git"),
+            oids,
+        )?;
+        Ok(store)
+    }
+
     /// Runs `work` in a folder that holds the PR's code at its newest commit.
     pub fn with<T>(
         &self,
@@ -68,7 +88,7 @@ impl Trees {
             fetch(
                 &store,
                 &format!("https://github.com/{owner}/{repo}.git"),
-                &oid,
+                &[&oid],
             )?;
         }
         if tree.exists() && show(&tree, &oid).is_ok() {
@@ -95,13 +115,14 @@ impl Trees {
     }
 }
 
-fn git(dir: &Path, args: &[&str]) -> Result<String, String> {
+/// Git with your login, where nothing in the repository can take effect.
+pub fn command(dir: &Path) -> Result<Command, String> {
     let login = format!(
         "credential.helper=!{} auth git-credential",
         quoted(&github::program()?.to_string_lossy())
     );
-    let out = Command::new("/usr/bin/git")
-        .current_dir(dir)
+    let mut git = Command::new("/usr/bin/git");
+    git.current_dir(dir)
         .env("GIT_TERMINAL_PROMPT", "0")
         .env("GIT_LFS_SKIP_SMUDGE", "1")
         .args(["-c", "credential.helper=", "-c", &login])
@@ -116,7 +137,12 @@ fn git(dir: &Path, args: &[&str]) -> Result<String, String> {
             "core.sparseCheckout=true",
             "-c",
             "core.sparseCheckoutCone=false",
-        ])
+        ]);
+    Ok(git)
+}
+
+pub fn git(dir: &Path, args: &[&str]) -> Result<String, String> {
+    let out = command(dir)?
         .args(args)
         .output()
         .map_err(|e| e.to_string())?;
@@ -127,7 +153,7 @@ fn git(dir: &Path, args: &[&str]) -> Result<String, String> {
     Err(format!("git: {}", error.lines().last().unwrap_or("failed")))
 }
 
-fn fetch(store: &Path, url: &str, oid: &str) -> Result<(), String> {
+pub fn fetch(store: &Path, url: &str, oids: &[&str]) -> Result<(), String> {
     if !store.join("HEAD").exists() {
         fs::create_dir_all(store).map_err(|e| e.to_string())?;
         git(store, &["init", "--quiet", "--bare"])?;
@@ -147,9 +173,8 @@ fn fetch(store: &Path, url: &str, oid: &str) -> Result<(), String> {
         "--filter=blob:none",
         "--no-tags",
         "origin",
-        oid,
     ];
-    git(store, &args).map(|_| ())
+    git(store, &[&args[..], oids].concat()).map(|_| ())
 }
 
 /// Moves the folder to a commit. Only files that differ are written.
@@ -211,7 +236,7 @@ mod tests {
         git(&from, &["config", "uploadpack.allowFilter", "true"]).unwrap();
 
         let store = root.join("store.git");
-        fetch(&store, &format!("file://{}", from.display()), &oid).unwrap();
+        fetch(&store, &format!("file://{}", from.display()), &[&oid]).unwrap();
         let tree = root.join("tree");
         let path = tree.to_string_lossy().into_owned();
         git(

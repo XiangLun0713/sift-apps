@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test';
-import { fromAddress, isWrapped, pasted, toAddress } from './address';
+import { fromAddress, isWrapped, pasted, tidied, toAddress } from './address';
 import cases from './cases.json';
 
 const PR = cases.pr;
@@ -38,6 +38,14 @@ test('a paste gives each PR once, also from behind words', () => {
   expect(pasted('Your review is wanted', html).map(toAddress)).toEqual([`${PR}#discussion_r9`]);
   expect(pasted(`${PR} ${PR}#issuecomment-7 ${PR}/files`).map(toAddress)).toEqual([`${PR}#issuecomment-7`]);
   expect(pasted('just words')).toEqual([]);
+});
+
+test('a comment keeps its words, and its wrapped PR links get short', () => {
+  expect(tidied(`Same as ${wrap(`${PR}?email_token=MADEUP#issuecomment-7`)}, see ${PR}/files?w=1.`)).toBe(
+    `Same as ${PR}#issuecomment-7, see ${PR}/files?w=1.`,
+  );
+  const other = wrap('https://example.com/a');
+  expect(tidied(other)).toBe(other);
 });
 
 test('knows an Outlook address, whatever is inside', () => {

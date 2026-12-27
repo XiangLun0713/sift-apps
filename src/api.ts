@@ -1,12 +1,17 @@
 /** Everything the interface can ask of the Rust side. Each feature has its own part in `src/api/`, and one line here. */
 import { after } from './api/after';
 import { checks } from './api/checks';
+import { clash } from './api/clash';
 import { doors } from './api/doors';
 import { drafting } from './api/drafting';
 import { guess } from './api/guess';
 import { judgement } from './api/judgement';
+import { links } from './api/links';
+import { open } from './api/open';
 import { own } from './api/own';
+import { pet } from './api/pet';
 import { phone } from './api/phone';
+import { plans } from './api/plans';
 import { plugins } from './api/plugins';
 import { questions } from './api/questions';
 import { queue } from './api/queue';
@@ -19,11 +24,16 @@ import { uses } from './api/uses';
 import { work } from './api/work';
 
 export type { AfterState, By, FailedCheck, Merged } from './api/after';
-export type { Door, Suggestion } from './api/doors';
+export type { Clash } from './api/clash';
+export type { Door, Permission, Suggestion } from './api/doors';
 export type { Decision, Opened, Score, Sealed, ToGuess } from './api/guess';
 export type { KnownPr, Later, ScarsPage, Suggested, TastePage } from './api/judgement';
+export type { LinkPlace } from './api/links';
+export type { Branch, BranchLook, NewPr, Pushed } from './api/open';
 export type { Behind, EditNow, Given, Label, Plan, Reviewer, Way } from './api/own';
+export type { PetAsk, PetNow } from './api/pet';
 export type { PhoneAnswer, PhoneState, PhoneYes } from './api/phone';
+export type { Issue, Place } from './api/plans';
 export type { Part, Plugin, Seen } from './api/plugins';
 export type { Question, Questions, Unsure } from './api/questions';
 export type { FoundPr, Queue } from './api/queue';
@@ -38,12 +48,17 @@ export type { Mark, StoredDrafts } from './api/work';
 export const api = {
   ...after,
   ...checks,
+  ...clash,
   ...doors,
   ...drafting,
   ...guess,
   ...judgement,
+  ...links,
+  ...open,
   ...own,
+  ...pet,
   ...phone,
+  ...plans,
   ...plugins,
   ...questions,
   ...queue,

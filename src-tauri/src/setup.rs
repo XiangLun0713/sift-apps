@@ -1,7 +1,7 @@
 //! What the first-run setup needs to know: whether `gh` and Claude Code are there, and whose PRs you can see.
 //! It also signs in to GitHub, through `gh`, so Sift itself never holds the token.
 
-use crate::{claude, feature, github};
+use crate::{browser, claude, feature, github};
 use serde::Serialize;
 use serde_json::Value;
 use std::{
@@ -195,12 +195,13 @@ fn copy(text: &str) -> std::io::Result<bool> {
 /// Opens GitHub's page for the code. The event `signed-in` follows, with what went wrong or nothing.
 #[tauri::command(async)]
 fn sign_in(app: AppHandle) -> Result<Code, String> {
+    let teller = app.clone();
     let code = start(&github::program()?, move |done| {
-        let _ = app.emit("signed-in", done.err());
+        let _ = teller.emit("signed-in", done.err());
     })?;
     let copied = copy(&code).unwrap_or(false);
     // The screen has a link to the page too, for when this fails.
-    let _ = Command::new("/usr/bin/open").arg(PAGE).status();
+    let _ = browser::open(&app, PAGE);
     Ok(Code { code, copied })
 }
 

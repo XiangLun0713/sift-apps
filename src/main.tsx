@@ -1,5 +1,9 @@
 import { createRoot } from 'react-dom/client';
 import './app.css';
+import { DeskPet } from './pet/DeskPet';
 import { Start } from './Start';
 
-createRoot(document.getElementById('root')!).render(<Start />);
+createRoot(document.getElementById('root')!).render(
+  // The window of the pet on the desktop shows nothing else of Sift, and may not ask for it either.
+  location.hash === '#pet' ? <DeskPet /> : <Start />,
+);

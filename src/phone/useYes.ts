@@ -31,8 +31,8 @@ export function useYes(
     return () => void off.then((f) => f());
   }, [collect]);
 
-  const tools = useRef({ knownOf, hold, approveAway });
-  tools.current = { knownOf, hold, approveAway };
+  const tools = useRef({ knownOf, hold, approveAway, idle: outbox.idle });
+  tools.current = { knownOf, hold, approveAway, idle: outbox.idle };
   const busy = useRef(false);
   const free = ready && outbox.label === null;
   useEffect(() => {
@@ -40,17 +40,28 @@ export function useYes(
     if (!yes || !free || busy.current) return;
     busy.current = true;
     const key = nameOf(yes.pr.owner, yes.pr.repo, yes.pr.number);
+    /** False when it has to wait for its turn again. */
     const go = async () => {
       const { pr, known } = await tools.current.knownOf(key);
       const why = refuse(yes.commit, pr, known);
-      if (why || !pr) return tools.current.hold(`yes ${key} ${yes.commit}`, key, why ?? '');
+      if (why || !pr) {
+        tools.current.hold(`yes ${key} ${yes.commit}`, key, why ?? '');
+        return true;
+      }
+      // You may have approved another one meanwhile, and that one keeps its five seconds.
+      if (!tools.current.idle()) return false;
       tools.current.approveAway(pr, finesOf(known.questions, known.fine));
+      return true;
     };
-    go()
-      .catch(say)
-      .finally(() => {
+    void go()
+      .catch((e) => {
+        say(e);
+        return true;
+      })
+      .then((over) => {
         busy.current = false;
-        setWaiting((old) => old.slice(1));
+        // A new list also when nothing left it, so that this looks again.
+        setWaiting((old) => old.slice(over ? 1 : 0));
       });
   }, [waiting, free, say]);
 }

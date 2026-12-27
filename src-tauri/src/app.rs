@@ -1,7 +1,9 @@
 //! What every command builds on: the log, your settings, the window, and who may be asked about what.
 
 use crate::{
+    browser,
     config::{Config, Reading},
+    links::{self, Link, Spot},
     notify,
     pr::PrRef,
 };
@@ -20,8 +22,13 @@ use tauri::{AppHandle, Emitter, Manager};
 pub struct Shell {
     pub problem: Option<String>,
     pub opened: Option<PrRef>,
+    /// The place in that PR that the link points at.
+    pub spot: Option<Spot>,
     /// Goes up each time, so the same PR can be opened twice in a row.
     pub opens: u64,
+    /// PRs to choose from: all the tabs you sent, or one whose owner is not in Settings. `piles` goes up each time.
+    pub pile: Vec<Link>,
+    pub piles: u64,
     pub syncing: bool,
 }
 
@@ -58,9 +65,12 @@ pub fn reveal(app: &AppHandle) {
     }
 }
 
-pub fn open_pr(app: &AppHandle, pr: PrRef, from: &'static str) {
+pub fn open_pr(app: &AppHandle, link: impl Into<Link>, from: &'static str) {
+    let Link { pr, spot } = link.into();
     log(app, &format!("opened {pr} from {from}"));
-    update(app, |s| (s.opened, s.opens) = (Some(pr), s.opens + 1));
+    update(app, |s| {
+        (s.opened, s.spot, s.opens) = (Some(pr), spot, s.opens + 1);
+    });
     reveal(app);
 }
 
@@ -74,14 +84,20 @@ pub fn config(app: &AppHandle) -> Result<Config, String> {
     Config::load(&config_file(app)?)
 }
 
-/// Any page can open a `sift://` link, so only PRs of your owners are followed.
-pub fn follow_link(app: &AppHandle, pr: PrRef) {
-    match config(app) {
-        Ok(c) if c.has(&pr.owner) => open_pr(app, pr, "link"),
-        _ => {
-            log(app, "ignored a link from outside your organisations");
-            let _ = app.emit("refused", pr.owner);
-            reveal(app);
+/// Any page can open a `sift://` link, so only PRs of your owners are opened at once. You decide about the rest.
+pub fn follow_link(app: &AppHandle, link: &str) {
+    if link.starts_with("http") {
+        return follow_web(app, link);
+    }
+    match Link::from_sift(link) {
+        Some(link) if config(app).is_ok_and(|c| c.has(&link.pr.owner)) => {
+            open_pr(app, link, "link");
+        }
+        Some(link) => offer(app, vec![link]),
+        None => {
+            if let Some(all) = links::several(link) {
+                offer(app, all);
+            }
         }
     }
 }
@@ -100,6 +116,28 @@ pub fn checkouts(app: &AppHandle) -> Result<Option<PathBuf>, String> {
 pub fn code_folder(app: &AppHandle) -> Result<PathBuf, String> {
     let cache = app.path().app_cache_dir().map_err(|e| e.to_string())?;
     Ok(cache.join("code"))
+}
+
+/// Only comes in once you let Sift take over links. All that it does not show goes on to your browser, unread.
+fn follow_web(app: &AppHandle, link: &str) {
+    match Link::from_web(link) {
+        Some(at) if config(app).is_ok_and(|c| c.has(&at.pr.owner)) => open_pr(app, at, "web link"),
+        _ => {
+            let (app, link) = (app.clone(), link.to_owned());
+            // macOS hands links over on the main thread, which must not wait for another app.
+            std::thread::spawn(move || {
+                if browser::open(&app, &link).is_err() {
+                    log(&app, "a link could not be passed on to the browser");
+                }
+            });
+        }
+    }
+}
+
+fn offer(app: &AppHandle, pile: Vec<Link>) {
+    log(app, &format!("{} links to choose from", pile.len()));
+    update(app, |s| (s.pile, s.piles) = (pile, s.piles + 1));
+    reveal(app);
 }
 
 pub fn ours(app: &AppHandle, pr: &PrRef) -> Result<(), String> {

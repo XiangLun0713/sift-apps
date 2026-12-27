@@ -45,7 +45,7 @@ body{width:1280px;background:${COLOURS[t].back};color:${COLOURS[t].ink};font-fam
 .art{position:relative;width:1280px;overflow:hidden;border-radius:20px;background:${COLOURS[t].back}}
 .bars{position:absolute;inset:0;display:flex;align-items:flex-end;gap:12px;padding:0 24px}.bars i{flex:1;border-radius:8px 8px 0 0}
 .name{position:relative;display:flex;align-items:center;gap:22px;padding:58px 0 0 72px}.name img{width:92px;height:92px;filter:drop-shadow(0 0 1px ${COLOURS[t].mid})}
-h1{font:600 60px/1 ui-serif,"New York",Georgia,serif;letter-spacing:-.02em}.name p{font-size:23px;line-height:1.35;color:${COLOURS[t].mid};margin-top:9px}
+h1{font:600 60px/1 ui-serif,"New York",Charter,Georgia,serif;letter-spacing:-.02em}.name p{font-size:23px;line-height:1.35;color:${COLOURS[t].mid};margin-top:9px}
 .win{position:absolute;overflow:hidden;border-radius:14px;box-shadow:0 0 0 1px ${COLOURS[t].edge},0 30px 80px ${COLOURS[t].shade}}.win img{display:block;width:100%}
 .lights{position:absolute;display:flex;gap:7.5px}.lights i{width:11.5px;height:11.5px;border-radius:50%}
 </style>${body}`;

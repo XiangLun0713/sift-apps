@@ -47,10 +47,12 @@ async function take(browser: Browser, theme: Theme, icon: string) {
   await page.mouse.move(700, 880);
   await page.clock.runFor(400);
 
+  // Both questions are fine. Then Claude drafts, and the first comment is kept.
+  await page.keyboard.press('y');
+  await page.keyboard.press('y');
   await page.keyboard.press('d');
   await page.locator('.review').waitFor();
-  await page.keyboard.press('y');
-  await page.keyboard.press('y');
+  await page.locator('.card').first().getByRole('button', { name: 'Keep' }).click();
   await page.clock.runFor(4_000);
   await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
   await frame(

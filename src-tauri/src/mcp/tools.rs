@@ -1,24 +1,32 @@
-//! The three things an AI can do: see what is waiting, read one PR, and hand in comments. There is no fourth.
+//! The four things an AI can do: see what is waiting, read one PR, hand in comments, and ask you to allow something.
+//! There is no fifth.
 
 use super::proof;
 use crate::{
     claude, github,
     poll::SYNCED,
-    store::{Comment, Door, Store},
+    store::{Answer, Comment, Door, Store},
 };
 use serde_json::{Value, json};
+use std::{
+    thread,
+    time::{Duration, Instant},
+};
 
 /// How much of a diff goes out at once, in characters.
 const DIFF: usize = 60_000;
 const COMMENTS: usize = 30;
 const TEXT: usize = 2_000;
 const SHORT: usize = 600;
+const LINE: usize = 160;
 
 /// An AI that was let in, and the owners it may see right now.
 pub struct Guest<'a> {
     pub store: &'a Store,
     pub door: Door,
     pub owners: Vec<String>,
+    /// How long a question may wait for its answer in one go. Some sessions give up after a minute.
+    pub patience: Duration,
 }
 
 type Run = fn(&Guest, &Value) -> Result<Value, String>;
@@ -30,7 +38,7 @@ struct Tool {
     run: Run,
 }
 
-const TOOLS: [Tool; 3] = [
+const TOOLS: [Tool; 4] = [
     Tool {
         name: "whats_waiting",
         about: "The pull requests that wait for this person's review in Sift, and their own open ones.",
@@ -70,6 +78,19 @@ const TOOLS: [Tool; 3] = [
         },
         reads: false,
         run: suggest,
+    },
+    Tool {
+        name: "ask_first",
+        about: "Asks this person to allow one thing you are about to do yourself, such as running a command, and waits for the answer. When it says waiting, call it again with the same words, or go on with other work. Not for approving, posting on or merging a pull request: only they do that.",
+        input: || {
+            json!({ "type": "object", "required": ["what", "why"], "additionalProperties": false, "properties": {
+                "what": { "type": "string", "description": "What you want to do, in one short line" },
+                "exactly": { "type": "string", "description": "The command or change itself, word for word" },
+                "why": { "type": "string", "description": "Why it is needed" },
+            } })
+        },
+        reads: false,
+        run: ask_first,
     },
 ];
 
@@ -243,6 +264,51 @@ fn suggest(guest: &Guest, input: &Value) -> Result<Value, String> {
         "comments": results,
         "next": "They decide in Sift. Nothing is posted until they do it themselves.",
     }))
+}
+
+/// What they see must be what will be done, so nothing is cut or cleaned away in silence.
+fn whole(input: &Value, field: &str, most: usize) -> Result<String, String> {
+    let text = s(&input[field]).trim();
+    if clean(text, usize::MAX) != text {
+        return Err(format!(
+            "\"{field}\" holds characters that cannot be seen. Leave them out"
+        ));
+    }
+    if text.chars().count() > most {
+        return Err(format!("\"{field}\" is longer than {most} characters"));
+    }
+    Ok(text.into())
+}
+
+fn ask_first(guest: &Guest, input: &Value) -> Result<Value, String> {
+    let (what, why) = (whole(input, "what", LINE)?, whole(input, "why", SHORT)?);
+    if what.is_empty() || what.contains('\n') || why.is_empty() {
+        return Err("Say what you want to do in one line, and why".into());
+    }
+    let exactly = whole(input, "exactly", TEXT)?;
+    let from = Instant::now();
+    loop {
+        let answer = guest.store.raise(&guest.door.name, &what, &exactly, &why)?;
+        let (word, next) = match answer {
+            Answer::Yes => (
+                "allowed",
+                "This covers exactly this one thing, once. It never covers approving, posting on or merging a pull request.",
+            ),
+            Answer::No => (
+                "refused",
+                "Do not do it, and do not look for a way around it.",
+            ),
+            Answer::Waiting if from.elapsed() < guest.patience => {
+                thread::sleep(Duration::from_millis(500));
+                continue;
+            }
+            Answer::Waiting => (
+                "waiting",
+                "They have not answered yet, so do not do it. Ask again with the same words.",
+            ),
+        };
+        return Ok(json!({ "answer": word, "next": next }));
+    }
 }
 
 fn hand_in(guest: &Guest, pr: &str, head: &str, files: &[Value], c: &Value) -> Result<u32, String> {

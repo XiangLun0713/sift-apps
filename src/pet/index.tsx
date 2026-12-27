@@ -1,6 +1,7 @@
 import { feature } from '../feature';
 import { PetIcon } from '../Icons';
 import { pageOf } from '../shell/slots';
+import { PetMaker } from './PetMaker';
 import { PetPage } from './PetPage';
 import { PetWindow } from './PetWindow';
 import { type PetState, usePet } from './usePet';
@@ -13,6 +14,10 @@ export const pet = feature<PetState>({
   keys: (_, own) => ({ pet: own.flip }),
   actions: (_, own) => [
     { name: own.shown ? 'Hide the pet' : 'Show the pet', key: 'pet', also: 'animal avatar', run: own.flip },
+    own.shown && {
+      name: own.out ? 'Bring the pet back into Sift' : 'Let the pet out on the desktop',
+      run: () => own.goOut(!own.out),
+    },
     own.shown && { name: 'Ask the pet what to do first', run: own.askFirst },
   ],
   strip: ({ moves }) => (
@@ -26,6 +31,8 @@ export const pet = feature<PetState>({
       <PetIcon />
     </button>
   ),
-  pages: (_, own) => [{ id: 'pet', name: 'Pet', brief: () => <PetPage own={own} /> }],
-  over: (_, own) => own.shown && <PetWindow own={own} />,
+  pages: (_, own) => [
+    { id: 'pet', name: 'Pet', brief: () => <PetPage own={own} />, code: () => <PetMaker own={own.pets} /> },
+  ],
+  over: (_, own) => own.shown && !own.out && <PetWindow own={own} />,
 });

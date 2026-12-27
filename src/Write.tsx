@@ -1,4 +1,5 @@
 import { type ComponentProps, type RefObject, useRef, useState } from 'react';
+import { tidied } from './links/address';
 import { ACCEPT, extension, freeName, type Image, mentionAt, type Person, suggest } from './mention';
 import { useTalk } from './talk';
 
@@ -96,8 +97,19 @@ export function Write({ value, onText, box, images, onImage, onKeyDown, onBlur, 
         }}
         onPaste={(e) => {
           const files = [...e.clipboardData.files];
+          const text = e.clipboardData.getData('text/plain');
+          const short = tidied(text);
+          if (short !== text) {
+            e.preventDefault();
+            const from = e.currentTarget.selectionStart;
+            // As two steps, so that ⌘Z brings back what was pasted. React only sees the last one.
+            document.execCommand('insertText', false, text);
+            e.currentTarget.setSelectionRange(from, e.currentTarget.selectionEnd);
+            document.execCommand('insertText', false, short);
+            return;
+          }
           // Text copied from an app such as a spreadsheet can carry a picture of itself.
-          if (!files.length || e.clipboardData.getData('text/plain')) return;
+          if (!files.length || text) return;
           e.preventDefault();
           void take(files);
         }}

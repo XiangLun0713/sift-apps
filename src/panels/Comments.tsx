@@ -7,6 +7,8 @@ export const Comments = ({ sift: { remarks }, pr }: { sift: Sift; pr: Pr }) => (
   <Remarks
     key={pr.key}
     all={remarks.extras?.remarks}
+    linked={remarks.linked}
+    onLinked={remarks.onLinked}
     sent={remarks.said}
     saying={remarks.saying}
     canSay={pr.raw.state === 'OPEN'}

@@ -105,6 +105,37 @@ test('a new suggestion comes in while Sift is open', async ({ sift, page }) => {
   await expect(sift.brief.locator('h1')).toHaveText('Tidy the docs');
 });
 
+test('an AI that asks for a yes gets your answer, and Sift does nothing else with it', async ({ sift }) => {
+  await sift.open((w) => {
+    const ask = (id: number, exactly: string) => ({
+      id,
+      door: 'Codex',
+      what: `Install package ${id}`,
+      exactly,
+      why: 'It pads.',
+    });
+    w.permissions = [ask(1, 'bun add left'), ask(2, '')];
+  });
+  const asking = (n: number) => sift.page.locator('#rows .row', { hasText: `Install package ${n}` });
+  await asking(1).click();
+  await expect(sift.brief).toContainText('bun add left');
+  for (const key of ['a', 'Meta+Enter']) await sift.press(key);
+  expect(await sift.calls('answer_permission')).toEqual([]);
+  await sift.press('y');
+  await expect(asking(1)).toHaveCount(0);
+  // A second press must not answer the next question, which nobody has read yet.
+  await sift.press('y');
+  await asking(2).click();
+  await sift.actions.getByRole('button', { name: /^Refuse/ }).click();
+  await expect(group(sift)).toHaveCount(0);
+  expect(await sift.calls('answer_permission')).toEqual([
+    { id: 1, yes: true },
+    { id: 2, yes: false },
+  ]);
+  await sift.wait();
+  expect(await sift.calls('review')).toEqual([]);
+});
+
 test('every AI is off until you let it in, by name and organisation', async ({ sift, page: p }) => {
   await sift.open();
   await page(sift);

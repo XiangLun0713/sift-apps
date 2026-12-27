@@ -149,7 +149,7 @@
   text-align: center;
   font-variant-numeric: tabular-nums;
 }
-.pet svg,
+[data-does] svg,
 .petpic svg {
   display: block;
   width: 100%;
@@ -157,8 +157,7 @@
 }
 .zz {
   display: none;
-  fill: var(--ink);
-  font-family: var(--sans);
+  stroke: var(--ink);
 }
 .shut,
 .paw {
@@ -227,10 +226,10 @@
 
 /* All that moves is in here, so with less motion the pet stands still. */
 @media (prefers-reduced-motion: no-preference) {
-  .pet .tail {
+  [data-does] .tail {
     animation: pet-tail 1.6s ease-in-out infinite alternate;
   }
-  .pet .open {
+  [data-does] .open {
     animation: pet-blink 4.5s infinite;
   }
   [data-does='sit'] .all {

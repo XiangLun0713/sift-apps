@@ -1,7 +1,7 @@
-import { type PointerEvent, useEffect, useRef, useState } from 'react';
+import { type PointerEvent, type ReactNode, useEffect, useRef, useState } from 'react';
 import type { Look } from './look';
 import { PetArt } from './PetArt';
-import { type Body, born, hold, hop, isStill, letGo, type Room, step, wave } from './walk';
+import { type Body, born, hold, hop, isStill, letGo, PET, type Room, step, wave } from './walk';
 
 const STILL = '(prefers-reduced-motion: reduce)';
 function useStill() {
@@ -25,17 +25,22 @@ const PICKS_UP = 5;
 type Props = {
   look: Look;
   stays: boolean;
+  /** Stops where it is, because it speaks or you are at it. */
+  waits?: boolean;
   /** News that it only counts. */
   count: number;
   /** Goes up each time it has something to say, and then it hops and waves. */
   says: number;
   onPress(): void;
+  children?: ReactNode;
 };
 /** The pet in its room, which is the element around it. It walks by itself, and can be pressed, picked up and thrown. */
-export function PetBody({ look, stays, count, says, onPress }: Props) {
+export function PetBody({ look, stays, waits = false, count, says, onPress, children }: Props) {
   const box = useRef<HTMLDivElement>(null);
   const body = useRef<Body>(undefined);
   const still = useStill();
+  const waiting = useRef(waits);
+  waiting.current = waits;
   /** Changes what it does, and draws from there on. */
   const act = useRef<(change: (b: Body) => Body) => void>(() => {});
   const dragged = useRef(false);
@@ -50,6 +55,7 @@ export function PetBody({ look, stays, count, says, onPress }: Props) {
     const paint = (b: Body) => {
       el.style.transform = `translate(${Math.round(b.x)}px, ${Math.round(b.y)}px) translateY(-100%)`;
       el.dataset.does = b.does;
+      el.dataset.side = b.x + PET.width / 2 > (el.parentElement?.clientWidth ?? 0) / 2 ? 'left' : 'right';
       el.dataset.way = b.way < 0 ? 'left' : 'right';
     };
     const stop = () => {
@@ -69,7 +75,7 @@ export function PetBody({ look, stays, count, says, onPress }: Props) {
       const now = performance.now();
       const dt = Math.min(0.04, (now - last) / 1000);
       last = now;
-      const b = step(body.current!, dt, now, roomOf(el), stays);
+      const b = step(body.current!, dt, now, roomOf(el), stays || waiting.current);
       body.current = b;
       paint(b);
       if (b.does === 'held') return;
@@ -100,6 +106,12 @@ export function PetBody({ look, stays, count, says, onPress }: Props) {
     const t = setTimeout(() => act.current((b) => wave(b, performance.now())), 600);
     return () => clearTimeout(t);
   }, [says]);
+
+  // One that walks stops at once. One that stood still finds out by itself when its time is over.
+  useEffect(() => {
+    if (waits && body.current?.does === 'walk')
+      act.current((b) => ({ ...b, does: 'sit', until: performance.now() + 1000 }));
+  }, [waits]);
 
   const pickUp = (e: PointerEvent) => {
     dragged.current = false;
@@ -136,6 +148,7 @@ export function PetBody({ look, stays, count, says, onPress }: Props) {
         <PetArt look={look} />
         {count > 0 && <b>{count}</b>}
       </button>
+      {children}
     </div>
   );
 }

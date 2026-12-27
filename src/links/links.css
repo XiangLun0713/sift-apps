@@ -1,0 +1,40 @@
+.picks {
+  margin: 10px -10px 0;
+}
+.picks button {
+  display: grid;
+  gap: 1px;
+  width: 100%;
+  padding: 8px 10px;
+  border-radius: 8px;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+.picks button:hover,
+.picks button:focus {
+  background: var(--hover);
+}
+.ways {
+  margin: 4px 0 8px;
+  padding-left: 1.1em;
+  list-style: disc;
+}
+.ways li {
+  margin: 5px 0;
+}
+.whys {
+  padding: 26px;
+  max-width: 34rem;
+}
+.whys dl {
+  margin: 10px 0 14px;
+}
+.whys dl > div {
+  display: flex;
+  justify-content: space-between;
+  padding: 7px 0;
+  border-top: 1px solid var(--hair);
+}
+.whys dd {
+  font-variant-numeric: tabular-nums;
+}

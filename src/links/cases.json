@@ -3,50 +3,58 @@
   "spots": [
     {
       "end": "",
-      "spot": null
+      "spot": null,
+      "sift": ""
     },
     {
       "end": "/",
-      "spot": null
+      "spot": null,
+      "sift": ""
     },
     {
       "end": "/files?w=1",
-      "spot": null
+      "spot": null,
+      "sift": ""
     },
     {
       "end": "#issuecomment-7",
       "spot": {
         "kind": "comment",
         "id": "7"
-      }
+      },
+      "sift": "/comment/7"
     },
     {
       "end": "#discussion_r9",
       "spot": {
         "kind": "line comment",
         "id": "9"
-      }
+      },
+      "sift": "/line-comment/9"
     },
     {
       "end": "/files#r9",
       "spot": {
         "kind": "line comment",
         "id": "9"
-      }
+      },
+      "sift": "/line-comment/9"
     },
     {
       "end": "#pullrequestreview-5",
       "spot": {
         "kind": "review",
         "id": "5"
-      }
+      },
+      "sift": "/review/5"
     },
     {
       "end": "/commits/abc1234",
       "spot": {
         "kind": "commit",
         "id": "abc1234"
-      }
+      },
+      "sift": "/commit/abc1234"
     },
     {
       "end": "/files#diff-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaR12",
@@ -55,7 +63,8 @@
         "id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
         "line": 12,
         "side": "RIGHT"
-      }
+      },
+      "sift": "/file/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/R12"
     },
     {
       "end": "/files#diff-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaL3-R9",
@@ -64,7 +73,8 @@
         "id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
         "line": 3,
         "side": "LEFT"
-      }
+      },
+      "sift": "/file/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/L3"
     },
     {
       "end": "/changes#diff-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
@@ -73,11 +83,13 @@
         "id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
         "line": null,
         "side": "RIGHT"
-      }
+      },
+      "sift": "/file/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
     },
     {
       "end": "#something-new",
-      "spot": null
+      "spot": null,
+      "sift": ""
     }
   ],
   "refused": [

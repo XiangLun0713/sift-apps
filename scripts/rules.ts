@@ -33,7 +33,7 @@ export function commands(api: Source[], rust: Source[], fake: Source[]): string[
   ];
 }
 
-/** A command that names a PR must refuse owners you did not choose. */
+/** A command that names a PR, or a branch that can become one, must refuse owners you did not choose. */
 export function guarded(rust: Source[]): string[] {
   const free = ['known_description', 'files', 'files_at', 'file_text'];
   const command =
@@ -41,7 +41,7 @@ export function guarded(rust: Source[]): string[] {
   return rust.flatMap(({ path, text }) =>
     [...text.matchAll(command)]
       .filter(([, name, body]) => {
-        const takes = /\bPrRef\b|\bprs?: (?:Vec<)?Value/.test(body!.split('{')[0]!);
+        const takes = /\bPrRef\b|\bBranch\b|\bprs?: (?:Vec<)?Value/.test(body!.split('{')[0]!);
         return takes && !free.includes(name!) && !/\bours\(|\bmay_read\(|\bat_desk\(/.test(body!);
       })
       .map(([, name]) => `${path}: ${name} takes a PR without calling ours() or may_read()`),

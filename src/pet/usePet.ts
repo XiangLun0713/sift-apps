@@ -5,8 +5,9 @@ import { minutes } from '../focus';
 import { ACTIVE, groupOf, sortItems } from '../groups';
 import { called, type Pr } from '../model';
 import { useSetting } from '../settings';
-import { cleanPets, type Pet, STARTERS } from './look';
 import { type Kind, type Level, type News, newsOf, type Standing, standing } from './news';
+import { useDesk } from './useDesk';
+import { usePets } from './usePets';
 
 export const PLACES = { list: 'List', brief: 'Brief', code: 'Code', float: 'Floating' };
 export type Place = keyof typeof PLACES;
@@ -18,21 +19,20 @@ export type PetState = ReturnType<typeof usePet>;
  * The pet: whether it shows, how it looks, and what it says. All it can do in Sift is open a PR. Anything that sends
  * something to GitHub is out of its reach, and a test keeps it that way.
  */
-export function usePet({ queue, own, moves }: Sift) {
+export function usePet({ queue, own, moves, look }: Sift) {
   const { items, mine, doneNow } = queue;
   const loaded = !!queue.queue?.queue;
   const [shown, setShown] = useSetting('pet', false);
   const [spot, setSpot] = useSetting<Spot>('pet.spot', { place: 'list', x: null, y: null });
   const [stays, setStays] = useSetting('pet.stays', false);
+  /** It walks on the desktop and has no window in Sift. */
+  const [out, setOut] = useSetting('pet.out', false);
   const [levels, setLevels] = useSetting<Record<Kind, Level>>('pet.levels', {
     review: 'speak',
     mine: 'speak',
     other: 'count',
   });
-  const [stored, setPets] = useSetting<Pet[]>('pets', STARTERS);
-  const pets = useMemo(() => cleanPets(stored), [stored]);
-  const [id, setId] = useSetting('pet.id', 1);
-  const pet = pets.find((p) => p.id === id) ?? pets[0]!;
+  const pets = usePets();
 
   const [said, setSaid] = useState<Said | null>(null);
   /** Goes up each time it speaks, also when the words are the same. */
@@ -99,38 +99,67 @@ export function usePet({ queue, own, moves }: Sift) {
     const more = rest.length ? ` And ${rest.length} more.` : '';
     say({ text: n.text + more, key: n.key, pr: refTo(n.key) });
   };
+  const goOut = (to: boolean) => {
+    setOut(to);
+    setSaid(null);
+  };
   const flip = () => {
     setShown(!shown);
     setSaid(null);
     setCounted([]);
   };
   const now = said?.key && over(said.key) ? null : said;
+  const ask = unseen.length ? askNews : askFirst;
+  const open = (pr: PrRef) => {
+    setSaid(null);
+    moves.openRef(pr);
+  };
+  useDesk(
+    shown && out
+      ? {
+          look: pets.pet,
+          stays,
+          count: unseen.length,
+          says,
+          text: now?.text ?? '',
+          opens: !!now?.pr,
+          theme: look.theme,
+          size: look.text,
+        }
+      : null,
+    {
+      tell: ask,
+      open: () => now?.pr && open(now.pr),
+      hush: () => setSaid(null),
+      home: () => goOut(false),
+    },
+    (why) => {
+      setOut(false);
+      say({ text: `I could not go out. ${why}` });
+    },
+  );
   return {
     shown,
     flip,
     spot,
     setSpot,
+    out,
+    goOut,
     stays,
     setStays,
     levels,
     setLevel: (kind: Kind, level: Level) => setLevels((o) => ({ ...o, [kind]: level })),
     pets,
-    setPets,
-    pet,
-    pick: setId,
     said: now,
     says,
     hush: () => setSaid(null),
     count: unseen.length,
     /** Pressing the pet: what it only counted, or else what to do first. */
-    ask: unseen.length ? askNews : askFirst,
+    ask,
     askFirst,
     askNews,
     askApprove: () => say({ text: 'No. That one is always yours.' }),
     tryNews: () => say({ text: 'kim needs your review of demo #7. This one is made up.' }),
-    open: (pr: PrRef) => {
-      setSaid(null);
-      moves.openRef(pr);
-    },
+    open,
   };
 }

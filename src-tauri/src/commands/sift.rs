@@ -2,6 +2,7 @@
 
 use crate::{
     app::{Shared, Shell, config, config_file, log, test_alert_now},
+    browser,
     claude::Reader,
     config::{self, Config},
     feature, notify,
@@ -82,15 +83,11 @@ fn check_now(app: AppHandle) {
 }
 
 #[tauri::command(async)]
-fn browse(url: String) -> Result<(), String> {
+fn browse(app: AppHandle, url: String) -> Result<(), String> {
     if !url.starts_with("https://") {
         return Err("Only https links open".into());
     }
-    std::process::Command::new("/usr/bin/open")
-        .arg(url)
-        .status()
-        .map(|_| ())
-        .map_err(|e| e.to_string())
+    browser::open(&app, &url)
 }
 
 #[tauri::command(async)]

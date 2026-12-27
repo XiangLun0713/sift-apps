@@ -62,7 +62,9 @@ function PrBrief({ sift, pr, sections }: { sift: Sift; pr: Pr; sections: ReactNo
       onGithub={sift.github}
       read={<ToRead key={`read ${pr.key}`} sift={sift} pr={pr} />}
       sections={sections}
-      bots={<BotRemarks key={`bots ${pr.key}`} all={extras?.remarks} />}
+      bots={
+        <BotRemarks key={`bots ${pr.key}`} all={extras?.remarks} linked={remarks.linked} onLinked={remarks.onLinked} />
+      }
       analysis={
         unread && (
           <Analysing

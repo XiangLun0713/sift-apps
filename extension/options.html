@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en-GB">
+  <head>
+    <meta charset="utf-8" />
+    <title>Open in Sift</title>
+    <style>
+      :root {
+        color-scheme: light dark;
+      }
+      body {
+        font:
+          15px/1.5 system-ui,
+          sans-serif;
+        max-width: 34rem;
+        margin: 3rem auto;
+        padding: 0 1.5rem;
+      }
+      h1 {
+        font-size: 1.4rem;
+      }
+      h2 {
+        font-size: 1rem;
+        margin-top: 2rem;
+      }
+      label {
+        display: block;
+        margin: 0.5rem 0;
+      }
+      button {
+        font: inherit;
+        padding: 0.3rem 0.8rem;
+      }
+    </style>
+  </head>
+  <body>
+    <h1>Open in Sift</h1>
+    <h2>Open tabs</h2>
+    <p>
+      Sends every open pull request tab to Sift, as one list to go through. Chrome may first ask to let this extension
+      see your GitHub pages. It gives that up again right after.
+    </p>
+    <button type="button" id="send">Send all open PR tabs to Sift</button>
+    <button type="button" id="close" hidden>Close those tabs</button>
+    <p id="said" role="status"></p>
+    <h2>Open pull request links with a click</h2>
+    <p>Hold ⌥ to open one on GitHub instead. Reload the pages that are already open.</p>
+    <div id="sites"></div>
+    <script type="module" src="options.js"></script>
+  </body>
+</html>

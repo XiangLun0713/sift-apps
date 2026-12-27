@@ -48,5 +48,5 @@ test('every part can be drawn, and each drawn leg moves by itself', () => {
   for (const part of PART_IDS)
     for (const which of Object.keys(PARTS[part])) expect(draw({ ...KOPI, [part]: which })).toContain('<svg');
   expect(draw({ name: 'Duck', kind: 'drawn', cells: DUCK }).match(/class="leg/g)).toHaveLength(2);
-  expect(draw({ name: 'Nothing', kind: 'drawn', cells: '.'.repeat(DUCK.length) })).not.toContain('<path');
+  expect(draw({ name: 'Nothing', kind: 'drawn', cells: '.'.repeat(DUCK.length) })).not.toContain('<path fill');
 });

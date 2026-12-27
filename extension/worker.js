@@ -1,5 +1,6 @@
 // Clicking the icon opens the pull request on screen in Sift. Nothing happens by itself.
 import { link } from './link.js';
+import { isOn, listen, SITES } from './sites.js';
 
 // The icon is grey everywhere but on pull requests.
 function setUp() {
@@ -18,6 +19,9 @@ function setUp() {
   });
 }
 chrome.runtime.onInstalled.addListener(setUp);
+chrome.runtime.onInstalled.addListener(async () => {
+  for (const site of SITES) if (await isOn(site)) await listen(site);
+});
 chrome.runtime.onStartup.addListener(setUp);
 
 chrome.action.onClicked.addListener((tab) => {

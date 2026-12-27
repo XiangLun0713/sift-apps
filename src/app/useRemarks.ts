@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { api, type Extra, type Reaction, refOf, type Remark } from '../api';
 import { type Image, used } from '../mention';
 import { called, fileKey, keyOf, type RawPr } from '../model';
@@ -100,7 +100,18 @@ export function useRemarks({ checked }: QueueState, { pr }: Rows, { setProblem, 
         }),
     });
   };
+  /** The comment a link points at, until it has been shown. */
+  const [linked, setLinked] = useState<string | null>(null);
+  const onLinked = useCallback(() => setLinked(null), []);
+  const goRemark = (id: string) => {
+    setLinked(id);
+    // It may have been written after the comments were last fetched.
+    if (pr && !extras?.remarks.some((r) => r.id === id)) void fetchTalk(pr.raw);
+  };
   return {
+    linked,
+    goRemark,
+    onLinked,
     extras,
     known: (key: string) => !!talkOf[key],
     fetchTalk,

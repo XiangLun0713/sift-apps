@@ -3,7 +3,7 @@ import { api, type FoundPr, type PrRef } from './api';
 import { Chevron, Grain } from './bits';
 import { Key } from './Key';
 import { HELP, type KeyId, keyLabel } from './keys';
-import { isWrapped, pasted, toAddress } from './links/address';
+import { isWrapped, pasted, type Spot, toAddress } from './links/address';
 import { nameOf } from './model';
 import type { Risk } from './risk';
 import { foundFits, holds, toQuery } from './search/filters';
@@ -31,7 +31,7 @@ export type Command = {
 type Props = {
   commands: Command[];
   prs: Here[];
-  onPr(pr: PrRef): void;
+  onPr(pr: PrRef & { spot?: Spot | null }): void;
   onAsk: Ask;
   onClose(): void;
   onHelp(): void;
@@ -91,7 +91,7 @@ export function Palette({ commands, prs, onPr, onAsk, onClose, onHelp }: Props) 
   const direct: Command[] = linked.map((p) => ({
     name: `Open ${refName(p)}`,
     note: p.owner,
-    run: () => onPr({ owner: p.owner, repo: p.repo, number: p.number }),
+    run: () => onPr(p),
   }));
   const plain = !menu && !linked.length && !isWrapped(q);
   const { said, rows: asks } = useAsk(plain ? onAsk : null, query, asked, (typed) => {

@@ -17,45 +17,59 @@ const DID: Record<string, string> = {
 };
 const SHOWN = 4;
 
+/** The comment that a link points at. `onLinked` is called once it has been shown. */
+type Linked = { linked: string | null; onLinked(): void };
 /** Only comments you did not ask to see are cut to a few lines. */
 const One = ({
   r,
   whole = false,
+  linked,
+  onLinked,
   onReply,
-}: {
+}: Linked & {
   r: Remark;
   whole?: boolean;
   onReply: ((who: string) => void) | null;
-}) => (
-  <div className="rem">
-    <p className="by">
-      <b>{r.who}</b>
-      <span className="dim">
-        {r.review ? `${DID[r.review] ?? 'reviewed'} · ` : ''}
-        {age(r.at)}
-        {age(r.at) === 'today' ? '' : ' ago'}
-      </span>
-      <span className="sp" />
-      {onReply && (
-        <button type="button" className="btn sm bare" onClick={() => onReply(r.who)}>
-          Reply
-        </button>
-      )}
-    </p>
-    {whole ? (
-      <Html html={r.html} />
-    ) : (
-      <Clamp>
+}) => {
+  const box = useRef<HTMLDivElement>(null);
+  const here = linked === r.id;
+  useEffect(() => {
+    if (!here) return;
+    box.current?.scrollIntoView({ block: 'center' });
+    box.current?.classList.add('at');
+    onLinked();
+  }, [here, onLinked]);
+  return (
+    <div className="rem" ref={box}>
+      <p className="by">
+        <b>{r.who}</b>
+        <span className="dim">
+          {r.review ? `${DID[r.review] ?? 'reviewed'} · ` : ''}
+          {age(r.at)}
+          {age(r.at) === 'today' ? '' : ' ago'}
+        </span>
+        <span className="sp" />
+        {onReply && (
+          <button type="button" className="btn sm bare" onClick={() => onReply(r.who)}>
+            Reply
+          </button>
+        )}
+      </p>
+      {whole ? (
         <Html html={r.html} />
-      </Clamp>
-    )}
-    <Faces id={r.id} reactions={r.reactions} />
-  </div>
-);
+      ) : (
+        <Clamp>
+          <Html html={r.html} />
+        </Clamp>
+      )}
+      <Faces id={r.id} reactions={r.reactions} />
+    </div>
+  );
+};
 
 /** What you are writing about the PR as a whole. Null when the box is closed. */
 export type Saying = { text: string; again: number; images: Image[] } | null;
-type Props = {
+type Props = Linked & {
   /** Not known until GitHub has answered. */ all: Remark[] | undefined;
   sent: string[];
   saying: Saying;
@@ -67,7 +81,19 @@ type Props = {
   onCancel(): void;
 };
 /** Comments on the PR as a whole. Those by people only. */
-export function Remarks({ all, sent, saying, canSay, onType, onImage, onOpen, onSend, onCancel }: Props) {
+export function Remarks({
+  all,
+  linked,
+  onLinked,
+  sent,
+  saying,
+  canSay,
+  onType,
+  onImage,
+  onOpen,
+  onSend,
+  onCancel,
+}: Props) {
   const [more, setMore] = useState(false);
   const box = useRef<HTMLTextAreaElement>(null);
   const again = saying?.again;
@@ -80,6 +106,10 @@ export function Remarks({ all, sent, saying, canSay, onType, onImage, onOpen, on
   }, [again]);
   const people = all?.filter((r) => !r.bot && !r.hidden) ?? [];
   const shown = more ? people : people.slice(-SHOWN);
+  const older = !!linked && people.slice(0, -SHOWN).some((r) => r.id === linked);
+  useEffect(() => {
+    if (older) setMore(true);
+  }, [older]);
   return (
     <div id="remarks">
       {all && !people.length && !sent.length && !canSay && <p className="mid">Nobody commented on this PR.</p>}
@@ -89,7 +119,7 @@ export function Remarks({ all, sent, saying, canSay, onType, onImage, onOpen, on
         </button>
       )}
       {shown.map((r) => (
-        <One key={r.id} r={r} onReply={canSay ? onOpen : null} />
+        <One key={r.id} r={r} linked={linked} onLinked={onLinked} onReply={canSay ? onOpen : null} />
       ))}
       {keyed(sent, (t) => t).map(([key, t]) => (
         <div key={key} className="rem">
@@ -132,9 +162,13 @@ export function Remarks({ all, sent, saying, canSay, onType, onImage, onOpen, on
 }
 
 /** Comments by bots, and those somebody has hidden. One PR can have dozens. */
-export function BotRemarks({ all }: { all: Remark[] | undefined }) {
+export function BotRemarks({ all, linked, onLinked }: Linked & { all: Remark[] | undefined }) {
   const [open, setOpen] = useState(false);
   const rest = all?.filter((r) => r.bot || r.hidden) ?? [];
+  const here = rest.some((r) => r.id === linked);
+  useEffect(() => {
+    if (here) setOpen(true);
+  }, [here]);
   if (!rest.length) return <Still name="Comments by bots">{all ? 'None' : 'Loading'}</Still>;
   return (
     <details open={open} onToggle={(e) => setOpen(e.currentTarget.open)}>
@@ -142,7 +176,7 @@ export function BotRemarks({ all }: { all: Remark[] | undefined }) {
         Comments by bots{rest.some((r) => !r.bot) ? ', or hidden' : ''}
         <span>{rest.length}</span>
       </summary>
-      {open && rest.map((r) => <One key={r.id} r={r} whole onReply={null} />)}
+      {open && rest.map((r) => <One key={r.id} r={r} whole linked={linked} onLinked={onLinked} onReply={null} />)}
     </details>
   );
 }

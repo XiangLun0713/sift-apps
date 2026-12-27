@@ -1,11 +1,17 @@
 import { invoke } from '@tauri-apps/api/core';
 import type { Config, SetupState } from '../config';
+import type { Address, Spot } from '../links/address';
 import type { PrRef } from './ref';
 
 export type Status = {
   problem: string | null;
   opened: PrRef | null;
+  /** The place in that PR that the link points at. */
+  spot: Spot | null;
   opens: number;
+  /** PRs to choose from. `piles` goes up each time there are new ones. */
+  pile: Address[];
+  piles: number;
   syncing: boolean;
   synced_at: number | null;
   version: string;

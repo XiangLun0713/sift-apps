@@ -17,6 +17,12 @@ export function PetPage({ own }: { own: PetState }) {
         <Row name="Show the pet" note={`${keyLabel('pet')} shows or hides it`}>
           <Switch name="Show the pet" on={own.shown} onChange={own.flip} />
         </Row>
+        <Row
+          name="On the desktop"
+          note="It leaves its window and walks along the foot of your screen, also when Sift is closed"
+        >
+          <Switch name="On the desktop" on={own.out} onChange={own.goOut} />
+        </Row>
         <Row name="Its window" note="Or drag it by its name. It floats where a column has no room" wide>
           <Pick value={own.spot.place} names={PLACES} onPick={(place) => own.setSpot({ place, x: null, y: null })} />
         </Row>
@@ -30,14 +36,18 @@ export function PetPage({ own }: { own: PetState }) {
       </div>
       <h2>Your pets</h2>
       <div className="pets">
-        {own.pets.map((p) => (
-          <button type="button" key={p.id} aria-pressed={p.id === own.pet.id} onClick={() => own.pick(p.id)}>
+        {own.pets.pets.map((p) => (
+          <button type="button" key={p.id} aria-pressed={p.id === own.pets.pet.id} onClick={() => own.pets.pick(p.id)}>
             <span className="petpic">
               <PetArt look={p} />
             </span>
             <span className="petname">{p.name}</span>
           </button>
         ))}
+        <button type="button" onClick={own.pets.addNew}>
+          <span className="petplus">+</span>
+          New pet
+        </button>
       </div>
       <h2>What it tells you</h2>
       <p className="mid">Speak is a sentence. Count is a number on the pet, until you ask what changed.</p>

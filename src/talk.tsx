@@ -90,7 +90,9 @@ export function useOutbox(fail: (what: string) => void) {
     setLabel(null);
     w.back();
   }, []);
-  return { label, queue, undo };
+  /** Asked at this very moment, where `label` is as old as the last drawing. */
+  const idle = useCallback(() => !waiting.current, []);
+  return { label, idle, queue, undo };
 }
 
 type Talk = {

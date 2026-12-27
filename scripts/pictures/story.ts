@@ -140,6 +140,25 @@ export function story(): World {
       { path: 'src/orders/submit.ts', line: 31, lines: 1, why: 'The state has a new name. Do old orders have it?' },
     ],
   );
+  const path = 'src/orders/submit.ts';
+  w.questions.all = [
+    {
+      path,
+      line: 19,
+      lines: 2,
+      question: 'Is sending twice safe when only the reply was lost?',
+      why: 'The first try may have worked, and nothing tells the server that this is the same order.',
+      comment: 'Could each try send the same key, so that the server sees the repeat?',
+    },
+    {
+      path,
+      line: 31,
+      lines: 1,
+      question: 'The state has a new name. Do old orders have it?',
+      why: 'Orders from before this change keep the old one, and would no longer be listed.',
+      comment: 'Do the orders that already failed need the new state too?',
+    },
+  ];
   w.queue.checks = Object.fromEntries(all.map((m) => [keyOf(m.pr), { said: { bugs: [], hold: '' } }]));
   w.checks.all = [
     check('unit tests', 'passed', '02:10'),

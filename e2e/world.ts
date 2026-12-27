@@ -1,7 +1,22 @@
 /** A made-up GitHub for the screen tests. Never put real names, code or pull requests here. */
-import type { Door, Merged, PhoneAnswer, PhoneState, PhoneYes, Score, Suggestion } from '../src/api';
+import type {
+  BranchLook,
+  Clash,
+  Door,
+  Issue,
+  Merged,
+  Permission,
+  PetNow,
+  PhoneAnswer,
+  PhoneState,
+  PhoneYes,
+  Pushed,
+  Score,
+  Suggestion,
+} from '../src/api';
 import type { Question } from '../src/api/questions';
 import type { Config, SetupState } from '../src/config';
+import type { Address, Spot } from '../src/links/address';
 import type { ChangedFile, RawPr } from '../src/model';
 
 export const ME = 'robin';
@@ -24,7 +39,7 @@ export const file = (path: string, lines: string[], from = 1): ChangedFile => ({
   del: 0,
   patch: adds(from, lines),
 });
-const many = (n: number, what: string) => Array.from({ length: n }, (_, i) => `const ${what}${i} = ${i};`);
+export const many = (n: number, what: string) => Array.from({ length: n }, (_, i) => `const ${what}${i} = ${i};`);
 
 type Made = { pr: RawPr; files: ChangedFile[] };
 export function pull(number: number, title: string, files: ChangedFile[], over: Partial<RawPr> = {}): Made {
@@ -137,7 +152,10 @@ export const world = {
   status: {
     problem: null as string | null,
     opened: null as { owner: string; repo: string; number: number } | null,
+    spot: null as Spot | null,
     opens: 0,
+    pile: [] as Address[],
+    piles: 0,
     syncing: false,
     synced_at: 1_767_600_000,
     version: '1.0.0',
@@ -172,19 +190,33 @@ export const world = {
   /** How sure Sift is about a PR, by its key, and how its guesses did. */
   sure: {} as Record<string, number>,
   score: { last: [], right: 0, always: 0, enough: 20, beats: false } as Score,
+  /** What the pet on the desktop was told, and where the pointer is over the desktop. */
+  pet: { now: null as PetNow | null, pointer: [0, 0] as [number, number] },
   phone: { phones: [], address: null, print: null, pairing: null, problem: null } as PhoneState,
   /** What a phone handed in and the window has not taken yet. */
   phoneAnswers: [] as PhoneAnswer[],
   phoneYes: [] as PhoneYes[],
   /** Your PRs after their merge. */
   merged: [] as Merged[],
+  /** Pairs of PRs that the Mac could not merge one after the other. */
+  clashes: [] as Clash[],
   taste: [] as string[],
   /** How many of Claude's comments you kept, changed or dropped. */
   decided: 8,
   /** Other AIs, and what they suggested. */
   doors: { program: '/Applications/Sift.app/Contents/MacOS/sift', all: [] as Door[] },
   suggestions: [] as Suggestion[],
+  /** Pushed branches without a PR, and what every one of them holds. */
+  branches: [] as Pushed[],
+  look: { commits: [], files: [], template: '' } as BranchLook,
+  permissions: [] as Permission[],
   scars: { back: [] as unknown[], looked: 0, waiting: 2 },
+  /** Issues that ask before the code, and where you can ask. */
+  plans: { asked: [] as Issue[], mine: [] as Issue[] },
+  places: [
+    { owner: 'acme', repo: 'web' },
+    { owner: 'globex', repo: 'app' },
+  ],
   answers: {} as Record<string, unknown>,
   /** Commands that fail, with what they say. */
   fails: {} as Record<string, string>,

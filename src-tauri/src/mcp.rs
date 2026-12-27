@@ -19,13 +19,14 @@ mod tools;
 const NOW: &str = "2026-07-28";
 /// Before that, a session began with a handshake.
 const BEFORE: [&str; 3] = ["2025-11-25", "2025-06-18", "2025-03-26"];
-const ABOUT: &str = "Reads the pull request queue of the person at this Mac, and hands in review comments that they keep or drop in Sift. It cannot approve, post or merge, and nothing reaches GitHub until they send it themselves.";
+const ABOUT: &str = "Reads the pull request queue of the person at this Mac, and hands in review comments that they keep or drop in Sift. It can also ask them to allow something. It cannot approve, post or merge, and nothing reaches GitHub until they send it themselves.";
 
 /// Who is asking, and where Sift keeps what it knows. The settings are read for each question, so a change counts at once.
 pub struct Desk {
     store: Store,
     config: PathBuf,
     key: String,
+    patience: Duration,
 }
 
 pub fn asked_for(args: impl Iterator<Item = String>) -> Option<String> {
@@ -50,6 +51,7 @@ pub fn run(key: String) {
         store,
         config: folder.join("config.json"),
         key,
+        patience: Duration::from_secs(25),
     };
     serve(&desk, std::io::stdin().lock(), std::io::stdout().lock());
 }
@@ -171,6 +173,7 @@ fn admit(desk: &Desk) -> Result<tools::Guest<'_>, String> {
         store: &desk.store,
         door,
         owners,
+        patience: desk.patience,
     })
 }
 

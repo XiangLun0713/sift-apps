@@ -219,7 +219,20 @@ fn files_key(pr: &Value) -> String {
         s(&pr["repository"]["name"]),
         pr["number"],
         s(&pr["headRefOid"])
-    )
+    ) + &into(pr["number"].as_u64(), s(&pr["baseRefName"]))
+}
+
+/// A branch without a PR can still go anywhere, and holds other changes for each target.
+fn into(number: Option<u64>, base: &str) -> String {
+    match number {
+        Some(0) => format!(" into {base}"),
+        _ => String::new(),
+    }
+}
+
+/// The files of a branch without a PR, as they would go into `base`.
+pub fn files_key_into(at: &PrRef, commit: &str, base: &str) -> String {
+    files_key_of(at, commit) + &into(Some(0), base)
 }
 
 /// The same name for a PR that is known by its parts.
@@ -227,7 +240,7 @@ pub fn files_key_of(pr: &PrRef, commit: &str) -> String {
     format!("files:{}/{}#{}@{commit}", pr.owner, pr.repo, pr.number)
 }
 
-/// The other way round.
+/// The other way round. A branch without a PR has the number 0, and is no PR.
 pub fn from_files_key(key: &str) -> Option<(PrRef, String)> {
     let (name, commit) = key.strip_prefix("files:")?.split_once('@')?;
     let (repo, number) = name.split_once('#')?;
@@ -235,7 +248,7 @@ pub fn from_files_key(key: &str) -> Option<(PrRef, String)> {
     let pr = PrRef {
         owner: owner.into(),
         repo: repo.into(),
-        number: number.parse().ok()?,
+        number: number.parse().ok().filter(|n| *n > 0)?,
     };
     Some((pr, commit.into()))
 }
