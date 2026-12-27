@@ -147,15 +147,25 @@ function soon(pane: HTMLElement) {
 }
 /** Keeps the diff in this column in order from now on. */
 function start(pane: HTMLElement): State {
-  // Sizes are told before the page is painted, so nothing is seen to move.
-  const watch = new ResizeObserver(() => settle(pane));
-  watch.observe(pane);
+  let next = 0;
+  // Sizes are told before the page is painted, so the line is put back unseen. Drawing here would change sizes again,
+  // which the browser reports as an error, so that waits for the next frame.
+  const watch = new ResizeObserver(() => {
+    const { place, top } = state;
+    if (place?.row.isConnected && pane.clientHeight && Math.abs(pane.scrollTop - top) < 1) {
+      putBack(pane, place);
+      state.top = pane.scrollTop;
+    }
+    cancelAnimationFrame(next);
+    next = requestAnimationFrame(() => settle(pane));
+  });
   pane.addEventListener('scroll', () => settle(pane), { passive: true });
   // Sift keeps the place itself, and two that correct the same shift would go too far.
   pane.style.overflowAnchor = 'none';
   const sizes = { side: 0, letter: 0, text: 0 };
-  const state = { place: null, top: 0, due: false, empty: false, fresh: new Set<HTMLElement>(), sizes, watch };
+  const state: State = { place: null, top: 0, due: false, empty: false, fresh: new Set(), sizes, watch };
   states.set(pane, state);
+  watch.observe(pane);
   return state;
 }
 /** A file was drawn with other lines than before. */
