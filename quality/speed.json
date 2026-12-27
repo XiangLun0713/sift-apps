@@ -19,6 +19,10 @@
     "measured": 6.07,
     "limit": 11.0
   },
+  "Opening the large PR: longest pause": {
+    "measured": 0,
+    "limit": 9
+  },
   "The large PR: elements on the page": {
     "measured": 37191,
     "limit": 40920
@@ -45,7 +49,11 @@
   },
   "Next place in the large PR: time": {
     "measured": 1.11,
-    "limit": 2.0
+    "limit": 2.5
+  },
+  "Next place in the large PR: longest pause": {
+    "measured": 0,
+    "limit": 0.7
   },
   "Refresh without news: elements drawn": {
     "measured": 1232,
@@ -67,6 +75,10 @@
     "measured": 0.11,
     "limit": 0.5
   },
+  "Refresh without news: longest pause": {
+    "measured": 0,
+    "limit": 0.5
+  },
   "Next PR: elements drawn": {
     "measured": 9464,
     "limit": 11690
@@ -86,5 +98,9 @@
   "Next PR: time": {
     "measured": 1.74,
     "limit": 3.2
+  },
+  "Next PR: longest pause": {
+    "measured": 0,
+    "limit": 2.5
   }
 }

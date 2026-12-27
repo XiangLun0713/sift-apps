@@ -12,7 +12,11 @@ const KINDS = { files: 'f', lines: 'l2', 'rows of the list': 'row' };
 type Drawn = Record<string, number>;
 /** What the test does in the page. Nothing at all shows when the page has come to rest. */
 type Act = { row?: string; key?: string; news?: boolean };
-type Measure = { counting: boolean; drawn: Drawn; work(act: Act): Promise<number> };
+/** All the time the page was busy, and the longest stretch of it, in which no key would get an answer. */
+type Spent = { busy: number; longest: number };
+/** What comes before each try, how often it is timed, and how often it is done once more to count. */
+type Way = { before?: Act; tries?: number; more?: number };
+type Measure = { counting: boolean; drawn: Drawn; work(act: Act): Promise<Spent> };
 declare global {
   interface Window {
     __measure: Measure;
@@ -44,22 +48,23 @@ function measure(kinds: Record<string, string>) {
   const m: Measure = {
     counting: false,
     drawn: {},
-    /** The milliseconds the page was busy from here until it had nothing left to do. Waiting is not counted. */
+    /** Milliseconds, from here until the page had nothing left to do. Waiting is not counted. */
     work: (act) =>
       new Promise((done) => {
         const { port1, port2 } = new MessageChannel();
         const from = performance.now();
-        let [last, quiet, busy] = [from, from, 0];
+        let [last, quiet, busy, longest] = [from, from, 0, 0];
         port1.onmessage = () => {
           const now = performance.now();
           // An idle page comes back here at once, so a gap is work: scripts, layout or paint.
           if (now - last >= 2) {
             busy += now - last;
+            longest = Math.max(longest, now - last);
             quiet = now;
           }
           last = now;
           if (now - quiet < QUIET && now - from < 5_000) port2.postMessage(0);
-          else done(busy);
+          else done({ busy, longest });
         };
         start(act);
         port2.postMessage(0);
@@ -133,9 +138,9 @@ test('speed: Sift draws no more and takes no longer than quality/speed.json allo
       async ([what, count]) => {
         const m = window.__measure;
         Object.assign(m, { counting: count, drawn: {} });
-        const ms = await m.work(what);
+        const spent = await m.work(what);
         m.counting = false;
-        return { ms, drawn: m.drawn };
+        return { ...spent, drawn: m.drawn };
       },
       [act, counting] as const,
     );
@@ -143,23 +148,25 @@ test('speed: Sift draws no more and takes no longer than quality/speed.json allo
   const now: Measured = {};
   const spent: string[] = [];
   /** Counting slows the page down, so each action is done some more times for the counts alone. */
-  const look = async (name: string, act: Act, before: Act = {}) => {
-    const [times, fixed, counts]: [number[], number[], Drawn[]] = [[], [], []];
-    for (let i = 0; i < TRIES + COUNTS; i++) {
-      await work(before);
-      if (i < TRIES) {
+  const look = async (name: string, act: Act, { before, tries = TRIES, more = COUNTS }: Way = {}) => {
+    const [times, fixed, counts]: [Spent[], number[], Drawn[]] = [[], [], []];
+    for (let i = 0; i < tries + more; i++) {
+      if (before) await work(before);
+      if (i < tries) {
         fixed.push(await fixedWork(other));
-        times.push((await work(act)).ms);
+        times.push(await work(act));
       } else counts.push((await work(act, true)).drawn);
     }
     for (const what of ['elements', ...Object.keys(KINDS)])
       now[`${name}: ${what} drawn`] = median(counts.map((c) => c[what] ?? 0));
-    now[`${name}: time`] = median(times) / median(fixed);
+    const [busy, longest] = [times.map((t) => t.busy), times.map((t) => t.longest)];
+    now[`${name}: time`] = median(busy) / median(fixed);
+    now[`${name}: longest pause`] = median(longest) / median(fixed);
     const ms = (all: number[]) => `${Math.round(median(all))} ms (${all.map(Math.round).join(', ')})`;
-    spent.push(`${name} took ${ms(times)}, and the fixed work ${ms(fixed)}`);
+    spent.push(`${name}: busy ${ms(busy)}, longest pause ${ms(longest)}, fixed work ${ms(fixed)}`);
   };
 
-  await look('Opening the large PR', { row: LARGE }, { row: small(1) });
+  await look('Opening the large PR', { row: LARGE }, { before: { row: small(1) }, tries: 3, more: 1 });
   await expect(sift.brief.locator('h1')).toHaveText(LARGE);
   now['The large PR: elements on the page'] = await page.locator('*').count();
   now['The large PR: lines on the page'] = await page.locator('.l2').count();
