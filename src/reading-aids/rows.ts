@@ -1,9 +1,10 @@
+import { filesIn, heldOf, nearest, numberIn, onPage, toPage, wordsIn } from '../diff/held';
 import type { Pr } from '../model';
 
 /** A line of the diff, by its number on the new side, or on the old side when it is gone from the new one. */
 export type LineAt = { path: string; n: number; side: 'new' | 'old' };
 
-const isRow = (e: Element | null): e is HTMLElement => e instanceof HTMLElement && e.classList.contains('l2');
+export const isRow = (e: Element | null): e is HTMLElement => e instanceof HTMLElement && e.classList.contains('l2');
 /** What stays on top of the code while it scrolls: the header, the chart and the name of the file. */
 export const covered = (pane: HTMLElement) =>
   ['.dh', '.mapbar', '.fh'].reduce((sum, c) => sum + (pane.querySelector<HTMLElement>(c)?.offsetHeight ?? 0), 0);
@@ -17,19 +18,52 @@ export function lineOf(row: HTMLElement, path: string): LineAt | null {
 }
 export const pathOf = (row: HTMLElement, pr: Pr) => pr.files?.[Number(row.closest('.f')?.id.slice(1))]?.path ?? '';
 
-const fileRows = (pr: Pr, path: string) => {
-  const file = document.getElementById(`f${pr.files?.findIndex((f) => f.path === path)}`);
-  return file ? allRows(file) : [];
-};
-const numberOf = (row: HTMLElement, side: LineAt['side']) => Number(row.dataset[side === 'new' ? 'now' : 'was'] ?? 0);
-export const rowAt = (pr: Pr, line: LineAt) =>
-  fileRows(pr, line.path).find((r) => numberOf(r, line.side) === line.n) ?? null;
-/** The row to show when the line itself is not there: one with the same words, or else the nearest. */
+const fileOf = (pr: Pr, path: string) => document.getElementById(`f${pr.files?.findIndex((f) => f.path === path)}`);
+/** The row of a line. One that is not drawn yet is drawn, unless `drawn` asks only for what is on the page. */
+export function rowAt(pr: Pr, line: LineAt, drawn = false): HTMLElement | null {
+  const file = fileOf(pr, line.path);
+  const s = heldOf(file)?.shown.find((x) => numberIn(x, line.side) === line.n);
+  return file && s ? (drawn ? onPage : toPage)(file, s) : null;
+}
+/** The row to show when the line itself is not there. */
 export function closest(pr: Pr, line: LineAt, text: string): HTMLElement | null {
-  const all = fileRows(pr, line.path);
-  const same = all.filter((r) => text && textOf(r, line.side) === text);
-  const far = (r: HTMLElement) => Math.abs((numberOf(r, line.side) || numberOf(r, 'new')) - line.n);
-  return (same.length ? same : all).sort((a, b) => far(a) - far(b))[0] ?? null;
+  const file = fileOf(pr, line.path);
+  const s = file && nearest(heldOf(file)?.shown ?? [], line, text);
+  return s ? toPage(file, s) : null;
+}
+/** The first row of a file from this place in its patch on. */
+export function rowFrom(file: Element, at: number): HTMLElement | null {
+  const s = heldOf(file)?.shown.find(({ row }) => !('gap' in row) && Number(row.at.toFixed(4)) >= at);
+  return s ? toPage(file, s) : null;
+}
+
+/** Where a row is among all lines of its file, drawn or not. */
+function among(row: HTMLElement) {
+  const file = row.closest<HTMLElement>('.f');
+  const all = heldOf(file)?.shown ?? [];
+  const side = row.dataset.now ? 'new' : 'old';
+  const n = Number(row.dataset.now ?? row.dataset.was);
+  return {
+    file,
+    all,
+    at: n ? all.findIndex((s) => numberIn(s, side) === n && (side === 'new' || !numberIn(s, 'new'))) : -1,
+  };
+}
+/** The row above or below, in the next file when this one ends. */
+export function beside(pane: HTMLElement, row: HTMLElement, by: 1 | -1): HTMLElement | null {
+  const { file, all, at } = among(row);
+  if (!file || at < 0) return null;
+  const files = filesIn(pane);
+  let lines = all;
+  for (let [f, i] = [files.indexOf(file), at + by]; files[f]; i += by) {
+    const s = lines[i];
+    if (s && !('gap' in s.row)) return toPage(files[f]!, s);
+    if (s) continue;
+    f += by;
+    lines = heldOf(files[f])?.shown ?? [];
+    i = by > 0 ? -1 : lines.length;
+  }
+  return null;
 }
 
 /** What a row says: on the new side, or on the old one when the line is gone. */
@@ -37,9 +71,12 @@ export const textOf = (row: HTMLElement, side: LineAt['side'] = row.dataset.now 
   row.children[side === 'new' ? 3 : 1]?.textContent?.trim() ?? '';
 
 /** The nearest line with words above or below, unless lines are hidden in between. */
-export function neighbour(row: HTMLElement, way: 'previousElementSibling' | 'nextElementSibling'): string {
-  for (let e = row[way]; e && !e.classList.contains('hr'); e = e[way])
-    if (isRow(e) && e.dataset.now && textOf(e)) return textOf(e);
+export function neighbour(row: HTMLElement, by: 1 | -1): string {
+  const { all, at } = among(row);
+  for (let i = at + by; at >= 0 && all[i] && !('gap' in all[i]!.row); i += by) {
+    const words = wordsIn(all[i]!, 'new');
+    if (words) return words;
+  }
   return '';
 }
 

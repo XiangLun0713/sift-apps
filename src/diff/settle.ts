@@ -1,0 +1,186 @@
+import { covered, isRow, type LineAt, lineOf, textOf } from '../reading-aids/rows';
+import { draw, filesIn, heldOf, nearest, standsFor, toPage, undrawnIn } from './held';
+import { type Sizes, tallness } from './lines';
+
+/** The line at the top of the view, and how far down it and the name of its file stand, in pixels. */
+export type Place = { path: string; row: HTMLElement; line: LineAt | null; words: string; off: number; head: number };
+type State = {
+  /** Where you were when all was last in order. */
+  place: Place | null;
+  top: number;
+  due: boolean;
+  /** There are no files now, because those of a push are on their way. */
+  empty: boolean;
+  /** Files with new places, whose heights are still a guess. */
+  fresh: Set<HTMLElement>;
+  sizes: Sizes;
+  watch: ResizeObserver;
+};
+const states = new WeakMap<HTMLElement, State>();
+
+/** The first drawn line below the headers. Null at the very top, where nothing above can push it. */
+export function placeIn(pane: HTMLElement): Place | null {
+  if (pane.scrollTop <= 0) return null;
+  const box = pane.getBoundingClientRect();
+  const edge = box.top + covered(pane) - 2;
+  const file = filesIn(pane).find((f) => f.getBoundingClientRect().bottom > edge);
+  const held = heldOf(file);
+  const all = file?.querySelector('.code')?.children;
+  if (!file || !held || !all) return null;
+  // They stand one below the other, so half of them can be left out at each look.
+  let [lo, hi] = [0, all.length];
+  while (lo < hi) {
+    const mid = (lo + hi) >> 1;
+    if (all[mid]!.getBoundingClientRect().top < edge) lo = mid + 1;
+    else hi = mid;
+  }
+  while (lo < all.length && !isRow(all[lo]!)) lo++;
+  const row = all[lo] as HTMLElement | undefined;
+  const top = row?.getBoundingClientRect().top ?? box.bottom;
+  if (!row || top >= box.bottom) return null;
+  const head = (file.firstElementChild ?? file).getBoundingClientRect().top - box.top;
+  return { path: held.path, row, line: lineOf(row, held.path), words: textOf(row), off: top - box.top, head };
+}
+
+/** Puts a line back where it stood, or the one that comes closest. When its file is folded, the name of the file stays. */
+export function putBack(pane: HTMLElement, place: Place) {
+  const { path, line, words } = place;
+  if (!place.row.isConnected) {
+    const file = filesIn(pane).find((f) => heldOf(f)?.path === path);
+    if (!file) return;
+    const s = line && nearest(heldOf(file)!.shown, line, words);
+    const row = s && toPage(file, s);
+    if (row) place.row = row;
+    else return move(pane, file.getBoundingClientRect().top - pane.getBoundingClientRect().top - place.head);
+  }
+  move(pane, place.row.getBoundingClientRect().top - pane.getBoundingClientRect().top - place.off);
+}
+function move(pane: HTMLElement, by: number) {
+  if (Math.abs(by) >= 1) pane.scrollTop += by;
+}
+
+let pen: CanvasRenderingContext2D | null = null;
+function sizesOf(code: HTMLElement): Sizes {
+  const { font, fontSize } = getComputedStyle(code);
+  const text = parseFloat(fontSize);
+  pen ??= document.createElement('canvas').getContext('2d');
+  if (pen) pen.font = font;
+  return { side: code.clientWidth / 2 - 4 * text, letter: pen?.measureText('0').width || text * 0.6, text };
+}
+/** Gives the places that are not drawn the height their lines will have. */
+function size(pane: HTMLElement, state: State) {
+  const code = pane.querySelector<HTMLElement>('.f .code');
+  if (!code) return;
+  const now = sizesOf(code);
+  const { sizes: old, fresh } = state;
+  const same = old.side === now.side && old.letter === now.letter && old.text === now.text;
+  state.sizes = now;
+  for (const f of same ? fresh : filesIn(pane))
+    for (const e of undrawnIn(f)) e.style.height = `${tallness(standsFor(e), now)}px`;
+  fresh.clear();
+}
+
+/** The files near the view are laid out. One that you read and left keeps its height, and costs nothing until you return. */
+function layOut(pane: HTMLElement) {
+  const box = pane.getBoundingClientRect();
+  const all = filesIn(pane)
+    .filter((f) => heldOf(f))
+    .map((f) => ({ f, at: f.getBoundingClientRect(), high: f.clientHeight }));
+  const near: HTMLElement[] = [];
+  for (const { f, at, high } of all) {
+    const close = at.bottom > box.top - pane.clientHeight && at.top < box.bottom + pane.clientHeight;
+    if (close) near.push(f);
+    const want = close || !f.dataset.read ? 'visible' : 'auto';
+    if (close) f.dataset.read = '';
+    if (f.style.contentVisibility === want) continue;
+    if (want === 'auto') f.style.containIntrinsicBlockSize = `auto ${high}px`;
+    f.style.contentVisibility = want;
+  }
+  return near;
+}
+function nearPlaces(pane: HTMLElement, files: HTMLElement[]) {
+  const box = pane.getBoundingClientRect();
+  return files.flatMap(undrawnIn).filter((e) => {
+    const at = e.getBoundingClientRect();
+    return at.bottom > box.top - pane.clientHeight && at.top < box.bottom + pane.clientHeight;
+  });
+}
+
+/** Draws the lines in and near the view, while the line you look at stays where it is. */
+export function settle(pane: HTMLElement) {
+  const state = states.get(pane);
+  if (!state) return;
+  state.due = false;
+  // A layout can hide the code. It settles when it comes back, because that changes its size.
+  if (!pane.clientHeight) return;
+  const waited = state.empty;
+  state.empty = !filesIn(pane).some(heldOf);
+  if (state.empty) return;
+  const end = pane.scrollHeight - pane.clientHeight;
+  // Code that got shorter moves the view too, but that was not you.
+  const cut = state.top > end && pane.scrollTop >= end - 1;
+  let place = waited || cut || Math.abs(pane.scrollTop - state.top) < 1 ? state.place : placeIn(pane);
+  // Drawing changes heights, which can bring more into view. It ends soon, and never goes round.
+  for (let left = 8; left; left--) {
+    size(pane, state);
+    const files = layOut(pane);
+    if (place) putBack(pane, place);
+    const places = nearPlaces(pane, files);
+    if (!places.length) break;
+    draw(places);
+    if (place) putBack(pane, place);
+    else place = placeIn(pane);
+  }
+  state.place = pane.scrollTop > 0 ? (place ?? placeIn(pane)) : null;
+  state.top = pane.scrollTop;
+  state.due = false;
+}
+
+/** Before anything is painted, but after React is done with everything it is drawing. */
+function soon(pane: HTMLElement) {
+  const state = states.get(pane);
+  if (!state || state.due) return;
+  state.due = true;
+  queueMicrotask(() => {
+    if (state.due) settle(pane);
+  });
+}
+/** Keeps the diff in this column in order from now on. */
+function start(pane: HTMLElement): State {
+  // Sizes are told before the page is painted, so nothing is seen to move.
+  const watch = new ResizeObserver(() => settle(pane));
+  watch.observe(pane);
+  pane.addEventListener('scroll', () => settle(pane), { passive: true });
+  // Sift keeps the place itself, and two that correct the same shift would go too far.
+  pane.style.overflowAnchor = 'none';
+  const sizes = { side: 0, letter: 0, text: 0 };
+  const state = { place: null, top: 0, due: false, empty: false, fresh: new Set<HTMLElement>(), sizes, watch };
+  states.set(pane, state);
+  return state;
+}
+/** A file was drawn with other lines than before. */
+export function changed(file: HTMLElement) {
+  const pane = file.closest<HTMLElement>('.scroll');
+  if (!pane) return;
+  const state = states.get(pane) ?? start(pane);
+  state.fresh.add(file);
+  file.style.contentVisibility = 'visible';
+  soon(pane);
+}
+/** A file came into the diff. The answer is what to do when it goes. */
+export function follow(file: HTMLElement) {
+  const pane = file.closest<HTMLElement>('.scroll');
+  const state = pane && (states.get(pane) ?? start(pane));
+  state?.watch.observe(file);
+  return () => {
+    state?.watch.unobserve(file);
+    state?.fresh.delete(file);
+    if (pane) soon(pane);
+  };
+}
+/** Another PR takes the place of this one, or you opened lines right here. The view stays, whatever line comes into it. */
+export function letGo(inside: HTMLElement | null) {
+  const pane = inside?.closest<HTMLElement>('.scroll');
+  const state = pane && states.get(pane);
+  if (state) state.place = null;
+}

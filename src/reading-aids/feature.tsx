@@ -21,7 +21,7 @@ export function guardRow({ rows, guards, notices, layout, pane }: Sift, row: HTM
   if (!row.dataset.now) return notices.say('This PR removes that line. Guard one that stays.');
   const text = textOf(row);
   if (!text) return notices.say('There is nothing on this line to guard');
-  const [before, after] = [neighbour(row, 'previousElementSibling'), neighbour(row, 'nextElementSibling')];
+  const [before, after] = [neighbour(row, -1), neighbour(row, 1)];
   if (!telling(text) && !before && !after)
     return notices.say('This line looks like many others, so Sift could not find it again');
   const id = `guard${Date.now().toString(36)}`;

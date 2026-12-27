@@ -1,37 +1,96 @@
 import { type RefObject, useEffect, useEffectEvent, useRef, useState } from 'react';
 import { num } from './bits';
+import { isUndrawn, numberIn, standsFor, toPage, UNDRAWN } from './diff/held';
+import type { Shown } from './diff/lines';
 
 const LIMIT = 2000;
-const paint = (name: string, ranges: Range[]) =>
-  ranges.length ? CSS.highlights.set(name, new Highlight(...ranges)) : CSS.highlights.delete(name);
+/** A match, by its line and its place among those on one side of it. Without a range, its line is not drawn yet. */
+type Match = { at: string; range?: Range; undrawn?: { file: Element; line: Shown; place: Element } };
+const paint = (name: string, matches: Match[]) => {
+  const ranges = matches.flatMap((m) => m.range ?? []);
+  if (ranges.length) CSS.highlights.set(name, new Highlight(...ranges));
+  else CSS.highlights.delete(name);
+};
 
-/** Every match on screen order. An unchanged line stands on both sides, so only its right side counts. */
-function search(pane: HTMLElement, query: string): Range[] {
-  const out: Range[] = [];
+/** Where the words are. A few letters change length in lower case, which would shift every later match. */
+function placesIn(words: string, want: string): number[] {
+  const text = words.toLowerCase();
+  const out: number[] = [];
+  if (text.length !== words.length) return out;
+  for (let i = text.indexOf(want); i >= 0; i = text.indexOf(want, i + want.length)) out.push(i);
+  return out;
+}
+function rangesIn(cell: Element, want: string): Range[] {
+  const places = placesIn(cell.textContent, want);
+  if (!places.length) return [];
+  const nodes: [Text, number][] = [];
+  const walk = document.createTreeWalker(cell, NodeFilter.SHOW_TEXT);
+  for (let n = walk.nextNode(), at = 0; n; n = walk.nextNode()) {
+    nodes.push([n as Text, at]);
+    at += (n as Text).length;
+  }
+  return places.map((i) => {
+    const r = document.createRange();
+    const [a, from] = nodes.findLast(([, at]) => at <= i)!;
+    const [b, to] = nodes.findLast(([, at]) => at < i + want.length)!;
+    r.setStart(a, i - from);
+    r.setEnd(b, i + want.length - to);
+    return r;
+  });
+}
+/** The matches in one line on the page. An unchanged line stands on both sides, so only its right side counts. */
+const inRow = (row: Element, name: string, want: string): Match[] =>
+  [...row.querySelectorAll(':scope > span.d, :scope > span:nth-child(4), :scope.ln > span')].flatMap((cell) => {
+    const side = cell.classList.contains('d') ? 'old' : 'new';
+    return rangesIn(cell, want).map((range, i) => ({ at: `${name} ${side} ${i}`, range }));
+  });
+/** The same for a line that is not drawn. The indent is no text on the page, so it is none here. */
+function inLine(undrawn: NonNullable<Match['undrawn']>, name: string, want: string): Match[] {
+  const { line } = undrawn;
+  if ('gap' in line.row) return [];
+  const { left, right } = line.row;
+  const on = (side: string, words: string | undefined) =>
+    placesIn(words?.replace(/^[\t ]*/, '') ?? '', want).map((_, i) => ({
+      at: `${name} ${side} ${i}`,
+      undrawn,
+    }));
+  return [...on('old', left?.type === '-' ? left.text : ''), ...on('new', right?.text)];
+}
+
+const names = new WeakMap<Element, number>();
+let last = 0;
+/** The name of a line: its file, which is a new element for another PR or a push, and its number. A log has no files. */
+function nameOf(e: Element, now?: number | string, was?: number | string): string {
+  if (!names.has(e)) names.set(e, ++last);
+  return `${names.get(e)} ${now || `o${was}`}`;
+}
+/** Every match in the order on screen, also in lines that are not drawn. */
+function search(pane: HTMLElement, query: string): Match[] {
+  const out: Match[] = [];
   const want = query.toLowerCase();
   if (!want) return out;
-  for (const cell of pane.querySelectorAll('.l2 > span.d, .l2 > span:nth-child(4), .ln > span')) {
-    const text = cell.textContent.toLowerCase();
-    // A few letters change length in lower case, which would shift every later match.
-    if (!text.includes(want) || text.length !== cell.textContent.length) continue;
-    const nodes: [Text, number][] = [];
-    const walk = document.createTreeWalker(cell, NodeFilter.SHOW_TEXT);
-    for (let n = walk.nextNode(), at = 0; n; n = walk.nextNode()) {
-      nodes.push([n as Text, at]);
-      at += (n as Text).length;
+  for (const e of pane.querySelectorAll<HTMLElement>(`.l2, .ln, .${UNDRAWN}`)) {
+    const file = e.closest('.f');
+    if (file && isUndrawn(e))
+      for (const s of standsFor(e))
+        out.push(...inLine({ file, line: s, place: e }, nameOf(file, numberIn(s, 'new'), numberIn(s, 'old')), want));
+    else {
+      const { now, was } = e.dataset;
+      out.push(...inRow(e, file && (now || was) ? nameOf(file, now, was) : nameOf(e), want));
     }
-    for (let i = text.indexOf(want); i >= 0; i = text.indexOf(want, i + want.length)) {
-      const r = document.createRange();
-      const [a, from] = nodes.findLast(([, at]) => at <= i)!;
-      const [b, to] = nodes.findLast(([, at]) => at < i + want.length)!;
-      r.setStart(a, i - from);
-      r.setEnd(b, i + want.length - to);
-      out.push(r);
-      if (out.length >= LIMIT) return out;
-    }
+    if (out.length >= LIMIT) return out.slice(0, LIMIT);
   }
   return out;
 }
+/** The row of a match, which is drawn first when it has to be. */
+function rowOf(m: Match | undefined, query: string): { row?: Element | null; match?: Match } {
+  if (!m?.undrawn) return { row: m?.range?.startContainer.parentElement?.closest('.l2, .ln'), match: m };
+  const { file, line } = m.undrawn;
+  const row = toPage(file, line);
+  const name = nameOf(file, numberIn(line, 'new'), numberIn(line, 'old'));
+  return { row, match: row ? inRow(row, name, query.toLowerCase()).find((x) => x.at === m.at) : undefined };
+}
+const bottomOf = (m: Match) => (m.range ?? m.undrawn!.place).getBoundingClientRect().bottom;
 
 type Props = {
   name: string;
@@ -45,17 +104,16 @@ type Props = {
   step: RefObject<(by: 1 | -1) => void>;
 };
 export function Find({ name, pane, query, again, onQuery, onGo, onWhole, onClose, step }: Props) {
-  const [found, setFound] = useState<Range[]>([]);
+  const [found, setFound] = useState<Match[]>([]);
   const [at, setAt] = useState(-1);
   const box = useRef<HTMLInputElement>(null);
   const now = useRef({ found, at });
   now.current = { found, at };
-  const go = (list: Range[], i: number) => {
+  const go = (list: Match[], i: number) => {
     setAt(i);
     now.current = { found: list, at: i };
-    const r = list[i];
-    paint('find-now', r ? [r] : []);
-    const row = r?.startContainer.parentElement?.closest('.l2, .ln');
+    const { row, match } = rowOf(list[i], query);
+    paint('find-now', match ? [match] : []);
     if (row) onGo(row);
   };
   step.current = (by) => {
@@ -72,10 +130,14 @@ export function Find({ name, pane, query, again, onQuery, onGo, onWhole, onClose
   const start = useEffectEvent((e: HTMLElement, want: string) => {
     const list = search(e, want);
     setFound(list);
+    now.current = { found: list, at: -1 };
     paint('find', list);
     const top = e.getBoundingClientRect().top + 60;
-    const here = list.findIndex((r) => r.getBoundingClientRect().bottom > top);
-    go(list, list.length ? Math.max(0, here) : -1);
+    const here = list.findIndex((m) => bottomOf(m) > top);
+    // A line can only be drawn once React is done with this.
+    queueMicrotask(() => {
+      if (now.current.found === list) go(list, list.length ? Math.max(0, here) : -1);
+    });
   });
   useEffect(() => {
     if (pane.current) start(pane.current, query);
@@ -90,9 +152,7 @@ export function Find({ name, pane, query, again, onQuery, onGo, onWhole, onClose
       frame = requestAnimationFrame(() => {
         const old = now.current.found[now.current.at];
         const list = search(e, query);
-        const i = old
-          ? list.findIndex((r) => r.startContainer === old.startContainer && r.startOffset === old.startOffset)
-          : -1;
+        const i = old ? list.findIndex((m) => m.at === old.at) : -1;
         setFound(list);
         setAt(i);
         paint('find', list);

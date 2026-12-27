@@ -1,4 +1,5 @@
 import { type RefObject, useEffect, useRef } from 'react';
+import { isUndrawn, standsFor, UNDRAWN } from './diff/held';
 import { upTo } from './keyed';
 import type { Pr } from './model';
 import { kindOf } from './risk';
@@ -31,7 +32,7 @@ export function Bars({
       const f = shown.findLast((e) => e.getBoundingClientRect().top <= y) ?? shown[0];
       if (!f || !root.current) return null;
       const box = f.getBoundingClientRect();
-      const rows = f.querySelectorAll<HTMLElement>('.l2');
+      const rows = f.querySelectorAll<HTMLElement>(`.l2, .${UNDRAWN}`);
       let at = Math.max(0, Math.min(1, (y - box.top) / box.height));
       if (rows.length && at < 1) {
         let [lo, hi] = [0, rows.length - 1];
@@ -40,7 +41,11 @@ export function Bars({
           if (rows[mid]!.getBoundingClientRect().top <= y) lo = mid;
           else hi = mid - 1;
         }
-        at = Number(rows[lo]!.dataset.at);
+        const row = rows[lo]!;
+        const here = row.getBoundingClientRect();
+        const lines = isUndrawn(row) ? standsFor(row) : [];
+        const line = lines[Math.floor(Math.max(0, (y - here.top) / here.height) * lines.length)]?.row;
+        at = line && !('gap' in line) ? line.at : Number(row.dataset.at ?? at);
       }
       const bars = root.current.querySelectorAll<HTMLElement>(`[data-file="${f.id.slice(1)}"]`);
       const [first, last] = [bars[0], bars[bars.length - 1]];
