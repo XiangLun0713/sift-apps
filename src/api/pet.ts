@@ -13,6 +13,8 @@ export type PetNow = {
   opens: boolean;
   theme: 'dark' | 'light';
   size: number;
+  /** On every screen, or else only on the main one. */
+  everywhere: boolean;
 };
 
 /** The pet on the desktop. All but `setPet` are for its own window, which can use nothing else of Sift. */
@@ -20,7 +22,8 @@ export const pet = {
   /** Lets it out, or changes it. Without one it leaves the desktop. */
   setPet: (pet: PetNow | null) => invoke<void>('set_pet', { pet }),
   petNow: () => invoke<PetNow | null>('pet_now'),
-  petPointer: () => invoke<[x: number, y: number]>('pet_pointer'),
+  /** Null when it is over another screen, where another window of the pet looks after it. */
+  petPointer: () => invoke<[x: number, y: number] | null>('pet_pointer'),
   petTakes: (takes: boolean) => invoke<void>('pet_takes', { takes }),
   askPet: (ask: PetAsk) => invoke<void>('ask_pet', { ask }),
 };

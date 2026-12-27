@@ -1,26 +1,51 @@
-//! The pet on the desktop: a see-through window over all others, which lets every click through unless you go to the
-//! pet. It decides nothing. It draws what the main window tells it, and passes on what you ask it.
+//! The pet on the desktop: a see-through window over all others on each screen, which lets every click through unless
+//! you go to the pet. It decides nothing. It draws what the main window tells it, and passes on what you ask it.
 
 use crate::{app::reveal, feature};
+use screens::{Places, Pointer, WINDOWS};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
-use std::sync::Mutex;
-use tauri::{AppHandle, Emitter, Manager, State, WebviewUrl, WebviewWindow, WebviewWindowBuilder};
+use std::{
+    collections::HashSet,
+    sync::{Mutex, MutexGuard},
+};
+use tauri::{AppHandle, Emitter, State, WebviewWindow};
+
+mod over;
+mod screens;
+mod windows;
 
 feature![set_pet, pet_now, pet_pointer, pet_takes, ask_pet];
 
-const WINDOW: &str = "pet";
-/// All that the window of the pet may ask for. Everything else is refused before it runs.
+/// All that the windows of the pet may ask for. Everything else is refused before it runs.
 const ITS_OWN: &[&str] = &["pet_now", "pet_pointer", "pet_takes", "ask_pet"];
 
 /// Whether a window may use a command. Only the main window has all of them.
 pub fn may_use(window: &str, command: &str) -> bool {
-    window == "main" || (window == WINDOW && ITS_OWN.contains(&command))
+    window == "main" || (WINDOWS.contains(&window) && ITS_OWN.contains(&command))
 }
 
-/// How the pet looks and what it says, as the main window last told it.
+/// How the pet is out on the desktop.
 #[derive(Default)]
-pub struct Now(Mutex<Option<Value>>);
+pub struct Now {
+    /// How it looks and what it says, as the main window last told it. Nothing while it is not out.
+    told: Mutex<Option<Value>>,
+    places: Mutex<Places>,
+    /// Windows that were told to close and are not gone yet.
+    leaving: Mutex<HashSet<&'static str>>,
+}
+
+impl Now {
+    fn told(&self) -> Option<Value> {
+        self.told.lock().unwrap().clone()
+    }
+    fn places(&self) -> MutexGuard<'_, Places> {
+        self.places.lock().unwrap()
+    }
+    fn leaving(&self) -> MutexGuard<'_, HashSet<&'static str>> {
+        self.leaving.lock().unwrap()
+    }
+}
 
 #[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
@@ -38,80 +63,44 @@ pub enum Ask {
 /// Lets the pet out, changes it, or with nothing takes it off the desktop.
 #[tauri::command(async)]
 fn set_pet(app: AppHandle, now: State<'_, Now>, pet: Option<Value>) -> Result<(), String> {
-    let out = pet.is_some();
-    *now.0.lock().unwrap() = pet.clone();
-    let window = app.get_webview_window(WINDOW);
-    let done = match (window, out) {
-        (Some(w), true) => fit(&w).and_then(|()| w.emit_to(WINDOW, "pet", pet)),
-        // Closing only hides a window here, and a hidden pet would still walk.
-        (Some(w), false) => w.destroy(),
-        (None, true) => open(&app),
-        (None, false) => Ok(()),
-    };
-    done.map_err(|e| e.to_string())
-}
-
-fn open(app: &AppHandle) -> tauri::Result<()> {
-    let window = WebviewWindowBuilder::new(app, WINDOW, WebviewUrl::App("/#pet".into()))
-        .title("Sift's pet")
-        .transparent(true)
-        .decorations(false)
-        .shadow(false)
-        .resizable(false)
-        .always_on_top(true)
-        .visible_on_all_workspaces(true)
-        .skip_taskbar(true)
-        // It never gets the keyboard, and the first press on it counts.
-        .focused(false)
-        .focusable(false)
-        .accept_first_mouse(true)
-        .visible(false)
-        .build()?;
-    // Before it shows, or it would cover the screen for a moment.
-    window.set_ignore_cursor_events(true)?;
-    fit(&window)?;
-    window.show()
-}
-
-/// Over the main screen, without the menu bar and the Dock, so the pet stands on the Dock.
-fn fit(window: &WebviewWindow) -> tauri::Result<()> {
-    if let Some(screen) = window.primary_monitor()? {
-        let area = screen.work_area();
-        window.set_position(area.position)?;
-        window.set_size(area.size)?;
+    *now.told.lock().unwrap() = pet.clone();
+    windows::settle(&app)?;
+    match pet {
+        Some(pet) => app.emit("pet", pet).map_err(|e| e.to_string()),
+        None => Ok(()),
     }
-    Ok(())
 }
 
 /// The pet asks once when it starts. After that it is told.
 #[tauri::command]
 fn pet_now(now: State<'_, Now>) -> Option<Value> {
-    now.0.lock().unwrap().clone()
+    now.told()
 }
 
-/// Where the pointer is, from the top left of the pet's window. It has to ask, because the window gets no mouse.
+/// Where the pointer is, from the top left of this window of the pet. It has to ask, because the window gets no mouse.
+/// Nothing when the pointer is over another screen: the window there is told to look, and this one can stop.
 #[tauri::command]
-fn pet_pointer(window: WebviewWindow) -> Result<(f64, f64), String> {
-    let place = || {
-        let (at, from) = (window.cursor_position()?, window.inner_position()?);
-        let scale = window.scale_factor()?;
-        Ok(within((at.x, at.y), (from.x, from.y), scale))
-    };
-    place().map_err(|e: tauri::Error| e.to_string())
-}
-
-fn within(at: (f64, f64), from: (i32, i32), scale: f64) -> (f64, f64) {
-    (
-        (at.0 - f64::from(from.0)) / scale,
-        (at.1 - f64::from(from.1)) / scale,
-    )
+fn pet_pointer(
+    app: AppHandle,
+    window: WebviewWindow,
+    now: State<'_, Now>,
+) -> Result<Option<(f64, f64)>, String> {
+    let at = windows::pointer(&app).map_err(|e| e.to_string())?;
+    let found = now.places().pointer(window.label(), at);
+    if let Some(Pointer::Elsewhere { new: true }) = found {
+        app.emit("pet-look", ()).map_err(|e| e.to_string())?;
+    }
+    Ok(match found {
+        Some(Pointer::Here(x, y)) => Some((x, y)),
+        _ => None,
+    })
 }
 
 /// While it takes the mouse, a press goes to the pet and not to what lies under it.
 #[tauri::command]
 fn pet_takes(window: WebviewWindow, takes: bool) -> Result<(), String> {
     // Asked by the main window, this would make Sift itself deaf to the mouse.
-    if window.label() != WINDOW {
+    if !WINDOWS.contains(&window.label()) {
         return Err("Only the pet's window lets the mouse through".into());
     }
     window
@@ -137,12 +126,29 @@ mod tests {
     fn the_pet_can_use_nothing_but_its_own_commands() {
         let all = crate::commands::names();
         assert!(all.len() > 50 && all.contains(&"review") && all.contains(&"merge"));
-        let its: Vec<&str> = (all.iter().copied())
-            .filter(|c| may_use(WINDOW, c))
-            .collect();
-        assert_eq!(its, ["pet_now", "pet_pointer", "pet_takes", "ask_pet"]);
+        for window in WINDOWS {
+            let its: Vec<&str> = (all.iter().copied())
+                .filter(|c| may_use(window, c))
+                .collect();
+            assert_eq!(its, ["pet_now", "pet_pointer", "pet_takes", "ask_pet"]);
+        }
         assert!(all.iter().all(|c| may_use("main", c)));
-        assert!(!all.iter().any(|c| may_use("other", c)));
+        for wrong in [
+            "other", "pet-", "pet-1", "pet-9", "pet-22", "petal", "Pet", "",
+        ] {
+            assert!(!all.iter().any(|c| may_use(wrong, c)), "{wrong}");
+        }
+    }
+
+    #[test]
+    fn tauri_lets_the_same_windows_listen_and_no_others() {
+        let file = include_str!("../capabilities/pet.json");
+        let allowed: Value = serde_json::from_str(file).unwrap();
+        assert_eq!(allowed["windows"], serde_json::json!(WINDOWS));
+        assert_eq!(
+            allowed["permissions"],
+            serde_json::json!(["core:event:allow-listen", "core:event:allow-unlisten"])
+        );
     }
 
     #[test]
@@ -165,11 +171,5 @@ mod tests {
                 "{wrong}"
             );
         }
-    }
-
-    #[test]
-    fn the_pointer_is_counted_from_the_window() {
-        assert_eq!(within((300.0, 150.0), (100, 50), 2.0), (100.0, 50.0));
-        assert_eq!(within((0.0, 0.0), (0, 50), 1.0), (0.0, -50.0));
     }
 }

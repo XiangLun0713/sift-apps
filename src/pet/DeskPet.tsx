@@ -11,13 +11,19 @@ import './desk.css';
 const LOOKS = 80;
 const ask = (what: PetAsk) => void api.askPet(what).catch(() => {});
 
-/** Takes the mouse while you are at the pet, and lets it through otherwise. True while it takes it. */
+/**
+ * Takes the mouse while you are at the pet, and lets it through otherwise. There is a window like this on each screen,
+ * and only the one with the pointer keeps looking. The others wait until they are told to look again.
+ */
 function useMouse() {
-  const [takes, setTakes] = useState(false);
+  const [mouse, setMouse] = useState({ here: false, takes: false });
   useEffect(() => {
     let was = LET_GO;
     let pressed = false;
     let busy = false;
+    let timer: ReturnType<typeof setInterval> | undefined;
+    /** Goes up each time it is told to look, so an answer from before that does not stop it. */
+    let told = 0;
     const down = () => {
       pressed = true;
     };
@@ -27,39 +33,58 @@ function useMouse() {
     const see = async () => {
       if (busy) return;
       busy = true;
+      const asked = told;
       try {
         const at = await api.petPointer();
-        const over = !!document.elementFromPoint(...at)?.closest('.pet button, .petbubble');
-        const now = look(was, at, over, pressed);
-        if (now.takes !== was.takes) {
-          await api.petTakes(now.takes);
-          setTakes(now.takes);
-        }
+        const over = !!at && !!document.elementFromPoint(...at)?.closest('.pet button, .petbubble');
+        const now = look(was, at ?? was.at, over, pressed);
+        if (now.takes !== was.takes) await api.petTakes(now.takes);
         was = now;
+        // Something you carry over the edge stays in your hand until you let go.
+        const here = !!at || now.takes;
+        setMouse((m) => (m.here === here && m.takes === now.takes ? m : { here, takes: now.takes }));
+        if (!here && asked === told) stop();
       } catch {
         // It looks again in a moment.
       } finally {
         busy = false;
       }
     };
-    const t = setInterval(() => void see(), LOOKS);
+    const stop = () => {
+      clearInterval(timer);
+      timer = undefined;
+    };
+    let gone = false;
+    const start = () => {
+      if (gone) return;
+      told++;
+      timer ??= setInterval(() => void see(), LOOKS);
+      void see();
+    };
+    const off = listen('pet-look', start);
+    // Not before it can be told, or it could miss that the pointer came.
+    void off.then(start, start);
     addEventListener('pointerdown', down);
     addEventListener('pointerup', up);
     addEventListener('pointercancel', up);
     return () => {
-      clearInterval(t);
+      gone = true;
+      stop();
+      void off.then((f) => f());
       removeEventListener('pointerdown', down);
       removeEventListener('pointerup', up);
       removeEventListener('pointercancel', up);
     };
   }, []);
-  return takes;
+  return mouse;
 }
 
-/** All that is in the see-through window over your desktop. */
+/** All that is in the see-through window over one of your screens. */
 export function DeskPet() {
   const [now, setNow] = useState<PetNow | null>(null);
-  const takes = useMouse();
+  const { here, takes } = useMouse();
+  /** What it said last on this screen. It hops once for that, and not again when the pointer comes back. */
+  const heard = useRef(0);
   const told = useRef(false);
   useEffect(() => {
     const off = listen<PetNow | null>('pet', (e) => {
@@ -82,7 +107,8 @@ export function DeskPet() {
     document.documentElement.style.setProperty('--t', `${now?.size ?? 13}px`);
   }, [now?.theme, now?.size]);
   if (!now) return null;
-  const { text } = now;
+  const text = here ? now.text : '';
+  if (text) heard.current = now.says;
   return (
     <main className="desk">
       <PetBody
@@ -90,7 +116,7 @@ export function DeskPet() {
         stays={now.stays}
         waits={takes || !!text}
         count={now.count}
-        says={now.says}
+        says={heard.current}
         onPress={() => ask('tell')}
       >
         {text && (

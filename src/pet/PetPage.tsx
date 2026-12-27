@@ -23,6 +23,13 @@ export function PetPage({ own }: { own: PetState }) {
         >
           <Switch name="On the desktop" on={own.out} onChange={own.goOut} />
         </Row>
+        <Row name="Where it shows" note="Also over apps in full screen. It speaks where your pointer is" wide>
+          <Pick
+            value={own.everywhere ? 'every' : 'main'}
+            names={{ every: 'Every screen', main: 'Main screen only' }}
+            onPick={(v) => own.setEverywhere(v === 'every')}
+          />
+        </Row>
         <Row name="Its window" note="Or drag it by its name. It floats where a column has no room" wide>
           <Pick value={own.spot.place} names={PLACES} onPick={(place) => own.setSpot({ place, x: null, y: null })} />
         </Row>

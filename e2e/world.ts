@@ -190,8 +190,8 @@ export const world = {
   /** How sure Sift is about a PR, by its key, and how its guesses did. */
   sure: {} as Record<string, number>,
   score: { last: [], right: 0, always: 0, enough: 20, beats: false } as Score,
-  /** What the pet on the desktop was told, and where the pointer is over the desktop. */
-  pet: { now: null as PetNow | null, pointer: [0, 0] as [number, number] },
+  /** What the pet on the desktop was told, and where the pointer is over its screen. Null when it is over another. */
+  pet: { now: null as PetNow | null, pointer: [0, 0] as [number, number] | null },
   phone: { phones: [], address: null, print: null, pairing: null, problem: null } as PhoneState,
   /** What a phone handed in and the window has not taken yet. */
   phoneAnswers: [] as PhoneAnswer[],

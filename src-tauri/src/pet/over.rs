@@ -1,0 +1,132 @@
+//! What macOS alone can do for the pet's windows: show them over an app in full screen, and say when a screen comes or
+//! goes. Everything here runs on the main thread.
+
+use block2::RcBlock;
+use objc2::{
+    ClassType, MainThreadMarker, define_class,
+    rc::Retained,
+    runtime::{AnyClass, AnyObject, NSObjectProtocol, ProtocolObject},
+};
+use objc2_app_kit::{
+    NSApplicationDidChangeScreenParametersNotification, NSPanel, NSWindow,
+    NSWindowCollectionBehavior, NSWindowStyleMask, NSWorkspace, NSWorkspaceDidWakeNotification,
+};
+use objc2_foundation::{NSNotificationCenter, NSOperationQueue};
+use std::cell::{Cell, RefCell};
+use tauri::WebviewWindow;
+
+define_class!(
+    /// macOS lets only a panel stand over the full-screen window of another app. This one has no fields of its own.
+    #[unsafe(super(NSPanel))]
+    #[thread_kind = objc2::MainThreadOnly]
+    #[name = "SiftPetPanel"]
+    struct PetPanel;
+
+    impl PetPanel {
+        #[unsafe(method(canBecomeKeyWindow))]
+        fn can_become_key_window(&self) -> bool {
+            false
+        }
+
+        #[unsafe(method(canBecomeMainWindow))]
+        fn can_become_main_window(&self) -> bool {
+            false
+        }
+    }
+);
+
+type Watch = (
+    Retained<NSNotificationCenter>,
+    Retained<ProtocolObject<dyn NSObjectProtocol>>,
+);
+thread_local! {
+    static WATCHES: RefCell<Vec<Watch>> = const { RefCell::new(vec![]) };
+    /// What Tauri's windows were before they became panels. They are all of one class.
+    static BEFORE: Cell<Option<&'static AnyClass>> = const { Cell::new(None) };
+}
+
+/// Calls back when a screen comes, goes or changes, and after sleep, for as long as the pet is out.
+pub fn watch(on: bool, changed: impl Fn() + Clone + 'static) {
+    WATCHES.with_borrow_mut(|watches| {
+        if !on {
+            for (center, token) in watches.drain(..) {
+                // SAFETY: the token is what this same center gave out.
+                unsafe { center.removeObserver((*token).as_ref()) };
+            }
+            return;
+        }
+        if !watches.is_empty() {
+            return;
+        }
+        // SAFETY: these are names that AppKit sets before the app starts, and they never change.
+        let (screens, woke) = unsafe {
+            (
+                NSApplicationDidChangeScreenParametersNotification,
+                NSWorkspaceDidWakeNotification,
+            )
+        };
+        let workspace = NSWorkspace::sharedWorkspace().notificationCenter();
+        for (center, name) in [
+            (NSNotificationCenter::defaultCenter(), screens),
+            (workspace, woke),
+        ] {
+            let changed = changed.clone();
+            let block = RcBlock::new(move |_| changed());
+            // SAFETY: the block runs on the main queue, which is the thread it was made on.
+            let token = unsafe {
+                center.addObserverForName_object_queue_usingBlock(
+                    Some(name),
+                    None,
+                    Some(&NSOperationQueue::mainQueue()),
+                    &block,
+                )
+            };
+            watches.push((center, token));
+        }
+    });
+}
+
+fn native(window: &WebviewWindow) -> tauri::Result<Option<Retained<NSWindow>>> {
+    let window = window.ns_window()?;
+    // SAFETY: Tauri gives the NSWindow of a window that is still there, and this keeps it while it is used.
+    Ok(MainThreadMarker::new().and_then(|_| unsafe { Retained::retain(window.cast()) }))
+}
+
+/// Shows it on every desktop and over full-screen apps, without bringing Sift to the front.
+pub fn show(window: &WebviewWindow) -> tauri::Result<()> {
+    let Some(w) = native(window)? else {
+        return Ok(());
+    };
+    let was = w.class();
+    // A Mac where a panel needs more room keeps the plain window, which shows everywhere but over full-screen apps.
+    if PetPanel::class().instance_size() <= was.instance_size() {
+        // SAFETY: the panel has no fields and fits in the room of the window, and a panel can do all that a window can.
+        // Only its class changes, before it is seen, and `give_back` undoes it before the window is taken apart.
+        unsafe { AnyObject::set_class(&w, PetPanel::class()) };
+        BEFORE.set(Some(was));
+        // Pressing the pet leaves the app you are in at the front.
+        w.setStyleMask(w.styleMask() | NSWindowStyleMask::NonactivatingPanel);
+    }
+    w.setHidesOnDeactivate(false);
+    w.setCollectionBehavior(
+        NSWindowCollectionBehavior::CanJoinAllSpaces
+            | NSWindowCollectionBehavior::FullScreenAuxiliary
+            // Mission Control leaves it where it is, and ⌘` passes it by.
+            | NSWindowCollectionBehavior::Stationary
+            | NSWindowCollectionBehavior::IgnoresCycle,
+    );
+    w.orderFrontRegardless();
+    Ok(())
+}
+
+/// Makes it the window again that Tauri made, so that Tauri can take it apart.
+pub fn give_back(window: &WebviewWindow) {
+    let Ok(Some(w)) = native(window) else {
+        return;
+    };
+    if let (true, Some(before)) = (w.class() == PetPanel::class(), BEFORE.get()) {
+        w.orderOut(None);
+        // SAFETY: this is the class that it was made with.
+        unsafe { AnyObject::set_class(&w, before) };
+    }
+}
