@@ -30,4 +30,4 @@ jobs:
         with:
           name: app-${{ matrix.on }}
           path: out
-      - run: cargo test --manifest-path src-tauri/Cargo.toml pet::
+      - run: 'cargo test --manifest-path src-tauri/Cargo.toml pet::'
