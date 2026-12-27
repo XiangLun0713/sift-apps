@@ -50,7 +50,7 @@ enum Merge {
 }
 
 fn merge(dir: &Path, into: &str, from: &str) -> Result<Merge, String> {
-    let out = code::command(dir)?
+    let out = code::command(dir)
         .args(["merge-tree", "--write-tree", "--name-only"])
         .args(["--no-messages", "-z", into, from])
         .output()

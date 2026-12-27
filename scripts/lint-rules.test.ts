@@ -3,7 +3,7 @@
  * Each line is the rule's old name, its name now, and what it must refuse. `no-rule` means the file cannot even be read.
  */
 import { afterAll, beforeAll, expect, test } from 'bun:test';
-import { cpSync, mkdtempSync, rmSync, symlinkSync } from 'node:fs';
+import { cpSync, mkdtempSync, realpathSync, rmSync, symlinkSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { type Finding, findings } from './lint';
@@ -257,7 +257,8 @@ const all: Example[] = [
 ];
 
 const root = join(import.meta.dir, '..');
-const folder = mkdtempSync(join(tmpdir(), 'sift-lint-'));
+// On a Mac the temporary folder is behind a link, and the lint names files by where they really are.
+const folder = realpathSync(mkdtempSync(join(tmpdir(), 'sift-lint-')));
 let found: Finding[] = [];
 beforeAll(async () => {
   for (const file of ['bunfig.toml', 'package.json', 'tsconfig.json']) cpSync(join(root, file), join(folder, file));

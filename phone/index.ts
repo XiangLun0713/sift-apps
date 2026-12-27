@@ -49,7 +49,8 @@ const s = (n: number, one: string) => `${n} ${one}${n === 1 ? '' : 's'}`;
 const time = (seconds: number) =>
   new Date(seconds * 1000).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
 
-const onIphone = 'standalone' in navigator;
+/** Safari on a Mac knows `standalone` too, but a Mac has no touch screen. */
+const onIphone = 'standalone' in navigator && navigator.maxTouchPoints > 0;
 const inSafari = onIphone && !(navigator as { standalone?: boolean }).standalone;
 
 async function doPair(code: string) {

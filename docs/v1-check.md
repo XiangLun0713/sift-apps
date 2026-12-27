@@ -7,9 +7,8 @@ Every idea of v1, held against the [prototype](https://github.com/XiangLun0713/s
 - **Works**: does what the prototype shows, and needs no Mac, account or device to prove it.
 - **Untried**: built, and it passes its tests here, but the last column has never been tried.
 - **Changed**: does the job in another way, with the reason.
-- **Waits**: not in Sift yet.
 
-Of 53 ideas, 21 work, 28 are untried, 3 changed and 1 waits. None was dropped.
+Of 53 ideas, 21 work, 29 are untried and 3 changed. None was dropped.
 
 ## Start
 
@@ -59,7 +58,7 @@ Of 53 ideas, 21 work, 28 are untried, 3 changed and 1 waits. None was dropped.
 | One list of blockers  | Works   | "In the way", and each line goes there.                             |                                     |
 | Read the whole stack  | Untried | One diff, without code that a later layer replaces.                 | A real stack                        |
 | Back after a push     | Untried | With only what is new.                                              | A real push                         |
-| Merge native stacks   | Waits   | Written in #47. Not in Sift until it is tried on a throwaway stack. | The five steps in #47               |
+| Merge native stacks   | Untried | From #47. `M` on a PR in a stack merges it with the layers below.   | The five steps in #47               |
 | Watch after the merge | Untried | Names the PR that broke `main`, and writes a revert.                | A real merge, its alert, one revert |
 | Collision forecast    | Untried | Names the file, and which to merge first.                           | Two real PRs that clash             |
 

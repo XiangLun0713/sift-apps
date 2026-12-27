@@ -150,6 +150,22 @@ test.describe('with the Mac', () => {
     expect(page.url()).not.toContain('#');
   });
 
+  test('Safari on a Mac asks for the code, and only an iPhone is sent to its Home Screen', async ({ page }) => {
+    // Both know `standalone`, which the WebKit of these tests has on a Mac only.
+    const be = (touches: number) =>
+      page.addInitScript((touches) => {
+        Object.defineProperty(navigator, 'standalone', { value: false, configurable: true });
+        Object.defineProperty(navigator, 'maxTouchPoints', { value: touches, configurable: true });
+      }, touches);
+    await new Mac().start(page, '');
+    await be(0);
+    await page.goto('/phone/');
+    await expect(page.locator('h1')).toHaveText('Pair with your Mac');
+    await be(5);
+    await page.reload();
+    await expect(page.locator('h1')).toHaveText('Put Sift on your Home Screen');
+  });
+
   test('an unpaired phone deletes its copy of the queue', async ({ page }) => {
     const mac = new Mac();
     await mac.start(page);
