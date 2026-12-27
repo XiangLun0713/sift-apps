@@ -3,9 +3,9 @@
 
 use block2::RcBlock;
 use objc2::{
-    ClassType, MainThreadMarker, define_class,
+    ClassType, MainThreadMarker, define_class, ffi,
     rc::Retained,
-    runtime::{AnyClass, AnyObject, NSObjectProtocol, ProtocolObject},
+    runtime::{AnyClass, NSObjectProtocol, ProtocolObject},
 };
 use objc2_app_kit::{
     NSApplicationDidChangeScreenParametersNotification, NSPanel, NSWindow,
@@ -92,6 +92,14 @@ fn native(window: &WebviewWindow) -> tauri::Result<Option<Retained<NSWindow>>> {
     Ok(MainThreadMarker::new().and_then(|_| unsafe { Retained::retain(window.cast()) }))
 }
 
+/// # Safety
+/// What the object is now must have all that the class expects, and room for its fields.
+unsafe fn set_class(w: &NSWindow, class: &AnyClass) {
+    // Not `AnyObject::set_class`, which insists on the same size. Tauri's windows are a little larger than a panel.
+    let w: *const NSWindow = w;
+    unsafe { ffi::object_setClass(w.cast_mut().cast(), class) };
+}
+
 /// Shows it on every desktop and over full-screen apps, without bringing Sift to the front.
 pub fn show(window: &WebviewWindow) -> tauri::Result<()> {
     let Some(w) = native(window)? else {
@@ -102,10 +110,20 @@ pub fn show(window: &WebviewWindow) -> tauri::Result<()> {
     if PetPanel::class().instance_size() <= was.instance_size() {
         // SAFETY: the panel has no fields and fits in the room of the window, and a panel can do all that a window can.
         // Only its class changes, before it is seen, and `give_back` undoes it before the window is taken apart.
-        unsafe { AnyObject::set_class(&w, PetPanel::class()) };
+        unsafe { set_class(&w, PetPanel::class()) };
         BEFORE.set(Some(was));
         // Pressing the pet leaves the app you are in at the front.
         w.setStyleMask(w.styleMask() | NSWindowStyleMask::NonactivatingPanel);
+        if std::fs::read_to_string("/tmp/pet-way").is_ok_and(|t| t.trim() == "spi") {
+            unsafe {
+                let has: bool =
+                    objc2::msg_send![&w, respondsToSelector: objc2::sel!(_setPreventsActivation:)];
+                eprintln!("has it: {has}");
+                if has {
+                    let _: () = objc2::msg_send![&w, _setPreventsActivation: true];
+                }
+            }
+        }
     }
     w.setHidesOnDeactivate(false);
     w.setCollectionBehavior(
@@ -127,6 +145,6 @@ pub fn give_back(window: &WebviewWindow) {
     if let (true, Some(before)) = (w.class() == PetPanel::class(), BEFORE.get()) {
         w.orderOut(None);
         // SAFETY: this is the class that it was made with.
-        unsafe { AnyObject::set_class(&w, before) };
+        unsafe { set_class(&w, before) };
     }
 }

@@ -4,10 +4,17 @@ mkdir -p Other.app/Contents/MacOS; cp probe Other.app/Contents/MacOS/Other; prin
 rm -f /tmp/pet-said; touch /tmp/pet-said; tail -f /tmp/pet-said | grep -v "asks in" & 
 do_() { echo $@ > /tmp/pet-do; sleep 2.5; }
 see() { ./probe list | grep -i "front\|screen\|sift\|other"; screencapture -x $O/$1.png $O/$1-b.png $O/$1-c.png 2>/dev/null; }
-asks() { sleep 4.2; tail -1 /tmp/pet-said; }
+asks() { sleep 4.2; grep asks /tmp/pet-said | tail -1; }
 other() { open -n Other.app --stderr $O/other.err --args full $1; sleep $2; }
 H=$(./probe list | sed -n 's/^screen {{0, 0}.*visible {{0, \([0-9]*\)}.*/\1/p'); S=$(./probe list | sed -n 's/^screen {{0, 0}, {[0-9]*, \([0-9]*\)}}.*/\1/p'); Y=$((S-H-25)); echo "the pet stands at 60,$Y"
-open $APP; sleep 6
+presses() { for i in 1 2 3 4 5; do ./probe move 500 300; ./probe click 60 $Y; sleep .6; ./probe list | grep front; ./probe click 700 300; sleep .4; done; }
+for way in plain spi; do echo "== presses, $way"; echo $way > /tmp/pet-way
+open $APP --stderr $O/sift-$way.err --env RUST_BACKTRACE=1; sleep 5; do_ all; cat $O/sift-$way.err
+echo windowed; open -n Other.app --args full windowed; sleep 3; presses; pkill -x Other; sleep 1
+echo full screen; open -n Other.app --args full; sleep 6; presses; pkill -x Other; sleep 3
+osascript -e 'tell application id "dev.sift.desktop" to quit'; sleep 2; done
+rm -f $O/other.err
+open $APP --stderr $O/sift.err --env RUST_BACKTRACE=1; sleep 6
 echo "== 1 out on one screen"; do_ all; see 1; asks
 echo "== 2 the other app in front, windowed: press the pet, then beside it, then type"
 other windowed 3; ./probe move 500 300; ./probe click 60 $Y; sleep 1; ./probe list | grep front; ./probe key; ./probe click 400 200; sleep 1; ./probe list | grep front; cat $O/other.err; see 2; pkill -x Other; sleep 1
@@ -23,8 +30,8 @@ echo "== 8 processor"; ./probe move 500 300
 cpu() { ps -A -o time=,command= | grep "WebKit\|MacOS/sift" | grep -v grep | awk '{split($1,t,":"); s+=t[1]*60+t[2]} END {printf "%.2f", s}'; }
 use() { sleep 3; a=$(cpu); sleep 15; b=$(cpu); echo "$1: $(echo "($b-$a)/15*100" | bc -l | cut -c1-5)% of one core"; asks; }
 do_ off; use "no pet"; do_ walk; use "walking on three screens"; do_ main; use "walking on the main screen"
-kill %3; kill %2; kill $(pgrep -f "probe display"); sleep 4; do_ walk; use "every screen, one there"; see 13
+kill $(pgrep -f "probe display"); sleep 4; do_ walk; use "every screen, one there"; see 13
 do_ all; use "standing still, one screen"
 echo "== 9 quit"; osascript -e 'tell application id "dev.sift.desktop" to quit'; sleep 3; pgrep -x sift && echo "still there"; ls ~/Library/Logs/DiagnosticReports | tee $O/crashes.txt; cp ~/Library/Logs/DiagnosticReports/sift* $O/ 2>/dev/null
-log show --last 6m --predicate 'process == "sift" AND messageType >= 16' --style compact 2>/dev/null | grep -i "NSWindow\|panel\|KVO\|exception" | head -20
-cp /tmp/pet-said $O/said.txt; kill $(jobs -p) 2>/dev/null; true
+log show --last 6m --predicate 'process == "sift" AND messageType >= 16' --style compact 2>/dev/null | grep -v networkd | grep -i "NSWindow\|panel\|KVO\|exception" | head -20
+cat $O/sift.err; cp /tmp/pet-said $O/said.txt; kill $(jobs -p) 2>/dev/null; true
