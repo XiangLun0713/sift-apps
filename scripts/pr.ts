@@ -1,5 +1,6 @@
 /** What a pull request must bring, compared with the branch it goes into. CI runs it with the text in PR_BODY. */
 import { type Counts, over } from './lint';
+import { type Limits, looser } from './speed';
 
 const CODE = /^(src|src-tauri\/src)\/.*\.(tsx?|rs|css)$/;
 const TEST = /\.(test|spec)\.ts$/;
@@ -27,6 +28,9 @@ if (import.meta.main) {
     (await Bun.file('quality/lint.json').json()) as Counts,
     before ? (JSON.parse(before) as Counts) : {},
   );
+  const speed = git('show', `${base}:quality/speed.json`);
+  if (speed)
+    wrong.push(...looser((await Bun.file('quality/speed.json').json()) as Limits, JSON.parse(speed) as Limits));
   if (wrong.length) {
     console.log(wrong.join('\n'));
     process.exit(1);
