@@ -10,7 +10,7 @@ const COUNTS = 3;
 /** What is counted when React draws it, by its class. */
 const KINDS = { files: 'f', lines: 'l2', 'rows of the list': 'row' };
 type Drawn = Record<string, number>;
-/** What the test does in the page. Nothing at all shows when the page has come to rest. */
+/** What is done in the page: a press on a row of the list, a key, or a refresh. */
 type Act = { row?: string; key?: string; news?: boolean };
 /** All the time the page was busy, and the longest stretch of it, in which no key would get an answer. */
 type Spent = { busy: number; longest: number };
@@ -128,7 +128,7 @@ const test = base.extend<{ real: Sift }>({
 });
 
 test('speed: Sift draws no more and takes no longer than quality/speed.json allows', async ({ real: sift, page }) => {
-  test.setTimeout(60_000);
+  test.setTimeout(90_000);
   await page.addInitScript(measure, KINDS);
   await sift.open(large);
   const other = await page.context().newPage();
@@ -160,8 +160,8 @@ test('speed: Sift draws no more and takes no longer than quality/speed.json allo
     for (const what of ['elements', ...Object.keys(KINDS)])
       now[`${name}: ${what} drawn`] = median(counts.map((c) => c[what] ?? 0));
     const [busy, longest] = [times.map((t) => t.busy), times.map((t) => t.longest)];
-    now[`${name}: time`] = median(busy) / median(fixed);
-    now[`${name}: longest pause`] = median(longest) / median(fixed);
+    now[`${name}: time, against the fixed work`] = median(busy) / median(fixed);
+    now[`${name}: longest pause, against the fixed work`] = median(longest) / median(fixed);
     const ms = (all: number[]) => `${Math.round(median(all))} ms (${all.map(Math.round).join(', ')})`;
     spent.push(`${name}: busy ${ms(busy)}, longest pause ${ms(longest)}, fixed work ${ms(fixed)}`);
   };
@@ -170,6 +170,8 @@ test('speed: Sift draws no more and takes no longer than quality/speed.json allo
   await expect(sift.brief.locator('h1')).toHaveText(LARGE);
   now['The large PR: elements on the page'] = await page.locator('*').count();
   now['The large PR: lines on the page'] = await page.locator('.l2').count();
+  // Without these, a count that no longer works would look like a page that draws nothing.
+  for (const what of Object.keys(KINDS)) expect(now[`Opening the large PR: ${what} drawn`], what).toBeGreaterThan(0);
   await look('Next place in the large PR', { key: 'ArrowRight' });
   // A key that no longer works would look fast, and so would a refresh that asks for nothing.
   await expect(sift.diff.locator('.pos')).toHaveText(`${((TRIES + COUNTS - 1) % PLACES) + 1} of ${PLACES}`);

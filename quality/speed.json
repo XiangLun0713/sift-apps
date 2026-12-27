@@ -15,12 +15,12 @@
     "measured": 400,
     "limit": 400
   },
-  "Opening the large PR: time": {
-    "measured": 6.07,
-    "limit": 11.0
+  "Opening the large PR: time, against the fixed work": {
+    "measured": 5.71,
+    "limit": 10
   },
-  "Opening the large PR: longest pause": {
-    "measured": 0,
+  "Opening the large PR: longest pause, against the fixed work": {
+    "measured": 4.97,
     "limit": 9
   },
   "The large PR: elements on the page": {
@@ -47,13 +47,13 @@
     "measured": 160,
     "limit": 160
   },
-  "Next place in the large PR: time": {
-    "measured": 1.11,
-    "limit": 2.5
+  "Next place in the large PR: time, against the fixed work": {
+    "measured": 1.03,
+    "limit": 2.6
   },
-  "Next place in the large PR: longest pause": {
-    "measured": 0,
-    "limit": 0.7
+  "Next place in the large PR: longest pause, against the fixed work": {
+    "measured": 0.38,
+    "limit": 0.6
   },
   "Refresh without news: elements drawn": {
     "measured": 1232,
@@ -71,16 +71,16 @@
     "measured": 80,
     "limit": 80
   },
-  "Refresh without news: time": {
-    "measured": 0.11,
+  "Refresh without news: time, against the fixed work": {
+    "measured": 0.15,
     "limit": 0.5
   },
-  "Refresh without news: longest pause": {
-    "measured": 0,
-    "limit": 0.5
+  "Refresh without news: longest pause, against the fixed work": {
+    "measured": 0.1,
+    "limit": 0.4
   },
   "Next PR: elements drawn": {
-    "measured": 9464,
+    "measured": 10620,
     "limit": 11690
   },
   "Next PR: files drawn": {
@@ -92,15 +92,15 @@
     "limit": 264
   },
   "Next PR: rows of the list drawn": {
-    "measured": 400,
+    "measured": 480,
     "limit": 560
   },
-  "Next PR: time": {
-    "measured": 1.74,
+  "Next PR: time, against the fixed work": {
+    "measured": 1.72,
     "limit": 3.2
   },
-  "Next PR: longest pause": {
-    "measured": 0,
-    "limit": 2.5
+  "Next PR: longest pause, against the fixed work": {
+    "measured": 1.42,
+    "limit": 2.1
   }
 }

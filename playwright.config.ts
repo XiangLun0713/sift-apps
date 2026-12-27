@@ -7,7 +7,7 @@ const SLOTS = 4187;
 const SPEED = /speed\.spec/;
 const safari = { ...devices['Desktop Safari'], viewport: { width: 1512, height: 945 } };
 // Kept in the environment, because every worker reads this file again without the arguments.
-if (process.argv.some((a) => a.includes('speed'))) process.env.SIFT_SPEED = 'yes';
+if (process.argv.slice(2).some((a) => a.includes('speed'))) process.env.SIFT_SPEED = 'yes';
 /** WebKit only, because that is the engine Sift runs on. */
 export default defineConfig({
   testDir: 'e2e',
