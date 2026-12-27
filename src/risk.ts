@@ -137,5 +137,12 @@ export function rate(files: ChangedFile[], rules: RiskRules, scripted: Found[] =
   return { risk: 'medium', why: [size, ...(shared ? ['App-wide code'] : []), ...also] };
 }
 
+/**
+ * The rating as the question about a stack has always worded it, with every line of a large change counted. The answer
+ * is stored by that text, so another word would make everyone pay for it again. It is for that text alone.
+ */
+export const riskInQuestion = (p: { risk: Risk | null; files: ChangedFile[] | null }) =>
+  count((p.files ?? []).filter(ships)) > LARGE ? 'high' : p.risk;
+
 const RANK = { low: 0, medium: 1, high: 2 };
 export const rank = (r: Risk | null) => (r ? RANK[r] : 1);
