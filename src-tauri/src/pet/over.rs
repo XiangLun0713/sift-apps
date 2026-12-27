@@ -3,9 +3,10 @@
 
 use block2::RcBlock;
 use objc2::{
-    ClassType, MainThreadMarker, define_class, ffi,
+    ClassType, MainThreadMarker, define_class, ffi, msg_send,
     rc::Retained,
     runtime::{AnyClass, NSObjectProtocol, ProtocolObject},
+    sel,
 };
 use objc2_app_kit::{
     NSApplicationDidChangeScreenParametersNotification, NSPanel, NSWindow,
@@ -112,16 +113,14 @@ pub fn show(window: &WebviewWindow) -> tauri::Result<()> {
         // Only its class changes, before it is seen, and `give_back` undoes it before the window is taken apart.
         unsafe { set_class(&w, PetPanel::class()) };
         BEFORE.set(Some(was));
-        // Pressing the pet leaves the app you are in at the front.
         w.setStyleMask(w.styleMask() | NSWindowStyleMask::NonactivatingPanel);
-        if std::fs::read_to_string("/tmp/pet-way").is_ok_and(|t| t.trim() == "spi") {
+        // Pressing the pet leaves the app you are in at the front. A window that became a panel late has to say so
+        // itself, and Apple has no public call for that. On a Mac without this one, a press brings Sift to the front.
+        let stay_back = sel!(_setPreventsActivation:);
+        if w.respondsToSelector(stay_back) {
+            // SAFETY: it is there, and it takes one BOOL and gives nothing back.
             unsafe {
-                let has: bool =
-                    objc2::msg_send![&w, respondsToSelector: objc2::sel!(_setPreventsActivation:)];
-                eprintln!("has it: {has}");
-                if has {
-                    let _: () = objc2::msg_send![&w, _setPreventsActivation: true];
-                }
+                let _: () = msg_send![&w, _setPreventsActivation: true];
             }
         }
     }
