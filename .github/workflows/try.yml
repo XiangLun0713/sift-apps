@@ -1,0 +1,24 @@
+name: try
+on:
+  push:
+    branches: [claude/project-thread-y7zkkq]
+permissions:
+  contents: read
+jobs:
+  probe:
+    strategy:
+      fail-fast: false
+      matrix:
+        on: [macos-15-intel, macos-latest]
+    runs-on: ${{ matrix.on }}
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: mkdir -p out && cp .github/try/* out/ && bash .github/try/probe.sh "$PWD/out" 2>&1 | tee out/log.txt
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: probe-${{ matrix.on }}
+          path: out
