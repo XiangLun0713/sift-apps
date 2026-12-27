@@ -5,7 +5,8 @@ import type { RawBrief, RawCheck } from '../reading';
 import type { PrRef } from './ref';
 
 export type Queue = {
-  queue: { me: string; asked: RawPr[]; mine: RawPr[]; failed: string[] } | null;
+  /** `agents` holds what a bot opened for you. A queue from before Sift looked for them has none. */
+  queue: { me: string; asked: RawPr[]; mine: RawPr[]; agents?: RawPr[]; failed: string[] } | null;
   briefs: Record<string, RawBrief>;
   checks: Record<string, RawCheck>;
 };

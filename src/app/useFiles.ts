@@ -9,9 +9,9 @@ export function useFiles(wanted: RawPr[], me: string, say: (m: unknown) => void)
   /** The files of a PR as you reviewed them. Null when GitHub no longer has them. */
   const [pasts, setPasts] = useState<Record<string, ChangedFile[] | null>>({});
   const asking = useRef(new Set<string>());
-  // biome-ignore lint/correctness/useExhaustiveDependencies: with `files`, a PR that could not be read would be asked for again without end
   useEffect(() => {
     let live = true;
+    // eslint-disable-next-line react-hooks/exhaustive-effect-dependencies -- with `files`, a PR that could not be read would be asked for again without end
     const missing = wanted.filter((r) => !files[fileKey(r)] && !asking.current.has(fileKey(r)));
     if (!missing.length) return;
     for (const r of missing) asking.current.add(fileKey(r));
@@ -26,6 +26,7 @@ export function useFiles(wanted: RawPr[], me: string, say: (m: unknown) => void)
     return () => {
       live = false;
     };
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- the same
   }, [wanted]);
   useEffect(() => {
     if (!me) return;

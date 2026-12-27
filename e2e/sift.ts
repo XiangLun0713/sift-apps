@@ -1,6 +1,6 @@
-import { test as base, expect, type Locator, type Page } from '@playwright/test';
+import { expect, type Locator, type Page, test as base } from '@playwright/test';
 import { type Call, fakeScript } from './fake';
-import { world as start, type World } from './world';
+import { type World, world as start } from './world';
 
 export class Sift {
   constructor(readonly page: Page) {}

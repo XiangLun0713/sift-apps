@@ -55,6 +55,7 @@ export function useFeatures(sift: Sift, all = FEATURES) {
     sections,
     pages,
     strip: live.map((f) => f.strip && <Fragment key={f.id}>{f.strip(sift, f.own)}</Fragment>),
+    over: live.map((f) => f.over && <Fragment key={f.id}>{f.over(sift, f.own)}</Fragment>),
     sheets: live.map(
       ({ id, Sheet, own }) =>
         Sheet && panel === sheetOf(id) && <Sheet key={id} sift={sift} own={own} onClose={() => setPanel(null)} />,

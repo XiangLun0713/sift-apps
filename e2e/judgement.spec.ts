@@ -160,3 +160,19 @@ test('with Claude off or too little to go on, nothing can be suggested', async (
   await expect(suggest).toBeDisabled();
   await expect(sift.brief).toContainText('once you have kept, changed or dropped 5 of Claude’s comments. So far: 2.');
 });
+
+test('an approval that came back is shown with what undid it, and both open in Sift', async ({ sift }) => {
+  const web = (number: number) => ({ owner: 'acme', repo: 'web', number });
+  const by = [{ pr: web(12), title: 'Undo the sign-in change', how: 'undid', days: 3 }];
+  await sift.open((w) => {
+    w.scars = { back: [{ pr: web(13), title: 'Sign in once', merged: 0, by }], looked: 7, waiting: 2 };
+  });
+  await openPage(sift);
+  await expect(sift.diff).toContainText(
+    'Of 7 merged PRs you approved, 1 was undone. 2 still wait for the thirty days.',
+  );
+  const scar = sift.diff.getByRole('article', { name: 'Sign in once' });
+  await expect(scar).toContainText('Undone after 3 days by Undo the sign-in change');
+  await scar.getByRole('button', { name: 'Undo the sign-in change' }).click();
+  await expect(sift.brief.locator('h1')).not.toHaveText('Your judgement');
+});

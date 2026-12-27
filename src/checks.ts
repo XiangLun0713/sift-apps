@@ -58,7 +58,7 @@ export function readLog({ text, steps }: RawLog): Log {
       return;
     }
     const last = blocks.at(-1);
-    if (last && last.title === null && last.inStep === inStep) last.lines.push(line);
+    if (last?.title === null && last.inStep === inStep) last.lines.push(line);
     else blocks.push({ title: null, lines: [line], inStep });
   });
   return { blocks, step: blocks.some((b) => b.inStep) ? failed!.name : '', lines: raw.length };

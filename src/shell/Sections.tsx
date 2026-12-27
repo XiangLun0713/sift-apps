@@ -4,7 +4,7 @@ import type { Sift } from '../app/useSift';
 import { Chevron } from '../bits';
 import { UnderIcon } from '../Icons';
 import { Key } from '../Key';
-import { LOG, lineUp, moveBeside, placesOf } from '../panels/places';
+import { lineUp, LOG, moveBeside, placesOf } from '../panels/places';
 import { useDrag } from '../panels/useDrag';
 import type { Section } from './slots';
 

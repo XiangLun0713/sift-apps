@@ -1,7 +1,8 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useEffectEvent, useState } from 'react';
 import { api, type Commit, type Left, refOf } from './api';
 import { age, num, Words } from './bits';
 import { Ghosts } from './Clamp';
+import { keyed } from './keyed';
 import type { ChangedFile, Pr } from './model';
 import { kindOf } from './risk';
 
@@ -37,8 +38,8 @@ export function Files({
       </summary>
       {open && (
         <div className="files">
-          {byFolder(pr.files).map((g, i) => (
-            <div key={i}>
+          {byFolder(pr.files).map((g) => (
+            <div key={g.files[0]!.path}>
               {g.folder && <p className="mono dim">&lrm;{g.folder}</p>}
               {g.files.map((f) => (
                 <button
@@ -156,13 +157,14 @@ export function LeftToDo({ pr }: { pr: Pr }) {
       },
     );
   };
+  const first = useEffectEvent(ask);
   useEffect(() => {
     if (known.has(key)) return;
     let on = true;
     let t: ReturnType<typeof setTimeout>;
-    void ask('never', () => on).then((l) => {
+    void first('never', () => on).then((l) => {
       // Walking through the list should not start a read on every draft you pass.
-      if (!l && on) t = setTimeout(() => void ask('once', () => on), 2500);
+      if (!l && on) t = setTimeout(() => void first('once', () => on), 2500);
     });
     return () => {
       on = false;
@@ -184,8 +186,8 @@ export function LeftToDo({ pr }: { pr: Pr }) {
               )}
         </span>
       </h2>
-      {got?.said.items.map((i, n) => (
-        <div key={n} className="todo c">
+      {keyed(got?.said.items ?? [], (i) => i.what).map(([key, i]) => (
+        <div key={key} className="todo c">
           <span className="x">
             <Words>{i.what}</Words>
           </span>
@@ -209,11 +211,13 @@ export function useCommits(pr: Pr | undefined, open: boolean) {
   const [got, setGot] = useState<Record<string, Commit[]>>({});
   const [error, setError] = useState('');
   const key = pr ? `${pr.key}@${pr.raw.headRefOid}` : '';
+  const ask = useEffectEvent(() => (pr && !got[key] ? api.commits(refOf(pr.raw)) : undefined));
   useEffect(() => {
-    if (!pr || !open || got[key]) return;
+    const asked = key && open ? ask() : undefined;
+    if (!asked) return;
     let live = true;
     setError('');
-    api.commits(refOf(pr.raw)).then(
+    asked.then(
       (c) => {
         if (live) setGot((o) => ({ ...o, [key]: c }));
       },

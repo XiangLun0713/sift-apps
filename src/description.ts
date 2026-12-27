@@ -13,7 +13,7 @@ export const withoutSignatures = (html: string) => html.replace(/\?jwt=[^"&]*/g,
 export function fetchDescription(raw: RawPr): Promise<void> {
   const key = keyOf(raw);
   const have = kept.get(key);
-  if (have && have.version === raw.updatedAt && Date.now() - have.at < FRESH) return Promise.resolve();
+  if (have?.version === raw.updatedAt && Date.now() - have.at < FRESH) return Promise.resolve();
   const running = asking.get(key);
   if (running) return running;
   const ask = api
@@ -37,6 +37,7 @@ export function useDescription(raw: RawPr) {
     const show = () => live && setHtml(kept.get(key)?.html);
     // After a restart, the stored text comes first.
     if (!kept.has(key))
+      // eslint-disable-next-line react-hooks/exhaustive-effect-dependencies -- other news about the PR leaves its text as it was
       api.knownDescription(refOf(raw)).then(
         (h) => {
           if (h && live && !kept.has(key)) setHtml(h);
@@ -47,6 +48,7 @@ export function useDescription(raw: RawPr) {
     return () => {
       live = false;
     };
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- the same
   }, [key, raw.updatedAt]);
   return { html, error };
 }

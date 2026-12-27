@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { api } from '../api';
 import { isStack } from '../List';
 import { fileKey, type RawPr } from '../model';
-import { needsSecondRead, type StackSaid, stackQuestion } from '../reading';
+import { needsSecondRead, stackQuestion, type StackSaid } from '../reading';
 import type { QueueState } from './useQueue';
 import type { Rows } from './useRows';
 
@@ -56,12 +56,13 @@ export function useClaude(ai: boolean, { items, me, setQueue, setGuestBrief }: Q
   };
   const unread = ai && pr && !pr.reading && pr.raw.state === 'OPEN' && pr.files?.length ? pr.raw : undefined;
   const unreadId = unread && fileKey(unread);
-  // biome-ignore lint/correctness/useExhaustiveDependencies: one read for each version, so news about the same code must not start it again
   useEffect(() => {
     if (!unread || !me || analyses[fileKey(unread)]) return;
     // Moving quickly through the list should not start a read on every PR you pass.
+    // eslint-disable-next-line react-hooks/exhaustive-effect-dependencies -- one read for each version, so news about the same code must not start it again
     const t = setTimeout(() => analyse(unread), 500);
     return () => clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- the same
   }, [unreadId, me]);
   const analysis = unreadId ? analyses[unreadId] : undefined;
   return { ai, stacks, titles, unread, analysis, analyse };

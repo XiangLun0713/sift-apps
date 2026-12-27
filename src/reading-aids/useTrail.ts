@@ -16,7 +16,7 @@ export type Trail = ReturnType<typeof useTrail>;
 export function useTrail({ pr, selected }: Rows, { stop, commit, showCode }: Pane, { diff, glideTo }: Scroll) {
   const [picked, setPicked] = useState<{ id: string | null; stop: string; line: LineAt } | null>(null);
   // Going to another place or PR leaves the line you picked.
-  const cursor = picked && picked.id === selected && picked.stop === stop ? picked.line : null;
+  const cursor = picked?.id === selected && picked.stop === stop ? picked.line : null;
   if (picked && !cursor) setPicked(null);
   const left = useRef<Left[]>([]);
   /** Where a way back leads. Arriving there is no new step. */

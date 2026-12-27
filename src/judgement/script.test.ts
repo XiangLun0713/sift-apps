@@ -1,7 +1,7 @@
 import { expect, test } from 'bun:test';
 import { groupOf } from '../groups';
 import { type ChangedFile, type RawPr, toPr } from '../model';
-import { RULES, rank, rate } from '../risk';
+import { rank, rate, RULES } from '../risk';
 import type { Note } from '../talk';
 import { findIn, foundBy, type Script, scriptFor } from './script';
 import { tryOn } from './usePast';

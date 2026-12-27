@@ -68,11 +68,30 @@ export const leaks = (files: Source[], names: string[]) =>
     return [...found, ...named].map((what) => `${path} holds ${what}`);
   });
 
+/** JSON takes the last of two equal names and drops the first without a word. */
+export function doubles({ path, text }: Source): string[] {
+  const open: Set<string>[] = [];
+  const found: string[] = [];
+  for (const [, name, mark] of text.matchAll(/("(?:[^"\\]|\\.)*")\s*:|"(?:[^"\\]|\\.)*"|([{}])/g)) {
+    if (mark === '{') open.push(new Set());
+    else if (mark === '}') open.pop();
+    else if (name) {
+      if (open.at(-1)?.has(name)) found.push(`${path} has ${name} twice`);
+      open.at(-1)?.add(name);
+    }
+  }
+  return found;
+}
+
 const RISKY: [RegExp, RegExp, string][] = [
   [/^src\/.*\.tsx?$/, /\beval\(|new Function\(|\.innerHTML\s*=/, 'runs or inserts text as code'],
   [/^src\/.*\.tsx?$/, /\bfetch\(|XMLHttpRequest|WebSocket\(/, 'talks to the network. Only the Rust side does'],
   [/^src\/(?!api\/).*\.tsx?$/, /@tauri-apps\/api\/core/, 'calls Rust itself. Only src/api/ does'],
-  [/^src\/(?!talk\.tsx|main\.tsx).*\.tsx?$/, /biome-ignore(?! \S+: \S+)/, 'turns off a rule without saying why'],
+  [
+    /\.(ts|tsx|js)$/,
+    /(?<!['"`])\/[/*]\s*(?:eslint |(?:eslint|oxlint)-(?:disable|enable)(?!-next-line \S+(?:, \S+)* -- \S))/,
+    'turns off a rule without saying why, or for more than one line',
+  ],
   [/^src-tauri\/src\/.*\.rs$/, /#\[allow\((?!.*reason)/, 'allows a lint without a reason'],
   [/\.(ts|tsx)$/, /^\s*(\/\/|\/\*|\{\/\*)\s*@ts-(ignore|nocheck)/m, 'turns off the type checker'],
   [/\.(test|spec)\.ts$/, /\b(test|describe)\.(only|skip|fixme)\(/, 'skips tests'],
@@ -111,6 +130,7 @@ if (import.meta.main) {
     ...guarded(rust),
     ...leaks(files, names),
     ...risky(files),
+    ...files.filter((f) => f.path.endsWith('.json')).flatMap(doubles),
   ];
   if (wrong.length) {
     console.log(wrong.join('\n'));

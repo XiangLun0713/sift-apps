@@ -48,7 +48,7 @@ fieldset.seg {
 .keyacts button:hover {
   background: var(--hover);
 }
-.keyacts button[aria-pressed="true"] {
+.keyacts button[aria-pressed='true'] {
   background: var(--sel);
 }
 .board button.has {
@@ -58,7 +58,7 @@ fieldset.seg {
 .board button:hover {
   box-shadow: 0 0 0 1px var(--mid) inset;
 }
-.board button[aria-pressed="true"] {
+.board button[aria-pressed='true'] {
   background: var(--ink);
   color: var(--src);
 }

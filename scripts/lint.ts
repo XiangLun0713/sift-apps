@@ -2,20 +2,27 @@
  * Lints everything. What was there when the rules came is counted in quality/lint.json, by file and rule.
  * A count may only go down: `bun run lint --lower` writes the lower ones, and nothing raises them.
  */
-import { join } from 'node:path';
+import { join, relative } from 'node:path';
 
 export type Counts = Record<string, number>;
-type Finding = {
-  severity: string;
-  category: string;
-  message: string;
-  location: { path: string; start?: { line: number } };
-};
+export type Finding = { path: string; rule: string; message: string; line: number };
+type Report = { filePath: string; messages: { ruleId: string | null; message: string; line?: number }[] }[];
+
+/** `bun lint` finds the same as ESLint would, and reports it the same way. */
+export const findings = (report: Report, root: string): Finding[] =>
+  report.flatMap(({ filePath, messages }) =>
+    messages.map((m) => ({
+      path: relative(root, filePath).replaceAll('\\', '/'),
+      rule: m.ruleId ?? 'no-rule',
+      message: m.message.split('\n')[0]!,
+      line: m.line ?? 0,
+    })),
+  );
 
 export function count(all: Finding[]): Counts {
   const out: Counts = {};
   for (const d of all) {
-    const key = `${d.location.path} ${d.category}`;
+    const key = `${d.path} ${d.rule}`;
     out[key] = (out[key] ?? 0) + 1;
   }
   return out;
@@ -35,21 +42,19 @@ export const lowered = (now: Counts, allowed: Counts): Counts =>
 if (import.meta.main) {
   const root = join(import.meta.dir, '..');
   const file = Bun.file(join(root, 'quality/lint.json'));
-  const run = Bun.spawnSync(['bunx', 'biome', 'check', '.', '--reporter=json', '--max-diagnostics=5000'], {
-    cwd: root,
-  });
-  const found = (JSON.parse(run.stdout.toString()) as { diagnostics: Finding[] }).diagnostics.filter(
-    (d) => d.severity !== 'information',
-  );
+  // `--no-script`, because this file is the project's own lint script.
+  const run = Bun.spawnSync(['bun', 'lint', '--no-script', '--format=json', '.'], { cwd: root });
+  // 1 only says that there are findings. Anything else is a broken setup, which must never look clean.
+  if (run.exitCode !== 0 && run.exitCode !== 1) throw new Error(run.stderr.toString());
+  const found = findings(JSON.parse(run.stdout.toString()) as Report, root);
   const [now, allowed] = [count(found), (await file.json()) as Counts];
   const bad = over(now, allowed);
   for (const key of bad) {
     console.log(`${key}: ${now[key]} found, ${allowed[key] ?? 0} allowed`);
-    for (const d of found.filter((x) => `${x.location.path} ${x.category}` === key))
-      console.log(`  line ${d.location.start?.line ?? '?'}: ${d.message}`);
+    for (const d of found.filter((x) => `${x.path} ${x.rule}` === key)) console.log(`  line ${d.line}: ${d.message}`);
   }
   if (bad.length) {
-    console.log('\nFix these. `bunx biome check --write .` does the simple ones. The allowed numbers never go up.');
+    console.log('\nFix these. `bun run fix` does the simple ones. The allowed numbers never go up.');
     process.exit(1);
   }
   const better = under(now, allowed);

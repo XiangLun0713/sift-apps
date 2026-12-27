@@ -25,7 +25,7 @@ const failed = (name: string, job: number | null): Check => ({
 /** A PR with a failed check waits for its author, in a group that is folded at first. */
 test.beforeEach(({ page }) =>
   page.addInitScript(() =>
-    localStorage.setItem('sift.open2', '["fast","read","reply","again","author","out","clear","blocked"]'),
+    localStorage.setItem('sift.open3', '["fast","read","reply","again","author","you","ready","reviewer","wait"]'),
   ),
 );
 /** #13 has a failed check, and #11 has none. */

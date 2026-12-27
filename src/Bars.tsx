@@ -1,4 +1,5 @@
 import { type RefObject, useEffect, useRef } from 'react';
+import { upTo } from './keyed';
 import type { Pr } from './model';
 import { kindOf } from './risk';
 
@@ -64,13 +65,14 @@ export function Bars({
     soon();
     const watch = new ResizeObserver(soon);
     watch.observe(d);
-    d.querySelectorAll('.f').forEach((f) => watch.observe(f));
+    for (const f of d.querySelectorAll('.f')) watch.observe(f);
     d.addEventListener('scroll', soon, { passive: true });
     return () => {
       cancelAnimationFrame(next);
       watch.disconnect();
       d.removeEventListener('scroll', soon);
     };
+    // eslint-disable-next-line react-hooks/exhaustive-effect-dependencies -- another PR, or news about it, draws other files to measure
   }, [pr, pane]);
 
   return (
@@ -78,13 +80,13 @@ export function Bars({
       {files.flatMap((f, i) => {
         const n = Math.max(1, Math.round(((f.add + f.del + 1) / all) * TOTAL));
         const lit = pr.reading?.places.filter((p) => p.path === f.path) ?? [];
-        return Array.from({ length: n }, (_, j) => {
+        return upTo(n).map((j) => {
           const bright = lit.some((p) => j >= Math.floor(p.from * n) && j <= Math.floor(p.to * n));
           const kind = bright ? 'r' : unread.has(f.path) ? 'u' : kindOf(f.path) !== 'code' ? 'q' : '';
           return (
             <button
               type="button"
-              key={`${i}-${j}`}
+              key={`${j} ${f.path}`}
               data-file={i}
               className={kind}
               title={f.path}

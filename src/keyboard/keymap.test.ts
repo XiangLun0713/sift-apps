@@ -1,6 +1,6 @@
 import { afterEach, expect, test } from 'bun:test';
-import { applyKeys, HELP, type KeyId, type Keymap, keyLabel, PLAIN, pressed } from '../keys';
-import { ACTIONS, changedIn, give, keymapOf, nameOf, PRESETS, plain, presetOf } from './keymap';
+import { applyKeys, HELP, type KeyId, keyLabel, type Keymap, PLAIN, pressed } from '../keys';
+import { ACTIONS, changedIn, give, keymapOf, nameOf, plain, presetOf, PRESETS } from './keymap';
 
 afterEach(() => applyKeys(PLAIN));
 const press = (key: string, more = {}) => pressed({ key, metaKey: false, shiftKey: false, ...more });

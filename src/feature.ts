@@ -27,6 +27,8 @@ export type Feature<Own = unknown> = {
   strip?(sift: Sift, own: Own): ReactNode;
   /** Its pages of settings. `sift.moves.openPage(pageOf(feature, page))` goes to one. */
   pages?(sift: Sift, own: Own): Some<Page>;
+  /** Something of its own that is always drawn, over the columns or inside one. Nothing else may depend on it. */
+  over?(sift: Sift, own: Own): ReactNode;
   /** A sheet over the window, open while the panel is `sheetOf(id)`. */
   Sheet?: ComponentType<{ sift: Sift; own: Own; onClose(): void }>;
 };

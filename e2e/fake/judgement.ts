@@ -12,6 +12,7 @@ export const judgement: Part = (world, { keyOf }) => ({
     world.taste = (a.lines as string[]).map((l) => l.trim()).filter(Boolean);
     return world.taste;
   },
+  scars_page: () => world.scars,
   suggest_taste: () => ({
     lines: [
       { line: 'Leave naming alone', why: 'You dropped 4 of 5 comments about names.' },

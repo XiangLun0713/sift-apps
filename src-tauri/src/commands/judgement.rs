@@ -5,6 +5,7 @@ use crate::{
     config::Reading,
     feature, github,
     pr::PrRef,
+    scars,
     store::Store,
     taste,
 };
@@ -12,7 +13,14 @@ use serde::Serialize;
 use serde_json::{Value, json};
 use tauri::{AppHandle, Manager, State};
 
-feature![past_prs, past_files, taste_page, save_taste, suggest_taste];
+feature![
+    past_prs,
+    past_files,
+    taste_page,
+    save_taste,
+    suggest_taste,
+    scars_page
+];
 
 #[derive(Debug, PartialEq, Serialize)]
 struct Known {
@@ -103,6 +111,13 @@ fn suggest_taste(
         log(&app, &format!("suggested lines for your page: {usd:?}"));
     }
     done.map(|(suggested, _)| suggested)
+}
+
+/// Which of your approvals came back. Asks GitHub nothing: that is done with the check every few minutes.
+#[tauri::command(async)]
+fn scars_page(app: AppHandle, store: State<'_, Store>) -> Result<scars::Page, String> {
+    let config = config(&app)?;
+    scars::page(&store, |owner| config.has(owner))
 }
 
 #[cfg(test)]

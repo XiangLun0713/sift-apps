@@ -1,6 +1,6 @@
 import { expect, test } from 'bun:test';
 import { rulesToSave, toggled, withOwner, wrongRule } from './config';
-import { RULES, rate } from './model';
+import { rate, RULES } from './model';
 
 test('a wrong rule is named, and stops the save but not the rating', () => {
   const [good, bad] = [

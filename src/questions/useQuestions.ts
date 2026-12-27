@@ -89,10 +89,10 @@ export function useQuestions(
       );
     }
   };
-  // biome-ignore lint/correctness/useExhaustiveDependencies: once for each version of the code and of the author's doubts
   useEffect(() => {
     if (on && (known[id] || ahead.current.get(id)?.doubts !== doubts)) look(on.raw);
     lookAhead();
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- once for each version of the code and of the author's doubts
   }, [id, doubts]);
 
   const canAsk = ai && !!on && !!said && !said.told && !now.since;
@@ -112,11 +112,11 @@ export function useQuestions(
   /** The first read says where to look, so the questions wait for it. */
   const wanted = ai && !!on?.reading && on.risk !== 'low';
   const due = wanted && canAsk && !now.error ? id : '';
-  // biome-ignore lint/correctness/useExhaustiveDependencies: one wait for each version of the code
   useEffect(() => {
     if (!due) return;
     const t = setTimeout(ask, STAY);
     return () => clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- the same
   }, [due]);
 
   const notes = pr && drafts[pr.key]?.notes;

@@ -21,4 +21,5 @@ export const own: Part = () => ({
   set_draft: () => null,
   set_open: () => null,
   hand_off: () => 'Terminal',
+  asked_and_given: () => ({ asked: 7, given: 2, more: false }),
 });

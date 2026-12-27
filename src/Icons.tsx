@@ -59,6 +59,12 @@ export const LayoutIcon = () => (
     <path d="M6 2.4v11.2M6.2 8.5h8" />
   </Icon>
 );
+export const PetIcon = () => (
+  <Icon>
+    <path d="M2.6 13.4V6.6l1.2-4.2 2.9 2.4h2.6l2.9-2.4 1.2 4.2v6.8z" />
+    <path d="M6.2 8.6v.6M9.8 8.6v.6" />
+  </Icon>
+);
 export const SearchIcon = () => (
   <Icon>
     <circle cx="7" cy="7" r="4.4" />

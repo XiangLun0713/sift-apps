@@ -22,11 +22,11 @@ export function useDoors({ config, queue, drafts, moves, notices }: Sift) {
       }, say),
     [say],
   );
-  // biome-ignore lint/correctness/useExhaustiveDependencies: an organisation that was taken away hides what was said about it
   useEffect(() => {
     void load();
     const off = listen('suggested', () => void load());
     return () => void off.then((f) => f());
+    // eslint-disable-next-line react-hooks/exhaustive-effect-dependencies -- an organisation that was taken away hides what was said about it
   }, [load, config.owners]);
 
   const prs = useMemo(() => new Map(queue.items.flatMap((i) => i.prs).map((p) => [p.key, p])), [queue.items]);

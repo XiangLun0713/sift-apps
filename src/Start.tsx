@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
-import { App } from './App';
 import { api, type StoredDrafts } from './api';
+import { App } from './App';
 import { type Config, withOwner } from './config';
 import { Setup } from './Setup';
 import { loadDrafts } from './work';

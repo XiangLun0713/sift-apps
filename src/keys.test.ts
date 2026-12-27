@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test';
-import { HELP, KEYS, type KeyId, pressed } from './keys';
+import { HELP, type KeyId, KEYS, pressed } from './keys';
 
 const press = (key: string, more: { metaKey?: boolean; shiftKey?: boolean } = {}) => ({
   key,

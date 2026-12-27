@@ -16,7 +16,7 @@
 }
 /* The text size you set on the phone. Elsewhere the second one is used. */
 html {
-  /* biome-ignore lint/a11y/useGenericFontNames: this one word is a whole font of the system */
+  /* This one word is a whole font of the system */
   font: -apple-system-body;
 }
 body {

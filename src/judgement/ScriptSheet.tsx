@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import type { Sift } from '../app/useSift';
 import { Key } from '../Key';
 import { repoOf } from '../reading-aids/guard';
+import { Sheet } from '../Sheet';
 import { findIn, type Script } from './script';
 import { TrialView } from './TrialView';
 import type { Making } from './useMaking';
@@ -42,83 +43,70 @@ export function ScriptSheet({ sift, own, onClose }: Props) {
     return () => removeEventListener('keydown', down, true);
   }, []);
   return (
-    // biome-ignore lint/a11y/noStaticElementInteractions: a press beside the sheet closes it, and esc does the same
-    <div
-      className="veil"
-      onMouseDown={(e) => {
-        if (e.target === e.currentTarget) onClose();
-      }}
-    >
-      <div className="sheet ask edit script" role="dialog" aria-label="Never say it again">
-        <h3>{isNew ? 'Never say it again' : 'Change this script'}</h3>
-        <label>
-          Say this
-          <textarea rows={2} value={script.say} onChange={(e) => change({ say: e.target.value })} />
-        </label>
-        <label>
-          When a new line contains
-          <input
-            // biome-ignore lint/a11y/noAutofocus: these words decide what the script finds, so you start there
-            autoFocus
-            className="mono"
-            spellCheck={false}
-            autoComplete="off"
-            value={script.find}
-            onFocus={(e) => e.target.select()}
-            onChange={(e) => change({ find: e.target.value })}
-          />
-        </label>
-        <label>
-          In files that end with
-          <input
-            className="mono"
-            spellCheck={false}
-            autoComplete="off"
-            placeholder="Any file"
-            value={script.ends}
-            onChange={(e) => change({ ends: e.target.value })}
-          />
-        </label>
-        {own.script.repo && (
-          <fieldset className="seg" aria-label="Where it looks">
-            {[own.script.repo, null].map((repo) => (
-              <button
-                type="button"
-                key={repo ?? ''}
-                aria-pressed={script.repo === repo}
-                onClick={() => change({ repo })}
-              >
-                {repo ?? 'Every repository'}
-              </button>
-            ))}
-          </fieldset>
+    <Sheet name="Never say it again" className="ask edit script" onClose={onClose}>
+      <h3>{isNew ? 'Never say it again' : 'Change this script'}</h3>
+      <label>
+        Say this
+        <textarea rows={2} value={script.say} onChange={(e) => change({ say: e.target.value })} />
+      </label>
+      <label>
+        When a new line contains
+        <input
+          // eslint-disable-next-line jsx-a11y/no-autofocus -- these words decide what the script finds, so you start there
+          autoFocus
+          className="mono"
+          spellCheck={false}
+          autoComplete="off"
+          value={script.find}
+          onFocus={(e) => e.target.select()}
+          onChange={(e) => change({ find: e.target.value })}
+        />
+      </label>
+      <label>
+        In files that end with
+        <input
+          className="mono"
+          spellCheck={false}
+          autoComplete="off"
+          placeholder="Any file"
+          value={script.ends}
+          onChange={(e) => change({ ends: e.target.value })}
+        />
+      </label>
+      {own.script.repo && (
+        <fieldset className="seg" aria-label="Where it looks">
+          {[own.script.repo, null].map((repo) => (
+            <button type="button" key={repo ?? ''} aria-pressed={script.repo === repo} onClick={() => change({ repo })}>
+              {repo ?? 'Every repository'}
+            </button>
+          ))}
+        </fieldset>
+      )}
+      <div className="trial" aria-live="polite">
+        {!script.find.trim() ? (
+          <p className="mid">Type what to look for, and see what it finds.</p>
+        ) : (
+          <>
+            {about && (
+              <p className={misses ? 'warn' : 'mid'}>
+                {misses
+                  ? 'It does not find the line you commented on.'
+                  : `In this PR it finds ${here.length} ${here.length === 1 ? 'line' : 'lines'}, also the one you commented on.`}
+              </p>
+            )}
+            <TrialView script={script} past={past} except={pr?.key} />
+          </>
         )}
-        <div className="trial" aria-live="polite">
-          {!script.find.trim() ? (
-            <p className="mid">Type what to look for, and see what it finds.</p>
-          ) : (
-            <>
-              {about && (
-                <p className={misses ? 'warn' : 'mid'}>
-                  {misses
-                    ? 'It does not find the line you commented on.'
-                    : `In this PR it finds ${here.length} ${here.length === 1 ? 'line' : 'lines'}, also the one you commented on.`}
-                </p>
-              )}
-              <TrialView script={script} past={past} except={pr?.key} />
-            </>
-          )}
-        </div>
-        <p className="mid">It can hold a PR back. It can never lower its risk, comment or approve.</p>
-        <div className="go">
-          <button type="button" className="btn bare" onClick={onClose}>
-            Close <Key id="close" />
-          </button>
-          <button type="button" className="btn main" disabled={!ready} onClick={keep}>
-            Keep the script <Key id="confirm" />
-          </button>
-        </div>
       </div>
-    </div>
+      <p className="mid">It can hold a PR back. It can never lower its risk, comment or approve.</p>
+      <div className="go">
+        <button type="button" className="btn bare" onClick={onClose}>
+          Close <Key id="close" />
+        </button>
+        <button type="button" className="btn main" disabled={!ready} onClick={keep}>
+          Keep the script <Key id="confirm" />
+        </button>
+      </div>
+    </Sheet>
   );
 }

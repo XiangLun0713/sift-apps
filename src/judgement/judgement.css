@@ -17,6 +17,16 @@
   border-top: 1px solid var(--line);
   overflow-wrap: anywhere;
 }
+.scars .scr {
+  margin-top: 12px;
+}
+.scars button {
+  text-align: left;
+}
+.scars button:hover {
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
 .scr b {
   font-weight: 550;
 }

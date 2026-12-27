@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { unblocks } from '../day/unblocks';
-import { type Focus, fill, within } from '../focus';
+import { fill, type Focus, within } from '../focus';
 import { type Known, type Sort, sortsOf } from '../groups';
 import type { Guess } from '../judgement/useGuess';
 import { isStack, needsYou, OPEN_AT_FIRST, rowIds, sections, type View } from '../List';
@@ -13,7 +13,7 @@ export type Rows = ReturnType<typeof useRows>;
 export function useRows({ items, mine, guest, build, doneNow }: QueueState, { sure }: Guess) {
   const [view, setView] = useState<View>('queue');
   const [selected, setSelected] = useState<string | null>(null);
-  const [open, setOpen] = useSetting('open2', OPEN_AT_FIRST);
+  const [open, setOpen] = useSetting('open3', OPEN_AT_FIRST);
   const [saved, setSorts] = useSetting<Record<View, Sort>>('sort', { queue: 'suggested', mine: 'suggested' });
   const [flats, setFlats] = useSetting<Record<View, boolean>>('flat', { queue: false, mine: false });
   const [focus, setFocus] = useState<Focus | 'asking' | null>(null);

@@ -17,7 +17,7 @@
 .plugs button:hover {
   background: var(--hover);
 }
-.plugs button[aria-pressed="true"] {
+.plugs button[aria-pressed='true'] {
   background: var(--sel);
 }
 .plugs small {

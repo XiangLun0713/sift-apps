@@ -35,7 +35,6 @@ export function useGuess({ items, guest, me, build }: QueueState, { say }: Notic
   /** The versions asked about since the start. A later guess about the same facts would move your list while you work. */
   const known = useRef(new Set<string>());
   const newest = useRef(0);
-  // biome-ignore lint/correctness/useExhaustiveDependencies: each decision changes the score and opens a guess
   useEffect(() => {
     const mine = ++newest.current;
     const asked = toGuess(latest.current, [...looked.current]);
@@ -48,6 +47,7 @@ export function useGuess({ items, guest, me, build }: QueueState, { say }: Notic
       setSealed(Object.fromEntries(named.map(({ key }, i) => [versions[i]!, g.sealed[key]!])));
       setScore(g.score);
     }, say);
+    // eslint-disable-next-line react-hooks/exhaustive-effect-dependencies -- each decision changes the score and opens a guess
   }, [text, learnt, say]);
   const wait = useRef<ReturnType<typeof setTimeout>>(undefined);
   /** From here on nothing changes the guess about this version. */

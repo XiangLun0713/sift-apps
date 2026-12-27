@@ -31,7 +31,7 @@
   border-left-color: var(--dim);
   color: var(--mid);
 }
-.why2.qa .btn[aria-pressed="true"] {
+.why2.qa .btn[aria-pressed='true'] {
   background: var(--ink);
   color: var(--win);
 }

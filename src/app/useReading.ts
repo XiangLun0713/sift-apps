@@ -71,11 +71,11 @@ export function useReading(
       ...(pr.files ?? []).flatMap((f, n) => (missing.has(f.path) ? [{ id: `unread${n}`, path: f.path }] : [])),
     ].map(({ id, path }) => ({ id, path }));
   }, [pr, me, commit, claudes, draft, stops]);
-  // biome-ignore lint/correctness/useExhaustiveDependencies: the places are read from the page, so everything that redraws it counts
   useLayoutEffect(() => {
     if (guide.length) return setPlaces(guide.map((g) => g.id));
     // Without a list every change is a stop, in the order they are on screen.
     setPlaces([...document.querySelectorAll('#brief .card, #diff [data-stop], #diff .hs')].map((e) => e.id));
+    // eslint-disable-next-line react-hooks/exhaustive-effect-dependencies -- the places are read from the page, so everything that redraws it counts
   }, [guide, pr, folds, viewed, noteCount, claudes, focus, whole, since, commit, arrived]);
 
   const unfold = (path: string | null | undefined) => {

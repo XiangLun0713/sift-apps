@@ -3,6 +3,7 @@ import type { Sift } from '../app/useSift';
 import { sheetOf } from '../feature';
 import { LayoutIcon } from '../Icons';
 import { type KeyId, keyLabel, pressed } from '../keys';
+import { Sheet } from '../Sheet';
 import { LAYOUT_IDS, LAYOUTS } from './layouts';
 
 const STEPS: Partial<Record<KeyId, 1 | -1>> = { previousPlace: -1, previousPr: -1, nextPlace: 1, nextPr: 1 };
@@ -38,36 +39,27 @@ export function LayoutSheet({ sift: { layout }, onClose }: { sift: Sift; onClose
     return () => removeEventListener('keydown', down);
   }, []);
   return (
-    // biome-ignore lint/a11y/noStaticElementInteractions: a press beside the sheet closes it, and esc does the same
-    // biome-ignore lint/a11y/useKeyWithClickEvents: esc is handled for the whole window
-    <div
-      className="veil"
-      onClick={(e) => {
-        if (e.target === e.currentTarget) onClose();
-      }}
-    >
-      <div className="sheet ask lays" role="dialog" aria-label="Layout">
-        <h3>Layout</h3>
-        <p className="mid">Sift keeps the one you pick, for every PR.</p>
-        <div ref={tiles}>
-          {LAYOUT_IDS.map((id, i) => (
-            <button type="button" key={id} aria-pressed={layout.chosen === id} onClick={() => pick(id)}>
-              <span className={`mini ${id}`} aria-hidden="true">
-                <i />
-                <i />
-                <i />
-                <i />
-              </span>
-              <span className="n">
-                <b>{LAYOUTS[id].name}</b>
-                <kbd>{i + 1}</kbd>
-              </span>
-              <span className="mid">{LAYOUTS[id].about}</span>
-            </button>
-          ))}
-        </div>
+    <Sheet name="Layout" className="ask lays" onClose={onClose}>
+      <h3>Layout</h3>
+      <p className="mid">Sift keeps the one you pick, for every PR.</p>
+      <div ref={tiles}>
+        {LAYOUT_IDS.map((id, i) => (
+          <button type="button" key={id} aria-pressed={layout.chosen === id} onClick={() => pick(id)}>
+            <span className={`mini ${id}`} aria-hidden="true">
+              <i />
+              <i />
+              <i />
+              <i />
+            </span>
+            <span className="n">
+              <b>{LAYOUTS[id].name}</b>
+              <kbd>{i + 1}</kbd>
+            </span>
+            <span className="mid">{LAYOUTS[id].about}</span>
+          </button>
+        ))}
       </div>
-    </div>
+    </Sheet>
   );
 }
 

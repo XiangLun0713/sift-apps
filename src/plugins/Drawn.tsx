@@ -20,7 +20,7 @@ function Drawing({ part }: { part: Part }) {
       <>
         <ul className="lines">
           {part.list.map((text, i) => (
-            // biome-ignore lint/suspicious/noArrayIndexKey: two rows can hold the same words, and none has state
+            // eslint-disable-next-line react/no-array-index-key -- two rows can hold the same words, and none has state
             <li key={`${i} ${text}`}>{text}</li>
           ))}
         </ul>
@@ -33,7 +33,7 @@ function Drawing({ part }: { part: Part }) {
       <>
         <ul className="pbars">
           {part.bars.map(([name, n], i) => (
-            // biome-ignore lint/suspicious/noArrayIndexKey: two rows can hold the same words, and none has state
+            // eslint-disable-next-line react/no-array-index-key -- two rows can hold the same words, and none has state
             <li key={`${i} ${name}`}>
               <span title={name}>{name}</span>
               <i style={{ width: `${(Math.max(n, 0) / most) * 100}%` }} />
@@ -70,7 +70,7 @@ export function Drawn({ plugins: { run }, code, pr }: Props) {
       ) : 'problem' in said ? (
         <p className="wrong">{said.problem}</p>
       ) : said.parts.length ? (
-        // biome-ignore lint/suspicious/noArrayIndexKey: parts have no name, and none of them has state
+        // eslint-disable-next-line react/no-array-index-key -- parts have no name, and none of them has state
         said.parts.map((p, i) => <Drawing key={i} part={p} />)
       ) : (
         <p className="mid">It has nothing to say about this PR.</p>

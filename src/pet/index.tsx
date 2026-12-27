@@ -1,0 +1,31 @@
+import { feature } from '../feature';
+import { PetIcon } from '../Icons';
+import { pageOf } from '../shell/slots';
+import { PetPage } from './PetPage';
+import { PetWindow } from './PetWindow';
+import { type PetState, usePet } from './usePet';
+import './pet.css';
+
+/** A pet that lives in Sift, for who wants one. It says what is worth your attention, and decides nothing. */
+export const pet = feature<PetState>({
+  id: 'pet',
+  use: usePet,
+  keys: (_, own) => ({ pet: own.flip }),
+  actions: (_, own) => [
+    { name: own.shown ? 'Hide the pet' : 'Show the pet', key: 'pet', also: 'animal avatar', run: own.flip },
+    own.shown && { name: 'Ask the pet what to do first', run: own.askFirst },
+  ],
+  strip: ({ moves }) => (
+    <button
+      type="button"
+      className="btn bare ico"
+      aria-label="Pet"
+      data-tip="Pet"
+      onClick={() => moves.openPage(pageOf('pet', 'pet'))}
+    >
+      <PetIcon />
+    </button>
+  ),
+  pages: (_, own) => [{ id: 'pet', name: 'Pet', brief: () => <PetPage own={own} /> }],
+  over: (_, own) => own.shown && <PetWindow own={own} />,
+});
