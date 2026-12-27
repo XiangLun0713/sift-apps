@@ -25,6 +25,9 @@ type Code = { is: string; space: string; loose: boolean; tells: boolean };
 type Block = Code[];
 type Said = { text: string; changed: boolean };
 
+/** JavaScript ends a line at these too, but a diff does not. At the very end it is only how Windows ends a line. */
+const BREAK = /[\u2028\u2029]|\r(?!$)/;
+
 /** The lines of one side that hold code, with whether each starts inside a string. Null when they cannot be read. */
 function codeOf(lines: Said[]): Map<Said, boolean> | null {
   const tokens = read(lines.map((l) => l.text).join('\n'));
@@ -46,7 +49,8 @@ function codeOf(lines: Said[]): Map<Said, boolean> | null {
       // Words between two tags are text that people read, also when they look like a comment.
       const starts = /^\/[/*]/.test(text) && tokens[t - 1]?.text !== '>';
       const end = text.indexOf('*/', starts ? 2 : 0);
-      if ((!starts && !open) || (end >= 0 && end + 2 < text.length && !text.startsWith('//'))) out.set(l, false);
+      const after = end >= 0 && end + 2 < text.length && !text.startsWith('//');
+      if ((!starts && !open) || after || BREAK.test(l.text)) out.set(l, false);
       open = (starts ? text.startsWith('/*') : open) && end < 0;
     }
     from = to + 1;

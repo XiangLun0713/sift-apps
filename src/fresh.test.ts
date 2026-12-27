@@ -48,6 +48,14 @@ test('what only looks like a comment is new', () => {
   expect(added('src/a.tsx', '<p>src/*</p>;', 'run();', '<p>*/</p>;')).toBe(3);
 });
 
+test('a line with an odd line break in it is new', () => {
+  for (const end of ['\r', '\u2028', '\u2029']) {
+    expect(added('src/a.ts', `// words${end}run();`)).toBe(1);
+    expect(added('src/a.ts', '/*', `words${end}`, `more${end}words`, '*/')).toBe(end === '\r' ? 1 : 2);
+  }
+  expect(added('src/a.ts', '// words\r', '\r', 'run();\r')).toBe(1);
+});
+
 test('a comment that a tool obeys is new', () => {
   expect(added('src/a.ts', '// @ts-ignore', '// eslint-disable-next-line', '/* eslint-disable */', '// words')).toBe(3);
 });
