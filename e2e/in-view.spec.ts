@@ -1,36 +1,17 @@
 import type { Page } from '@playwright/test';
-import { far, farFiles, LINES } from './far';
+import { farFiles, finder, LINES, open, scrollTo } from './far';
 import { expect, type Sift, test } from './sift';
-import type { World } from './world';
 
 /** Every test here has to reach a line that is far from what is drawn at first. */
 const LONG = 'src/long.ts';
 const END = 'src/zend.ts';
-const open = async (sift: Sift, change: (w: World) => void = () => {}) => {
-  await sift.open((w) => {
-    far(w);
-    change(w);
-  });
-  await sift.pick('Change sign-in');
-  await expect(sift.diff.locator('.l2').first()).toBeVisible();
-};
 const fileOf = (sift: Sift, path: string) => sift.diff.locator('.f', { hasText: path.split('/').pop()! });
 const row = (sift: Sift, path: string, n: number) => fileOf(sift, path).locator(`.l2[data-now="${n}"]`);
 /** Goes to the start of a file with a press on the chart. */
 const goFile = (sift: Sift, n: number) =>
   sift.diff.locator(`.sieve button[data-file="${n}"]`).first().click({ force: true });
 const drawn = (sift: Sift) => sift.diff.locator('.l2').count();
-const finder = (page: Page) => page.locator('#finder');
 const on = (page: Page) => page.locator('#diff [data-on]');
-/** Scrolls, and waits until the page has heard of it. The clock of the tests does not wait for real frames. */
-const scrollTo = (page: Page, top: number) =>
-  page.evaluate(async (to) => {
-    const pane = document.querySelector('#diff')!;
-    const before = pane.scrollTop;
-    const heard = new Promise((then) => pane.addEventListener('scroll', then, { once: true }));
-    pane.scrollTop = to;
-    if (pane.scrollTop !== before) await heard;
-  }, top);
 /** The line in the middle of the view: its words, and how far down it stands. */
 const middle = (page: Page) =>
   page.evaluate(() => {

@@ -45,11 +45,7 @@ export function nearest(shown: Shown[], line: LineAt, words: string): Shown | un
 }
 
 /** The element of a line, if it is drawn. */
-export function onPage(file: Element, s: Shown): HTMLElement | null {
-  const [now, was] = [numberIn(s, 'new'), numberIn(s, 'old')];
-  if (!now && !was) return null;
-  return file.querySelector(now ? `.l2[data-now="${now}"]` : `.l2[data-was="${was}"]:not([data-now])`);
-}
+export const onPage = (file: Element, s: Shown) => file.querySelector<HTMLElement>(`.l2[data-row="${s.key}"]`);
 /** The element of a line, drawn first when it is not there. */
 export function toPage(file: Element, s: Shown): HTMLElement | null {
   const there = onPage(file, s);

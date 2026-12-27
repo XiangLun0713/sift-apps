@@ -1,5 +1,5 @@
 import { covered, isRow, type LineAt, lineOf, textOf } from '../reading-aids/rows';
-import { draw, filesIn, heldOf, nearest, standsFor, toPage, undrawnIn } from './held';
+import { draw, filesIn, heldOf, nearest, standsFor, toPage, undrawnIn, wordsIn } from './held';
 import { type Sizes, tallness } from './lines';
 
 /** The line at the top of the view, and how far down it and the name of its file stand, in pixels. */
@@ -48,7 +48,9 @@ export function putBack(pane: HTMLElement, place: Place) {
   if (!place.row.isConnected) {
     const file = filesIn(pane).find((f) => heldOf(f)?.path === path);
     if (!file) return;
-    const s = line && nearest(heldOf(file)!.shown, line, words);
+    const { shown } = heldOf(file)!;
+    // A removed line without a number is known by its words alone.
+    const s = line ? nearest(shown, line, words) : shown.find((x) => words && wordsIn(x, 'old') === words);
     const row = s && toPage(file, s);
     if (row) place.row = row;
     else return move(pane, file.getBoundingClientRect().top - pane.getBoundingClientRect().top - place.head);

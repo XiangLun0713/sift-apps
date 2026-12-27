@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test';
-import { toRows } from '../patch';
+import { type Row, toRows } from '../patch';
 import { PIECE, type Shown, tallness, toPieces, toShown } from './lines';
 
 const NONE = { threads: [], spots: [], places: [], steps: false };
@@ -48,4 +48,20 @@ test('the height of a place grows with the lines that wrap', () => {
   expect(high('x'.repeat(60))).toBeCloseTo(38.4);
   // A deep indent leaves less room.
   expect(high(`${' '.repeat(16)}${'x'.repeat(60)}`)).toBeGreaterThan(high('x'.repeat(60)));
+});
+
+test('a removed line without a number keeps its name when lines are opened above it', () => {
+  const gone = (words: string) => ({
+    left: { type: '-' as const, old: 0, new: 0, text: words, at: 5 },
+    right: null,
+    at: 5,
+  });
+  const same = { type: ' ' as const, old: 1, new: 1, text: 'same', at: 1 };
+  const names = (rows: Row[]) =>
+    toShown(rows, 0, NONE)
+      .map((s) => s.key)
+      .slice(-2);
+  const two = [gone('one'), gone('two')];
+  expect(new Set(names(two)).size).toBe(2);
+  expect(names([{ left: same, right: same, at: 1 }, ...two])).toEqual(names(two));
 });

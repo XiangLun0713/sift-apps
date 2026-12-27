@@ -258,6 +258,7 @@ export const File = memo(function File({
                     ))}
                     <CodeRow
                       row={r}
+                      name={s.key}
                       id={s.id}
                       className={`l2${s.id ? ' hs' : ''}${s.part ? ' r' : ''}`}
                       plain={plain}

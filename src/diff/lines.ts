@@ -6,7 +6,7 @@ import type { Thread } from './ThreadBox';
 /** One row of a file with all that stands on it. Known for every line, also for those that are not on the page. */
 export type Shown = {
   row: Row;
-  /** Stays the same when lines are opened around it. */
+  /** Its name in the file. Stays the same when lines are opened around it. */
   key: string;
   /** A change starts here. Without a list to go through, each of these is a stop. */
   id?: string;
@@ -20,13 +20,15 @@ type On = { threads: Thread[]; spots: Spot[]; places: Stop[]; steps: boolean };
 
 export function toShown(rows: Row[], index: number, { threads, spots, places, steps }: On): Shown[] {
   let inChange = false;
+  let unnumbered = 0;
   return rows.map((row, i) => {
     if ('gap' in row) {
       inChange = false;
       return { row, key: `g${row.to ?? i}`, stops: [], threads: [], notes: [], part: false };
     }
     const { left, right } = row;
-    const key = right ? String(right.new) : `o${left!.old || `-${i}`}`;
+    // A line that was already gone from your last review has no number of its own.
+    const key = right ? String(right.new) : `o${left!.old || `-${unnumbered++}`}`;
     const changed = left?.type === '-' || right?.type === '+';
     const starts = changed && !inChange;
     inChange = changed;

@@ -1,4 +1,6 @@
+import type { Page } from '@playwright/test';
 import type { ChangedFile } from '../src/model';
+import { expect, type Sift } from './sift';
 import { HEAD, type World } from './world';
 
 /** Lines of every length, so that many of them wrap and no height can be guessed exactly. */
@@ -37,3 +39,23 @@ export function far(w: World) {
   w.files[`acme/web#13@${HEAD}`] = farFiles();
   w.queue.briefs['acme/web#13']!.said.read = [];
 }
+
+/** Opens the large PR. */
+export const open = async (sift: Sift, change: (w: World) => void = () => {}) => {
+  await sift.open((w) => {
+    far(w);
+    change(w);
+  });
+  await sift.pick('Change sign-in');
+  await expect(sift.diff.locator('.l2').first()).toBeVisible();
+};
+export const finder = (page: Page) => page.locator('#finder');
+/** Scrolls, and waits until the page has heard of it. The clock of the tests does not wait for real frames. */
+export const scrollTo = (page: Page, top: number) =>
+  page.evaluate(async (to) => {
+    const pane = document.querySelector('#diff')!;
+    const before = pane.scrollTop;
+    const heard = new Promise((then) => pane.addEventListener('scroll', then, { once: true }));
+    pane.scrollTop = to;
+    if (pane.scrollTop !== before) await heard;
+  }, top);

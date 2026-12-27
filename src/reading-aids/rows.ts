@@ -41,13 +41,7 @@ export function rowFrom(file: Element, at: number): HTMLElement | null {
 function among(row: HTMLElement) {
   const file = row.closest<HTMLElement>('.f');
   const all = heldOf(file)?.shown ?? [];
-  const side = row.dataset.now ? 'new' : 'old';
-  const n = Number(row.dataset.now ?? row.dataset.was);
-  return {
-    file,
-    all,
-    at: n ? all.findIndex((s) => numberIn(s, side) === n && (side === 'new' || !numberIn(s, 'new'))) : -1,
-  };
+  return { file, all, at: all.findIndex((s) => s.key === row.dataset.row) };
 }
 /** The row above or below, in the next file when this one ends. */
 export function beside(pane: HTMLElement, row: HTMLElement, by: 1 | -1): HTMLElement | null {

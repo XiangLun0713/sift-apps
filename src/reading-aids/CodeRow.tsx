@@ -87,6 +87,8 @@ const Side = ({ line, n, plain, fixed, dot, names }: SideProps) =>
 
 type Props = {
   row: Exclude<Row, { gap: string }>;
+  /** What the file calls this line. Also there when it has no number. */
+  name: string;
   id: string | undefined;
   className: string;
   plain: boolean;
@@ -102,6 +104,7 @@ type Props = {
 /** One line of the diff, both sides. On its own, so that going down a long file draws two lines and not all of them. */
 export const CodeRow = memo(function CodeRow({
   row: { left, right, at, extra },
+  name,
   id,
   className,
   plain,
@@ -125,6 +128,7 @@ export const CodeRow = memo(function CodeRow({
   );
   return (
     <div
+      data-row={name}
       data-at={at.toFixed(4)}
       data-now={right?.new}
       data-was={left?.type === '-' ? left.old : undefined}

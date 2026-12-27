@@ -1,6 +1,6 @@
 import { type RefObject, useEffect, useEffectEvent, useRef, useState } from 'react';
 import { num } from './bits';
-import { isUndrawn, numberIn, standsFor, toPage, UNDRAWN } from './diff/held';
+import { isUndrawn, standsFor, toPage, UNDRAWN } from './diff/held';
 import type { Shown } from './diff/lines';
 
 const LIMIT = 2000;
@@ -59,10 +59,10 @@ function inLine(undrawn: NonNullable<Match['undrawn']>, name: string, want: stri
 
 const names = new WeakMap<Element, number>();
 let last = 0;
-/** The name of a line: its file, which is a new element for another PR or a push, and its number. A log has no files. */
-function nameOf(e: Element, now?: number | string, was?: number | string): string {
+/** The name of a line: its file, which is a new element for another PR or a push, and what that calls it. */
+function nameOf(e: Element, key = ''): string {
   if (!names.has(e)) names.set(e, ++last);
-  return `${names.get(e)} ${now || `o${was}`}`;
+  return `${names.get(e)} ${key}`;
 }
 /** Every match in the order on screen, also in lines that are not drawn. */
 function search(pane: HTMLElement, query: string): Match[] {
@@ -72,11 +72,11 @@ function search(pane: HTMLElement, query: string): Match[] {
   for (const e of pane.querySelectorAll<HTMLElement>(`.l2, .ln, .${UNDRAWN}`)) {
     const file = e.closest('.f');
     if (file && isUndrawn(e))
-      for (const s of standsFor(e))
-        out.push(...inLine({ file, line: s, place: e }, nameOf(file, numberIn(s, 'new'), numberIn(s, 'old')), want));
+      for (const s of standsFor(e)) out.push(...inLine({ file, line: s, place: e }, nameOf(file, s.key), want));
     else {
-      const { now, was } = e.dataset;
-      out.push(...inRow(e, file && (now || was) ? nameOf(file, now, was) : nameOf(e), want));
+      const { row } = e.dataset;
+      // A log has no files, and there each line has a name of its own.
+      out.push(...inRow(e, file && row ? nameOf(file, row) : nameOf(e), want));
     }
     if (out.length >= LIMIT) return out.slice(0, LIMIT);
   }
@@ -87,7 +87,7 @@ function rowOf(m: Match | undefined, query: string): { row?: Element | null; mat
   if (!m?.undrawn) return { row: m?.range?.startContainer.parentElement?.closest('.l2, .ln'), match: m };
   const { file, line } = m.undrawn;
   const row = toPage(file, line);
-  const name = nameOf(file, numberIn(line, 'new'), numberIn(line, 'old'));
+  const name = nameOf(file, line.key);
   return { row, match: row ? inRow(row, name, query.toLowerCase()).find((x) => x.at === m.at) : undefined };
 }
 const bottomOf = (m: Match) => (m.range ?? m.undrawn!.place).getBoundingClientRect().bottom;
