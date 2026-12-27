@@ -1,0 +1,32 @@
+name: tmp-webkit
+on:
+  push:
+    branches: [claude/project-thread-ps6psi]
+permissions:
+  contents: read
+jobs:
+  times:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 0, persist-credentials: false }
+      - uses: oven-sh/setup-bun@v2
+      - run: bun install --frozen-lockfile
+      - run: bunx playwright install --with-deps webkit
+      - run: |
+          git worktree add /tmp/old origin/main && cd /tmp/old && bun install --frozen-lockfile && bun scripts/ui.ts build && cd - && bun scripts/ui.ts build
+          for i in 1 2; do ENGINE=webkit bun scripts/tmp-bench.ts $PWD before=/tmp/old/dist after=$PWD/dist; done
+  tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with: { persist-credentials: false }
+      - uses: oven-sh/setup-bun@v2
+      - run: bun install --frozen-lockfile
+      - run: bunx playwright install --with-deps webkit
+      - run: bun scripts/ui.ts build
+      - run: bunx playwright test in-view --repeat-each 5
+      - if: always()
+        run: bunx playwright test
