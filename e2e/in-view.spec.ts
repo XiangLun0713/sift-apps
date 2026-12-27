@@ -22,14 +22,15 @@ const goFile = (sift: Sift, n: number) =>
 const drawn = (sift: Sift) => sift.diff.locator('.l2').count();
 const finder = (page: Page) => page.locator('#finder');
 const on = (page: Page) => page.locator('#diff [data-on]');
-const frames = (page: Page) =>
-  page.evaluate(() => new Promise((then) => requestAnimationFrame(() => requestAnimationFrame(then))));
-const scrollTo = async (page: Page, top: number) => {
-  await page.evaluate((to) => {
-    document.querySelector('#diff')!.scrollTop = to;
+/** Scrolls, and waits until the page has heard of it. The clock of the tests does not wait for real frames. */
+const scrollTo = (page: Page, top: number) =>
+  page.evaluate(async (to) => {
+    const pane = document.querySelector('#diff')!;
+    const before = pane.scrollTop;
+    const heard = new Promise((then) => pane.addEventListener('scroll', then, { once: true }));
+    pane.scrollTop = to;
+    if (pane.scrollTop !== before) await heard;
   }, top);
-  await frames(page);
-};
 /** The line in the middle of the view: its words, and how far down it stands. */
 const middle = (page: Page) =>
   page.evaluate(() => {
@@ -67,11 +68,12 @@ test('the line you look at stays where it is while the lines around it are drawn
         const box = pane.getBoundingClientRect();
         let [most, blank] = [0, 0];
         for (let i = 0; i < times; i++) {
+          const heard = new Promise((then) => pane.addEventListener('scroll', then, { once: true }));
           pane.scrollTop += by;
           const inside = (y: number) => y > box.top + 120 && y < box.bottom;
           const line = [...pane.querySelectorAll('.l2')].find((r) => inside(r.getBoundingClientRect().top));
           const before = line?.getBoundingClientRect().top ?? 0;
-          await new Promise((then) => requestAnimationFrame(() => requestAnimationFrame(then)));
+          await heard;
           if (line) most = Math.max(most, Math.abs(line.getBoundingClientRect().top - before));
           const places = [...pane.querySelectorAll('.undrawn')].map((e) => e.getBoundingClientRect());
           if (places.some((r) => r.bottom > box.top + 120 && r.top < box.bottom)) blank++;
