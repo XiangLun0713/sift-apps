@@ -1,0 +1,45 @@
+# Only while this branch is worked on. Taken out before the pull request.
+name: try on a mac
+on:
+  push:
+    branches: [claude/project-thread-r57hhs]
+permissions:
+  contents: read
+jobs:
+  screens:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-latest, macos-15-intel]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: oven-sh/setup-bun@v2
+      - run: bun install --frozen-lockfile
+      - run: bunx playwright install webkit
+      - run: bun scripts/undo-try.ts
+        continue-on-error: true
+      - run: bun scripts/check.ts --web
+  rust:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-latest, macos-15-intel]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: oven-sh/setup-bun@v2
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri
+          save-if: false
+      - run: brew uninstall --ignore-dependencies gh || true
+      - run: sudo rm -f /opt/homebrew/bin/gh /usr/local/bin/gh; ! which gh
+      - run: mkdir -p dist
+      - run: bun scripts/check.ts --rust

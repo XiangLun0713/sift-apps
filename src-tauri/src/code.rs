@@ -116,10 +116,12 @@ impl Trees {
 }
 
 /// Git with your login, where nothing in the repository can take effect.
-pub fn command(dir: &Path) -> Result<Command, String> {
+pub fn command(dir: &Path) -> Command {
+    // Git asks for the login only when GitHub wants one, so work on a copy that is already here goes on without `gh`.
+    let gh = github::program().unwrap_or_else(|_| "gh".into());
     let login = format!(
         "credential.helper=!{} auth git-credential",
-        quoted(&github::program()?.to_string_lossy())
+        quoted(&gh.to_string_lossy())
     );
     let mut git = Command::new("/usr/bin/git");
     git.current_dir(dir)
@@ -138,11 +140,11 @@ pub fn command(dir: &Path) -> Result<Command, String> {
             "-c",
             "core.sparseCheckoutCone=false",
         ]);
-    Ok(git)
+    git
 }
 
 pub fn git(dir: &Path, args: &[&str]) -> Result<String, String> {
-    let out = command(dir)?
+    let out = command(dir)
         .args(args)
         .output()
         .map_err(|e| e.to_string())?;
