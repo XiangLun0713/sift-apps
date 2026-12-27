@@ -11,6 +11,8 @@ use serde_json::{Value, json};
 use std::collections::BTreeMap;
 use tauri::{AppHandle, State};
 
+pub mod merge;
+
 feature![stack_layers, stack_files];
 
 /// How far a stack is followed up and down when GitHub does not know it as one.
