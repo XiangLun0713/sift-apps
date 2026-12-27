@@ -5,8 +5,8 @@
   display: grid;
   gap: 1px;
   width: 100%;
-  padding: 8px 10px;
-  border-radius: 8px;
+  padding: var(--space-2) 10px;
+  border-radius: var(--radius-medium);
   text-align: left;
   overflow-wrap: anywhere;
 }
@@ -15,12 +15,12 @@
   background: var(--hover);
 }
 .ways {
-  margin: 4px 0 8px;
+  margin: var(--space-1) 0 var(--space-2);
   padding-left: 1.1em;
   list-style: disc;
 }
 .ways li {
-  margin: 5px 0;
+  margin: var(--space-1) 0;
 }
 .whys {
   padding: 26px;
@@ -32,7 +32,7 @@
 .whys dl > div {
   display: flex;
   justify-content: space-between;
-  padding: 7px 0;
+  padding: var(--space-2) 0;
   border-top: 1px solid var(--hair);
 }
 .whys dd {
