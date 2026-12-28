@@ -344,7 +344,9 @@ test('compact is a choice that stays, and changes the space but not the text', a
   await page.reload();
   await expect(row).toBeVisible();
   await expect(page.locator('html')).toHaveAttribute('data-density', 'compact');
-  const after = await now();
-  expect(Number(after[0])).toBeLessThan(Number(before[0]));
-  expect(after.slice(1)).toEqual(before.slice(1));
+  // The list is drawn anew when the answers arrive, and a row that has just gone has no size.
+  await expect.poll(async () => (await now()).slice(1)).toEqual(before.slice(1));
+  const [high] = await now();
+  expect(Number(high)).toBeGreaterThan(0);
+  expect(Number(high)).toBeLessThan(Number(before[0]));
 });

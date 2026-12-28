@@ -28,7 +28,8 @@ const Every = () => (
 function Frame() {
   const [at, setAt] = useState(() => read(location.hash));
   const stage = useRef<HTMLDivElement>(null);
-  useEffect(() => {
+  // Before the first paint, or an address given right after it is missed.
+  useLayoutEffect(() => {
     const go = () => setAt(read(location.hash));
     addEventListener('hashchange', go);
     return () => removeEventListener('hashchange', go);
