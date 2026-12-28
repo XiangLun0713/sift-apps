@@ -136,6 +136,26 @@ test('what is wrong with it is said before anyone else sees it', async ({ sift }
   expect(await sift.calls('look_over')).toEqual([]);
 });
 
+for (const [what, code, says] of [
+  ['has an error', '(pr) => [{ big: pr.nothing }]', /Save it in Plugins first\. Its line 1: .*nothing/],
+  [
+    'is not formatted',
+    '(pr) => [\n      { big: pr.files.length }]',
+    /Save it in Plugins first\. .*not as Sift formats it/,
+  ],
+] as const)
+  test(`a plugin from elsewhere that ${what} is held back on this Mac`, async ({ sift, page }) => {
+    await page.addInitScript((text) => {
+      const one = { name: 'My count', source: text, code: text, state: 'unchecked' };
+      sessionStorage.setItem('fake.plugins', JSON.stringify([one]));
+    }, code);
+    await open(sift);
+    await fill(sift);
+    await expect(sift.diff.getByRole('alert')).toContainText(says);
+    await expect(all(sift)).toHaveCount(0);
+    expect(await sift.calls('look_over')).toEqual([]);
+  });
+
 test('the name of an item by someone else is not taken', async ({ sift }) => {
   await open(sift, (w) => {
     const one = w.market.items[0]!;

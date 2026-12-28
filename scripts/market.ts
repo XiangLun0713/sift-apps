@@ -7,6 +7,7 @@ import { join } from 'node:path';
 import { fromIssue, type Issue, START } from '../src/market/issue';
 import { type Raw, readItem } from '../src/market/item';
 import { aboutKind, isKind } from '../src/market/kinds';
+import { strictFaults } from '../src/market/strict';
 import { makeChecker } from '../src/typed/checker';
 import { files } from '../src/typed/files';
 
@@ -59,15 +60,9 @@ export function look(told: Told, shelf: Shelf): Read {
     wrong.push(`There is a ${aboutKind(item.kind).one} with this name by someone else. Choose another name`);
   if (item.kind === 'plugins') {
     const checker = makeChecker(files());
-    for (const { from, text } of checker.check(item.text).faults)
-      wrong.push(`plugin.ts, line ${item.text.slice(0, from).split('\n').length}: ${text}`);
-    // Sift keeps the formatted text, and what a maintainer reads must be exactly what others get.
-    const kept = checker.format(item.text, 0, 0).source.split('\n');
-    const other = item.text.split('\n').findIndex((l, i, all) => l !== kept[i] || all.length !== kept.length);
-    if (!wrong.length && item.text !== kept.join('\n'))
-      wrong.push(
-        `plugin.ts, line ${other + 1}: this is not as Sift formats it. Save it in Sift, and take the text from there`,
-      );
+    const { faults: found } = checker.check(item.text);
+    const { source } = checker.format(item.text, 0, 0);
+    for (const f of strictFaults(item.text, { faults: found, source })) wrong.push(`plugin.ts, ${f}`);
   }
   return { raw: wrong.length ? null : raw, faults: wrong, hash };
 }

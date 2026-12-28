@@ -5,13 +5,13 @@ import type { Issue } from './issue';
 import { aboutKind } from './kinds';
 import type { SendState } from './useSend';
 
-function Write({ own, faults }: { own: SendState; faults: string[] }) {
+function Write({ own, faults, busy }: { own: SendState; faults: string[]; busy: boolean }) {
   const { draft, change, yours, picked } = own;
   return (
     <form
       onSubmit={(e) => {
         e.preventDefault();
-        own.read();
+        void own.read();
       }}
     >
       <label>
@@ -57,8 +57,8 @@ function Write({ own, faults }: { own: SendState; faults: string[] }) {
           ))}
         </ul>
       )}
-      <button type="submit" className="btn main" disabled={!picked}>
-        See what will be sent
+      <button type="submit" className="btn main" disabled={!picked || busy}>
+        {busy ? 'Checking it' : 'See what will be sent'}
       </button>
     </form>
   );
@@ -125,7 +125,7 @@ export function SendPage({ own }: { own: SendState }) {
   return (
     <article className="mitem msend">
       <h1>Send in your own</h1>
-      {step.at === 'write' && <Write own={own} faults={step.faults} />}
+      {step.at === 'write' && <Write own={own} faults={step.faults} busy={!!step.busy} />}
       {(step.at === 'read' || step.at === 'wait') && (
         <Read own={own} issue={step.issue} found={step.found} waits={step.at === 'wait'} />
       )}

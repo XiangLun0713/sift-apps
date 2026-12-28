@@ -28,7 +28,7 @@ trunk tsx txt type types update use user users util utils value version view vie
 world write yaml yml";
 /// What looks like the id of a ticket and is none.
 const NO_TICKET: &[&str] = &["UTF", "ISO", "SHA", "RFC", "ES", "HTTP", "BASE", "MD"];
-/// An owner is often a company, and its name stands inside other words too. A shorter one would be found everywhere.
+/// An owner is often a company, and its name stands inside other words too, or is written with a space. A shorter one would be found everywhere.
 const INSIDE: usize = 5;
 
 fn is_common(word: &str) -> bool {
@@ -40,6 +40,11 @@ fn is_common(word: &str) -> bool {
 fn words(text: &str) -> impl Iterator<Item = &str> {
     text.split(|c: char| !c.is_alphanumeric())
         .filter(|w| !w.is_empty())
+}
+
+/// `Initech Soft`, `initech-soft` and `initechsoft` are one name to everyone who reads them.
+fn joined(text: &str) -> String {
+    text.replace([' ', '-', '_', '.'], "")
 }
 
 /// Each name in small letters, with what it is the name of.
@@ -66,7 +71,10 @@ impl Names {
             self.add(&format!("{owner}/{name}"), "a repository");
         }
         let owner = owner.to_lowercase();
-        if owner.chars().count() >= INSIDE && owner != self.me && !is_common(&owner) {
+        if joined(&owner).chars().count() >= INSIDE
+            && owner != self.me
+            && !words(&owner).all(is_common)
+        {
             self.owners.insert(owner);
         }
     }
@@ -228,8 +236,9 @@ impl Names {
                 words(name).next().is_some_and(|w| there.contains(w)) && whole(name)
             })
             .map(|(name, what)| (name.clone(), *what));
+        let flat = joined(&line);
         let inside = (self.owners.iter())
-            .filter(|o| line.contains(o.as_str()) && !whole(o))
+            .filter(|o| flat.contains(&joined(o)) && !whole(o))
             .map(|o| (o.clone(), "an owner"));
         named.chain(inside).collect()
     }

@@ -1,17 +1,19 @@
 import { useEffect, useRef, useState } from 'react';
 import { api, type Finding } from '../api';
 import type { Sift } from '../app/useSift';
+import { startChecker } from '../typed/ask';
 import { fromIssue, type Issue, toIssue } from './issue';
 import { folderOf, idOf, type Item, type Raw, readItem } from './item';
 import { aboutKind, type Kind, KIND_IDS } from './kinds';
 import { PAGE } from './open';
 import { itemsNow, type Mine, shelfOf, useStore, viewNow } from './store';
+import { strictFaults } from './strict';
 
 export type Draft = { which: string; line: string; icon: string; about: string };
 const EMPTY: Draft = { which: '', line: '', icon: '', about: '' };
 /** `write` is the form. `read` shows all that leaves. `wait` is the five seconds and the moment after. */
 type Step =
-  | { at: 'write'; faults: string[] }
+  | { at: 'write'; faults: string[]; busy?: boolean }
   | { at: 'read' | 'wait'; issue: Issue; name: string; found: Finding[] | null }
   | { at: 'done'; url: string };
 const START: Step = { at: 'write', faults: [] };
@@ -40,6 +42,18 @@ export function faultsOf(raw: Raw, items: Item[], me: string): string[] {
   if (there && there.owner.toLowerCase() !== me.toLowerCase())
     return [`${there.owner} has one with this name in the marketplace. Give yours another name first`];
   return fromIssue(toIssue(raw), me).faults;
+}
+
+/** The same check as when you save a plugin. One from an older Sift or another app may not have had it. */
+async function pluginFaults(text: string): Promise<string[]> {
+  const { ask, stop } = startChecker();
+  try {
+    const made = await ask('make', text, 0, 0);
+    if (!made) return ['It could not be checked. Try again'];
+    return strictFaults(text, made).map((f) => `Save it in Plugins first. Its ${f}`);
+  } finally {
+    stop();
+  }
 }
 
 export type SendState = ReturnType<typeof useSend>;
@@ -76,24 +90,34 @@ export function useSend({ queue, rows, notices, chosen, onConfig }: Sift) {
     picked,
     draft,
     change: (next: Partial<Draft>) => {
+      // What is still being looked at is about the text before.
+      turn.current++;
       setDraft((o) => ({ ...o, ...next }));
       setStep(START);
     },
     step,
     /** Shows all of the text. What would keep it here is looked for meanwhile. */
-    read: () => {
+    read: async () => {
       if (!picked) return;
-      const raw = toRaw(picked, draft, me);
-      const faults = faultsOf(raw, itemsNow(), me);
-      if (faults.length) return setStep({ at: 'write', faults });
       const mine = ++turn.current;
-      const next = { at: 'read' as const, issue: toIssue(raw), name: picked.mine.name };
-      setStep({ ...next, found: null });
-      const { title, body } = next.issue;
-      api.lookOver(title, body).then(
-        (found) => mine === turn.current && setStep((o) => (o.at === 'read' ? { ...next, found } : o)),
-        (e) => mine === turn.current && setStep({ at: 'write', faults: [String(e)] }),
-      );
+      const isOld = () => mine !== turn.current;
+      const raw = toRaw(picked, draft, me);
+      const { title, body } = toIssue(raw);
+      try {
+        let faults = faultsOf(raw, itemsNow(), me);
+        if (!faults.length && picked.kind === 'plugins') {
+          setStep({ at: 'write', faults: [], busy: true });
+          faults = await pluginFaults(picked.mine.text.trim());
+          if (isOld()) return;
+        }
+        if (faults.length) return setStep({ at: 'write', faults });
+        const next = { at: 'read' as const, issue: { title, body }, name: picked.mine.name };
+        setStep({ ...next, found: null });
+        const found = await api.lookOver(title, body);
+        if (!isOld()) setStep({ ...next, found });
+      } catch (e) {
+        if (!isOld()) setStep({ at: 'write', faults: [e instanceof Error ? e.message : String(e)] });
+      }
     },
     back: () => {
       turn.current++;

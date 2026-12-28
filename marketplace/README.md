@@ -30,6 +30,6 @@ For a maintainer:
 
 1. Read all of the issue. The script knows names and forms, and not whether something is good.
 2. Set the label `accepted`. The script checks the same text again and opens a pull request with it. When the text changed since the last check, or whoever set the label cannot write here, it takes the label off.
-3. On the pull request press **Approve workflows to run**, and merge it once the checks pass. From then on everyone can add it.
+3. On the pull request press **Approve workflows to run**, read the files in it, and merge it once the checks pass. Read them there although you read the issue: its text can change right before you set the label, and what is in the pull request is exactly what others get. From then on everyone can add it.
 
 This needs the label `accepted`, and in Settings, Actions, General the choice **Allow GitHub Actions to create and approve pull requests**.

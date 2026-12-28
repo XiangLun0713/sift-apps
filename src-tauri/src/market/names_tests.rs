@@ -53,6 +53,30 @@ fn each_kind_of_name_from_your_prs_is_found() {
 }
 
 #[test]
+fn an_owner_is_found_however_its_name_is_written() {
+    let written = |owner: &str, line: &str| {
+        let config = Config {
+            repos: Some(vec![format!("{owner}/x")]),
+            ..Config::default()
+        };
+        names(&config).found(line).len()
+    };
+    for owner in ["initechsoft", "initech-soft"] {
+        for line in [
+            "made for Initech Soft",
+            "Initech-Soft",
+            "initech_soft.com",
+            "getInitechSoftRate()",
+            "InitechSoft",
+        ] {
+            assert_eq!(written(owner, line), 1, "{owner}: {line}");
+        }
+    }
+    // Words that stand everywhere are no name, also when two of them make an owner.
+    assert_eq!(written("web-tools", "all the web tools"), 0);
+}
+
+#[test]
 fn what_stands_in_every_repository_is_no_finding() {
     for line in [
         "src/index.ts, README.md, main and web",
