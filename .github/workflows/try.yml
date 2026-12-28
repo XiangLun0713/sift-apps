@@ -12,7 +12,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        on: [macos-26-intel, macos-15-intel]
+        on: [macos-26-intel, macos-15-intel, macos-26]
     runs-on: ${{ matrix.on }}
     timeout-minutes: 60
     steps:
@@ -27,7 +27,7 @@ jobs:
       - run: bun scripts/ui.ts build && bun .github/try/made-up.ts && ls -l dist dist/terminal
       - run: bunx tauri build --debug --bundles app --config .github/try/config.json
       - run: mkdir -p out && bash .github/try/try.sh "$PWD/out" "$PWD/src-tauri/target/debug/bundle/macos/Sift.app" 2>&1 | tee out/log.txt
-        timeout-minutes: 15
+        timeout-minutes: 25
       - uses: actions/upload-artifact@v4
         if: always()
         with:

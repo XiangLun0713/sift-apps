@@ -27,7 +27,7 @@ for c in sys.argv[1]:
 P
 }
 run() { typ "$1"; key 36; sleep .6; }
-facts() { key 98; sleep .3; pbpaste; echo; }
+facts() { printf "" | pbcopy; ./probe press 98; for i in $(seq 30); do sleep .1; P=$(pbpaste); case "$P" in {*) echo "$P"; return;; esac; done; echo "no answer to F7" >&2; echo "{}"; }
 go() { key 50 ctrl; sleep .7; }
 at() { ./probe click $((WX+$1)) $((WY+$2)); }
 left() { echo "running: $(pgrep -fl 'sleep.100[0-9]' | tr '\n' ';')"; }
@@ -40,9 +40,17 @@ sift() { at 330 93; facts > f; BX=$(get "d['box'][0]"); BY=$(get "d['box'][1]");
 term() { sift; at $((BX+300)) $((BY+150)); sleep .4; }
 seen() { python3 -c "import json;d=json.load(open('f'));print(chr(10).join(d['seen']))"; }
 try() { rm -f /tmp/x; term; run "echo $1 > /tmp/x"; W=$(cat /tmp/x 2>/dev/null); if [ "$W" = "$1" ]; then echo "$1 arrived"; else echo "$1 LOST"; shot lost-$1; at 330 93; facts > f; seen; key 53; key 53; fi; }
-launch; go; sleep 3; try first; try second; try third
-echo "== after resizing"; ./probe drag $((WX+WW-2)) $((WY+WH-2)) $((WX+WW-300)) $((WY+WH-160)) 1500; sleep 1; where; try smaller; try again
-echo "== in full screen, and after"; term; key 3 cmd ctrl; sleep 5; where; try full; try fuller; at 330 93; shot full; term; key 3 cmd ctrl; sleep 5; where; try window; try window2
+full() { osascript -e 'with timeout of 10 seconds' -e "tell application \"System Events\" to tell process \"Sift\" to set value of attribute \"AXFullScreen\" of window 1 to $1" -e 'end timeout'; }
+wide() { python3 -c "import json;print(json.load(open('f')).get('window'))"; }
+settle() { for n in $(seq 20); do sleep 2; where > /dev/null; at 330 93; facts > f 2>/dev/null; [ "$(wide)" = "[$1, $2]" ] && break; done; echo "settled after $((n*2)) s or more: page $(wide), window $WX,$WY ${WW}x$WH"; ./probe list | grep -i "front"; }
+launch; sift; echo "at first: $(wide)"
+echo "== full screen without a terminal"; full true; settle 1920 1080; shot plain-full; full false; settle 1512 900; shot plain-back
+go; sleep 3; try first; try second
+echo "== after resizing"; ./probe drag $((WX+WW-2)) $((WY+WH-2)) $((WX+WW-300)) $((WY+WH-160)) 1500; sleep 1; where; A=$WW B=$WH; try smaller; try again
+for r in 1 2; do
+echo "== in full screen, round $r"; term; key 3 cmd ctrl; settle 1920 1080; try full$r; try fuller$r; at 330 93; shot full$r
+echo "== and after, round $r"; term; key 3 cmd ctrl; settle $A $B; try window$r; try windows$r
+done
 echo "== after closing the window"; term; key 13 cmd; sleep 1.5; open "$APP"; sleep 2; where; try reopened; try reopened2
 echo "== beside the buttons"; term; at $((BX+300)) $((BY+15)); run 'echo header > /tmp/x'; cat /tmp/x
 echo "== the folder of the PR"; facts > /dev/null; at $((BX+280)) $((BY+15)); sleep 3; shot own; run 'pwd > /tmp/x; git branch --show-current >> /tmp/x'; cat /tmp/x
