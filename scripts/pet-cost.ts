@@ -46,8 +46,12 @@ export function wanted(what: string) {
   return { folder: folder || '.', design };
 }
 
-/** Runs before Sift in each of its windows: it loads the dice, and lets the pet out by itself, without signing in. */
+/**
+ * Runs before Sift in each of its windows: it loads the dice, and lets the pet out by itself, without signing in. It is
+ * in a block, or its `matchMedia` would take the place of the page's own, and then the pet never walks.
+ */
 const page = (design: string) => `
+{
 const PARTS = ${JSON.stringify(PARTS)};
 const part = () => PARTS[Math.floor(Date.now() / 1000 / ${PART}) % PARTS.length];
 Math.random = () => part().dice;
@@ -63,6 +67,7 @@ if (location.hash !== '#pet') {
     const pet = { look, stays: false, count: 0, says: 0, text: '', opens: false, theme: 'dark', size: 13, everywhere: true, windows: now.windows, design: '${design}' };
     window.__TAURI_INTERNALS__.invoke('set_pet', { pet: now.out ? pet : null });
   }, 500);
+}
 }
 `;
 

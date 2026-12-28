@@ -3,15 +3,12 @@ import re
 s = open('scripts/pet-cost.ts').read()
 off = '.petart, .petart * { animation: none !important; transition: none !important }'
 def only(sel, a): return off + f' {sel} {{ animation: {a} !important }}'
+ends = '@keyframes classic-breathe { from { transform: scaleY(1) } to { transform: scaleY(.965) } } @keyframes pet-breathe { from { transform: scale(1, 1) } to { transform: scale(1.025, .965) } }'
+flat = '.petart span { will-change: auto !important }'
 parts = [
- ('all', .7, ''), ('no part moves', .7, off),
- ('only tail', .7, only('.petart .c-tail', 'classic-tail 1.6s ease-in-out infinite alternate') + only('.petart .tail', 'pet-tail .9s ease-in-out infinite alternate')[len(off):]),
- ('only blink', .7, only('.petart .c-open', 'classic-blink 4.5s infinite') + only('.petart .open', 'pet-blink 4.2s infinite')[len(off):]),
- ('only breathe', .7, only('.petart .c-all', 'classic-breathe 2.4s ease-in-out infinite alternate') + only('.petart .all', 'pet-breathe 1.3s ease-in-out infinite alternate')[len(off):]),
- ('all, both ends', .7, '@keyframes classic-breathe { from { transform: scaleY(1) } to { transform: scaleY(.965) } } @keyframes pet-breathe { from { transform: scale(1, 1) } to { transform: scale(1.025, .965) } }'),
- ('all, layers', .7, '.petart span { will-change: transform }'),
- ('all, nothing drawn', .7, '.petart svg { visibility: hidden }'),
- ('walk', .5, ''), ('walk, no part moves', .5, off),
+ ('all', .7, ''), ('off 1', .7, off), ('all again', .7, ' '), ('off 2', .7, off + ' '),
+ ('no layers', .7, flat), ('off 3', .7, off + '  '), ('no layers, both ends', .7, flat + ends), ('off 4', .7, off + '   '),
+ ('both ends', .7, ends), ('off 5', .7, off + '    '), ('no transitions', .7, '.petart, .petart * { transition: none !important }'), ('off 6', .7, off + '     '),
 ]
 import json
 rows = ',\n'.join('  ' + json.dumps({'name': n, 'dice': d, 'out': True, 'windows': False, 'css': c}) for n, d, c in parts)
@@ -45,7 +42,7 @@ for (const [n, folder] of ['.', '.#new'].entries()) {
       const p = PARTS[partAt(Date.now())]!;
       const pids = [...(await processes(app)), Number(await $`pgrep -x WindowServer`.text())];
       if (samples) {
-        if (['all', 'no part moves', 'only tail', 'only blink'].includes(p.name)) await Promise.all(pids.map((pid) => $`sample ${pid} 4 -file out/${n}-${p.name.replaceAll(' ', '-')}-${pid}.txt`.quiet().nothrow()));
+        if (['all', 'no layers', 'both ends'].includes(p.name)) await Promise.all(pids.map((pid) => $`sample ${pid} 4 -file out/${n}-${p.name.replaceAll(' ', '-')}-${pid}.txt`.quiet().nothrow()));
       } else {
         const a = await each(pids); const from = performance.now();
         await sleep(COUNTS * 1000);

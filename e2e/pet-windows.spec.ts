@@ -237,7 +237,8 @@ test('in both designs every move is that of a box, whatever it does', async ({ s
       ['walk', 'sit', 'yawn', 'sleep', 'wake', 'wave', 'happy', 'air', 'land', 'dizzy', 'held'].filter((does) => {
         e.dataset.does = does;
         const all = e.getAnimations({ subtree: true }).map((a) => (a.effect as KeyframeEffect).target);
-        return all.some((target) => !(target instanceof HTMLElement));
+        // Without a layer from the start, WebKit works out each step itself.
+        return all.some((el) => !(el instanceof HTMLElement) || getComputedStyle(el).willChange !== 'transform');
       }),
     );
     expect(pictures).toEqual([]);
