@@ -91,7 +91,9 @@ function press(e: KeyboardEvent, s: Sift, features: Features) {
     if (find) return s.pane.setFind(null);
     if (log) return s.pane.closeLog();
     if (commit) return s.pane.closeCommit();
-    return focus ? s.moves.leaveFocus() : s.moves.goHome();
+    if (focus) return s.moves.leaveFocus();
+    // What you are writing stays in front of you. ⌘K still goes Home.
+    return s.review.draft || reply || saying ? undefined : s.moves.goHome();
   }
   if (panel === 'snooze') {
     const until = pressed(e, 'snooze');

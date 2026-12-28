@@ -92,7 +92,7 @@ export function Commits({
   onPick(c: Commit): void;
 }) {
   return (
-    <details open={open} onToggle={(e) => onToggle(e.currentTarget.open)}>
+    <details data-part="commits" open={open} onToggle={(e) => onToggle(e.currentTarget.open)}>
       <summary>
         Commits<span>{list?.length ?? ''}</span>
       </summary>
