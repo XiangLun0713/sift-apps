@@ -79,6 +79,10 @@ impl Service for Claude {
         }
     }
 
+    fn model(&self, work: Work) -> &'static str {
+        model(work)
+    }
+
     /// None, because its answers are from before there was a choice.
     fn shelf(&self) -> String {
         String::new()

@@ -7,6 +7,10 @@ import { countOf, inUse, sameRepos, withRepos } from './repos';
 import type { Allowed } from './useAllowed';
 
 type Props = { sift: Sift; own: Allowed };
+/** What is ticked, also when it is not saved yet. */
+export const chosenNow = ({ chosen, queue }: Pick<Sift, 'chosen' | 'queue'>, { ticked }: Allowed) =>
+  ticked ?? chosen.repos ?? (queue.queue ? inUse(queue.queue) : []);
+
 /** Which repositories Sift may touch. Nothing changes before you save, and ticks that are not saved wait here. */
 export const ReposPage = ({ sift, own }: Props) => (
   <SettingPage sift={sift} name="Repositories">
@@ -14,9 +18,10 @@ export const ReposPage = ({ sift, own }: Props) => (
   </SettingPage>
 );
 
-function Choice({ sift: { onConfig, queue, notices }, own, config, tell }: Props & Omit<Tools, 'save'>) {
+function Choice({ sift, own, config, tell }: Props & Omit<Tools, 'save'>) {
+  const { onConfig, notices } = sift;
   const { ticked, setTicked } = own;
-  const chosen = ticked ?? config.repos ?? (queue.queue ? inUse(queue.queue) : []);
+  const chosen = chosenNow(sift, own);
   const changed = !!ticked && !(config.repos && sameRepos(ticked, config.repos));
   const left = useRef(changed);
   left.current = changed;
