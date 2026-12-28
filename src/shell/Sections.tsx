@@ -38,18 +38,6 @@ export function Sections({ sift, features }: { sift: Sift; features: Features })
         const open = shell.opened.includes(s.id);
         const near = at?.to === 'brief' && at.near?.id === s.id && dragged !== s.id ? at.near : undefined;
         const drop = near ? (near.after ? ' drop below' : ' drop') : '';
-        if (s.go)
-          return (
-            <section key={s.id} className={`sec${drop}`} data-sec={s.id} data-state={s.state}>
-              <div className="sh">
-                <button type="button" className="st" id={sectionId(s.id)} onClick={s.go}>
-                  <Chevron />
-                  {s.title}
-                  <span>{s.count}</span>
-                </button>
-              </div>
-            </section>
-          );
         return (
           <section key={s.id} className={`sec${drop}`} data-sec={s.id} data-state={s.state}>
             <div className="sh">
@@ -58,12 +46,12 @@ export function Sections({ sift, features }: { sift: Sift; features: Features })
                 className="st"
                 id={sectionId(s.id)}
                 aria-expanded={open}
-                onPointerDown={drag.start(s.id)}
+                onPointerDown={s.fixed ? undefined : drag.start(s.id)}
                 onClick={(e) => {
-                  if (!e.detail || !drag.dragged.current) shell.foldSection(s.id);
+                  if (s.fixed || !e.detail || !drag.dragged.current) shell.foldSection(s.id);
                 }}
                 onKeyDown={(e) => {
-                  if (!e.altKey || (e.key !== 'ArrowUp' && e.key !== 'ArrowDown')) return;
+                  if (s.fixed || !e.altKey || (e.key !== 'ArrowUp' && e.key !== 'ArrowDown')) return;
                   e.preventDefault();
                   step(i, e.key === 'ArrowUp' ? -1 : 1);
                 }}
@@ -72,7 +60,7 @@ export function Sections({ sift, features }: { sift: Sift; features: Features })
                 {s.title}
                 <span>{s.count}</span>
               </button>
-              <PanelMenu sift={sift} id={s.id} name={nameOf(s.id)} />
+              {!s.fixed && <PanelMenu sift={sift} id={s.id} name={nameOf(s.id)} />}
             </div>
             {open && <div className={`sb${s.fill ? ' fill' : ''}`}>{s.body?.()}</div>}
           </section>

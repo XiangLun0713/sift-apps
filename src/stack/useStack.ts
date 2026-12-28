@@ -71,11 +71,15 @@ export function useStack(sift: Sift) {
     // eslint-disable-next-line react-hooks/exhaustive-deps -- the same
   }, [key, shows, queue.queue]);
 
+  /** The PRs of its stack that are in your lists. */
+  const knownWith = (r: RawPr) => {
+    const item = [...queue.items, ...queue.mine].find((i) => i.prs.some((p) => p.key === keyOf(r)));
+    return item?.prs.map((p) => p.raw) ?? [r];
+  };
   const read = (r: RawPr) => {
     const from = at.current;
     const go = () => {
-      const item = [...queue.items, ...queue.mine].find((i) => i.prs.some((p) => p.key === keyOf(r)));
-      setOpen({ raw: r, view: rows.view, known: item?.prs.map((p) => p.raw) ?? [r] });
+      setOpen({ raw: r, view: rows.view, known: knownWith(r) });
       opened.current = r;
       at.current = WHOLE;
       moves.select(WHOLE);
@@ -147,7 +151,8 @@ export function useStack(sift: Sift) {
     // eslint-disable-next-line react-hooks/exhaustive-deps -- only a new change on screen brings new places
   }, [reads, change]);
 
-  const goLayer = (k: string) => moves.openRef(refFrom(k), null, whole?.layers.find((l) => keyOf(l.pr) === k)?.pr);
+  const goLayer = (k: string) =>
+    moves.openRef(refFrom(k), null, (key ? asked[key]?.stack : undefined)?.layers.find((l) => keyOf(l.pr) === k)?.pr);
   /** To a line in the PR that wrote it, where you can comment on it. */
   const goLine = (place: Place) => {
     setGoing(place);
@@ -167,6 +172,7 @@ export function useStack(sift: Sift) {
   return {
     raw: shows ? raw : undefined,
     asked: key ? asked[key] : undefined,
+    known: shows ? knownWith(raw) : [],
     reads,
     /** `whole` is there once GitHub has named every layer. */
     open: open && { ...open, whole },
