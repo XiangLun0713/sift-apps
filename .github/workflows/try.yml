@@ -2,88 +2,20 @@ name: try
 on:
   push:
     branches: [claude/project-thread-tmub35]
-concurrency:
-  group: try-${{ github.ref }}
-  cancel-in-progress: true
 permissions:
   contents: read
 jobs:
-  wall:
-    strategy:
-      fail-fast: false
-      matrix:
-        on: [macos-15, macos-26, xcode-27, macos-15-intel]
-    runs-on: ${{ matrix.on }}
-    timeout-minutes: 15
+  profile:
+    runs-on: xcode-27
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
-      - run: sw_vers; uname -m; cp rust-toolchain.toml .github/try/
       - working-directory: .github/try
         run: |
-          cat >> ../../src-tauri/src/plugins/wall.rs <<'R'
-          #[cfg(target_os = "macos")]
-          pub fn stages() {
-              let t = std::time::Instant::now();
-              mac::know_the_time_zone(); let a = t.elapsed();
-              mac::close_the_rest(); let b = t.elapsed();
-              mac::sandbox(); let c = t.elapsed();
-              mac::limits(); let d = t.elapsed();
-              println!("STAGES zone {:?} close {:?} sandbox {:?} limits {:?}", a, b - a, c - b, d - c);
-          }
-          R
-          cargo test -- --nocapture --test-threads=1
-      - if: always()
-        working-directory: .github/try
-        run: |
-          cargo build --release 2>/dev/null; cp target/release/try with
-          sed -i '' 's/if !wall::up()/if false/' ../../src-tauri/src/plugins/engine.rs
-          cargo build --release 2>/dev/null; cp target/release/try without
-          for i in 1 2 3; do ./with stages; done
-          ./with bench; ./with bench
-  app:
-    strategy:
-      fail-fast: false
-      matrix:
-        on: [macos-26, xcode-27]
-    runs-on: ${{ matrix.on }}
-    timeout-minutes: 45
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          persist-credentials: false
-      - uses: oven-sh/setup-bun@v2
-      - run: bun install --frozen-lockfile && bun run app
-      - run: |
-          sw_vers; A=~/Applications/Sift.app; codesign -dvv $A 2>&1 | grep -i -E 'flags|authority|signature'
-          python3 - <<'P'
-          import subprocess, os, ctypes, json, time
-          app = os.path.expanduser('~/Applications/Sift.app/Contents/MacOS/sift')
-          lib = ctypes.CDLL('/usr/lib/libSystem.dylib')
-          left = os.open('/etc/hosts', os.O_RDONLY)
-          def start(front=()):
-              return subprocess.Popen([*front, app, '--run-plugin'], stdin=subprocess.PIPE, stdout=subprocess.PIPE, env={}, text=True, pass_fds=[left])
-          def line(p):
-              while True:
-                  l = p.stdout.readline()
-                  if not l or l.startswith('plugin-answer'): return l.strip()
-          code = 'pr => [{ text: pr.title + new Date(0).toString() }]'
-          p = start()
-          p.stdin.write(json.dumps(code) + '\n' + json.dumps({'title': 'Tidy'}) + '\n'); p.stdin.flush()
-          print('APP', line(p))
-          print('APP walled?', lib.sandbox_check(p.pid, None, 0), 'this script walled?', lib.sandbox_check(os.getpid(), None, 0))
-          for what in [b'file-read-data', b'file-write-data', b'network-outbound', b'process-fork', b'process-exec*', b'mach-lookup']:
-              print('APP refuses', what, lib.sandbox_check(p.pid, what, 0))
-          print('APP files', subprocess.run(['/usr/sbin/lsof', '-a', '-d', '0-255', '-p', str(p.pid)], capture_output=True, text=True).stdout)
-          p.kill()
-          p = start(['/usr/bin/sandbox-exec', '-p', '(version 1)(allow default)'])
-          print('APP no wall:', line(p), 'ended', p.wait(5))
-          took = []
-          for i in range(20):
-              t = time.time(); p = start(); p.stdin.write(json.dumps(code) + '\n')
-              for n in range(80):
-                  p.stdin.write(json.dumps({'title': 'Tidy'}) + '\n'); p.stdin.flush(); line(p)
-              took.append(time.time() - t); p.kill(); p.wait()
-          print('APP 80 PRs', sorted(took)[10])
-          P
+          cp ../../rust-toolchain.toml .
+          printf '#[cfg(target_os = "macos")]\npub fn stages() {}\n' >> ../../src-tauri/src/plugins/wall.rs
+          cargo build --release 2>/dev/null
+          for i in 1 2 3 4; do
+          for r in '(version 1)(deny default)|0' '(version 1)(deny default (with no-log))|0' '(version 3)(deny default)|0' 'pure-computation|1' 'no-network|1'; do ./target/release/try profile "${r%|*}" "${r#*|}"; done; done

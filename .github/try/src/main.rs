@@ -27,6 +27,18 @@ fn main() {
         }
         return;
     }
+    if me == "profile" {
+        use std::ffi::*;
+        unsafe extern "C" { fn sandbox_init(rules: *const c_char, flags: u64, error: *mut *mut c_char) -> c_int; }
+        let a = |n| std::env::args().nth(n).unwrap();
+        let (rules, flags) = (CString::new(a(2)).unwrap(), a(3).parse().unwrap());
+        let mut e = std::ptr::null_mut();
+        let t = std::time::Instant::now();
+        let r = unsafe { sandbox_init(rules.as_ptr(), flags, &mut e) };
+        let t = t.elapsed();
+        println!("PROFILE {} {r} {t:?} read {:?} list {:?} write {:?} tcp {:?} run {:?}", a(2), std::fs::read("/etc/hosts").map(|x| x.len()).map_err(|e| e.raw_os_error()), std::fs::read_dir(std::env::var("HOME").unwrap()).is_ok(), std::fs::write("/tmp/zz", "x").is_ok(), std::net::TcpStream::connect("1.1.1.1:53").map_err(|e| e.raw_os_error()).is_ok(), std::process::Command::new("/usr/bin/true").status().is_ok());
+        return;
+    }
     if me == "stages" { plugins::wall::stages(); return; }
     let mut p = serde_json::json!({"title":"x","files":[]});
     p["files"] = (0..40).map(|i| serde_json::json!({"path":format!("a{i}.ts"),"added":vec!["const a = 1;";200],"removed":[]})).collect();
