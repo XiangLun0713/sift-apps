@@ -2,50 +2,62 @@ import { useEffect, useState } from 'react';
 import type { Sift } from '../app/useSift';
 import { ToMarket } from '../market/open';
 import { called, type Pr } from '../model';
-import { PARTS } from '../panels/parts';
+import { canTurnOff, PARTS } from '../panels/parts';
 import { PartLine, PluginLine } from './Lines';
 import { Tried } from './Tried';
-import type { Plugins } from './usePlugins';
-import { useSort } from './useSort';
+import type { Listed, Plugins } from './usePlugins';
 import './plugins.css';
 
 type Props = { plugins: Plugins; sift: Sift };
 const allOf = ({ queue }: Sift): Pr[] => [...queue.items, ...queue.mine].flatMap((i) => i.prs);
 
-/** What Sift is made of and all plugins in one list, and what the one you are writing would show. */
+/** What you installed, what comes with Sift and can be off, and what the one whose code is open would show. */
 export function PluginList({ plugins, sift }: Props) {
-  const { lines, triedOn, tryOn, forget, move } = plugins;
+  const { installed, shipped, box, write, triedOn, tryOn, forget } = plugins;
   const prs = allOf(sift);
   const pr = prs.find((p) => p.key === triedOn) ?? prs[0];
-  const sort = useSort(move);
   useEffect(() => forget, [forget]);
+  const line = (p: Listed) => <PluginLine key={p.id} plugin={p} plugins={plugins} sift={sift} prs={prs} />;
   return (
     <>
       <h1>Plugins</h1>
       <p className="mid">
-        A plugin reads a PR and adds to what Sift shows, under its own name. It cannot change or hide anything. It sees
-        the code, so it gets no network, no files and nothing it could act with.
+        A plugin reads a PR and adds to what Sift shows, under its own name. It cannot change or hide anything, and it
+        gets no network and no files.
       </p>
-      <p className="mid">
-        Drag a plugin by its handle to sort it, here and in the brief. Press its name to see its code. Changing one that
-        comes with Sift makes a copy that is yours.
-      </p>
-      <ul className="plugs" aria-label="Parts of Sift and plugins">
-        {Object.keys(PARTS).map((id) => (
-          <PartLine key={id} id={id} parts={sift.shell.parts} moves={sift.moves} />
-        ))}
-        {lines.map((p) => (
-          <PluginLine key={p.id} plugin={p} plugins={plugins} sift={sift} prs={prs} sort={sort} />
-        ))}
-      </ul>
+      <h2>Installed</h2>
+      {installed.length > 0 ? (
+        <ul className="plugs" aria-label="Installed">
+          {installed.map(line)}
+        </ul>
+      ) : (
+        <p className="mid">Nothing is installed yet. Get one that others made, or write your own.</p>
+      )}
       <div className="plugmore">
-        <ToMarket sift={sift} kind="plugins" />
-        <button type="button" className="btn sm" onClick={plugins.openFolder}>
-          Open the folder
+        <ToMarket sift={sift} kind="plugins">
+          Get more
+        </ToMarket>
+        <button type="button" className="btn sm" onClick={() => write()}>
+          Write your own
         </button>
+        {box.begun.map(({ which, name }) => (
+          <button type="button" className="btn sm" key={which} onClick={() => write(which)}>
+            Go on with {name || 'the one you began'}
+          </button>
+        ))}
       </div>
-      <h2>What you would see</h2>
-      {pr ? (
+      <h2>Comes with Sift</h2>
+      <ul className="plugs" aria-label="Comes with Sift">
+        {shipped.map(line)}
+        {Object.keys(PARTS)
+          .filter(canTurnOff)
+          .map((id) => (
+            <PartLine key={id} id={id} parts={sift.shell.parts} />
+          ))}
+      </ul>
+      {box.at && <h2>What you would see</h2>}
+      {box.at && !pr && <p className="mid">There is no PR to try it on.</p>}
+      {box.at && pr && (
         <>
           <label className="tryon mid">
             On
@@ -59,8 +71,6 @@ export function PluginList({ plugins, sift }: Props) {
           </label>
           <Try plugins={plugins} pr={pr} />
         </>
-      ) : (
-        <p className="mid">There is no PR to try it on.</p>
       )}
     </>
   );

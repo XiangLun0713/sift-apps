@@ -73,6 +73,10 @@ export const plugins: Part = (world, { keyOf }) => {
         fills: ['panel'],
         problem: null,
       })),
+      moved: ['Missing tests', 'Clock watch'].map((name): Plugin => ({
+        ...{ name, source: '(pr) => [{ big: pr.files.length }]', code: '(pr) => [{ big: pr.files.length }]' },
+        ...{ state: 'checked', fills: ['panel'], problem: null },
+      })),
     }),
     save_plugin: (a) => {
       const { name, source, code, was } = a as unknown as Record<'name' | 'source' | 'code', string> & {

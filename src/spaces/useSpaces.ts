@@ -4,7 +4,8 @@ import type { Notices } from '../app/useNotices';
 import type { PanelState } from '../app/usePanel';
 import type { Config } from '../config';
 import { sheetOf } from '../feature';
-import { freeName, type Mine, shelfOf } from '../market/store';
+import { OLD_IDS } from '../market/moved';
+import { freeName, type Mine, shelfOf, type Taken } from '../market/store';
 import { toCode as fromLayout } from '../panels/code';
 import {
   cleanName,
@@ -243,11 +244,40 @@ export function useSpaces({ config, chosen, onConfig }: Choices, { suggest, setP
     return id;
   };
 
-  // A file that is gone takes its name along. Asked again whenever your plugins are others.
+  /** Takes one away, also when you are in it. You are in Usual then. */
+  const take = async (id: string): Promise<Taken> => {
+    const mine = { id, name: nameOf(id), text: '' };
+    const wasAt = index().at === id;
+    if (wasAt) go(USUAL);
+    const { all } = index();
+    const space = all.find((s) => s.id === id);
+    if (!space) throw new Error('This workspace is already gone');
+    const back = kept.takeAway(id);
+    change({ all: all.filter((s) => s !== space) });
+    return {
+      fell: wasAt ? 'You are in Usual now.' : undefined,
+      undo: async () => {
+        if (index().all.length + 1 >= MOST) throw new Error(`You have ${MOST} workspaces, and that is the most`);
+        const there = await pluginsNow();
+        back();
+        change({ all: index().all.toSpliced(all.indexOf(space), 0, space) });
+        // Before you are in it, because then its plugins run.
+        kept.dropPlugins(there);
+        if (wasAt && index().at === USUAL) go(id);
+        return mine;
+      },
+    };
+  };
+
+  // A file that is gone takes its name along. One that could not become yours at the start is tried again at the next. Asked again whenever your plugins are others.
   const files = shelfOf('plugins')?.yours;
   const many = now.all.length > 0;
   useEffect(() => {
-    if (many && files) pluginsNow().then(kept.dropPlugins, () => {});
+    if (many && files)
+      pluginsNow().then(
+        (there) => kept.dropPlugins([...there, ...OLD_IDS]),
+        () => {},
+      );
   }, [many, files]);
   // What was on in one that you removed may be another plugin by now, so it can't come back as it was.
   const written = JSON.stringify(files?.map((p) => [p.id, p.text]));
@@ -273,6 +303,7 @@ export function useSpaces({ config, chosen, onConfig }: Choices, { suggest, setP
     fill,
     sharedOf,
     mineOf,
+    take,
     rename: (name: string) =>
       change({
         all: index().all.map((s) =>

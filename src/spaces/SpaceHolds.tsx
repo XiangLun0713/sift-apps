@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { MOVED } from '../market/moved';
 import { fromLine } from '../panels/layouts';
 import { Mini } from '../panels/Mini';
 import { PLUGIN, pluginName, SECTIONS } from '../panels/places';
@@ -6,7 +7,7 @@ import { costWords, shortest } from '../times/times';
 import { type Shared, words } from './code';
 import { missingIn, pluginsNow } from './useSpaces';
 
-const called = (ids: string[]) => ids.map((id) => pluginName(PLUGIN + id)).join(', ');
+const called = (ids: string[]) => [...new Set(ids.map((id) => pluginName(PLUGIN + id)))].join(', ');
 
 /** What a workspace from someone else holds, and what of it you do not have. */
 export function SpaceHolds({ space }: { space: Shared }) {
@@ -15,6 +16,7 @@ export function SpaceHolds({ space }: { space: Shared }) {
     pluginsNow().then(setThere, () => setThere([]));
   }, []);
   const missing = there ? missingIn(space, there) : [];
+  const toGet = missing.filter((id) => MOVED.includes(pluginName(PLUGIN + id)));
   const on = space.plugins?.on.filter((p) => !missing.includes(p)) ?? [];
   const off = space.plugins?.off ?? [];
   const cost = space.sync ? costWords(shortest(space.sync.week)) : '';
@@ -32,6 +34,7 @@ export function SpaceHolds({ space }: { space: Shared }) {
           {on.length > 0 && <li>Turns on {called(on)}</li>}
           {off.length > 0 && <li>Turns off {off.map((id) => SECTIONS[id]).join(', ')}</li>}
           {missing.length > 0 && <li>You do not have {called(missing)}. It works without.</li>}
+          {toGet.length > 0 && <li>The marketplace has {called(toGet)}</li>}
         </ul>
       </div>
     </>

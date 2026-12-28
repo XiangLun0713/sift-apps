@@ -219,7 +219,7 @@ test('what Sift threw away is told on the page of plugins, for the one you write
   await ahead(page);
   await sift.settings('Plugins');
   const mine = sift.brief.locator('[data-plugin="Greedy"]');
-  await expect(mine).toContainText('Fills the list and the brief');
+  await expect(mine).toContainText('Shows in the list and the brief');
   await expect(mine.locator('.wrong')).toHaveText(`web #13: ${what}`);
   await mine.getByRole('button', { name: /^Greedy/ }).click();
   await sift.brief.locator('.tryon select').selectOption({ label: 'web #13 Change sign-in' });

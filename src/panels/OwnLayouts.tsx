@@ -1,4 +1,5 @@
 import { type KeyboardEvent, type ReactNode, useEffect, useMemo, useRef, useState } from 'react';
+import { layoutNow, MOVED } from '../market/moved';
 import { Copy } from '../own/Copy';
 import { fromCode, LONGEST_CODE, START, toCode } from './code';
 import { fromLine, LONGEST_NAME, type Shared } from './layouts';
@@ -6,6 +7,11 @@ import { Mini } from './Mini';
 import { hasPanel, type LayoutState } from './useLayout';
 
 type Open = 'save' | 'rename' | 'code' | 'share';
+
+const read = (text: string) => {
+  const layout = fromCode(text);
+  return layout && layoutNow(layout);
+};
 
 type NameProps = { label?: string; start: string; onSave(name: string): void; children?: ReactNode };
 /** A box for a name, with all of it picked. What stands below it is part of the question. */
@@ -46,6 +52,7 @@ export function Holds({ layout }: { layout: Shared }) {
   const l = fromLine(layout.line)!;
   const called = (ids: string[]) => ids.map((id) => layout.names[id]).join(', ');
   const needs = Object.keys(layout.names).filter((id) => !hasPanel(id));
+  const toGet = needs.filter((id) => MOVED.includes(layout.names[id]!));
   const hides = l.hidden.filter(hasPanel);
   return (
     <>
@@ -53,6 +60,7 @@ export function Holds({ layout }: { layout: Shared }) {
       <div>
         <b>{layout.name}</b>
         {needs.length > 0 && <p className="mid">Needs {called(needs)}. The place stays free until you have it.</p>}
+        {toGet.length > 0 && <p className="mid">The marketplace has {called(toGet)}</p>}
         {hides.length > 0 && <p className="mid">Hides {called(hides)}</p>}
       </div>
     </>
@@ -152,7 +160,7 @@ export function OwnLayouts({ layout, toChosen }: { layout: LayoutState; toChosen
         {ask('save', own ? 'Make a copy' : 'Save as a new one')}
         {own && ask('rename', 'Rename')}
         {own && (
-          <button type="button" className="btn sm" onClick={() => done(layout.remove)}>
+          <button type="button" className="btn sm" onClick={() => done(() => layout.remove())}>
             Remove
           </button>
         )}
@@ -200,7 +208,7 @@ export function OwnLayouts({ layout, toChosen }: { layout: LayoutState; toChosen
         <FromCode
           one="layout"
           start={START}
-          read={fromCode}
+          read={read}
           look={(l) => <Holds layout={l} />}
           onAdd={(l) => done(() => layout.add(l))}
         />

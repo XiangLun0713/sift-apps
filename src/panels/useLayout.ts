@@ -200,8 +200,8 @@ export function useLayout(
         saved: saved.map((s) => (s.id === own?.id ? { ...s, name: cleanName(name) || s.name } : s)),
       }),
     removed: removed?.layout,
-    remove: () => {
-      const layout = saved.find((s) => s.id === own?.id);
+    remove: (id = own?.id) => {
+      const layout = saved.find((s) => s.id === id);
       if (!layout) return;
       const usual = kept.at === layout.id;
       setRemoved({ at: saved.indexOf(layout), layout, usual });
