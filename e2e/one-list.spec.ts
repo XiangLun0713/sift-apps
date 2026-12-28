@@ -73,7 +73,6 @@ test('a part of Sift that is off is gone everywhere, and comes back to its place
     await expect(page.locator('#pal .o', { hasText: name })).toHaveCount(0);
   }
   await sift.press('Escape');
-  await sift.press('Escape');
   // Its key says why nothing happens, and offers the way back.
   await sift.press('i');
   await expect(sift.toast).toContainText('You turned off “Who else uses it”');

@@ -1,3 +1,4 @@
+import { availableParallelism } from 'node:os';
 import { defineConfig, devices } from '@playwright/test';
 
 const PORT = 4188;
@@ -17,7 +18,8 @@ export default defineConfig({
   forbidOnly: true,
   // A shared CI machine can be too slow for one test. A second try is listed as flaky, so it does not hide.
   retries: process.env.CI ? 1 : 0,
-  workers: 4,
+  // GitHub's Mac has three processors, and with more tests than that at once each of them is too slow.
+  workers: Math.min(4, availableParallelism()),
   timeout: 20_000,
   expect: { timeout: 5_000 },
   reporter: [['list']],
