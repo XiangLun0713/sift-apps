@@ -1,0 +1,5 @@
+{
+  "kind": "new",
+  "what": "Read a whole stack as one diff, and merge your own from its top layer.",
+  "where": "On a stack"
+}

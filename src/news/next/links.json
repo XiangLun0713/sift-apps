@@ -1,0 +1,5 @@
+{
+  "kind": "new",
+  "what": "Open pull request links from other apps in Sift, at the comment, file or commit they point at.",
+  "where": "Settings, Links"
+}

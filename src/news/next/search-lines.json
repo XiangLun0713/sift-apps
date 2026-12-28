@@ -1,0 +1,6 @@
+{
+  "kind": "new",
+  "what": "Search every line in the diffs of your lists, or narrow the list with words such as risk:high.",
+  "where": "Search",
+  "key": "search"
+}

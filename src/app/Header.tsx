@@ -8,7 +8,7 @@ import type { Sift } from './useSift';
 
 /** The bar at the top. In focus mode it shows how far you are instead. */
 export function Header({ sift, synced }: { sift: Sift; synced: string }) {
-  const { queue, rows, moves, sheet, notices } = sift;
+  const { queue, rows, moves, sheet, notices, news } = sift;
   const { status, count } = queue;
   if (rows.running)
     return (
@@ -89,13 +89,19 @@ export function Header({ sift, synced }: { sift: Sift; synced: string }) {
         </button>
         <button
           type="button"
-          className="btn bare ico"
+          className={`btn bare ico${news.fresh ? ' fresh' : ''}`}
           aria-label="Settings"
-          data-tip={`Settings ${keyLabel('settings')}`}
+          aria-describedby={news.fresh ? 'fresh' : undefined}
+          data-tip={`Settings ${keyLabel('settings')}${news.fresh ? " · See what's new" : ''}`}
           aria-expanded={sheet.panel === 'settings'}
           onClick={() => sheet.setPanel('settings')}
         >
           <GearIcon />
+          {news.fresh && (
+            <span id="fresh" hidden>
+              See what's new
+            </span>
+          )}
         </button>
       </div>
     </header>

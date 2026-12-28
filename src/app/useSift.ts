@@ -5,6 +5,7 @@ import { useGuess } from '../judgement/useGuess';
 import { useScripts } from '../judgement/useScripts';
 import { useScriptStop } from '../judgement/useScriptStop';
 import { useWhy } from '../links/useWhy';
+import { useNews } from '../news/useNews';
 import { useLayout } from '../panels/useLayout';
 import { useAnswers } from '../questions/useAnswers';
 import { useQuestions } from '../questions/useQuestions';
@@ -49,6 +50,7 @@ export function useSift(config: Config, onConfig: (next: Config) => Promise<void
   const clashes = useClashes(queue, notices);
   const guess = useGuess(queue, notices);
   const rows = useRows(queue, guess);
+  const news = useNews(rows.selected);
   const layout = useLayout(rows);
   const claude = useClaude(ai, queue, rows);
   const drafts = useDrafts(stored, notices);
@@ -100,6 +102,7 @@ export function useSift(config: Config, onConfig: (next: Config) => Promise<void
     clashes,
     guess,
     rows,
+    news,
     layout,
     claude,
     drafts,

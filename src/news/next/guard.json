@@ -1,0 +1,6 @@
+{
+  "kind": "new",
+  "what": "Guard a line, so that an approval stops when a later pull request changes it.",
+  "where": "On a line",
+  "key": "guard"
+}

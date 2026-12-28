@@ -3,6 +3,7 @@ import { api, type StoredDrafts } from './api';
 import { App } from './App';
 import { useEsc } from './app/useKeys';
 import { type Config, withOwner } from './config';
+import { startNews } from './news/useNews';
 import { Setup } from './Setup';
 import { loadDrafts } from './work';
 
@@ -41,6 +42,7 @@ export function Start() {
   }, [enter]);
   const save = async (next: Config) => {
     await api.saveSettings(next);
+    if (!drafts) startNews();
     // The window has the newest drafts once they are loaded.
     await (drafts ? setConfig(next) : enter(next));
   };

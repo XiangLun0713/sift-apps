@@ -1,0 +1,6 @@
+{
+  "kind": "new",
+  "what": "Let Claude draft review comments, which you keep, edit or drop. Nothing is posted before you do.",
+  "where": "On a pull request",
+  "key": "draft"
+}
