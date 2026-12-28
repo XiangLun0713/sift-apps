@@ -2,7 +2,7 @@
 id: unsure
 title: Mark a line you are not sure about
 group: Review
-place: none
+place: find:github
 keys: [github]
 needs: []
 words: [self review, ask for help, flag, doubt]

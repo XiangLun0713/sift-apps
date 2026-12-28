@@ -2,7 +2,7 @@
 id: merge
 title: Mark ready and merge
 group: Your PRs
-place: none
+place: find:merge
 keys: [mine, merge, undo]
 needs: [your-prs]
 words: [squash, land, ship, close, publish]

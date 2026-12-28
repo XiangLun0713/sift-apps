@@ -1,6 +1,5 @@
 import { useEffect, useRef } from 'react';
 import { Grain } from '../bits';
-import { Key } from '../Key';
 import { KEYS, PLAIN, written } from '../keys';
 import type { Risk } from '../risk';
 import { holdFor } from '../shell/hold';
@@ -26,7 +25,7 @@ export function KeyActions({ keys: { map, picked, pick, start }, onAll }: { keys
       </p>
       <p className="go1">
         <button type="button" className="btn sm" onClick={onAll}>
-          Show all keys <Key id="help" />
+          Show all keys
         </button>
       </p>
       <h2 id="from">Start from</h2>

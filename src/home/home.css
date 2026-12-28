@@ -83,6 +83,7 @@
 .trio dd > span {
   color: var(--mid);
 }
+.tip1,
 .fresh1 {
   margin-top: var(--space-2);
 }

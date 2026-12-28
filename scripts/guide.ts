@@ -16,7 +16,14 @@ const STEPS = 4;
 const SEARCHED = 6;
 
 /** Features whose card has another name, and no place that leads to them. */
-const NAMED: Record<string, string> = { open: 'open-a-pr', spaces: 'workspaces', themes: 'looks', why: 'links' };
+const NAMED: Record<string, string> = {
+  open: 'open-a-pr',
+  spaces: 'workspaces',
+  themes: 'looks',
+  why: 'links',
+  'reading-aids': 'guard-a-line',
+  service: 'your-own-service',
+};
 /** Features that nobody needs a card for, and why. */
 const WITHOUT: Record<string, string> = {};
 
@@ -49,6 +56,12 @@ export function known(files: Source[]): { features: string[]; places: string[]; 
   return { features, places, words: code.map(({ text }) => text.replace(/\s+/g, ' ')).join('\n') };
 }
 
+/** An action in ⌘K, by its key or by its name. */
+const canFind = (place: string, words: string) => {
+  const what = /^find:(.+)$/.exec(place)?.[1];
+  return !!what && (Object.hasOwn(KEYS, what) || words.includes(what));
+};
+
 /** A card as the app gets it, or what is wrong with it. */
 export function read(
   { path, text }: Source,
@@ -75,7 +88,9 @@ export function read(
     !(typeof title === 'string' && title.length <= TITLE && /^[A-Z].*[^.]$/.test(title)) &&
       `needs a title of at most ${TITLE} letters, without a full stop`,
     !GROUPS.some((g) => g === group) && `needs a group: ${GROUPS.join(', ')}`,
-    !code.places.includes(String(place)) && `names the place ${String(place)}, which the code does not have`,
+    !code.places.includes(String(place)) &&
+      !canFind(String(place), code.words) &&
+      `names the place ${String(place)}, which the code does not have`,
     ...(isNames(keys)
       ? keys.filter((k) => !Object.hasOwn(KEYS, k)).map((k) => `names the key ${k}, which src/keys.ts does not have`)
       : ['needs a list in "keys", which may be empty']),

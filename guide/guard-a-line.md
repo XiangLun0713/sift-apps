@@ -2,8 +2,8 @@
 id: guard-a-line
 title: Guard a line that must not change
 group: Review
-place: reading-aids/guards
-keys: [nextLine, guard]
+place: find:guard
+keys: [guard, nextLine]
 needs: []
 words: [protect, lock, watch, pin]
 ---

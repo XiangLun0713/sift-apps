@@ -203,7 +203,7 @@ export const HELP: [string, [string, ...KeyId[]][]][] = [
       ['Fold or unfold the left side, the right side or the bottom', 'foldLeft', 'foldRight', 'foldBottom'],
       ['Show or hide the pet', 'pet'],
       ['Smaller, larger or normal text', 'smaller', 'larger', 'resetText'],
-      ['All keys', 'help'],
+      ['Help, and all keys', 'help'],
       ['Close, go back, or go Home', 'close'],
     ],
   ],

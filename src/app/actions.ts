@@ -278,7 +278,16 @@ export function commandsOf(s: Sift): Command[] {
       also: 'preferences',
       run: moves.openSettings,
     },
-    { name: 'Show all keys', tool: 'keys', group: 'go', often: true, key: 'help', run: () => sheet.setPanel('help') },
+    {
+      name: 'Help',
+      tool: 'keys',
+      group: 'go',
+      often: true,
+      key: 'help',
+      also: 'how to guide',
+      run: () => sheet.setPanel('help'),
+    },
+    { name: 'Show all keys', group: 'go', also: 'shortcuts help', run: () => sheet.setPanel('keys') },
   ];
   return all.filter((c) => !!c);
 }

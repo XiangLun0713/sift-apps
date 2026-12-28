@@ -3,7 +3,7 @@ id: keyboard
 title: Change the keys
 group: Make it yours
 place: page:keyboard/keys
-keys: [help, settings]
+keys: [settings, help]
 needs: []
 words: [shortcuts, hotkeys, vim, rebind]
 ---

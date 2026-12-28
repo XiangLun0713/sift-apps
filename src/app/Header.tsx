@@ -1,5 +1,5 @@
 import { FocusBar } from '../FocusBar';
-import { FocusIcon, GearIcon, KeysIcon, SearchIcon, SyncIcon } from '../Icons';
+import { FocusIcon, GearIcon, HelpIcon, SearchIcon, SyncIcon } from '../Icons';
 import { Key } from '../Key';
 import { keyLabel } from '../keys';
 import { barNeeds } from '../panels/narrow';
@@ -19,7 +19,7 @@ function BarButton({ name, id, icon, run, open, news }: BarItem) {
       className={`btn bare ico${news ? ' fresh' : ''}`}
       aria-label={name}
       aria-describedby={news && 'fresh'}
-      data-tip={`${name === 'Keyboard shortcuts' ? 'Shortcuts' : name}${id ? ` ${keyLabel(id)}` : ''}${news ? ` · ${news}` : ''}`}
+      data-tip={`${name}${id ? ` ${keyLabel(id)}` : ''}${news ? ` · ${news}` : ''}`}
       aria-expanded={open}
       onClick={run}
     >
@@ -70,12 +70,7 @@ export function Header({ sift, synced }: { sift: Sift; synced: string }) {
   const all: (BarItem | false)[] = [
     ...(tight && spaces.many ? [{ name: `Workspace: ${spaces.name}`, run: () => spaces.open(null) }] : []),
     pins.has('focus') && { name: 'Focus mode', id: 'focus', icon: <FocusIcon />, run: moves.startFocus },
-    pins.has('keys') && {
-      name: 'Keyboard shortcuts',
-      id: 'help',
-      icon: <KeysIcon />,
-      run: () => sheet.setPanel('help'),
-    },
+    pins.has('keys') && { name: 'Help', id: 'help', icon: <HelpIcon />, run: () => sheet.setPanel('help') },
     pins.has('settings') && {
       name: 'Settings',
       id: 'settings',

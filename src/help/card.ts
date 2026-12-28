@@ -6,8 +6,9 @@ export type Card = {
   id: string;
   title: string;
   group: (typeof GROUPS)[number];
-  /** Where the app can take you: a part of Sift, `page:` with a page of settings, or `none`. */
+  /** Where the app can take you: a part of Sift, `page:` with a page of settings, `find:` with an action in ⌘K, or `none`. */
   place: string;
+  /** The first is the one that does it. */
   keys: KeyId[];
   /** Other cards that help first. */
   needs: string[];

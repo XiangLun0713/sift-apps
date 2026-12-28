@@ -2,7 +2,7 @@
 id: make-a-stack
 title: Make a stack of PRs
 group: Your PRs
-place: none
+place: find:Make a stack from open PRs
 keys: [mine, search, confirm]
 needs: [open-a-pr]
 words: [create, split, layers, stacked, chain]

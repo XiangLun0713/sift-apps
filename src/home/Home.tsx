@@ -1,4 +1,7 @@
+import { useState } from 'react';
 import type { Sift } from '../app/useSift';
+import { CARDS } from '../help/find';
+import { nextTip } from '../help/tried';
 import { Key } from '../Key';
 import { pageOf } from '../shell/slots';
 import { syncedWords } from '../when';
@@ -7,7 +10,8 @@ import './home.css';
 
 /** One PR to start with, and three places that never move. It follows your list and not the clock, and it keeps no score. */
 export function Home({ sift }: { sift: Sift }) {
-  const { queue, home, moves, news } = sift;
+  const { queue, home, moves, news, sheet } = sift;
+  const [tip] = useState(() => nextTip(CARDS));
   const { items, mine, doneNow, now, status } = queue;
   const { first } = home;
   const away = !!status?.problem && !status.syncing;
@@ -46,6 +50,9 @@ export function Home({ sift }: { sift: Sift }) {
         ))}
       </dl>
       <p className="dim">As of {synced}</p>
+      <button type="button" className="btn sm bare tip1" onClick={() => sheet.showCard(tip.id)}>
+        Not tried yet: {tip.title}
+      </button>
       {news.fresh && (
         <button type="button" className="btn sm bare fresh1" onClick={() => moves.openPage(pageOf('news', 'news'))}>
           See what's new in Sift

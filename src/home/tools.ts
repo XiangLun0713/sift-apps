@@ -8,7 +8,7 @@ export const TOOLS = {
   views: { name: 'To review and Yours', where: 'Title bar' },
   sync: { name: 'Sync with GitHub', where: 'Title bar' },
   focus: { name: 'Focus mode', where: 'Title bar' },
-  keys: { name: 'Keyboard shortcuts', where: 'Title bar' },
+  keys: { name: 'Help', where: 'Title bar' },
   settings: { name: 'Settings', where: 'Title bar and list' },
   steps: { name: 'Previous and next PR', where: 'List' },
   sort: { name: 'Sort', where: 'List' },

@@ -62,6 +62,12 @@ export class Sift {
     await name.click();
     await expect(name).toHaveAttribute('aria-current', 'true');
   }
+  /** Opens the list of all keys, the second part of the help. */
+  async keys() {
+    await this.press('?');
+    await this.dialog('Help').getByRole('button', { name: 'Keys', exact: true }).click();
+    await expect(this.dialog('Keys')).toBeVisible();
+  }
   press = (key: string) => this.page.keyboard.press(key);
   /** Holds a key for this long. */
   async hold(key: string, ms: number) {

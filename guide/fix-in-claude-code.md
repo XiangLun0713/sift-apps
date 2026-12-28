@@ -2,7 +2,7 @@
 id: fix-in-claude-code
 title: Hand a PR over to Claude Code
 group: Your PRs
-place: none
+place: find:handOff
 keys: [handOff, settings]
 needs: [claude]
 words: [edit code, agent, open in editor]

@@ -2,7 +2,7 @@
 id: approve
 title: Approve, slower for a higher risk
 group: Review
-place: none
+place: find:approve
 keys: [approve, undo]
 needs: [review-a-pr]
 words: [lgtm, accept, sign off, thumbs up]

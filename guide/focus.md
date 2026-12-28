@@ -2,7 +2,7 @@
 id: focus
 title: Read one PR at a time
 group: Review
-place: none
+place: find:focus
 keys: [focus, nextPr, close]
 needs: []
 words: [full screen, distraction, zen, timer]

@@ -29,6 +29,7 @@ export function Panels({ sift, features }: Props) {
           commands={withTools([...commandsOf(sift), ...features.actions()], sift.pins)}
           pins={sift.pins}
           prs={everyPr(sift)}
+          start={sheet.typed}
           onPr={(p) => {
             notices.say(`Opening ${p.repo} #${p.number}`);
             moves.openRef(p, p.spot);
@@ -82,7 +83,9 @@ export function Panels({ sift, features }: Props) {
       {panel === 'approve' && <ApprovePanel sift={sift} />}
       {panel === 'snooze' && <SnoozePanel snooze={sift.snooze} onClose={close} />}
       {features.sheets}
-      {panel === 'help' && <Help onClose={close} />}
+      {(panel === 'help' || panel === 'keys') && (
+        <Help key={panel} sift={sift} features={features} keys={panel === 'keys'} onClose={close} />
+      )}
     </>
   );
 }

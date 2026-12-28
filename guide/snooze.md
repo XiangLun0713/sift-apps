@@ -2,7 +2,7 @@
 id: snooze
 title: Put a PR away for later
 group: Review
-place: none
+place: find:snooze
 keys: [snooze, untilMorning, untilPush]
 needs: []
 words: [hide, postpone, remind me, skip, dismiss]

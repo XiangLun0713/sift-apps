@@ -6,7 +6,7 @@ test('a press beside a sheet closes it, and one inside does not', async ({ sift,
   for (const [key, name] of [
     ['s', 'Snooze'],
     ['l', 'Layout'],
-    ['?', 'Keys'],
+    ['?', 'Help'],
   ] as const) {
     await sift.press(key);
     await sift.dialog(name).getByRole('heading').first().click();

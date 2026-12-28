@@ -75,9 +75,10 @@ test('a broken code says so and changes nothing, and Esc closes one thing at a t
   // Sift keeps the pets and the time of your last look, right after it starts.
   await expect.poll(kept).toContain('sift.pets.kept');
   await expect.poll(kept).toContain('sift.looked');
-  const before = await kept();
   await sift.press('l');
   await button(sift, 'Add one from a code').click();
+  // That you used the layouts is noted by now, for the tips of the help.
+  const before = await kept();
   await codeBox(sift).fill(`${count.slice(0, -20)}`);
   await expect(sheet(sift)).toContainText('That is not the code of a layout');
   await sift.press('Enter');

@@ -2,8 +2,8 @@
 id: who-uses-it
 title: See who else uses a name
 group: Review
-place: reading-aids/uses
-keys: [nextLine, inspect, goBack]
+place: find:inspect
+keys: [inspect, nextLine, goBack]
 needs: []
 words: [references, callers, definition, usages, impact]
 ---

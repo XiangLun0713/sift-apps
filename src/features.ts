@@ -4,6 +4,7 @@ import { clash } from './clash';
 import { day } from './day/TimeChoice';
 import { doors } from './doors';
 import type { Feature } from './feature';
+import { help } from './help';
 import { judgement } from './judgement';
 import { keyboard } from './keyboard';
 import { links, why } from './links/feature';
@@ -58,6 +59,7 @@ export const FEATURES: Feature[] = [
   pages,
   themes,
   news,
+  help,
   report,
   update,
   readingAids,

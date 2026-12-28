@@ -78,6 +78,7 @@ export function useFeatures(sift: Sift, all = FEATURES) {
     /** The row or page that is selected, when it is one of theirs. */
     at: (selected: string | null) => [...groups.flatMap((g) => g.rows), ...pages].find((x) => x.id === selected),
     groups,
+    goSection,
     sections,
     pages,
     /** Only what is there now, so that a foot without anything on it is not drawn. */

@@ -8,10 +8,8 @@ import type { Stage } from './kept';
 export const ID = 'start';
 export const PAGE = pageOf(ID, 'start');
 
-export type StartState = ReturnType<typeof useStart>;
-/** The four facts of a first start, which Sift looks up by itself, and the setup that came from your own AI. */
-export function useStart(sift: Sift) {
-  const { config, queue, guess, moves, rows, spaces } = sift;
+/** The four facts, looked up now. `stage` says whether you are new. */
+export function useFacts({ config, queue, guess }: Pick<Sift, 'config' | 'queue' | 'guess'>) {
   const [stage, setStage] = useSetting<Stage>('start', null);
   const [chose] = useSetting('start.claude', false);
   const [sent] = useSetting('start.sent', false);
@@ -22,7 +20,14 @@ export function useStart(sift: Sift) {
     claude: chose || stage === null,
     review: sent || !!guess.score?.last.length,
   };
-  const all = Object.values(facts).every(Boolean);
+  return { stage, setStage, facts, all: Object.values(facts).every(Boolean) };
+}
+
+export type StartState = ReturnType<typeof useStart>;
+/** The four facts of a first start, which Sift looks up by itself, and the setup that came from your own AI. */
+export function useStart(sift: Sift) {
+  const { moves, rows, spaces } = sift;
+  const { stage, setStage, facts, all } = useFacts(sift);
   useEffect(() => {
     if (all && stage === 'new') setStage('done');
   }, [all, stage, setStage]);
