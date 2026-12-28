@@ -5,6 +5,7 @@ group: Connect
 place: page:doors/sessions
 keys: [settings, keep, drop]
 needs: [repositories]
+words: [mcp, acp, agent, chatgpt, codex, cursor]
 ---
 When an AI you already use should read your queue and suggest comments.
 

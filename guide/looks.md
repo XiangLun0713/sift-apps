@@ -5,6 +5,7 @@ group: Make it yours
 place: page:settings/appearance
 keys: [settings]
 needs: []
+words: [theme, dark mode, colors, wallpaper, contrast]
 ---
 When you want other colours, or something behind the panels.
 

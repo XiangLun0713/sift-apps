@@ -5,6 +5,7 @@ group: Review
 place: judgement/found
 keys: [script, confirm]
 needs: []
+words: [lint, repeat, rule, automate, habit]
 ---
 When you keep writing the same comment.
 

@@ -5,6 +5,7 @@ group: Review
 place: code
 keys: [whole, viewed]
 needs: []
+words: [hidden files, full, expand, generated, missing files]
 ---
 When Sift shows only what matters or what is new since your review, and you want everything.
 

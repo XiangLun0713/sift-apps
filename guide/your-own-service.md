@@ -5,6 +5,7 @@ group: Review
 place: service/said
 keys: [settings]
 needs: []
+words: [bot, coderabbit, copilot, external, integration]
 ---
 When a service of yours reviews pull requests on GitHub.
 

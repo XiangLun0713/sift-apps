@@ -5,6 +5,7 @@ group: Your PRs
 place: none
 keys: [handOff, settings]
 needs: [claude]
+words: [edit code, agent, open in editor]
 ---
 When a pull request of yours needs work.
 

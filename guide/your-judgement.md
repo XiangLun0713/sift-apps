@@ -5,6 +5,7 @@ group: Review
 place: page:judgement/judge
 keys: [settings]
 needs: [claude]
+words: [preferences, accuracy, taste, statistics, prediction]
 ---
 When you want Claude to know what you care about, or to see how well Sift guesses your decisions.
 

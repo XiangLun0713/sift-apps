@@ -5,6 +5,7 @@ group: Start
 place: none
 keys: [search]
 needs: []
+words: [filter, command palette, go to, jump, look for]
 ---
 When you know what you want, and not where it is.
 

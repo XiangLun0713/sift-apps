@@ -5,6 +5,7 @@ group: Make it yours
 place: page:market/market
 keys: [settings]
 needs: [marketplace]
+words: [publish, contribute, submit, upload]
 ---
 When others may like your plugin, layout, look, pet or workspace.
 
