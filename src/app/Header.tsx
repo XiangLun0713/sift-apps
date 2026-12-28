@@ -4,6 +4,7 @@ import { Key } from '../Key';
 import { keyLabel } from '../keys';
 import { isPage } from '../shell/slots';
 import { Update } from '../Update';
+import { laterWords } from '../when';
 import type { Sift } from './useSift';
 
 /** The bar at the top. In focus mode it shows how far you are instead. */
@@ -21,6 +22,12 @@ export function Header({ sift, synced }: { sift: Sift; synced: string }) {
     );
   const failed = queue.queue?.queue?.failed.length;
   const stuck = status?.problem && !status.syncing;
+  const later = !status?.syncing && status?.later;
+  const last = `${status?.problem ? 'Sync failed, last' : 'Synced'} ${synced}`;
+  const next = later && laterWords(later, new Date(queue.now));
+  const said = status?.syncing ? 'Syncing' : next && (!stuck || later.limited) ? next : last;
+  const why = later && later.limited ? 'GitHub was asked too often and says to wait' : stuck && status.problem;
+  const tip = [why, next && last, next && said !== next && next, `Sync now ${keyLabel('sync')}`];
   return (
     <header id="bar" data-tauri-drag-region>
       <div className="lights" data-tauri-drag-region>
@@ -61,13 +68,11 @@ export function Header({ sift, synced }: { sift: Sift; synced: string }) {
           type="button"
           className={`btn bare sync${status?.syncing ? ' on' : ''}`}
           aria-label="Sync with GitHub"
-          data-tip={`${stuck ? `${status.problem} · ` : ''}Sync now ${keyLabel('sync')}`}
+          data-tip={tip.filter(Boolean).join(' · ')}
           onClick={queue.sync}
         >
           <SyncIcon />
-          <span className={stuck ? 'minus' : ''}>
-            {status?.syncing ? 'Syncing' : `${status?.problem ? 'Sync failed, last' : 'Synced'} ${synced}`}
-          </span>
+          <span className={stuck ? 'minus' : ''}>{said}</span>
         </button>
         <button
           type="button"

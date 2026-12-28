@@ -18,6 +18,8 @@ import type { Question } from '../src/api/questions';
 import type { Config, SetupState } from '../src/config';
 import type { Address, Spot } from '../src/links/address';
 import type { ChangedFile, RawPr } from '../src/model';
+import { START, weekOf } from '../src/times/times';
+import type { Later } from '../src/when';
 
 export const ME = 'robin';
 export const HEAD = 'a'.repeat(40);
@@ -135,6 +137,7 @@ export const config: Config = {
   language: 'English',
   code: '~/code',
   risk: null,
+  sync: { quick: START, week: weekOf(START), away: 15 },
 };
 export const setup: SetupState = {
   gh: 'ready',
@@ -159,6 +162,7 @@ export const world = {
     piles: 0,
     syncing: false,
     synced_at: 1_767_600_000,
+    later: null as Later | null,
     version: '1.0.0',
     alerts: 'allowed',
     at_login: false,

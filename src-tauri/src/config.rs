@@ -1,6 +1,9 @@
 //! What you choose in the first-run setup and in Settings, kept in `config.json`.
 
-use crate::pr::{is_name, is_repository};
+use crate::{
+    poll::Times,
+    pr::{is_name, is_repository},
+};
 use serde::{Deserialize, Deserializer, Serialize};
 use serde_json::Value;
 use std::{fs, path::Path, sync::RwLock};
@@ -47,6 +50,8 @@ pub struct Config {
     pub code: String,
     /// Path patterns for the risk rules. Null uses the ones that come with Sift.
     pub risk: Value,
+    /// When Sift checks GitHub by itself.
+    pub sync: Times,
 }
 
 impl Default for Config {
@@ -60,6 +65,7 @@ impl Default for Config {
             language: "English".into(),
             code: String::new(),
             risk: Value::Null,
+            sync: Times::default(),
         }
     }
 }
@@ -241,6 +247,9 @@ mod tests {
         assert!(with(&["a b"]).save(&file).is_err());
         assert_eq!(Config::load(&file).unwrap(), c);
         fs::write(&file, r#"{"owners":["acme"]}"#).unwrap();
+        assert_eq!(Config::load(&file).unwrap(), with(&["acme"]));
+        // Broken times never cost you the other settings.
+        fs::write(&file, r#"{"owners":["acme"],"sync":{"week":[[0]]}}"#).unwrap();
         assert_eq!(Config::load(&file).unwrap(), with(&["acme"]));
         fs::write(&file, "{").unwrap();
         assert!(Config::load(&file).is_err());
