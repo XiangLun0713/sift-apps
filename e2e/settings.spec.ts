@@ -48,8 +48,23 @@ test('the menu of macOS opens settings, also over a sheet', async ({ sift, page 
   await expect(title(sift)).toHaveText('Tidy the docs');
 });
 
-/** Words you may type for a setting, by its page. */
-const WORDS: Record<string, [words: string, name: string][]> = {
+test('⌘K finds a page, and a single setting by its words with the cursor on it', async ({ sift, page }) => {
+  await sift.open();
+  await sift.press('Meta+k');
+  await expect(sift.dialog('Search')).not.toContainText('Text size');
+  await sift.type('Settings: Risk');
+  await sift.press('Enter');
+  await expect(title(sift)).toHaveText('Risk');
+  await sift.press('Meta+k');
+  await sift.type('text size');
+  await sift.press('Enter');
+  await expect(page.getByRole('slider', { name: 'Text size' })).toBeFocused();
+  await sift.press('ArrowRight');
+  await expect(setting(sift, 'Text size')).toContainText('13.5 px');
+});
+
+/** What you type, and the setting it finds, by page. */
+const FINDS = {
   Appearance: [
     ['text size', 'Text size'],
     ['theme', 'Theme'],
@@ -85,9 +100,10 @@ const WORDS: Record<string, [words: string, name: string][]> = {
     ['other apps', 'Open PR links from other apps here'],
     ['ask what for', 'Ask what for before opening GitHub'],
   ],
-};
-for (const [on, all] of Object.entries(WORDS))
-  test(`⌘K finds each setting on the page ${on} by its words, and shows it`, async ({ sift }) => {
+} as const;
+// One test for each page, because all of them together take longer than a test may on a busy machine.
+for (const [on, all] of Object.entries(FINDS))
+  test(`⌘K finds each setting of ${on} by its words`, async ({ sift }) => {
     await sift.open();
     for (const [words, name] of all) {
       await sift.press('Meta+k');
@@ -98,21 +114,6 @@ for (const [on, all] of Object.entries(WORDS))
       await expect(setting(sift, name)).toBeInViewport();
     }
   });
-
-test('⌘K finds a page, and a single setting by its words with the cursor on it', async ({ sift, page }) => {
-  await sift.open();
-  await sift.press('Meta+k');
-  await expect(sift.dialog('Search')).not.toContainText('Text size');
-  await sift.type('Settings: Risk');
-  await sift.press('Enter');
-  await expect(title(sift)).toHaveText('Risk');
-  await sift.press('Meta+k');
-  await sift.type('text size');
-  await sift.press('Enter');
-  await expect(page.getByRole('slider', { name: 'Text size' })).toBeFocused();
-  await sift.press('ArrowRight');
-  await expect(setting(sift, 'Text size')).toContainText('13.5 px');
-});
 
 test('one setting of each old section does what it did, and is there after a restart', async ({ sift, page }) => {
   await sift.open();

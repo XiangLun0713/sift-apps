@@ -15,6 +15,16 @@ export type PetNow = {
   size: number;
   /** On every screen, or else only on the main one. */
   everywhere: boolean;
+  /** On your windows too, or else only on the floor. */
+  windows: boolean;
+};
+/** The windows on one screen, from its top left and front to back. Only numbers: never a title, an app or a picture. */
+export type PetGround = {
+  windows: { id: number; x: number; y: number; width: number; height: number }[];
+  /** The window you use, when it is on this screen. */
+  front: number | null;
+  /** Whether this is the screen you use. The pet walks on one screen at a time. */
+  walks: boolean;
 };
 
 /** The pet on the desktop. All but `setPet` are for its own window, which can use nothing else of Sift. */
@@ -23,7 +33,9 @@ export const pet = {
   setPet: (pet: PetNow | null) => invoke<void>('set_pet', { pet }),
   petNow: () => invoke<PetNow | null>('pet_now'),
   /** Null when it is over another screen, where another window of the pet looks after it. */
-  petPointer: () => invoke<[x: number, y: number] | null>('pet_pointer'),
+  petPointer: () => invoke<[x: number, y: number, pressed?: boolean] | null>('pet_pointer'),
+  /** Null while it may not walk on windows. */
+  petGround: () => invoke<PetGround | null>('pet_ground'),
   petTakes: (takes: boolean) => invoke<void>('pet_takes', { takes }),
   askPet: (ask: PetAsk) => invoke<void>('ask_pet', { ask }),
 };

@@ -115,7 +115,7 @@ function install(world: World, parts: Part[]) {
         if (command in world.answers) return copy(world.answers[command]);
         const answer = answers[command];
         if (!answer) throw `The fake does not know ${command}`;
-        return copy(answer(args));
+        return copy(await answer(args));
       },
     },
   });
