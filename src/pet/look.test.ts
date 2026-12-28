@@ -1,7 +1,8 @@
 import { expect, test } from 'bun:test';
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { cleanKept, cleanLook, DUCK, fromOldPets, PART_IDS, PARTS, type Pet, STARTERS } from './look';
+import { cleanKept, cleanLook, DUCK, PART_IDS, PARTS, type Pet, STARTERS } from './look';
+import { fromOldPets, OLD_STARTERS } from './old';
 import { PetArt } from './PetArt';
 
 const { id: _, ...KOPI } = STARTERS[0]!;
@@ -48,7 +49,7 @@ test('what is kept holds only pets of your own that can be read, and the chosen 
   expect(cleanKept({ own: [{ ...KOPI, name: 'Not Bolt', id: 3 }], id: 3 })).toEqual({ own: [], id: 3 });
 });
 
-const [kopi, mochi, bolt, bebek] = structuredClone(STARTERS) as [Pet, Pet, Pet, Pet];
+const [kopi, mochi, bolt, bebek] = structuredClone(OLD_STARTERS) as [Pet, Pet, Pet, Pet];
 const changed = (pet: Pet): Pet => ({ ...pet, name: `My ${pet.name}` });
 /** What Sift 1.0 kept, which pet it had, and what becomes of both. */
 const CARRIED: [name: string, old: unknown, oldId: unknown, own: Pet[], id: number][] = [

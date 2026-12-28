@@ -1,19 +1,30 @@
 import { listen } from '@tauri-apps/api/event';
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { api, type PetAsk, type PetNow } from '../api';
+import type { Watch } from './gaze';
 import { cleanLook, STARTERS } from './look';
 import { PetBody } from './PetBody';
-import { LET_GO, look } from './take';
+import { LET_GO, look, type Point } from './take';
 import './pet.css';
+import './pose.css';
+import './moves.css';
 import './desk.css';
 
 /** How often it looks where the pointer is. Often enough to be ready before you press. */
 const LOOKS = 80;
 const ask = (what: PetAsk) => void api.askPet(what).catch(() => {});
 
-/** Takes the mouse while you are at the pet, and lets it through otherwise. True while it takes it. */
+/**
+ * Takes the mouse while you are at the pet, and lets it through otherwise. `takes` is true while it takes it, and
+ * `watch` tells where the pointer is, also when it is over another app.
+ */
 function useMouse() {
   const [takes, setTakes] = useState(false);
+  const seers = useRef(new Set<(at: Point) => void>());
+  const watch = useCallback<Watch>((see) => {
+    seers.current.add(see);
+    return () => void seers.current.delete(see);
+  }, []);
   useEffect(() => {
     let was = LET_GO;
     let pressed = false;
@@ -29,6 +40,7 @@ function useMouse() {
       busy = true;
       try {
         const at = await api.petPointer();
+        for (const see of seers.current) see(at);
         const over = !!document.elementFromPoint(...at)?.closest('.pet button, .petbubble');
         const now = look(was, at, over, pressed);
         if (now.takes !== was.takes) {
@@ -53,13 +65,13 @@ function useMouse() {
       removeEventListener('pointercancel', up);
     };
   }, []);
-  return takes;
+  return { takes, watch };
 }
 
 /** All that is in the see-through window over your desktop. */
 export function DeskPet() {
   const [now, setNow] = useState<PetNow | null>(null);
-  const takes = useMouse();
+  const { takes, watch } = useMouse();
   const told = useRef(false);
   useEffect(() => {
     const off = listen<PetNow | null>('pet', (e) => {
@@ -92,6 +104,7 @@ export function DeskPet() {
         count={now.count}
         says={now.says}
         onPress={() => ask('tell')}
+        watch={watch}
       >
         {text && (
           <div className="petbubble">

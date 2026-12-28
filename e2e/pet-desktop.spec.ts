@@ -132,6 +132,14 @@ test('it takes the mouse only while you are at it', async ({ sift }) => {
   await expect.poll(() => sift.calls('pet_takes')).toEqual([{ takes: true }, { takes: false }]);
 });
 
+test('its eyes follow the pointer over other apps', async ({ sift }) => {
+  await openDesk(sift, { ...MADE_UP, text: '', stays: true });
+  const looks = () => pet(sift).evaluate((e) => Number((e as HTMLElement).style.getPropertyValue('--look-x')));
+  await point(sift, 1400, 100);
+  await expect.poll(looks).toBeGreaterThan(0.5);
+  expect(await sift.calls('pet_takes')).toEqual([]);
+});
+
 test('its words stay on the screen on both sides', async ({ sift, page }) => {
   await openDesk(sift, { ...MADE_UP, stays: true });
   const bubble = page.locator('.petbubble');

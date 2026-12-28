@@ -5,7 +5,6 @@ import {
   cleanKept,
   cleanName,
   DUCK,
-  fromOldPets,
   INKS,
   isBuiltIn,
   type Kept,
@@ -16,6 +15,7 @@ import {
   type Pet,
   STARTERS,
 } from './look';
+import { fromOldPets, OLD_STARTERS } from './old';
 
 /** Main colours to choose from. Any other can be picked too. */
 export const COATS = {
@@ -50,7 +50,7 @@ export const TOOLS = { ...Object.fromEntries(Object.entries(INKS).map(([k, i]) =
 /** The pets that come with Sift, then your own, and which of them you have now. */
 export function usePets() {
   // Where Sift 1.0 kept them. Only read, so going back to it still shows them.
-  const [old] = useSetting<unknown>('pets', STARTERS);
+  const [old] = useSetting<unknown>('pets', OLD_STARTERS);
   const [oldId] = useSetting<unknown>('pet.id', STARTERS[0]!.id);
   const carried = useMemo(() => fromOldPets(old, oldId), [old, oldId]);
   const [stored, setKept] = useSetting<Kept>('pets.kept', carried);

@@ -35,22 +35,22 @@ export type Pet = Look & { id: number };
 
 export const DUCK = [
   '........................',
-  '.............kkkkk......',
-  '............kyyyyyk.....',
-  '............kyyykyk.....',
-  '............kyyyyyooo...',
-  '............kyyyyyoo....',
-  '.kk.........kyyyyyk.....',
-  '.kykk......kkyyyyk......',
-  '.kyyykkkkkkyyyyyyk......',
-  '.kyyyyyyyyyyyyyyyk......',
-  '..kyyyywwwwyyyyyyk......',
-  '..kyyyyywwwyyyyyk.......',
-  '...kyyyyyyyyyyyk........',
-  '....kkkkkkkkkkk.........',
-  '......oo....oo..........',
-  '......oo....oo..........',
-  '......ooo...ooo.........',
+  '..........yy............',
+  '...........y............',
+  '........yyyyyyyyy.......',
+  '.......yyyyyyyyyyy......',
+  '......yyyyyyyyyyyyy.....',
+  '......yywkkyyyywkky.....',
+  '......yykkkyyyykkky.....',
+  '......yykkkyoooykky.....',
+  '.yy...yrryyyoooyyrr.....',
+  '.yyyy.yyyyyyyyyyyyy.....',
+  '.yyyyyyyyyyyyyyyyy......',
+  '..yyyyywwwwyyyyyy.......',
+  '...yyyyyyyyyyyyyy.......',
+  '.......oo....oo.........',
+  '.......oo....oo.........',
+  '.......ooo...ooo........',
   '........................',
 ].join('');
 
@@ -105,7 +105,7 @@ export function cleanLook(raw: unknown): Look | null {
 }
 
 /** The pets that can be read. The others are left out, and so is a second one with the same number. */
-function cleanPets(raw: unknown): Pet[] {
+export function cleanPets(raw: unknown): Pet[] {
   const ids = new Set<number>();
   return (Array.isArray(raw) ? raw : []).flatMap((r) => {
     const look = cleanLook(r);
@@ -128,22 +128,3 @@ export function cleanKept(raw: unknown): Kept {
 
 /** A number no pet has, built-in or your own. */
 export const nextId = (pets: readonly Pet[]) => Math.max(...[...STARTERS, ...pets].map((p) => p.id)) + 1;
-/** The same name and looks in every detail. */
-const same = (a: Pet, b: Pet) => JSON.stringify(cleanLook(a)) === JSON.stringify(cleanLook(b));
-/**
- * Sift 1.0 kept all pets in one list, where a change wrote over a pet that came with Sift. Every pet in it that is not
- * exactly the built-in one with its number is yours. A number alone says nothing, because a removed pet's was used again.
- */
-export function fromOldPets(old: unknown, oldId: unknown): Kept {
-  const pets = cleanPets(old);
-  const had = pets.find((p) => p.id === oldId) ?? pets[0];
-  const kept: Kept = { own: [], id: STARTERS[0]!.id };
-  let next = nextId(pets);
-  for (const pet of pets) {
-    const builtIn = STARTERS.find((s) => s.id === pet.id);
-    const id = builtIn && !same(pet, builtIn) ? next++ : pet.id;
-    if (!isBuiltIn(id)) kept.own.push({ ...pet, id });
-    if (pet === had) kept.id = id;
-  }
-  return kept;
-}

@@ -10,9 +10,10 @@ import type { Does } from './walk';
 import './maker.css';
 
 const TITLES: Record<PartId, string> = { ears: 'Ears', tail: 'Tail', coat: 'Coat', eyes: 'Eyes', wear: 'Wearing' };
-const SHOWS = { walk: 'Walk', sit: 'Sit', wave: 'Wave', sleep: 'Sleep', held: 'Pick up' } satisfies Partial<
-  Record<Does, string>
->;
+const SHOWS = {
+  ...{ walk: 'Walk', sit: 'Sit', wave: 'Wave', sleep: 'Sleep' },
+  ...{ held: 'Pick up', happy: 'Stroke', dizzy: 'Drop' },
+} satisfies Partial<Record<Does, string>>;
 
 function Parts({ look, onChange }: { look: Built & { name: string }; onChange(look: Look): void }) {
   return (

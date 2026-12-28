@@ -1,7 +1,9 @@
 import { type PointerEvent, type ReactNode, useEffect, useRef, useState } from 'react';
+import { gaze, type Watch, watchMouse } from './gaze';
 import type { Look } from './look';
 import { PetArt } from './PetArt';
-import { type Body, born, hold, hop, isStill, letGo, PET, type Room, step, wave } from './walk';
+import { isStroked, NO_STROKE, stroke } from './stroke';
+import { type Body, born, hold, hop, isStill, letGo, PET, please, type Room, step, wave } from './walk';
 
 const STILL = '(prefers-reduced-motion: reduce)';
 function useStill() {
@@ -32,18 +34,23 @@ type Props = {
   /** Goes up each time it has something to say, and then it hops and waves. */
   says: number;
   onPress(): void;
+  /** Where its eyes find the pointer. */
+  watch?: Watch;
   children?: ReactNode;
 };
 /** The pet in its room, which is the element around it. It walks by itself, and can be pressed, picked up and thrown. */
-export function PetBody({ look, stays, waits = false, count, says, onPress, children }: Props) {
+export function PetBody({ look, stays, waits = false, count, says, onPress, watch = watchMouse, children }: Props) {
   const box = useRef<HTMLDivElement>(null);
   const body = useRef<Body>(undefined);
   const still = useStill();
-  const waiting = useRef(waits);
-  waiting.current = waits;
+  const [near, setNear] = useState(false);
+  const stops = waits || near;
+  const waiting = useRef(stops);
+  waiting.current = stops;
   /** Changes what it does, and draws from there on. */
   const act = useRef<(change: (b: Body) => Body) => void>(() => {});
   const dragged = useRef(false);
+  const hand = useRef(NO_STROKE);
 
   useEffect(() => {
     const el = box.current!;
@@ -109,9 +116,33 @@ export function PetBody({ look, stays, waits = false, count, says, onPress, chil
 
   // One that walks stops at once. One that stood still finds out by itself when its time is over.
   useEffect(() => {
-    if (waits && body.current?.does === 'walk')
+    if (stops && body.current?.does === 'walk')
       act.current((b) => ({ ...b, does: 'sit', until: performance.now() + 1000 }));
-  }, [waits]);
+  }, [stops]);
+
+  useEffect(() => {
+    if (still) return;
+    const el = box.current!;
+    const off = watch((at) => {
+      const r = el.getBoundingClientRect();
+      const [x, y] = gaze([r.left + r.width / 2, r.top + r.height * 0.4], at);
+      el.style.setProperty('--look-x', x.toFixed(2));
+      el.style.setProperty('--look-y', y.toFixed(2));
+    });
+    return () => {
+      off();
+      el.style.removeProperty('--look-x');
+      el.style.removeProperty('--look-y');
+    };
+  }, [watch, still]);
+
+  const pet = (e: PointerEvent) => {
+    if (still || e.buttons) return;
+    hand.current = stroke(hand.current, e.clientX, performance.now());
+    if (!isStroked(hand.current)) return;
+    hand.current = NO_STROKE;
+    act.current((b) => please(b, performance.now()));
+  };
 
   const pickUp = (e: PointerEvent) => {
     dragged.current = false;
@@ -140,6 +171,9 @@ export function PetBody({ look, stays, waits = false, count, says, onPress, chil
         type="button"
         aria-label={`Ask ${look.name} ${count ? 'what changed' : 'what to do first'}`}
         onPointerDown={pickUp}
+        onPointerEnter={() => setNear(true)}
+        onPointerLeave={() => setNear(false)}
+        onPointerMove={pet}
         onClick={(e) => {
           // The press that ends a drag is not a question.
           if (!e.detail || !dragged.current) onPress();
