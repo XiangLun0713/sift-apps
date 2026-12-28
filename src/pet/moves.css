@@ -1,11 +1,5 @@
 /* All that moves is in here, so with less motion the pet stands still. */
 @media (prefers-reduced-motion: no-preference) {
-  /* A layer from the start. When a box and one inside it begin to move together, WebKit is too late to make one, and
-     then it works out every step itself, which takes several times as much of the processor.
-     A picture that never moves needs none. */
-  :where([data-does] .petart) :where(span) {
-    will-change: transform;
-  }
   .pet :is(.look, .face) {
     transition: transform var(--motion-fast) ease-out;
   }
