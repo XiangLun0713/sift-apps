@@ -9,8 +9,12 @@ permissions:
   contents: read
 jobs:
   terminal:
-    runs-on: macos-26
-    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        on: [macos-26, macos-26-intel, macos-15-intel]
+    runs-on: ${{ matrix.on }}
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
         with:
@@ -27,5 +31,5 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: try
+          name: try-${{ matrix.on }}
           path: out
