@@ -1,20 +1,23 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { api, refFrom } from '../api';
 import type { Sift } from '../app/useSift';
 import { sheetOf } from '../feature';
 import { owned } from '../links/owned';
 import { useSetting } from '../settings';
-import { rowOf } from '../shell/slots';
+import { pageOf, rowOf } from '../shell/slots';
 
 export const ID = 'allowed';
 export const ROW = 'more';
+export const PAGE = pageOf(ID, 'repositories');
 export type Allowed = ReturnType<typeof useAllowed>;
 /** Asks once which repositories to keep, and brings back the drafts of one you allow again. */
-export function useAllowed({ config, queue, sheet, rows, drafts }: Sift) {
+export function useAllowed({ config, queue, sheet, rows, drafts, moves }: Sift) {
   const { panel, setPanel } = sheet;
   const { selected, setSelected } = rows;
   const [asked, setAsked] = useSetting('askedRepos', false);
-  const show = () => setPanel(sheetOf(ID));
+  /** What you ticked on the page and did not save yet. */
+  const [ticked, setTicked] = useState<string[] | null>(null);
+  const show = () => moves.openPage(PAGE);
   const ask = config.repos === null && !!queue.queue?.queue && !panel && !asked;
   useEffect(() => {
     if (!ask) return;
@@ -44,5 +47,5 @@ export function useAllowed({ config, queue, sheet, rows, drafts }: Sift) {
       () => {},
     );
   }, [config]);
-  return { show, missing: queue.status?.missing ?? 0 };
+  return { show, ticked, setTicked, missing: queue.status?.missing ?? 0 };
 }

@@ -1,6 +1,7 @@
 import { feature } from '../feature';
 import { ChooseRepos } from './ChooseRepos';
 import { and, missingWords } from './repos';
+import { ReposPage } from './ReposPage';
 import { ID, ROW, useAllowed } from './useAllowed';
 
 /** The repositories Sift may touch, and how much waits for you in others. */
@@ -40,5 +41,14 @@ export const allowed = feature({
     ];
   },
   actions: (_, { show }) => [{ name: 'Choose repositories', also: 'allow add owner organisation', run: show }],
+  pages: (sift, own) => [
+    {
+      id: 'repositories',
+      name: 'Repositories',
+      group: 'Work',
+      at: 1,
+      brief: () => <ReposPage sift={sift} own={own} />,
+    },
+  ],
   Sheet: ChooseRepos,
 });

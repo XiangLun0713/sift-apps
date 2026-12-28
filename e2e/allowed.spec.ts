@@ -2,7 +2,10 @@ import type { Locator } from '@playwright/test';
 import { expect, type Sift, test } from './sift';
 import type { World } from './world';
 
-const list = (sift: Sift) => sift.dialog('Repositories');
+/** The question that comes by itself after the update. */
+const question = (sift: Sift) => sift.dialog('Repositories');
+/** The page of settings. */
+const list = (sift: Sift) => sift.brief;
 const tick = (at: Locator, name: string) => at.getByRole('checkbox', { name, exact: true });
 const button = (at: Locator, name: string) => at.getByRole('button', { name, exact: true });
 const find = (sift: Sift) => list(sift).getByLabel('Find or add a repository');
@@ -11,7 +14,12 @@ const chooseFromMenu = async (sift: Sift) => {
   await sift.press('Meta+k');
   await sift.type('Choose repositories');
   await sift.press('Enter');
-  await expect(list(sift)).toBeVisible();
+  await expect(sift.brief.locator('h1')).toHaveText('Repositories');
+};
+const save = async (sift: Sift) => {
+  await button(list(sift), 'Save').click();
+  await expect(list(sift).getByRole('status')).toHaveText('Saved');
+  await sift.press('Escape');
 };
 /** Settings of a Sift from before the list. */
 const before = (w: World) => {
@@ -20,23 +28,22 @@ const before = (w: World) => {
 
 test('after the update Sift asks once which repositories to keep, and loses nobody’s queue', async ({ sift, page }) => {
   await sift.open(before);
-  await expect(list(sift)).toContainText('Until now this was everything of acme and globex.');
+  await expect(question(sift)).toContainText('Until now this was everything of acme and globex.');
   // Those with a PR in the lists are ticked, also your own.
-  await expect(tick(list(sift), 'acme/web')).toBeChecked();
-  await expect(tick(list(sift), 'globex/web')).toBeChecked();
-  await expect(tick(list(sift), 'acme/secret')).not.toBeChecked();
-  await button(list(sift), 'Later esc').click();
+  await expect(tick(question(sift), 'acme/web')).toBeChecked();
+  await expect(tick(question(sift), 'globex/web')).toBeChecked();
+  await expect(tick(question(sift), 'acme/secret')).not.toBeChecked();
+  await button(question(sift), 'Later esc').click();
   await expect(row(sift, 'Same number elsewhere')).toBeVisible();
   expect(await sift.calls('save_settings')).toEqual([]);
 
   await page.reload();
   await expect(row(sift, 'Tidy the docs')).toBeVisible();
-  await expect(list(sift)).toBeHidden();
+  await expect(question(sift)).toBeHidden();
   await row(sift, 'Choose which repositories Sift may touch').click();
   await expect(sift.brief).toContainText('Until you do, that is everything of acme and globex.');
   await button(sift.brief, 'Choose repositories').click();
-  await button(list(sift), 'Save').click();
-  await expect(list(sift)).toBeHidden();
+  await save(sift);
   await expect(row(sift, 'Choose which repositories')).toBeHidden();
   await expect(row(sift, 'Same number elsewhere')).toBeVisible();
   expect(await sift.calls('save_settings')).toEqual([
@@ -53,7 +60,7 @@ test('PRs in other repositories are a number, with the list one press away', asy
   await expect(sift.brief.locator('h1')).toHaveText(title);
   await button(sift.brief, 'Choose repositories').click();
   await tick(list(sift), 'acme/secret').check();
-  await button(list(sift), 'Save').click();
+  await save(sift);
   await expect.poll(() => sift.calls('save_settings')).toHaveLength(1);
   await sift.news((w) => {
     w.status.missing = 0;
@@ -76,9 +83,12 @@ test('a repository you take off leaves at once, also the PR you are in, and its 
 
   await chooseFromMenu(sift);
   await tick(list(sift), 'globex/web').uncheck();
-  // Nothing happens before you save.
+  // Nothing happens before you save, and what you ticked waits.
+  await sift.press('Escape');
   await expect(row(sift, 'Same number elsewhere')).toBeVisible();
-  await button(list(sift), 'Save').click();
+  await chooseFromMenu(sift);
+  await expect(tick(list(sift), 'globex/web')).not.toBeChecked();
+  await save(sift);
   await expect(row(sift, 'Same number elsewhere')).toBeHidden();
   await expect(sift.brief).not.toContainText('Same number elsewhere');
   await expect(row(sift, 'Tidy the docs')).toBeVisible();
@@ -94,7 +104,7 @@ test('a repository you take off leaves at once, also the PR you are in, and its 
   });
   await chooseFromMenu(sift);
   await tick(list(sift), 'globex/web').check();
-  await button(list(sift), 'Save').click();
+  await save(sift);
   await sift.pick('Same number elsewhere');
   await expect(sift.brief).toContainText('Why not a constant?');
 });
@@ -110,7 +120,7 @@ test('a link to a repository you did not allow opens in the browser and offers t
   expect(await sift.calls('browse')).toEqual([{ url: 'https://github.com/acme/secret/pull/7' }]);
   expect(await sift.calls('one')).toEqual([]);
   await button(sift.toast, 'Choose repositories').click();
-  await expect(list(sift)).toBeVisible();
+  await expect(sift.brief.locator('h1')).toHaveText('Repositories');
 });
 
 test('a long list is by owner, is searched, and takes a name you type', async ({ sift }) => {
@@ -141,7 +151,7 @@ test('a long list is by owner, is searched, and takes a name you type', async ({
   await expect(tick(list(sift), 'initech/tools')).toBeChecked();
   // Nothing moved while all of that came in.
   expect(await list(sift).boundingBox()).toEqual(size);
-  await button(list(sift), 'Save').click();
+  await save(sift);
   await expect
     .poll(() => sift.calls('save_settings'))
     .toMatchObject([{ next: { repos: ['acme/web', 'globex/web', 'acme/service-190', 'initech/tools'] } }]);
@@ -154,10 +164,10 @@ test('no repository at all is an answer too, and Sift says what to do', async ({
   });
   await expect(sift.brief).toContainText('You have not allowed a repository yet');
   await expect(row(sift, 'Tidy the docs')).toBeHidden();
-  await expect(list(sift)).toBeHidden();
+  await expect(question(sift)).toBeHidden();
   await button(sift.brief, 'Choose repositories').click();
   await tick(list(sift), 'acme/web').check();
-  await button(list(sift), 'Save').click();
+  await save(sift);
   await expect(row(sift, 'Tidy the docs')).toBeVisible();
 });
 

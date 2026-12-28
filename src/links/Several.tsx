@@ -1,6 +1,6 @@
+import { PAGE } from '../allowed/useAllowed';
 import { api } from '../api';
 import type { Sift } from '../app/useSift';
-import { sheetOf } from '../feature';
 import { called, keyOf, nameOf } from '../model';
 import { type Address, toAddress } from './address';
 import { owned } from './owned';
@@ -17,7 +17,7 @@ const SPOT = {
 
 type Props = { sift: Sift; own: ReturnType<typeof usePile>; onClose(): void };
 /** The PRs that came in together, to go through one by one. One that Sift may not show opens on GitHub instead. */
-export function Several({ sift: { config, queue, sheet, notices }, own: { pile, open, drop }, onClose }: Props) {
+export function Several({ sift: { config, queue, moves, notices }, own: { pile, open, drop }, onClose }: Props) {
   const go = (at: Address) => {
     onClose();
     drop(at);
@@ -46,7 +46,7 @@ export function Several({ sift: { config, queue, sheet, notices }, own: { pile, 
       more={
         <>
           {pile.some((at) => !owned(config, at)) && (
-            <button type="button" className="btn bare" onClick={() => sheet.setPanel(sheetOf('allowed'))}>
+            <button type="button" className="btn bare" onClick={() => moves.openPage(PAGE)}>
               Choose repositories
             </button>
           )}

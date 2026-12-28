@@ -10,7 +10,9 @@ export const keyboard = feature({
     {
       id: 'keys',
       name: 'Keyboard',
-      brief: () => createElement(KeyActions, { keys }),
+      group: 'Experience',
+      at: 3,
+      brief: () => createElement(KeyActions, { keys, onAll: () => sift.sheet.setPanel('help') }),
       code: () => createElement(KeyBoard, { keys, busy: !!sift.sheet.panel }),
     },
   ],

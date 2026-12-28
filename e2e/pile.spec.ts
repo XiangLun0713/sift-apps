@@ -101,6 +101,6 @@ test('Sift takes links from other apps only once you turn it on, and says when m
     w.fails.take_links = 'macOS did not change it.';
   });
   await take.click();
-  await expect(sift.toast).toContainText('macOS did not change it.');
+  await expect(sift.brief.getByRole('status')).toContainText('macOS did not change it.');
   await expect(take).toBeChecked();
 });

@@ -32,7 +32,20 @@ export const pet = feature<PetState>({
     </button>
   ),
   pages: (_, own) => [
-    { id: 'pet', name: 'Pet', brief: () => <PetPage own={own} />, code: () => <PetMaker own={own.pets} /> },
+    {
+      id: 'pet',
+      name: 'Pet',
+      group: 'Experience',
+      at: 2,
+      finds: [
+        ['On the desktop', 'pet'],
+        ['Where it shows', 'pet screen'],
+        ['Its window', 'pet place'],
+        ['Movement', 'pet walks stays'],
+      ],
+      brief: () => <PetPage own={own} />,
+      code: () => <PetMaker own={own.pets} />,
+    },
   ],
   over: (_, own) => own.shown && !own.out && <PetWindow own={own} />,
 });

@@ -21,6 +21,8 @@ export const plugins = feature({
     {
       id: 'plugins',
       name: 'Plugins',
+      group: 'Connections',
+      at: 3,
       brief: () => createElement(PluginList, { plugins: own, sift }),
       code: () => createElement(PluginCode, { plugins: own }),
     },

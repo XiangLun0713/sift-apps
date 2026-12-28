@@ -61,7 +61,7 @@ export function useSift(config: Config, onConfig: (next: Config) => Promise<void
   const reading = useReading(queue, rows, layout, drafts, questions, pane, scroll, trail, notices);
   const remarks = useRemarks(queue, rows, notices);
   const threads = useThreads(queue, rows, reading, own, remarks, notices);
-  const moves = useMoves(queue, rows, shell, pane, trail, reading, remarks, threads, sheet, notices);
+  const moves = useMoves(queue, rows, shell, scroll, pane, trail, reading, remarks, threads, sheet, notices);
   const uses = useUses(rows, layout, shell, pane, trail, notices);
   const review = useReview(
     config,
@@ -85,7 +85,7 @@ export function useSift(config: Config, onConfig: (next: Config) => Promise<void
   const hold = useHold(rows, layout, review, answers, () => stop() || scriptStop(), sheet, notices);
   const drafting = useDrafting(ai, queue, rows, drafts, review, notices);
   const snooze = useSnooze(queue, rows, moves, sheet, notices);
-  useLinks(config, moves, sheet, notices);
+  useLinks(config, moves, notices);
   const why = useWhy(rows, sheet, notices);
   return {
     config,

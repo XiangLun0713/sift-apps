@@ -1,0 +1,33 @@
+import type { Sift } from '../app/useSift';
+import { keyLabel } from '../keys';
+import { Pick, Row, Size, Switch } from '../settingParts';
+import { SettingPage } from './SettingPage';
+
+/** How Sift looks on this Mac. */
+export const Appearance = ({ sift }: { sift: Sift }) => {
+  const { look } = sift;
+  return (
+    <SettingPage sift={sift} name="Appearance">
+      {() => (
+        <>
+          <Row name="Theme">
+            <Pick
+              value={look.theme}
+              names={{ dark: 'Dark', light: 'Light' }}
+              onPick={(theme) => look.setTheme(theme)}
+            />
+          </Row>
+          <Row name="Text size" note={`${keyLabel('larger')} and ${keyLabel('smaller')} change both sizes`}>
+            <Size name="Text size" value={look.text} min={10} onSize={look.setText} />
+          </Row>
+          <Row name="Code size">
+            <Size name="Code size" value={look.code} min={9} onSize={look.setCode} />
+          </Row>
+          <Row name="Keep descriptions open" note={`${keyLabel('description')} opens and folds them`}>
+            <Switch name="Keep descriptions open" on={look.description} onChange={look.setDescription} />
+          </Row>
+        </>
+      )}
+    </SettingPage>
+  );
+};

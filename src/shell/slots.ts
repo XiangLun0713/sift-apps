@@ -28,8 +28,24 @@ export type Section = {
   fill?: boolean;
   body(): ReactNode;
 };
+export const PAGE_GROUPS = ['Experience', 'Work', 'Connections'] as const;
 /** A page of settings, in the same three columns: the names in the list, then `brief` and `code`. */
-export type Page = { id: string; name: string; brief(): ReactNode; code?(): ReactNode };
+export type Page = {
+  id: string;
+  name: string;
+  group: (typeof PAGE_GROUPS)[number];
+  /** Its place in the group. Without one it comes last. */
+  at?: number;
+  /** The settings on it that ⌘K finds by name, each with other words for it. The name is that of its `Row`. */
+  finds?: [name: string, also?: string][];
+  brief(): ReactNode;
+  code?(): ReactNode;
+};
+/** In the order they stand in the list. */
+export const inOrder = <P extends Pick<Page, 'group' | 'at'>>(pages: P[]) =>
+  PAGE_GROUPS.flatMap((g) =>
+    pages.filter((p) => p.group === g).sort((a, b) => (a.at ?? Infinity) - (b.at ?? Infinity) || 0),
+  );
 
 /** What is selected when it is not a PR or a stack. Two features may use the same name, so theirs is in front. */
 export const rowOf = (feature: string, id: string) => `row:${feature}/${id}`;

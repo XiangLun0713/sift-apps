@@ -50,12 +50,12 @@ export function useScroll() {
   );
   /** The line at the top of the diff before something took its place, and how far down it was. */
   const before = useRef<Place | null>(null);
+  const placeNow = () => diff.current && placeIn(diff.current);
   const keepPlace = () => {
-    before.current = diff.current && placeIn(diff.current);
+    before.current = placeNow();
   };
-  const goBack = () => {
+  const goBack = (place = before.current) => {
     const pane = diff.current;
-    const place = before.current;
     if (!pane) return;
     halt(pane);
     if (!place) return void (pane.scrollTop = 0);
@@ -78,5 +78,5 @@ export function useScroll() {
     addEventListener('wheel', stopGlide, { passive: true });
     return () => removeEventListener('wheel', stopGlide);
   }, []);
-  return { diff, glideTo, goTo, keepPlace, goBack, toTop };
+  return { diff, glideTo, goTo, placeNow, keepPlace, goBack, toTop };
 }

@@ -10,6 +10,8 @@ export const phone = feature({
     {
       id: 'phone',
       name: 'Phone',
+      group: 'Connections',
+      at: 4,
       brief: () => <PhonePage phone={own} />,
       code: () => <PhoneCode phone={own} />,
     },

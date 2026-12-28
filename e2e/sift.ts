@@ -35,6 +35,13 @@ export class Sift {
   async yours() {
     await this.page.keyboard.press('2');
   }
+  /** Opens a page of the settings, as you would. */
+  async settings(page: string) {
+    await this.press('Meta+,');
+    const name = this.page.locator('#rows').getByRole('button', { name: page, exact: true });
+    await name.click();
+    await expect(name).toHaveAttribute('aria-current', 'true');
+  }
   press = (key: string) => this.page.keyboard.press(key);
   /** Holds a key for this long. */
   async hold(key: string, ms: number) {

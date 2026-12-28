@@ -24,7 +24,18 @@ export const links = feature({
     pile.length > 0 && { name: 'Links to open', note: `${pile.length}`, also: 'tabs pile', run: show },
   ],
   pages: (sift) => [
-    { id: 'page', name: 'Links', brief: () => <LinksPage sift={sift} />, code: () => <WhyCounts why={sift.why} /> },
+    {
+      id: 'page',
+      name: 'Links',
+      group: 'Connections',
+      at: 5,
+      finds: [
+        ['Open PR links from other apps here', 'default browser'],
+        ['Ask what for before opening GitHub', 'count reasons'],
+      ],
+      brief: () => <LinksPage sift={sift} />,
+      code: () => <WhyCounts why={sift.why} />,
+    },
   ],
   Sheet: Several,
 });

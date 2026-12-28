@@ -37,9 +37,7 @@ async function comeIn(sift: Sift, answers: PhoneAnswer[]) {
   }, answers);
 }
 async function openPhone(sift: Sift) {
-  await sift.press('Meta+,');
-  await sift.dialog('Settings').getByRole('button', { name: 'Phone', exact: true }).click();
-  await expect(sift.brief.locator('h1')).toHaveText('Phone');
+  await sift.settings('Phone');
 }
 const lastBag = async (sift: Sift) => (await sift.calls('phone_pack')).at(-1) as unknown as Bag | undefined;
 

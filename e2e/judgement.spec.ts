@@ -12,9 +12,7 @@ async function comment(sift: Sift, text: string) {
   await sift.page.locator('.card textarea').blur();
 }
 async function openPage(sift: Sift) {
-  await sift.press('Meta+,');
-  await sift.dialog('Settings').getByRole('button', { name: 'Your judgement', exact: true }).click();
-  await expect(sift.brief.locator('h1')).toHaveText('Your judgement');
+  await sift.settings('Your judgement');
 }
 
 test('K turns a comment into a script, tried on past PRs before it is kept', async ({ sift, page }) => {
