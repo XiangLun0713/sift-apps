@@ -2,10 +2,10 @@ import { useMemo } from 'react';
 import type { Sift } from '../app/useSift';
 import { type Mine, useShelf } from '../market/store';
 import { pageOf } from '../shell/slots';
-import { BUILT } from './built';
-import { fromCode, toCode } from './code';
+import { BUILT, OWN } from './built';
+import { fromCode, hasPicture, toCode } from './code';
 import { type Look, plainLook } from './look';
-import { add, keepLooks, looksNow, useLooks } from './store';
+import { add, cleanLooks, isFull, keepLooks, looksNow, useLooks } from './store';
 
 export const PAGE = pageOf('settings', 'appearance');
 
@@ -19,7 +19,10 @@ function read(text: string): Look {
 export function useMarketed({ moves }: Sift) {
   useLooks();
   const { own } = looksNow();
-  const yours = useMemo(() => own.map((l): Mine => ({ id: l.id, name: l.name, text: toCode(plainLook(l)) })), [own]);
+  const yours = useMemo(
+    () => own.map((l): Mine => ({ id: l.id, name: l.name, text: toCode(plainLook(l)), more: hasPicture(l) })),
+    [own],
+  );
   useShelf('themes', {
     yours,
     taken: [...BUILT, ...own].map((l) => l.name),
@@ -35,6 +38,25 @@ export function useMarketed({ moves }: Sift) {
       const now = looksNow();
       keepLooks({ ...now, own: now.own.map((l) => (l.id === id ? { ...look, id } : l)) });
       return { id, name, text: toCode(look) };
+    },
+    remove: async (mine) => {
+      const before = looksNow();
+      const at = before.own.findIndex((l) => l.id === mine.id);
+      const look = before.own[at];
+      if (!look) throw new Error(`${mine.name} is already gone`);
+      const theme = look.for;
+      const isOn = before[theme] === look.id;
+      keepLooks(cleanLooks({ ...before, own: before.own.toSpliced(at, 1) }));
+      return {
+        fell: isOn ? `Sift is in its own look when it is ${theme}.` : undefined,
+        undo: async () => {
+          if (isFull()) throw new Error('You have as many looks as there can be. Remove one first.');
+          const now = looksNow();
+          const again = isOn && now[theme] === OWN[theme].id;
+          keepLooks({ ...now, own: now.own.toSpliced(at, 0, look), ...(again && { [theme]: look.id }) });
+          return mine;
+        },
+      };
     },
   });
 }

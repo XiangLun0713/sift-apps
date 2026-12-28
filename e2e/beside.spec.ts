@@ -140,6 +140,16 @@ test('with every hour off the day says that Sift checks only when you ask', asyn
   await expect(beside(sift)).not.toContainText('Quiet from');
 });
 
+test('without a schedule the day draws none, and says when Sift checks instead', async ({ sift }) => {
+  await sift.open();
+  await sift.settings('Sync and alerts');
+  await sift.brief.getByRole('button', { name: 'When I come back', exact: true }).click();
+  await expect(beside(sift)).toContainText('Sift checks when you come back to it.');
+  await expect(beside(sift).locator('.hrs')).toHaveCount(0);
+  await sift.brief.getByRole('button', { name: 'On a schedule', exact: true }).click();
+  await expect(beside(sift)).toContainText('in sight');
+});
+
 test('taking a rule away changes the rating of the made-up change', async ({ sift }) => {
   await sift.open();
   await sift.settings('Risk');

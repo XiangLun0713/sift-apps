@@ -210,8 +210,8 @@ export function useLayout(
     /** What stays on screen in the one of your own that you are in. */
     setPins: (pins: Pins) => all.change({ ...kept, saved: saved.map((s) => (s.id === own?.id ? { ...s, pins } : s)) }),
     removed: removed?.layout,
-    remove: () => {
-      const layout = saved.find((s) => s.id === own?.id);
+    remove: (id = own?.id) => {
+      const layout = saved.find((s) => s.id === id);
       if (!layout) return;
       const usual = kept.at === layout.id;
       setRemoved({ at: saved.indexOf(layout), layout, usual });

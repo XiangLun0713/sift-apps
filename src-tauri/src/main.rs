@@ -26,6 +26,7 @@ mod github;
 mod given;
 mod guess;
 mod handoff;
+mod hear;
 mod leftovers;
 mod links;
 #[cfg(test)]
@@ -92,11 +93,13 @@ fn main() {
         .manage(update::Updates::default())
         .register_uri_scheme_protocol(terminal::WINDOW, terminal::serve::page)
         .invoke_handler(commands::run)
-        .on_window_event(|window, event| {
-            if let tauri::WindowEvent::CloseRequested { api, .. } = event {
+        .on_window_event(|window, event| match event {
+            tauri::WindowEvent::CloseRequested { api, .. } => {
                 api.prevent_close();
                 closing::close(window);
             }
+            tauri::WindowEvent::Focused(true) if window.label() == "main" => poll::came_back(),
+            _ => {}
         })
         .setup(|app| {
             update::begin(app.handle());
