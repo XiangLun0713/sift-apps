@@ -1,5 +1,6 @@
 /** What a pet is doing. `air` is a hop or a fall, `held` is in your hand, `happy` is after you stroked it. */
-export type Does = 'walk' | 'sit' | 'yawn' | 'sleep' | 'wake' | 'wave' | 'happy' | 'air' | 'land' | 'dizzy' | 'held';
+export const DOES = ['walk', 'sit', 'yawn', 'sleep', 'wake', 'wave', 'happy', 'air', 'land', 'dizzy', 'held'] as const;
+export type Does = (typeof DOES)[number];
 /** `x` is its left side and `y` its feet, from the top left of the room. */
 export type Body = { x: number; y: number; vx: number; vy: number; way: 1 | -1; does: Does; until: number };
 /** The floor is the lower edge. */
