@@ -23,7 +23,8 @@ export function prefetchChecks(raw: RawPr) {
 
 /** Shows what is known at once, asks again whenever Sift has checked GitHub, and more often while something runs. */
 export function useChecks(pr: Pr | undefined, stamp: unknown): { checks: Checks | undefined; error: string } {
-  const [, draw] = useState(0);
+  // What was drawn last. An answer that was asked ahead is known before anything shows it.
+  const [, show] = useState<{ key: string; checks: Checks }>();
   const [error, setError] = useState('');
   const key = pr && id(pr);
   const running = !!key && !!known.get(key)?.all.some((c) => c.state === 'running');
@@ -34,11 +35,11 @@ export function useChecks(pr: Pr | undefined, stamp: unknown): { checks: Checks 
     const load = () =>
       ask().then(
         (c) => {
-          const [old, now] = [known.get(key), keep(known.get(key), c)];
-          known.set(key, now!);
+          const checks = keep(known.get(key), c)!;
+          known.set(key, checks);
           if (!live) return;
           setError('');
-          if (now !== old) draw((n) => n + 1);
+          show((old) => (old?.key === key && old.checks === checks ? old : { key, checks }));
         },
         (e) => {
           if (live) setError(String(e));
