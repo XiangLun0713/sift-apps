@@ -22,12 +22,24 @@ jobs:
         with:
           workspaces: src-tauri
           save-if: ${{ matrix.on == 'macos-latest' }}
-      - run: mkdir -p out && bun install --frozen-lockfile
-      - run: ROUNDS=2 bun scripts/try.ts . 2>&1 | tee out/log.txt
       - run: |
-          app=$(bun -e 'console.log(require("os").tmpdir())' 2>/dev/null)/sift-pet-cost-0.app; open -n $app; sleep 8
-          while [ $(( $(date +%s) / 30 % 9 )) != 1 ]; do sleep 1; done; sleep 9
-          for i in $(seq 10 14); do screencapture -x -t jpg out/f-$i.jpg; sleep .3; done
+          mkdir -p out ../v; git worktree add ../v/before c8ed7bb; (cd ../v/before && bun install --frozen-lockfile); bun install --frozen-lockfile
+          clang -fobjc-arc -w -framework Cocoa -undefined dynamic_lookup .github/try/probe.m -o out/probe
+      - run: sw_vers; ROUNDS=3 CARGO_TARGET_DIR="$PWD/src-tauri/target" bun scripts/pet-cost.ts ../v/before . 2>&1 | tee out/log.txt
+      - run: |
+          T=$(bun -e 'console.log(require("os").tmpdir())' 2>/dev/null)
+          at() { while [ $(( $(date +%s) / 30 % 5 )) != $1 ]; do sleep .2; done; }
+          spot() { screencapture -x -t bmp out/s.bmp; python3 .github/try/find.py out/s.bmp; rm out/s.bmp; }
+          for n in 0 1; do
+            app=$T/sift-pet-cost-$n.app; at 0; open -n $app; at 1; sleep 9
+            for i in $(seq 10 30); do screencapture -x -t jpg out/$n-$i.jpg; done
+            echo "== $n walks: "; for i in 1 2 3 4; do spot; sleep .5; done
+            at 4; sleep 12; P=$(spot); echo "sleeps at $P"; set -- $P
+            out/probe move 700 200; sleep 1
+            (sleep 2; screencapture -x -t jpg out/$n-drag.jpg; spot) & out/probe drag $1 $2 500 300; wait; sleep 3; echo "after: $(spot)"
+            screencapture -x -t jpg out/$n-after.jpg
+            pkill -f "$app/Contents/MacOS"; sleep 2
+          done 2>&1 | tee out/mouse.txt
       - uses: actions/upload-artifact@v4
         if: always()
         with:
