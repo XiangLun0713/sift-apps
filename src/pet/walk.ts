@@ -118,6 +118,8 @@ const land = (b: Body, ledge: Ledge, room: Room): Body => ({
 /** What to do next. One that stays put only sits and sleeps. */
 function next(b: Body, now: number, stays: boolean, random: () => number, doors: Place[], others: boolean): Body {
   if (b.does === 'land') return doing(b, 'sit', now, b.to ? 0 : 0.7);
+  // That jump is over, and what it does now is no stop on the way.
+  b = { ...b, to: undefined };
   const [r, more] = [random(), random()];
   if (b.does === 'yawn') return doing(b, 'sleep', now, 7 + more * 5);
   // Now it is the turn of another one.

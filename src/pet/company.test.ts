@@ -141,6 +141,25 @@ test('dropped onto another pet it bounces off and stands beside it, also when it
   expect(Math.abs(b.x - 400 - PET.width - 8)).toBeLessThan(3);
 });
 
+test('one that hopped aside passes its turn on after its next sit', () => {
+  now_.room = roomWith([]);
+  const all = crowd(4, 3, now_.room);
+  let turn = '';
+  let since = 0;
+  let longest = 0;
+  for (let n = 0; n < 60; n++) {
+    // Another one each time is dropped onto its neighbour.
+    const { x } = all.bodies()[(n + 1) % 4]!;
+    all.change(n % 4, (b) => letGo({ ...b, x, y: 600 }));
+    all.live(10, () => {
+      const now = String([0, 1, 2, 3].find((id) => !all.turns.room(String(id)).waits));
+      if (now !== turn) [turn, since] = [now, 0];
+      longest = Math.max(longest, ++since / 50);
+    });
+  }
+  expect(longest).toBeLessThan(30);
+});
+
 test('where one jumps up, nobody else lands meanwhile', () => {
   const room = roomWith([]);
   const up = step(hop({ ...born(room), x: 400 }), 0.02, 0, room);
