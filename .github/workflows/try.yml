@@ -1,0 +1,45 @@
+name: try
+on:
+  push:
+    branches: [claude/project-thread-g97o8c]
+permissions:
+  contents: read
+jobs:
+  cost:
+    strategy:
+      fail-fast: false
+      matrix:
+        on: [macos-15-intel, macos-latest]
+    runs-on: ${{ matrix.on }}
+    timeout-minutes: 100
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: oven-sh/setup-bun@v2
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri
+      - name: A copy where all may walk at once
+        run: |
+          mkdir -p out ../v; git worktree add ../v/all HEAD
+          bun install --frozen-lockfile; (cd ../v/all && bun install --frozen-lockfile)
+          cd ../v/all
+          sed -i '' "s/waits: this.turn !== undefined \&\& this.turn !== id/waits: false/" src/pet/turns.ts
+          sed -i '' "s/if (others \&\& b.does === 'walk')/if (now < 0 \&\& others)/" src/pet/walk.ts
+          test "$(git diff --numstat | wc -l | tr -d ' ')" = 2; git diff
+      - run: sw_vers; ROUNDS=2 CARGO_TARGET_DIR="$PWD/src-tauri/target" bun scripts/pet-cost.ts . '.#classic,2' '.#classic,4' '../v/all#classic,4' 2>&1 | tee out/log.txt
+      - name: Pictures, to see that they really walk
+        run: |
+          T=$(bun -e 'console.log(require("os").tmpdir())')
+          for n in 0 2 3; do
+            while [ $(( $(date +%s) / 30 % 5 )) != 0 ]; do sleep .2; done
+            open -n "$T/sift-pet-cost-$n.app"; sleep 42
+            for i in 1 2 3 4; do screencapture -x -t jpg out/$n-$i.jpg; sleep 2; done
+            pkill -f "$T/sift-pet-cost-$n.app/Contents/MacOS"; sleep 2
+          done
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: cost-${{ matrix.on }}
+          path: out
