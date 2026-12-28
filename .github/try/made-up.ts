@@ -37,3 +37,9 @@ for (const path of new Bun.Glob('*.js').scanSync(dist)) {
 await Bun.write(`${dist}/made-up.js`, `${away(fakeScript(world))};(() => {${own}})();`);
 const page = Bun.file(`${dist}/index.html`);
 await Bun.write(page, (await page.text()).replace('<head>', '<head><script src="/made-up.js"></script>'));
+
+const shell = Bun.file(`${dist}/terminal/index.js`);
+const log = `(() => { const said = [], box = document.createElement('pre'); box.style.cssText = 'position:fixed;right:0;bottom:0;margin:0;font:10px monospace;color:orange;pointer-events:none;z-index:9';
+const note = (w) => { said.push(Math.round(performance.now()) + ' ' + w); box.textContent = said.slice(-14).join('\\n'); document.body.append(box); };
+for (const n of ['mousedown', 'mouseup', 'click', 'focus', 'blur', 'keydown']) addEventListener(n, (e) => note(n + ' ' + (e.target.id || e.target.className || e.target.tagName || 'window') + ' ' + (e.key || '')), true); })();`;
+await Bun.write(shell, log + (await shell.text()));

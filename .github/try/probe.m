@@ -44,6 +44,10 @@ int main(int argc, char **argv) { @autoreleasepool {
     CGEventPost(kCGHIDEventTap, CGEventCreateMouseEvent(0,kCGEventLeftMouseDown,a,0)); usleep(200000);
     for (int i=0;i<=n;i++) { double t=(double)i/n; CGPoint q={a.x+(b.x-a.x)*t, a.y+(b.y-a.y)*t}; CGEventPost(kCGHIDEventTap, CGEventCreateMouseEvent(0,kCGEventLeftMouseDragged,q,0)); usleep(8000);} 
     usleep(200000); CGEventPost(kCGHIDEventTap, CGEventCreateMouseEvent(0,kCGEventLeftMouseUp,b,0)); return 0; }
+  if ([what isEqual:@"watch"]) { // every click, and the window below it
+    [NSEvent addGlobalMonitorForEventsMatchingMask:NSEventMaskLeftMouseDown|NSEventMaskLeftMouseUp handler:^(NSEvent *e){ NSPoint p = NSEvent.mouseLocation;
+      printf("%s at %.0f,%.0f window %ld front %s\n", e.type==NSEventTypeLeftMouseDown?"down":"up", p.x, p.y, (long)[NSWindow windowNumberAtPoint:p belowWindowWithWindowNumber:0], NSWorkspace.sharedWorkspace.frontmostApplication.localizedName.UTF8String); fflush(stdout); }];
+    [NSApplication.sharedApplication run]; }
   if ([what isEqual:@"ime"]) { // ime <id>
     NSString *want=@(argv[2]); NSArray *l=CFBridgingRelease(TISCreateInputSourceList(NULL, true));
     for (int pass=0; pass<2; pass++) for (id o in l) { TISInputSourceRef s=(__bridge TISInputSourceRef)o; NSString *n=(__bridge NSString*)TISGetInputSourceProperty(s,kTISPropertyInputSourceID);

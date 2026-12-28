@@ -43,17 +43,12 @@ try() { rm -f /tmp/x; term; run "echo $1 > /tmp/x"; W=$(cat /tmp/x 2>/dev/null);
 full() { osascript -e 'with timeout of 10 seconds' -e "tell application \"System Events\" to tell process \"Sift\" to set value of attribute \"AXFullScreen\" of window 1 to $1" -e 'end timeout'; }
 wide() { python3 -c "import json;print(json.load(open('f')).get('window'))"; }
 settle() { for n in $(seq 20); do sleep 2; where > /dev/null; at 330 93; facts > f 2>/dev/null; [ "$(wide)" = "[$1, $2]" ] && break; done; echo "settled after $((n*2)) s or more: page $(wide), window $WX,$WY ${WW}x$WH"; ./probe list | grep -i "front"; }
-launch; sift; echo "at first: $(wide)"
-echo "== full screen without a terminal"; full true; settle 1920 1080; shot plain-full; full false; settle 1512 900; shot plain-back
-go; sleep 3; try first; try second
-echo "== after resizing"; ./probe drag $((WX+WW-2)) $((WY+WH-2)) $((WX+WW-300)) $((WY+WH-160)) 1500; sleep 1; where; A=$WW B=$WH; try smaller; try again
-for r in 1 2; do
-echo "== in full screen, round $r"; term; key 3 cmd ctrl; settle 1920 1080; try full$r; try fuller$r; at 330 93; shot full$r
-echo "== and after, round $r"; term; key 3 cmd ctrl; settle $A $B; try window$r; try windows$r
+watch() { ./probe watch > w & W=$!; }
+fresh() { quit; pkill -x sift; rm -rf ~/Library/WebKit/dev.sift.desktop ~/Library/WebKit/sift; sleep 1; }
+once() { rm -f /tmp/x; watch; term; run "echo $1 > /tmp/x"; sleep 1; kill $W; X=$(cat /tmp/x 2>/dev/null); if [ "$X" = "$1" ]; then echo "$1 arrived"; else echo "$1 LOST, box $BX,$BY"; cat w; shot lost-$1; at 330 93; facts > f; seen | tail -12; fi; }
+for i in 1 2 3 4 5; do
+  launch > /dev/null; sift 2>/dev/null; go; sleep 3; once key$i; once again$i; fresh
 done
-echo "== after closing the window"; term; key 13 cmd; sleep 1.5; open "$APP"; sleep 2; where; try reopened; try reopened2
-echo "== beside the buttons"; term; at $((BX+300)) $((BY+15)); run 'echo header > /tmp/x'; cat /tmp/x
-echo "== the folder of the PR"; facts > /dev/null; at $((BX+280)) $((BY+15)); sleep 3; shot own; run 'pwd > /tmp/x; git branch --show-current >> /tmp/x'; cat /tmp/x
-echo "== closing"; run 'python3 -c "import signal,time; signal.signal(signal.SIGHUP,signal.SIG_IGN); time.sleep(1003)" &'; run 'nohup sleep 1004 > /dev/null 2>&1 &'; run 'sleep 1005'; all() { ps -axo pid,command | grep "100[3-8]" | grep -v grep; echo --; }; all; at $((BX+54)) $((BY+15)); sleep 1; shot asks; key 36 cmd; sleep 3; all
-echo "== quitting"; try before; run 'sleep 1006 & sleep 1007'; all; quit; all; pgrep -lx sift
-echo "== after a new start"; launch; try n1; try n2; run 'sleep 1008'; all; at 330 93; key 43 cmd; sleep 1; for i in 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16; do facts > f; grep -q '"pr":"Terminal"' f && break; key 125; sleep .3; done; at $(get "d['sw'][0]") $(get "d['sw'][1]"); sleep 3; all; shot off
+launch > /dev/null; go; sleep 3; fresh2() { quit; }; fresh2
+for i in 1 2 3; do launch > /dev/null; once open$i; once more$i; quit; done
+fresh; launch > /dev/null; go; sleep 1; key 14; sleep 1; shot typed-at-once; go; sleep 2; go; sleep 1; key 14; sleep 1; shot there-and-back

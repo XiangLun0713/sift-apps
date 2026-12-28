@@ -3,7 +3,7 @@ on:
   push:
     branches: [claude/project-thread-fronpy]
 concurrency:
-  group: try-${{ github.ref }}
+  group: try-${{ github.sha }}
   cancel-in-progress: true
 permissions:
   contents: read
@@ -12,7 +12,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        on: [macos-26-intel, macos-15-intel, macos-26]
+        on: [macos-26-intel, macos-15-intel]
     runs-on: ${{ matrix.on }}
     timeout-minutes: 60
     steps:
