@@ -7,7 +7,12 @@ import { shelfOf, standing } from './store';
 import type { MarketState } from './useMarket';
 import { OwnersWords } from './Words';
 
-const WHERE = { plugins: 'It is off. Turn it on in Plugins', layouts: 'Choose it in Layout', pets: 'Choose it in Pet' };
+const WHERE = {
+  plugins: 'It is off. Turn it on in Plugins',
+  layouts: 'Choose it in Layout',
+  pets: 'Choose it in Pet',
+  workspaces: 'Choose it in Workspaces',
+};
 
 /** Adds it, under another name when you have one with this name already. */
 function Adding({ item, own }: { item: Item; own: MarketState }) {

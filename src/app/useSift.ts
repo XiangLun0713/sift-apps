@@ -16,6 +16,7 @@ import { useUses } from '../reading-aids/useUses';
 import { useLine } from '../search/useLine';
 import { useHold } from '../shell/useHold';
 import { useShell } from '../shell/useShell';
+import { useSpaces } from '../spaces/useSpaces';
 import { useChecked } from './useChecked';
 import { useClaude } from './useClaude';
 import { useDrafting } from './useDrafting';
@@ -91,6 +92,7 @@ export function useSift(choices: Choices, stored: StoredDrafts) {
   const snooze = useSnooze(queue, rows, moves, sheet, notices);
   useLinks(config, moves, notices);
   const why = useWhy(rows, sheet, notices);
+  const spaces = useSpaces(choices, notices, sheet);
   return {
     ...choices,
     look,
@@ -126,5 +128,6 @@ export function useSift(choices: Choices, stored: StoredDrafts) {
     snooze,
     github: why.github,
     why,
+    spaces,
   };
 }
