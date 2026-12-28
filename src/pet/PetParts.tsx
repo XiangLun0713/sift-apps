@@ -249,7 +249,7 @@ export function PetParts({ look }: { look: Built }) {
         <circle cx="70" cy="33.5" r="3.2" fill={BLUSH} />
       </Part>
       {NECK[look.wear] && (
-        <Part className="neck" {...ROUND}>
+        <Part className="neck" around={[50, 50]} {...ROUND}>
           {NECK[look.wear]}
         </Part>
       )}
@@ -276,8 +276,19 @@ export function PetParts({ look }: { look: Built }) {
               ))}
             </g>
             {MOUTHS}
-            {look.eyes !== 'one' && <ellipse cx="53.4" cy="40" rx="2.8" ry="2" fill={INK} />}
           </Part>
+          <Part className="yawn" around={[53.4, 47.6]}>
+            <ellipse cx="53.4" cy="47.6" rx="5.2" ry="5.8" fill={INK} />
+            <ellipse cx="53.4" cy="50.6" rx="3.4" ry="2.4" fill="#ff7f8f" />
+          </Part>
+          <Part className="bubble" around={[55, 41]}>
+            <circle cx="61" cy="43" r="6.5" fill="#bfe6f7" />
+          </Part>
+          {look.eyes !== 'one' && (
+            <Part>
+              <ellipse cx="53.4" cy="40" rx="2.8" ry="2" fill={INK} />
+            </Part>
+          )}
         </span>
         {WORN[look.wear] && <Part {...ROUND}>{WORN[look.wear]}</Part>}
       </span>

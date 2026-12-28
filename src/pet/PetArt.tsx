@@ -52,7 +52,7 @@ const STARS: Spot[] = [
 const Above = () => (
   <span className="above">
     <span className="zz">
-      {['M78 4h8l-8 9h8', 'M90-10h6l-6 7h6'].map((d) => (
+      {['M78 14h6l-6 7h6', 'M86 0h8l-8 9h8', 'M97-16h10l-10 11h10'].map((d) => (
         <Part key={d} fill="none" strokeWidth="3" strokeLinejoin="round" strokeLinecap="round">
           <path d={d} />
         </Part>

@@ -14,7 +14,7 @@ import {
 } from './ground';
 
 /** What a pet is doing. `air` is a hop, a jump or a fall, `held` is in your hand, `happy` is after you stroked it. */
-export type Does = 'walk' | 'sit' | 'sleep' | 'wave' | 'happy' | 'air' | 'land' | 'dizzy' | 'held';
+export type Does = 'walk' | 'sit' | 'yawn' | 'sleep' | 'wake' | 'wave' | 'happy' | 'air' | 'land' | 'dizzy' | 'held';
 /** `x` is its left side and `y` its feet, from the top left of the room. */
 export type Body = {
   x: number;
@@ -74,7 +74,7 @@ export const born = (room: Room): Body => ({
 export const isStill = ({ does }: Body) => does !== 'walk' && does !== 'air' && does !== 'held';
 /** Whatever else happens, it finishes these first. */
 const isBusy = ({ does, until }: Body, now: number) =>
-  now < until && (does === 'happy' || does === 'land' || does === 'dizzy');
+  now < until && (does === 'happy' || does === 'land' || does === 'dizzy' || does === 'wake');
 /** In front of your work, where it is half see-through. */
 export const isInTheWay = (b: Body, room: Room) =>
   b.does !== 'air' && b.does !== 'held' && isOver(b.on, b.x, b.y, room.windows ?? []);
@@ -108,6 +108,7 @@ const land = (b: Body, ledge: Ledge, room: Room): Body => ({
 function next(b: Body, now: number, stays: boolean, random: () => number, doors: Place[]): Body {
   if (b.does === 'land') return doing(b, 'sit', now, b.to ? 0 : 0.7);
   const [r, more] = [random(), random()];
+  if (b.does === 'yawn') return doing(b, 'sleep', now, 7 + more * 5);
   if (stays) return doing(b, r < 0.6 ? 'sit' : 'sleep', now, 5 + more * 5);
   if (doors.length && r < 0.2) return { ...b, aim: doors[Math.floor(more * doors.length)] };
   if (r < 0.6) return doing({ ...b, way: random() < 0.45 ? (-b.way as 1 | -1) : b.way }, 'walk', now, 3 + more * 5);
@@ -234,6 +235,12 @@ export function appear(b: Body, room: Room, stays = false): Body {
   if (carried) return carried[0];
   const below = all.filter((l) => l.y >= b.y && b.x >= l.from && b.x <= l.to).sort((l, m) => l.y - m.y);
   return land(sits, below[0] ?? all[0]!, room);
+}
+
+/** Puts a yawn before every sleep and a stretch after it, but not into a fall. The classic pets have neither. */
+export function drowsy(was: Body, b: Body, now: number): Body {
+  if (b.does === 'sleep' && was.does !== 'sleep' && was.does !== 'yawn') return doing(b, 'yawn', now, 1.8);
+  return was.does === 'sleep' && b.does !== 'sleep' && b.does !== 'air' ? doing(b, 'wake', now, 1.1) : b;
 }
 
 export const hop = (b: Body): Body =>

@@ -1,6 +1,6 @@
 import { expect, test } from 'bun:test';
 import { PET } from './ground';
-import { type Body, born, hold, hop, lasts, letGo, please, step, walked } from './walk';
+import { type Body, born, drowsy, hold, hop, lasts, letGo, please, step, walked } from './walk';
 
 const ROOM = { width: 300, height: 100 };
 const LAST = ROOM.width - PET.width;
@@ -101,4 +101,22 @@ test('a walk ends at the edge, however late that is noticed', () => {
   expect(walking).toMatchObject({ vx: 46, end: LAST });
   expect(lasts(walking, 0)).toBe(Math.ceil((LAST - 100) / 0.046));
   expect(step(walking, 30, 30_000, ROOM)).toMatchObject({ x: LAST, way: -1, end: 0 });
+});
+
+test('it yawns before it sleeps and stretches after, and never goes to sleep from a step', () => {
+  const random = dice(5);
+  const all: Body[] = [born(ROOM)];
+  for (let t = 1; t < 300 * 50; t++) {
+    const was = all.at(-1)!;
+    all.push(drowsy(was, step(was, 0.02, t * 20, ROOM, false, random), t * 20));
+  }
+  const order = all.map((b) => b.does).filter((d, i, list) => d !== list[i - 1]);
+  const sleeps = order.flatMap((d, i) => (d === 'sleep' && i < order.length - 1 ? [i] : []));
+  expect(sleeps.length).toBeGreaterThan(3);
+  for (const i of sleeps) expect([order[i - 1], order[i + 1]]).toEqual(['yawn', 'wake']);
+});
+
+test('one that sleeps on a window that goes away falls first, and does not stretch in the air', () => {
+  const asleep: Body = { ...born(ROOM), does: 'sleep', until: 9_000, on: 'top 1', y: 40 };
+  expect(drowsy(asleep, step(asleep, 0.02, 20, ROOM), 20).does).toBe('air');
 });

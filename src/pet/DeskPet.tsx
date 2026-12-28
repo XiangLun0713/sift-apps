@@ -5,7 +5,7 @@ import { cleanDesign } from './design';
 import type { Watch } from './gaze';
 import { cleanLook, STARTERS } from './look';
 import { PetBody } from './PetBody';
-import { hasMoved, LET_GO, look, LOOKS, nextLook, type Point } from './take';
+import { FAR, hasMoved, LET_GO, look, LOOKS, nextLook, type Point } from './take';
 import { type Land, useGround } from './useGround';
 import './pet.css';
 import './pose.css';
@@ -75,9 +75,7 @@ function useMouse(land: Land) {
         const moves = hasMoved(was.at, to);
         if (at) next = nextLook(farFrom(to), moves, !!at[2] || now.takes);
         for (const see of at ? eyes.current : []) see(to);
-        // Eyes that walk past a pointer keep looking at it, also when that lies still.
-        const passes = !!eyes.current.size && !!document.querySelector(".pet[data-does='walk']");
-        calm = !!at && !moves && !at[2] && !now.takes && !now.back && !passes;
+        calm = !!at && !moves && !at[2] && !now.takes && !now.back;
         if (now.takes !== was.takes) await api.petTakes(now.takes);
         was = now;
         land.points(at && to, !!at?.[2]);
@@ -94,6 +92,11 @@ function useMouse(land: Land) {
         }
       }
     };
+    // Eyes that walk past a pointer keep looking at it while that lies still. macOS need not be asked for that.
+    const passes = setInterval(() => {
+      if (state !== 'waits' || !eyes.current.size || !document.querySelector(".pet[data-does='walk']")) return;
+      for (const see of eyes.current) see(was.at);
+    }, FAR);
     const start = () => {
       if (gone) return;
       told++;
@@ -108,6 +111,7 @@ function useMouse(land: Land) {
     return () => {
       gone = true;
       clearTimeout(timer);
+      clearInterval(passes);
       void off.then((f) => f());
       removeEventListener('pointerdown', down);
       removeEventListener('pointerup', up);

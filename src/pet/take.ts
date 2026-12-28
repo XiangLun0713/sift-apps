@@ -11,7 +11,7 @@ const HOP = 10;
 /** How often it looks where the pointer is. Often enough to be ready before you press. */
 export const LOOKS = 80;
 /** Far away it looks less often, because each look wakes all of Sift. But always before the pointer can be there. */
-const FAR = 250;
+export const FAR = 250;
 /** Pixels in a millisecond. Hardly anyone moves a pointer faster. */
 const FASTEST = 5;
 /** The same while the pointer moves this near to it, in pixels, so that a quick press is not too early. */

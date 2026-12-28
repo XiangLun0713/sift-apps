@@ -143,6 +143,14 @@ test('its eyes follow the pointer over other apps', async ({ sift }) => {
   expect(await sift.calls('pet_takes')).toEqual([]);
 });
 
+test('it is stroked on the desktop, where its window hears no mouse', async ({ sift }) => {
+  await openDesk(sift, { ...MADE_UP, design: 'new', says: 0, text: '', stays: true });
+  const [x, y] = await middle(sift);
+  await point(sift, x + 200, y);
+  for (const by of [-20, 20, -20, 20, -20, 20]) await point(sift, x + by, y);
+  await expect(pet(sift)).toHaveAttribute('data-does', 'happy');
+});
+
 test('its words stay on the screen on both sides', async ({ sift, page }) => {
   await openDesk(sift, { ...MADE_UP, stays: true });
   const bubble = page.locator('.petbubble');
