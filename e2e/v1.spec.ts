@@ -73,6 +73,8 @@ for (const [text, theme] of [
     };
     for (const view of ['Meta+1', 'Meta+2']) {
       await sift.press(view);
+      // The window shows a moment before its list, and counting does not wait.
+      await expect(rows(sift).first()).toBeVisible();
       const count = await rows(sift).count();
       expect(count).toBeGreaterThan(3);
       for (let i = 0; i < count; i++) {

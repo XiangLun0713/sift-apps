@@ -52,6 +52,8 @@ export function useHold(
   const latest = useRef(send);
   latest.current = send;
   const stop = useCallback(() => {
+    // Every key and every press comes by here, and without a hold there is nothing to draw.
+    if (!timer.current) return;
     clearTimeout(timer.current);
     timer.current = undefined;
     setOn(false);

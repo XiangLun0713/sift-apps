@@ -21,12 +21,14 @@ export const Row = ({
   </div>
 );
 
-export const Switch = ({ name, on, onChange }: { name: string; on: boolean; onChange(on: boolean): void }) => (
+type SwitchProps = { name: string; on: boolean; disabled?: boolean; onChange(on: boolean): void };
+export const Switch = ({ name, on, disabled, onChange }: SwitchProps) => (
   <input
     type="checkbox"
     className="switch"
     aria-label={name}
     checked={on}
+    disabled={disabled}
     onChange={(e) => onChange(e.target.checked)}
   />
 );
