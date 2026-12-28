@@ -8,6 +8,7 @@ import { follow } from './follow';
 import { fromLine, LAYOUT_IDS, preset, PRESETS } from './layouts';
 import { Mini } from './Mini';
 import { OwnLayouts } from './OwnLayouts';
+import { RepoLayouts } from './RepoLayouts';
 import type { LayoutState } from './useLayout';
 
 const STEPS: Partial<Record<KeyId, 1 | -1>> = { previousPlace: -1, previousPr: -1, nextPlace: 1, nextPr: 1 };
@@ -20,7 +21,8 @@ export const hiddenIn = ({ now, nameOf }: LayoutState) =>
   });
 
 /** The names of the layouts, each with a drawing of it. Its number, or the arrows and ⏎, picks one. */
-export function LayoutSheet({ sift: { layout }, onClose }: { sift: Sift; onClose(): void }) {
+export function LayoutSheet({ sift, onClose }: { sift: Sift; onClose(): void }) {
+  const { layout } = sift;
   const tiles = useRef<HTMLDivElement>(null);
   const pick = (id: string) => {
     layout.choose(id);
@@ -35,7 +37,8 @@ export function LayoutSheet({ sift: { layout }, onClose }: { sift: Sift; onClose
     toChosen();
     const all = () => [...(tiles.current?.querySelectorAll('button') ?? [])];
     const down = (e: KeyboardEvent) => {
-      if (e.metaKey || e.ctrlKey || e.altKey || e.repeat || e.target instanceof HTMLInputElement) return;
+      if (e.metaKey || e.ctrlKey || e.altKey || e.repeat) return;
+      if (e.target instanceof HTMLInputElement || e.target instanceof HTMLSelectElement) return;
       const id = LAYOUT_IDS.find((l) => PRESETS[l].key === e.key);
       const key = pressed(e);
       const by = key && STEPS[key];
@@ -56,8 +59,9 @@ export function LayoutSheet({ sift: { layout }, onClose }: { sift: Sift; onClose
     <Sheet name="Layout" className="ask lays" onClose={onClose}>
       <h3>Layout</h3>
       <p className="mid">
-        Sift keeps the one you pick, for every PR. Drag a panel by its name to move it, or use the menu beside the name.
-        The list, the brief and the code show theirs at the top edge.
+        Sift keeps the one you pick{layout.remembers ? ', and in a PR it is for its repository' : ', for every PR'}.
+        Drag a panel by its name to move it, or use the menu beside the name. The list, the brief and the code show
+        theirs at the top edge.
       </p>
       <div className="tiles" ref={tiles}>
         {LAYOUT_IDS.map((id) => (
@@ -99,6 +103,7 @@ export function LayoutSheet({ sift: { layout }, onClose }: { sift: Sift; onClose
               className="btn sm"
               key={id}
               onClick={() => {
+                layout.unhide(id);
                 layout.show(id);
                 onClose();
                 follow(id);
@@ -109,6 +114,7 @@ export function LayoutSheet({ sift: { layout }, onClose }: { sift: Sift; onClose
           ))}
         </div>
       )}
+      <RepoLayouts sift={sift} />
     </Sheet>
   );
 }

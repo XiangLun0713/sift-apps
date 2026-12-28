@@ -52,7 +52,8 @@ test('a layout is saved, kept after a restart, shared as a code, removed and add
   await expect(tile(sift, 'Evening')).toHaveAttribute('aria-pressed', 'true');
   await button(sift, 'Remove').click();
   await sift.press('1');
-  await sift.choose('Comments', 'Back to the brief');
+  // Nobody has gone into a PR since the restart, so this is the usual one, in which nothing was moved.
+  await expect(sift.panel('panels/comments')).toHaveCount(0);
 
   await sift.press('l');
   await button(sift, 'Add one from a code').click();
