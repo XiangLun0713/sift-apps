@@ -5,6 +5,7 @@ import type { Rows } from '../app/useRows';
 import { onceDrawn } from '../app/useScroll';
 import { fileKey } from '../model';
 import type { LayoutState } from '../panels/useLayout';
+import type { SectionState } from '../shell/slots';
 import { namesOf, WORD } from './names';
 import { textOf } from './rows';
 import type { Trail } from './useTrail';
@@ -13,6 +14,11 @@ import type { Trail } from './useTrail';
 type Answer = { found?: Found | null; error?: string };
 const NONE: string[] = [];
 const SECTION = 'reading-aids/uses';
+function stateOf(answer: Answer | undefined, getting: boolean, uses: number): SectionState | undefined {
+  if (getting) return 'loading';
+  if (answer?.error) return 'failed';
+  return answer?.found && !uses ? 'empty' : undefined;
+}
 
 export type UsesState = ReturnType<typeof useUses>;
 /** Who else uses the names that a PR changes, by name, from the code on this Mac. */
@@ -74,6 +80,7 @@ export function useUses({ pr }: Rows, { show }: LayoutState, { row }: Trail, { s
     outside,
     inside,
     count: answer?.found ? `${outside.length}${answer.found.more ? '+' : ''}` : undefined,
+    state: stateOf(answer, getting.includes(code), outside.length + inside.length),
     getting: getting.includes(code),
     ask,
     pick,

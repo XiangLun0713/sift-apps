@@ -2,6 +2,7 @@
 //! you go to the pet. It decides nothing. It draws what the main window tells it, and passes on what you ask it.
 
 use crate::{app::reveal, feature};
+use ground::Ground;
 use screens::{Places, Pointer, WINDOWS};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
@@ -11,14 +12,28 @@ use std::{
 };
 use tauri::{AppHandle, Emitter, State, WebviewWindow};
 
+mod ground;
 mod over;
 mod screens;
 mod windows;
 
-feature![set_pet, pet_now, pet_pointer, pet_takes, ask_pet];
+feature![
+    set_pet,
+    pet_now,
+    pet_pointer,
+    pet_ground,
+    pet_takes,
+    ask_pet
+];
 
 /// All that the windows of the pet may ask for. Everything else is refused before it runs.
-const ITS_OWN: &[&str] = &["pet_now", "pet_pointer", "pet_takes", "ask_pet"];
+const ITS_OWN: &[&str] = &[
+    "pet_now",
+    "pet_pointer",
+    "pet_ground",
+    "pet_takes",
+    "ask_pet",
+];
 
 /// Whether a window may use a command. Only the main window has all of them.
 pub fn may_use(window: &str, command: &str) -> bool {
@@ -77,23 +92,46 @@ fn pet_now(now: State<'_, Now>) -> Option<Value> {
     now.told()
 }
 
-/// Where the pointer is, from the top left of this window of the pet. It has to ask, because the window gets no mouse.
+/// Where the pointer is, from the top left of this window of the pet, and whether a button is down. It has to ask,
+/// because the window gets no mouse.
 /// Nothing when the pointer is over another screen: the window there is told to look, and this one can stop.
 #[tauri::command]
 fn pet_pointer(
     app: AppHandle,
     window: WebviewWindow,
     now: State<'_, Now>,
-) -> Result<Option<(f64, f64)>, String> {
+) -> Result<Option<(f64, f64, bool)>, String> {
     let at = windows::pointer(&app).map_err(|e| e.to_string())?;
     let found = now.places().pointer(window.label(), at);
     if let Some(Pointer::Elsewhere { new: true }) = found {
         app.emit("pet-look", ()).map_err(|e| e.to_string())?;
     }
     Ok(match found {
-        Some(Pointer::Here(x, y)) => Some((x, y)),
+        Some(Pointer::Here(x, y)) => Some((x, y, ground::pressed())),
         _ => None,
     })
+}
+
+/// The windows on the screen of this window of the pet, in numbers only. Nothing while it may not walk on them.
+/// Not on the main thread, so that Sift never waits for it.
+#[tauri::command(async)]
+fn pet_ground(
+    app: AppHandle,
+    window: WebviewWindow,
+    now: State<'_, Now>,
+) -> Result<Option<Ground>, String> {
+    if now.told().is_none_or(|pet| pet["windows"] != true) {
+        return Ok(None);
+    }
+    let seen = ground::seen();
+    let Some((ground, moved)) = now.places().ground(window.label(), &seen) else {
+        return Ok(None);
+    };
+    // You went to another screen, and the pet there hears that it is its turn.
+    if moved {
+        app.emit("pet-ground", ()).map_err(|e| e.to_string())?;
+    }
+    Ok(Some(ground))
 }
 
 /// While it takes the mouse, a press goes to the pet and not to what lies under it.
@@ -130,7 +168,17 @@ mod tests {
             let its: Vec<&str> = (all.iter().copied())
                 .filter(|c| may_use(window, c))
                 .collect();
-            assert_eq!(its, ["pet_now", "pet_pointer", "pet_takes", "ask_pet"]);
+            assert_eq!(its, ITS_OWN);
+            assert_eq!(
+                its,
+                [
+                    "pet_now",
+                    "pet_pointer",
+                    "pet_ground",
+                    "pet_takes",
+                    "ask_pet"
+                ]
+            );
         }
         assert!(all.iter().all(|c| may_use("main", c)));
         for wrong in [

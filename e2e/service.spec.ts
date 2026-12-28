@@ -167,8 +167,11 @@ test('its approval moves nothing: the list, the risk and the buttons are as for 
 
 test('you name it in Settings, and a wrong name is refused in words', async ({ sift, page }) => {
   await start(sift, { service: '', pr: { latestReviews: review(HEAD) } });
-  await sift.settings('Claude');
+  await sift.press('Meta+k');
+  await sift.type('own service');
+  await sift.dialog('Search').locator('.o', { hasText: 'Your own service' }).click();
   const box = sift.brief.getByRole('textbox', { name: 'Your own service' });
+  await expect(box).toBeInViewport();
   await page.evaluate(() => {
     window.__fake.world.fails.save_settings = '“helper bot” is not a GitHub name';
   });

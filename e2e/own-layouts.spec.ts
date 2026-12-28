@@ -97,8 +97,8 @@ test('a panel you do not have is named first, and stands in its place once you a
   expect((await sift.panel('code').boundingBox())!.width).toBe(1512 - 750);
 
   await sift.settings('Plugins');
-  await sift.brief.getByRole('button', { name: 'Count files', exact: true }).click();
-  await sift.diff.getByRole('button', { name: 'Add to the brief' }).click();
+  await sift.brief.getByRole('button', { name: 'Count files' }).click();
+  await sift.diff.getByRole('button', { name: 'Add', exact: true }).click();
   await sift.press('Escape');
   await expect(sift.panel('plugins/Count files')).toHaveAttribute('data-place', 'right');
   await expect(sift.panel('plugins/Count files')).toContainText('1 files');

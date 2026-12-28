@@ -9,9 +9,9 @@ async function openPlugins(sift: Sift) {
   await sift.settings('Plugins');
 }
 async function add(sift: Sift, name: string) {
-  await sift.brief.getByRole('button', { name, exact: true }).click();
-  await sift.diff.getByRole('button', { name: 'Add to the brief' }).click();
-  await expect(sift.toast).toContainText(`${name} is now a section in the brief`);
+  await sift.brief.getByRole('button', { name: new RegExp(`^${name}`) }).click();
+  await sift.diff.getByRole('button', { name: 'Add', exact: true }).click();
+  await expect(sift.toast).toContainText(`${name} is on`);
 }
 
 test('an example becomes a folded section, which runs only once it is open', async ({ sift, page }) => {
@@ -180,7 +180,7 @@ test('a plugin is changed, switched off and removed, and its code can be saved a
     code: 'pr => [{ text: "hi" }]',
     was: 'pr => []',
   });
-  const shown = sift.brief.getByLabel('Show Stay quiet in the brief');
+  const shown = sift.brief.getByLabel('Turn on Stay quiet');
   await shown.uncheck();
   await sift.press('Escape');
   await sift.pick('Change sign-in');
@@ -189,19 +189,19 @@ test('a plugin is changed, switched off and removed, and its code can be saved a
   await openPlugins(sift);
   await sift.diff.getByRole('button', { name: 'Remove' }).click();
   await expect(shown).toHaveCount(0);
-  await sift.diff.getByRole('button', { name: 'Add to the brief' }).click();
+  await sift.diff.getByRole('button', { name: 'Add', exact: true }).click();
   await expect(shown).toBeChecked();
   // The file has another name than the one it would write over.
   await sift.brief.getByRole('button', { name: 'Count files' }).click();
   await sift.diff.getByLabel('Name of the plugin').fill('Stay quiet');
-  await sift.diff.getByRole('button', { name: 'Add to the brief' }).click();
+  await sift.diff.getByRole('button', { name: 'Add', exact: true }).click();
   await expect(sift.toast).toContainText('There is already a plugin called “Stay quiet”');
   // A file added by another app is there once you come back, and is off.
   await page.evaluate(() => {
     sessionStorage.setItem('fake.plugins', '[{"name":"From disk","code":"pr => []","problem":null}]');
     dispatchEvent(new Event('focus'));
   });
-  await expect(sift.brief.getByLabel('Show From disk in the brief')).not.toBeChecked();
+  await expect(sift.brief.getByLabel('Turn on From disk')).not.toBeChecked();
 });
 
 test('a plugin can reach nothing that approves, posts or merges', async ({ sift }) => {

@@ -1,8 +1,11 @@
 import { useEffect, useState } from 'react';
+import type { Plugin } from '../api';
 import type { Sift } from '../app/useSift';
 import { called, type Pr } from '../model';
 import { Switch } from '../settingParts';
-import { Drawn } from './Drawn';
+import { useWrong } from './live';
+import { fillsWords } from './places';
+import { Tried } from './Tried';
 import type { Plugins } from './usePlugins';
 import './plugins.css';
 
@@ -18,8 +21,8 @@ export function PluginList({ plugins, sift }: Props) {
     <>
       <h1>Plugins</h1>
       <p className="mid">
-        A plugin is one function. A PR goes in, and a section in the brief comes out. It sees the code, so it gets no
-        network, no files and nothing it could act with.
+        A plugin reads a PR and adds to what Sift shows, under its own name. It cannot change or hide anything. It sees
+        the code, so it gets no network, no files and nothing it could act with.
       </p>
       <h2>Yours</h2>
       {!all.length && <p className="mid">You have none yet. Start from an example, and save it.</p>}
@@ -33,11 +36,16 @@ export function PluginList({ plugins, sift }: Props) {
               onClick={() => setWriting({ name: p.name, code: p.code, was: p.code })}
             >
               {p.name}
-              {p.problem && <small className="wrong">{p.problem}</small>}
+              {p.problem ? (
+                <small className="wrong">{p.problem}</small>
+              ) : (
+                <small className="mid">{fillsWords(p.fills)}</small>
+              )}
+              {plugins.isOn(p.name) && !p.problem && <Wrong plugin={p} prs={prs} />}
             </button>
             {!p.problem && (
               <Switch
-                name={`Show ${p.name} in the brief`}
+                name={`Turn on ${p.name}`}
                 on={plugins.isOn(p.name)}
                 onChange={(to) => plugins.flip(p.name, to)}
               />
@@ -58,6 +66,7 @@ export function PluginList({ plugins, sift }: Props) {
               onClick={() => setWriting({ name: p.name, code: p.code, was: null })}
             >
               {p.name}
+              <small className="mid">{fillsWords(p.fills)}</small>
             </button>
           </li>
         ))}
@@ -84,6 +93,18 @@ export function PluginList({ plugins, sift }: Props) {
   );
 }
 
+/** The first thing that went wrong with a plugin that is on, so that nothing is thrown away in silence. */
+function Wrong({ plugin, prs }: { plugin: Plugin; prs: Pr[] }) {
+  const { first, more } = useWrong(plugin.code, prs);
+  if (!first) return null;
+  return (
+    <small className="wrong">
+      {called(first.key)}: {first.what}
+      {more > 0 && ` The same or more on ${more} other ${more === 1 ? 'PR' : 'PRs'}.`}
+    </small>
+  );
+}
+
 /** Runs what you are writing, once you stop typing for a moment. */
 function Try({ plugins, pr }: { plugins: Plugins; pr: Pr }) {
   const { code } = plugins.writing;
@@ -92,11 +113,7 @@ function Try({ plugins, pr }: { plugins: Plugins; pr: Pr }) {
     const t = setTimeout(() => setStill(code), 300);
     return () => clearTimeout(t);
   }, [code]);
-  return still.trim() ? (
-    <Drawn key={pr.key} runs={plugins.runs} code={still} pr={pr} writing />
-  ) : (
-    <p className="mid">Write a function first.</p>
-  );
+  return still.trim() ? <Tried key={pr.key} code={still} pr={pr} /> : <p className="mid">Write a function first.</p>;
 }
 
 /** The code of the plugin you are writing. */
@@ -132,7 +149,7 @@ export function PluginCode({ plugins }: { plugins: Plugins }) {
           </button>
         )}
         <button type="submit" className="btn main" disabled={same || !name.trim() || !code.trim()}>
-          {was === null ? 'Add to the brief' : same ? 'Saved' : 'Save'}
+          {was === null ? 'Add' : same ? 'Saved' : 'Save'}
         </button>
       </div>
       <textarea
@@ -146,11 +163,19 @@ export function PluginCode({ plugins }: { plugins: Plugins }) {
       <div className="mid">
         <p>
           It gets <code>id</code>, <code>repo</code>, <code>title</code>, <code>by</code>, <code>risk</code> and{' '}
-          <code>files</code>, each with its <code>path</code> and the lines <code>added</code> and <code>removed</code>.
+          <code>files</code>, each with its <code>path</code>, the lines <code>added</code> and <code>removed</code>,
+          and in <code>addedAt</code> the numbers of the added ones.
         </p>
         <p>
           It gives back a list of <code>{"{ text: '' }"}</code>, <code>{"{ big: 1, label: '' }"}</code>,{' '}
-          <code>{"{ list: [''] }"}</code> or <code>{"{ bars: [['', 1]] }"}</code>.
+          <code>{"{ list: [''] }"}</code> or <code>{"{ bars: [['', 1]] }"}</code>. With{' '}
+          <code>{"at: { path: '', line: 1 }"}</code> a part leads to a line.
+        </p>
+        <p>
+          To fill other places, write{' '}
+          <code>{"{ fills: ['list', 'code'], run: (pr) => ({ list: [], code: [] }) }"}</code>. The places are{' '}
+          <code>panel</code>, <code>brief</code>, <code>comments</code>, <code>log</code>, <code>list</code> for two
+          short words and <code>code</code> for marks such as <code>{"{ path: '', line: 1, text: '' }"}</code>.
         </p>
       </div>
     </form>

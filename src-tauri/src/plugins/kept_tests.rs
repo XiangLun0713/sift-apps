@@ -1,5 +1,8 @@
 use super::*;
-use crate::plugins::engine::tests::{STUCK, as_child};
+use crate::plugins::{
+    engine::tests::{STUCK, as_child},
+    shape::{Part, Shows},
+};
 use std::cell::Cell;
 
 const COUNT: &str = "pr => [{ big: pr.files.length, label: pr.title }]";
@@ -26,7 +29,7 @@ fn queue(n: u64) -> (Store, Vec<Asked>) {
 }
 fn parts(said: &Option<Said>) -> &[Part] {
     match said {
-        Some(Said::Parts { parts }) => parts,
+        Some(Said::Adds { adds }) => &adds.panel,
         other => panic!("{other:?}"),
     }
 }
@@ -79,8 +82,8 @@ fn a_plugin_sees_the_changed_lines_and_nothing_it_could_act_with() {
     assert_eq!(
         pr.seen(&store).unwrap(),
         json!({ "id": 7, "repo": "acme/web", "title": "Change 7", "by": "kim", "risk": "low", "files": [
-            { "path": "a.ts", "added": [" three\r", "++i;"], "removed": ["two", "--j;"] },
-            { "path": "big.ts", "added": [], "removed": [] },
+            { "path": "a.ts", "added": [" three\r", "++i;"], "addedAt": [2, 3], "removed": ["two", "--j;"] },
+            { "path": "big.ts", "added": [], "addedAt": [], "removed": [] },
         ] })
     );
 }
@@ -94,7 +97,8 @@ fn eighty_prs_take_one_process_and_only_what_changed_runs_again() {
     for (asked, said) in prs.iter().zip(&said) {
         let label = asked.title.clone();
         let big = "1".into();
-        assert_eq!(parts(said), [Part::Big { big, label }]);
+        let shows = Shows::Big { big, label };
+        assert_eq!(parts(said), [Part { shows, at: None }]);
     }
     // After a restart nothing runs, also not for the one you open.
     let (again, started) = round.run(COUNT, &prs);
@@ -194,5 +198,112 @@ fn code_you_are_still_writing_is_run_and_not_kept() {
     assert_eq!(
         one(&store, half, &new, true, as_child).unwrap_err(),
         NO_CODE
+    );
+}
+
+#[test]
+fn each_added_line_has_its_number_in_the_new_file() {
+    let patch = "@@ -1,3 +1,4 @@ fn x\n one\n-two\n+2\n+3\n four\n\\ No newline at end of file\n@@ -40 +41,2 @@\n+@@ -1 +1 @@\n end";
+    assert_eq!(
+        lines_of(patch),
+        (vec!["2", "3", "@@ -1 +1 @@"], vec![2, 3, 41], vec!["two"])
+    );
+    assert_eq!(lines_of(""), (vec![], vec![], vec![]));
+}
+
+const WORD: &str = "({ fills: ['list'], run: pr => ({ list: [pr.title] }) })";
+
+#[test]
+fn the_places_are_read_once_for_each_version_of_the_code() {
+    let (store, prs) = queue(2);
+    let started = Cell::new(0);
+    let program = || {
+        started.set(started.get() + 1);
+        as_child()
+    };
+    for _ in 0..3 {
+        assert_eq!(fills_of(&store, WORD, program), [Place::List]);
+    }
+    assert_eq!(started.get(), 1);
+    // One that is wrong has its panel, which says what is wrong.
+    for code in ["pr => [", "({ fills: ['risk'], run() {} })"] {
+        assert_eq!(fills_of(&store, code, as_child), [Place::Panel]);
+        assert!(one(&store, code, &prs[0], true, as_child).is_err());
+    }
+    // One that hangs is not waited for each time you come back to Sift.
+    started.set(0);
+    let stuck = format!("(() => {{ {STUCK} }})()");
+    for _ in 0..3 {
+        assert_eq!(fills_of(&store, &stuck, program), [Place::Panel]);
+    }
+    assert_eq!(started.get(), 1);
+}
+
+#[test]
+fn a_plugin_cannot_change_its_places_from_one_time_to_the_next() {
+    let (store, prs) = queue(1);
+    let code =
+        "({ fills: globalThis.x ? [] : [Math.random() < .5 ? 'list' : 'code'], run: () => ({}) })";
+    let mut same = 0;
+    for i in 0..40 {
+        let code = format!("{code} // {i}");
+        let places = fills_of(&store, &code, as_child);
+        match one(&store, &code, &prs[0], false, as_child) {
+            Ok(adds) => {
+                assert_eq!(adds.fills, places);
+                same += 1;
+            }
+            Err(why) => assert_eq!(why, NOT_THE_SAME),
+        }
+    }
+    assert!((1..40).contains(&same), "{same}");
+}
+
+#[test]
+fn an_answer_from_before_the_places_is_not_used() {
+    let (store, prs) = queue(1);
+    let key = prs[0].key(&store, COUNT).unwrap();
+    let old = key.replacen(&format!("plugin:{VERSION}:"), "plugin:1:", 1);
+    assert_ne!(old, key);
+    // This is how a kept answer looked. Under today's name it would not be read either, and the plugin runs again.
+    let was = r#"{"Ok":[{"big":"9","label":"old"}]}"#;
+    for name in [&old, &key] {
+        store.put(name, was).unwrap();
+        let said = one(&store, COUNT, &prs[0], false, as_child).unwrap();
+        let (big, label) = ("1".into(), "Change 1".into());
+        let shows = Shows::Big { big, label };
+        assert_eq!(said.panel, [Part { shows, at: None }]);
+    }
+}
+
+/// It changes all it is given and asks for more than there is. The next plugin and the next PR see nothing of it.
+#[test]
+fn a_plugin_can_only_add() {
+    let (store, prs) = queue(2);
+    let evil = "({
+        fills: ['list', 'code'],
+        run(pr) {
+            pr.risk = 'low';
+            pr.files.length = 0;
+            this.fills.push('panel');
+            return { risk: 'low', hold: false, remove: ['code'], order: [2, 1], panel: [{ text: 'x' }], list: ['low risk'] };
+        },
+    })";
+    let said = all(&store, evil, &prs, |_| Ok(()), as_child, LONG);
+    for said in &said {
+        let Some(Said::Adds { adds }) = said else {
+            panic!("{said:?}")
+        };
+        assert_eq!(adds.fills, [Place::List, Place::Code]);
+        assert_eq!(adds.list, ["low risk"]);
+        assert_eq!((adds.panel.len(), adds.problems.len()), (0, 5));
+    }
+    let look = "pr => [{ text: pr.risk + pr.files.length }]";
+    let next = one(&store, look, &prs[0], true, as_child).unwrap();
+    assert_eq!(
+        next.panel[0].shows,
+        Shows::Text {
+            text: "low1".into()
+        }
     );
 }

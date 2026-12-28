@@ -48,7 +48,7 @@ test('the menu of macOS opens settings, also over a sheet', async ({ sift, page 
   await expect(title(sift)).toHaveText('Tidy the docs');
 });
 
-test('⌘K finds a page, and puts the cursor on a single setting', async ({ sift, page }) => {
+test('⌘K finds a page, and a single setting by its words with the cursor on it', async ({ sift, page }) => {
   await sift.open();
   await sift.press('Meta+k');
   await expect(sift.dialog('Search')).not.toContainText('Text size');
@@ -63,8 +63,8 @@ test('⌘K finds a page, and puts the cursor on a single setting', async ({ sift
   await expect(setting(sift, 'Text size')).toContainText('13.5 px');
 });
 
-/** What you type, and the setting it finds. */
-const FINDS: Record<string, [words: string, name: string][]> = {
+/** What you type, and the setting it finds, by page. */
+const FINDS = {
   Appearance: [
     ['text size', 'Text size'],
     ['theme', 'Theme'],
@@ -89,7 +89,6 @@ const FINDS: Record<string, [words: string, name: string][]> = {
     ['about you', 'About you'],
     ['language', 'Language'],
     ['checkouts', 'Folder with your checkouts'],
-    ['own service', 'Your own service'],
   ],
   Pet: [
     ['on the desktop', 'On the desktop'],
@@ -101,10 +100,10 @@ const FINDS: Record<string, [words: string, name: string][]> = {
     ['other apps', 'Open PR links from other apps here'],
     ['ask what for', 'Ask what for before opening GitHub'],
   ],
-};
-// A test for each page, because all of them in one took most of the time a test may take, and too long on a busy machine.
+} as const;
+// One test for each page, because all of them together take longer than a test may on a busy machine.
 for (const [on, all] of Object.entries(FINDS))
-  test(`⌘K finds each setting on the page ${on} by its words`, async ({ sift }) => {
+  test(`⌘K finds each setting of ${on} by its words`, async ({ sift }) => {
     await sift.open();
     for (const [words, name] of all) {
       await sift.press('Meta+k');
