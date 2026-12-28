@@ -5,7 +5,7 @@ import { keyLabel } from '../keys';
 import { barNeeds } from '../panels/narrow';
 import { isPage } from '../shell/slots';
 import { spaceItems } from '../spaces/spaceItems';
-import { Update } from '../Update';
+import { Ready } from '../update/Ready';
 import { laterWords } from '../when';
 import './bar.css';
 import { type BarItem, BarMenu } from './BarMenu';
@@ -35,7 +35,7 @@ function BarButton({ name, id, icon, run, open, news }: BarItem) {
 
 /** The bar at the top. In focus mode it shows how far you are instead. */
 export function Header({ sift, synced }: { sift: Sift; synced: string }) {
-  const { queue, rows, moves, sheet, notices, news, spaces } = sift;
+  const { queue, rows, moves, sheet, news, spaces, updates } = sift;
   const { status, count } = queue;
   const { text } = sift.look;
   const tight = useBelow(barNeeds(text) + (spaces.many ? 12 * text : 0));
@@ -105,7 +105,7 @@ export function Header({ sift, synced }: { sift: Sift; synced: string }) {
               ? `Claude is reading ${status.reading} ${status.reading === 1 ? 'PR' : 'PRs'}`
               : ''}
         </span>
-        <Update onSay={notices.say} />
+        <Ready updates={updates} />
         {spaces.many && !tight && (
           <BarMenu name={`Workspace: ${spaces.name}`} className="btn bare space" items={spaceItems(spaces)}>
             <span>{spaces.name}</span>

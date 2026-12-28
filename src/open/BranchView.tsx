@@ -3,6 +3,7 @@ import { ago, num, Words } from '../bits';
 import { Key } from '../Key';
 import type { Pr } from '../model';
 import { priceOf } from './branch';
+import type { All } from './useAll';
 import type { Open } from './useOpen';
 
 type Props = { own: Open; branch: Pushed; mine: Pr[] };
@@ -127,7 +128,7 @@ export function BranchBrief({ own, branch, mine, onGo }: Props & { onGo(id: stri
   );
 }
 
-export function BranchActions({ own, branch }: { own: Open; branch: Pushed }) {
+export function BranchActions({ own, branch }: { own: All; branch: Pushed }) {
   const sent = own.isSent(branch);
   if (sent) return <span className="mid">{sent.charAt(0).toUpperCase() + sent.slice(1)}</span>;
   return (
@@ -140,6 +141,11 @@ export function BranchActions({ own, branch }: { own: Open; branch: Pushed }) {
       >
         Open a PR <Key id="go" />
       </button>
+      {(own.lookOf(branch)?.commits.length ?? 0) > 1 && (
+        <button type="button" className="btn" onClick={() => own.stacking.fromBranch(branch)}>
+          Cut into a stack
+        </button>
+      )}
       <button type="button" className="btn" onClick={() => own.hide(branch)}>
         Hide
       </button>

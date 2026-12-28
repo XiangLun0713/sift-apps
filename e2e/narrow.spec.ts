@@ -267,10 +267,10 @@ test('the title bar holds an update and a failed sync at the largest text', asyn
   await size(page, 720);
   await set(page, { text: 18 });
   await sift.open((w) => {
-    w.answers.newer_version = '12.10.10';
+    w.updates.now.ready = '12.10.10';
     w.status.problem = 'GitHub did not answer';
   });
-  await expect(page.locator('#bar')).toContainText('Update to');
+  await expect(page.locator('#bar')).toContainText('Restart for');
   await expect(page.getByRole('button', { name: 'Search or jump to a PR' })).toBeInViewport({ ratio: 1 });
   expect(await around(page)).toEqual([]);
   // Every machine has another font, so it must also fit in a wide one.

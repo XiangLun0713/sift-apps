@@ -23,6 +23,8 @@ export type Config = {
   sync: Times;
   /** Whether you may send things of your own in to the marketplace, where everyone can read them. */
   send: boolean;
+  /** Whether Sift may join PRs into one stack on GitHub. Off until that was tried on a real repository. */
+  stacks: boolean;
 };
 export type Tool = 'ready' | 'missing' | 'out';
 /** `owners` holds your organisations first, then your own account. */
