@@ -1,7 +1,9 @@
 import { feature } from '../feature';
+import { beside } from '../pages/Beside';
+import { Brings } from './Brings';
 import { ChooseRepos } from './ChooseRepos';
 import { and, missingWords } from './repos';
-import { ReposPage } from './ReposPage';
+import { chosenNow, ReposPage } from './ReposPage';
 import { ID, ROW, useAllowed } from './useAllowed';
 
 /** The repositories Sift may touch, and how much waits for you in others. */
@@ -49,7 +51,11 @@ export const allowed = feature({
       name: 'Repositories',
       group: 'Work',
       at: 1,
-      brief: () => <ReposPage sift={sift} own={own} />,
+      ...beside(
+        sift,
+        () => <ReposPage sift={sift} own={own} />,
+        () => <Brings sift={sift} chosen={chosenNow(sift, own)} missing={own.missing} />,
+      ),
     },
   ],
   Sheet: ChooseRepos,

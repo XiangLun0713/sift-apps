@@ -3,7 +3,7 @@ import { Row, Switch } from '../settingParts';
 /** The switch, and what it means to turn it on. */
 export function TerminalPage({ on, turn }: { on: boolean; turn(on: boolean): void }) {
   return (
-    <div>
+    <div className="setpage">
       <h1>Terminal</h1>
       <Row
         name="Terminal"
