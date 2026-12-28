@@ -9,6 +9,7 @@ use crate::{
     poll::{SYNCED, poll},
     setup,
     store::Store,
+    terminal,
 };
 use serde::Serialize;
 use std::thread;
@@ -71,6 +72,9 @@ fn save_settings(app: AppHandle, next: Config) -> Result<(), String> {
         app.state::<Shared>().lock().unwrap().missing = None;
     }
     let _ = app.emit("changed", ());
+    if !next.terminal {
+        terminal::shut(&app)?;
+    }
     if other_list || before.reading != next.reading {
         thread::spawn(move || poll(&app));
     }

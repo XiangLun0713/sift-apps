@@ -14,6 +14,8 @@ export type Config = {
   language: string;
   code: string;
   risk: RiskRules | null;
+  /** A terminal in Sift. Off until you turn it on. */
+  terminal: boolean;
 };
 export type Tool = 'ready' | 'missing' | 'out';
 /** `owners` holds your organisations first, then your own account. */

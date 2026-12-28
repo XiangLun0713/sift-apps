@@ -7,7 +7,7 @@ const setting = (sift: Sift, name: string) => sift.brief.locator(`[data-setting=
 const PAGES = {
   Experience: ['Appearance', 'Pet', 'Keyboard', "What's new"],
   Work: ['Repositories', 'Sync and alerts', 'Risk', 'Comments', 'Your judgement', 'Asked and given'],
-  Connections: ['Claude', 'AI sessions', 'Plugins', 'Phone', 'Links'],
+  Connections: ['Claude', 'AI sessions', 'Plugins', 'Phone', 'Terminal', 'Links'],
 };
 
 test('every page opens from ⌘, in three groups, and ⌘, comes back to the last one', async ({ sift, page }) => {

@@ -10,7 +10,7 @@ const FAST: Job[] = [
   ['format', ['bun', 'fmt', '--check']],
   ['lint', ['bun', 'scripts/lint.ts']],
   ['rules', ['bun', 'scripts/rules.ts']],
-  ['unit tests', ['bun', 'test', 'src', 'scripts', './phone']],
+  ['unit tests', ['bun', 'test', 'src', 'scripts', './phone', './terminal']],
 ];
 const SCREEN: Job = ['screen tests', ['bun', 'scripts/ui.ts', 'build'], ['bunx', 'playwright', 'test']];
 /** Measures time, so it runs by itself once everything else is done. */

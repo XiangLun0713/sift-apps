@@ -1,0 +1,215 @@
+/** The page of the terminal. It stands inside Sift's window, but it is a page of its own, and only it reaches a shell. */
+import { type Here, type Look, shell } from '../src/api/shell';
+import './index.css';
+import { ask, button, isAsking, make } from './dom';
+import { actOf, starts } from './keys';
+import { asksFirst, clean } from './paste';
+import { fit, restyle } from './screen';
+import { Tab } from './tab';
+
+let shows = false;
+let look: Look = { dark: true, code: 12, text: 13 };
+let here: Here | null = null;
+let tabs: Tab[] = [];
+/** The repository in front. It follows the PR you go to. */
+let front = '';
+let problem = '';
+
+const tabRow = make('div', { id: 'tabs' });
+const where = make('span', { id: 'where' });
+const author = make('span', { id: 'author' });
+const go = button("Go to this PR's folder", () => void move());
+const again = button('Start again', () => void start());
+const room = make('div', { id: 'room' });
+const empty = make('button', { type: 'button', id: 'empty', onclick: () => void start() });
+const lost = make('div', { id: 'empty' });
+room.append(empty, lost);
+document.body.append(make('header', { id: 'top' }, tabRow, where, go, again, author), room);
+
+const tabOf = (repo: string) => tabs.find((t) => t.repo === repo);
+const short = (repo: string) => repo.slice(repo.indexOf('/') + 1);
+/** A shell can only start for the PR you are on. */
+const canStart = () => !!here?.yours && here.repo === front;
+
+function drawTabs() {
+  const all = [...tabs.map((t) => t.repo), ...(here && !tabOf(here.repo) ? [here.repo] : [])];
+  tabRow.replaceChildren(
+    ...all.map((repo) => {
+      const name = button(short(repo), () => bring(repo), '');
+      name.title = repo;
+      name.setAttribute('aria-pressed', String(repo === front));
+      const item = make('span', { className: repo === front ? 'on' : '' }, name);
+      const tab = tabOf(repo);
+      if (tab) {
+        const close = button('×', () => void shut(tab), '');
+        close.title = 'Close';
+        close.setAttribute('aria-label', `Close ${short(repo)}`);
+        item.append(close);
+      }
+      return item;
+    }),
+  );
+}
+
+function draw() {
+  const tab = tabOf(front);
+  const mine = here?.repo === front ? here : null;
+  const place = tab?.started ?? mine?.yours;
+  drawTabs();
+  where.replaceChildren(...(place ? [make('b', {}, place.folder), ` on ${place.branch}`] : []));
+  where.title = place ? `Opened in ${place.folder}` : '';
+  const own = mine?.own;
+  go.hidden = !own || place?.folder === own.folder;
+  go.title = own ? `${own.folder} on ${own.branch}` : '';
+  again.hidden = !tab || tab.live || tab.starting || !canStart();
+  author.textContent = mine?.author ? `${mine.author} wrote this PR. Its code runs with your rights.` : '';
+  author.title = author.textContent;
+  for (const t of tabs) t.box.hidden = t !== tab;
+  const why = problem || mine?.problem || '';
+  const begins = !tab?.started && !why && canStart();
+  empty.hidden = !begins;
+  empty.textContent = tab?.starting ? 'Starting' : `Click or type to start a shell in ${mine?.yours?.folder ?? ''}`;
+  lost.hidden = begins || !!tab?.started;
+  lost.replaceChildren(
+    ...(why
+      ? [
+          make('p', {}, why),
+          mine?.problem
+            ? button('Choose the folder with your checkouts', () => void shell.pass('settings'))
+            : button('Try again', () => {
+                problem = '';
+                draw();
+              }),
+        ]
+      : [make('p', {}, mine ? 'Looking for your copy' : 'Select a PR to get a shell in its repository.')]),
+  );
+}
+
+function focus() {
+  const tab = tabOf(front);
+  if (isAsking()) return;
+  if (tab?.started) tab.term.focus();
+  else empty.focus();
+}
+
+function bring(repo: string) {
+  front = repo;
+  problem = '';
+  draw();
+  const tab = tabOf(repo);
+  if (tab) fit(tab.term, tab.box);
+  if (document.hasFocus()) focus();
+}
+
+/** Only what you do yourself comes here: a click, or a key. `typed` is that key. */
+async function start(own = false, typed = '') {
+  if (!shows || !here || !canStart()) return;
+  problem = '';
+  let tab = tabOf(front);
+  if (!tab) {
+    tab = new Tab(front, look, room, draw);
+    tabs.push(tab);
+  }
+  const begun = tab.start(here, own);
+  if (typed) tab.type(typed);
+  tab.term.focus();
+  try {
+    await begun;
+  } catch (e) {
+    problem = String(e);
+    if (!tab.started) remove(tab);
+    else draw();
+  }
+}
+
+/** Ends the shell, and says whether it did. What still runs in it is named first. */
+async function end(tab: Tab): Promise<boolean> {
+  if (!tab.live) return true;
+  const { id } = tab.started!;
+  const runs = await shell.end(id, false);
+  if (runs.length) {
+    const sure = await ask(`This still runs in ${short(tab.repo)}. End it?`, runs.join('\n'), 'End it');
+    if (!sure) return false;
+    await shell.end(id, true);
+  }
+  tab.live = false;
+  return true;
+}
+function remove(tab: Tab) {
+  tabs = tabs.filter((t) => t !== tab);
+  tab.remove();
+  bring(tabOf(front) || !here ? front : here.repo);
+}
+async function shut(tab: Tab) {
+  if (await end(tab)) remove(tab);
+}
+/** To the folder of the PR. One shell for each repository, so the one in your copy ends first. */
+async function move() {
+  const tab = tabOf(front);
+  if (!tab || (await end(tab))) await start(true);
+}
+
+function key(e: KeyboardEvent) {
+  const act = actOf(e, shows);
+  if (act === 'pass') {
+    if (isAsking() || tabOf(front)?.started) return;
+    // Nobody else keeps esc here, and macOS would leave full screen.
+    if (e.key === 'Escape') return e.preventDefault();
+    if (!starts(e) || !canStart() || (e.key === ' ' && e.target instanceof HTMLButtonElement)) return;
+    e.preventDefault();
+    e.stopImmediatePropagation();
+    return void start(false, e.key);
+  }
+  e.preventDefault();
+  e.stopImmediatePropagation();
+  // The key that brought you here can arrive once more, after the keyboard has moved.
+  if (act !== 'drop' && performance.now() - came > 250) void shell.pass(act);
+}
+let came = -1000;
+addEventListener('focus', () => {
+  came = performance.now();
+  void shell.look();
+  void tabOf(front)?.lookUp();
+  focus();
+});
+addEventListener('keydown', key, true);
+// What an input method writes comes without a key.
+addEventListener('beforeinput', (e) => !shows && e.preventDefault(), true);
+addEventListener(
+  'paste',
+  (e: ClipboardEvent) => {
+    e.preventDefault();
+    e.stopImmediatePropagation();
+    const tab = tabOf(front);
+    const text = clean(e.clipboardData?.getData('text/plain') ?? '');
+    if (!text || !shows || !tab?.live || isAsking()) return;
+    if (!asksFirst(text)) return tab.term.paste(text);
+    void ask(`Paste these ${text.trimEnd().split('\n').length} lines?`, text, 'Paste').then((yes) => {
+      if (yes && tab.live) tab.term.paste(text);
+    });
+  },
+  true,
+);
+// Text or a file that is dropped here would be typed without a word.
+for (const name of ['dragover', 'drop'] as const) addEventListener(name, (e) => e.preventDefault(), true);
+new ResizeObserver(() => {
+  const tab = tabOf(front);
+  if (tab) fit(tab.term, tab.box);
+}).observe(room);
+
+void shell.hear((news) => {
+  if (news.kind === 'ended') return tabs.find((t) => t.live && t.started?.id === news.id)?.ended();
+  const came = news.shows && !shows;
+  const other = news.here?.repo !== here?.repo;
+  ({ shows, look, here } = news);
+  const { style } = document.documentElement;
+  style.colorScheme = look.dark ? 'dark' : 'light';
+  style.fontSize = `${look.text}px`;
+  for (const t of tabs) restyle(t.term, look);
+  if (other && here) return bring(here.repo);
+  draw();
+  const tab = tabOf(front);
+  if (tab) fit(tab.term, tab.box);
+  if (came && document.hasFocus()) focus();
+});
+draw();

@@ -115,6 +115,7 @@ mod tests {
         "set_open",
         "hand_off",
         "decided",
+        "stand_terminal",
     ];
     /// With one as GitHub gives it.
     const RAW: &[&str] = &[
@@ -204,6 +205,16 @@ mod tests {
         "decide_suggestion",
         "permissions",
         "answer_permission",
+        "go_to_terminal",
+        "terminal_hear",
+        "terminal_look",
+        "terminal_start",
+        "terminal_write",
+        "terminal_size",
+        "terminal_took",
+        "terminal_branch",
+        "terminal_end",
+        "terminal_pass",
     ];
 
     fn args(command: &str, repo: &str) -> Value {

@@ -20,6 +20,7 @@ import { search } from './fake/search';
 import { sift } from './fake/sift';
 import { stack } from './fake/stack';
 import { talking } from './fake/talking';
+import { terminal } from './fake/terminal';
 import { uses } from './fake/uses';
 import { work } from './fake/work';
 import type { World } from './world';
@@ -33,7 +34,8 @@ declare global {
 }
 
 type Args = Record<string, unknown> & { pr?: { number: number } };
-type Tools = { keyOf(pr: unknown): string };
+/** `send` says something through a channel that the page gave along with a command. */
+type Tools = { keyOf(pr: unknown): string; send(channel: unknown, message: unknown): void };
 /** The answers of one feature. Each part runs in the page, so it must not use anything from outside its own body. */
 export type Part = (world: World, tools: Tools) => Record<string, (args: Args) => unknown>;
 
@@ -60,6 +62,7 @@ const PARTS: Part[] = [
   sift,
   stack,
   talking,
+  terminal,
   uses,
   work,
 ];
@@ -85,7 +88,14 @@ function install(world: World, parts: Part[]) {
       ? `${p.repository.owner.login}/${p.repository.name}#${p.number}`
       : `${p.owner}/${p.repo}#${p.number}`;
   };
-  const answers = Object.assign({}, ...parts.map((part) => part(world, { keyOf }))) as ReturnType<Part>;
+  const sent = new Map<number, number>();
+  const send = (channel: unknown, message: unknown) => {
+    const { id } = channel as { id: number };
+    const index = sent.get(id) ?? 0;
+    sent.set(id, index + 1);
+    callbacks.get(id)!({ index, message });
+  };
+  const answers = Object.assign({}, ...parts.map((part) => part(world, { keyOf, send }))) as ReturnType<Part>;
 
   window.__fake = {
     world,

@@ -41,7 +41,7 @@ fn run(program: &Path, args: &[&str]) -> Result<String, String> {
     Err(error.lines().next().unwrap_or("failed").to_string())
 }
 
-fn git(dir: &Path, args: &[&str]) -> Result<String, String> {
+pub fn git(dir: &Path, args: &[&str]) -> Result<String, String> {
     let dir = dir.to_string_lossy();
     run(Path::new("/usr/bin/git"), &[&["-C", &*dir], args].concat())
 }
@@ -93,7 +93,7 @@ pub fn checkout(store: &Store, folder: &Path, pr: &PrRef) -> Result<PathBuf, Str
 }
 
 /// The folder that already has this branch, from `git worktree list --porcelain`.
-fn has_branch(list: &str, branch: &str) -> Option<PathBuf> {
+pub fn has_branch(list: &str, branch: &str) -> Option<PathBuf> {
     let line = format!("branch refs/heads/{branch}");
     list.split("\n\n")
         .find(|w| w.lines().any(|l| l == line))

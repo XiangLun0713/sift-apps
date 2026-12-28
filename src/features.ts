@@ -19,6 +19,7 @@ import { plugins } from './plugins';
 import { questions } from './questions/feature';
 import { readingAids } from './reading-aids/feature';
 import { stack } from './stack';
+import { terminal } from './terminal';
 
 /**
  * One line for each feature. A feature itself imports from `feature.ts`, never from here, or neither could load.
@@ -35,6 +36,7 @@ export const FEATURES: Feature[] = [
   questions,
   keyboard,
   judgement,
+  terminal,
   links,
   why,
   panels,

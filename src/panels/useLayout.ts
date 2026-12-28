@@ -32,8 +32,8 @@ const old = () =>
   fromOld({ layout: read('layout', 'today'), under: read('under', null), widths: read<unknown>('widths', null) });
 
 export type LayoutState = ReturnType<typeof useLayout>;
-/** Which panel stands where. Only you change it: nothing here looks at the PR. */
-export function useLayout({ selected }: Rows, { openSection }: Shell) {
+/** Which panel stands where. Only you change it: nothing here looks at the PR. A panel in `off` keeps its place, but is not there. */
+export function useLayout({ selected }: Rows, { openSection }: Shell, off: string[]) {
   const [raw, save] = useSetting<unknown>('panels', null);
   const kept = useMemo<Kept>(() => toKept(raw) ?? old(), [raw]);
   const mine = useMemo(() => layoutOf(kept), [kept]);
@@ -66,11 +66,13 @@ export function useLayout({ selected }: Rows, { openSection }: Shell) {
     choose: (id: LayoutId) => keep(id, { ...layoutOf({ ...kept, at: id }), size: mine.size }),
     at: page ? ('today' as const) : kept.at,
     now,
+    /** The same, also while a settings page is open. */
+    mine,
     /** The layouts in which you moved something. */
     changed: (id: LayoutId) => isChanged(id, layoutOf({ ...kept, at: id })),
     putBack: () => keep(kept.at, preset(kept.at, mine.size)),
     /** What a panel is called, also on a PR that does not have it. Undefined for one that Sift does not know. */
-    nameOf: (id: string): string | undefined => NAMES[id] ?? kept.names[id],
+    nameOf: (id: string): string | undefined => (off.includes(id) ? undefined : (NAMES[id] ?? kept.names[id])),
     move: (id: string, name: string, to: Place, near?: { id: string; after: boolean }) =>
       set(move(mine, id, to, near), isCore(id) ? kept.names : { ...kept.names, [id]: name }),
     step: (id: string, by: 1 | -1) => set(step(mine, id, by)),

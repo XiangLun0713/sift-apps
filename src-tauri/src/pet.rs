@@ -2,7 +2,8 @@
 //! you go to the pet. It decides nothing. It draws what the main window tells it, and passes on what you ask it.
 
 use crate::{app::reveal, feature};
-use screens::{Places, Pointer, WINDOWS};
+pub use screens::WINDOWS;
+use screens::{Places, Pointer};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use std::{
@@ -18,12 +19,7 @@ mod windows;
 feature![set_pet, pet_now, pet_pointer, pet_takes, ask_pet];
 
 /// All that the windows of the pet may ask for. Everything else is refused before it runs.
-const ITS_OWN: &[&str] = &["pet_now", "pet_pointer", "pet_takes", "ask_pet"];
-
-/// Whether a window may use a command. Only the main window has all of them.
-pub fn may_use(window: &str, command: &str) -> bool {
-    window == "main" || (WINDOWS.contains(&window) && ITS_OWN.contains(&command))
-}
+pub const ITS_OWN: &[&str] = &["pet_now", "pet_pointer", "pet_takes", "ask_pet"];
 
 /// How the pet is out on the desktop.
 #[derive(Default)]
@@ -121,24 +117,6 @@ fn ask_pet(app: AppHandle, ask: Ask) -> Result<(), String> {
 #[cfg(test)]
 mod tests {
     use super::*;
-
-    #[test]
-    fn the_pet_can_use_nothing_but_its_own_commands() {
-        let all = crate::commands::names();
-        assert!(all.len() > 50 && all.contains(&"review") && all.contains(&"merge"));
-        for window in WINDOWS {
-            let its: Vec<&str> = (all.iter().copied())
-                .filter(|c| may_use(window, c))
-                .collect();
-            assert_eq!(its, ["pet_now", "pet_pointer", "pet_takes", "ask_pet"]);
-        }
-        assert!(all.iter().all(|c| may_use("main", c)));
-        for wrong in [
-            "other", "pet-", "pet-1", "pet-9", "pet-22", "petal", "Pet", "",
-        ] {
-            assert!(!all.iter().any(|c| may_use(wrong, c)), "{wrong}");
-        }
-    }
 
     #[test]
     fn tauri_lets_the_same_windows_listen_and_no_others() {

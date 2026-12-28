@@ -1,0 +1,167 @@
+@import '../src/tokens/tokens.css';
+@import '@xterm/xterm/css/xterm.css';
+
+* {
+  box-sizing: border-box;
+}
+html,
+body {
+  height: 100%;
+  margin: 0;
+}
+body {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  overflow: hidden;
+  background: var(--src);
+  color: var(--ink);
+  font: var(--type-body-size) / 1.45 var(--sans);
+  -webkit-font-smoothing: antialiased;
+}
+button {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+}
+:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: -2px;
+  border-radius: var(--radius-small);
+}
+.btn {
+  flex: none;
+  padding: var(--space-half) var(--space-2);
+  border-radius: var(--radius-medium);
+  background: var(--key);
+  font-size: var(--type-note-size);
+  font-weight: 550;
+  white-space: nowrap;
+}
+.btn:hover {
+  background: var(--sel);
+}
+.btn.main {
+  background: var(--ink);
+  color: var(--win);
+}
+
+#top {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: 2.2rem;
+  overflow: hidden;
+  font-size: var(--type-note-size);
+  white-space: nowrap;
+}
+#tabs {
+  display: flex;
+  flex: none;
+  gap: var(--space-half);
+}
+#tabs span {
+  display: flex;
+  align-items: center;
+  border-radius: var(--radius-medium);
+  color: var(--mid);
+}
+#tabs span.on {
+  background: var(--key);
+  color: var(--ink);
+}
+#tabs button {
+  padding: var(--space-half) var(--space-2);
+  font-weight: 550;
+}
+#tabs button:hover {
+  color: var(--ink);
+}
+#where {
+  flex: 0 1 auto;
+  min-width: 6rem;
+  overflow: hidden;
+  color: var(--mid);
+  text-overflow: ellipsis;
+}
+#where b {
+  color: var(--ink);
+  font-weight: 550;
+}
+#author {
+  flex: 0 1 auto;
+  min-width: 0;
+  margin-left: auto;
+  overflow: hidden;
+  color: var(--mid);
+  text-overflow: ellipsis;
+}
+
+#room {
+  position: relative;
+  min-height: 0;
+}
+.screen {
+  position: absolute;
+  inset: 0;
+}
+.screen[hidden] {
+  display: block;
+  visibility: hidden;
+}
+#empty {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: var(--space-3);
+  width: 100%;
+  padding: var(--space-3);
+  overflow: auto;
+  background: var(--src);
+  color: var(--mid);
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+#empty[hidden] {
+  display: none;
+}
+#empty p {
+  margin: 0;
+}
+
+dialog {
+  width: min(40rem, 94vw);
+  max-height: 94vh;
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-large);
+  background: var(--raise);
+  color: var(--ink);
+}
+dialog[open] {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+dialog::backdrop {
+  background: var(--veil);
+}
+dialog p {
+  margin: 0;
+  font-weight: 600;
+}
+dialog pre {
+  min-height: 2rem;
+  margin: 0;
+  overflow: auto;
+  font: var(--type-note-size) / 1.5 var(--mono);
+}
+dialog div {
+  display: flex;
+  flex: none;
+  justify-content: flex-end;
+  gap: var(--space-2);
+}

@@ -21,6 +21,7 @@ import { search } from './api/search';
 import { sift } from './api/sift';
 import { stack } from './api/stack';
 import { talking } from './api/talking';
+import { terminal } from './api/terminal';
 import { uses } from './api/uses';
 import { work } from './api/work';
 
@@ -69,6 +70,7 @@ export const api = {
   ...sift,
   ...stack,
   ...talking,
+  ...terminal,
   ...uses,
   ...work,
 };

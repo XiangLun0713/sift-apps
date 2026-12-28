@@ -45,6 +45,8 @@ pub struct Config {
     pub language: String,
     /// The folder that holds your checkouts, such as `~/code`.
     pub code: String,
+    /// Whether there is a terminal. It is off until you turn it on.
+    pub terminal: bool,
     /// Path patterns for the risk rules. Null uses the ones that come with Sift.
     pub risk: Value,
 }
@@ -59,6 +61,7 @@ impl Default for Config {
             about: String::new(),
             language: "English".into(),
             code: String::new(),
+            terminal: false,
             risk: Value::Null,
         }
     }
@@ -240,8 +243,10 @@ mod tests {
         assert_eq!(Config::load(&file).unwrap(), c);
         assert!(with(&["a b"]).save(&file).is_err());
         assert_eq!(Config::load(&file).unwrap(), c);
+        // From before there was a terminal, which is then off.
         fs::write(&file, r#"{"owners":["acme"]}"#).unwrap();
         assert_eq!(Config::load(&file).unwrap(), with(&["acme"]));
+        assert!(!Config::load(&file).unwrap().terminal);
         fs::write(&file, "{").unwrap();
         assert!(Config::load(&file).is_err());
         fs::remove_dir_all(&dir).unwrap();

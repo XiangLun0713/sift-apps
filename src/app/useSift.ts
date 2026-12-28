@@ -16,6 +16,7 @@ import { useUses } from '../reading-aids/useUses';
 import { useLine } from '../search/useLine';
 import { useHold } from '../shell/useHold';
 import { useShell } from '../shell/useShell';
+import { TERMINAL } from '../terminal/place';
 import { useChecked } from './useChecked';
 import { useClaude } from './useClaude';
 import { useDrafting } from './useDrafting';
@@ -51,7 +52,7 @@ export function useSift(config: Config, onConfig: (next: Config) => Promise<void
   const guess = useGuess(queue, notices);
   const rows = useRows(queue, guess);
   const news = useNews(rows.selected);
-  const layout = useLayout(rows, shell);
+  const layout = useLayout(rows, shell, config.terminal ? [] : [TERMINAL]);
   const claude = useClaude(ai, queue, rows);
   const drafts = useDrafts(stored, notices);
   const scroll = useScroll();

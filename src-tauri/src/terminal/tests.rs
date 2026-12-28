@@ -1,0 +1,242 @@
+use super::*;
+use crate::{links::Link, who::may_use};
+use serde_json::json;
+use std::fs;
+
+fn pr(number: u64) -> PrRef {
+    PrRef {
+        owner: "Acme".into(),
+        repo: "Web".into(),
+        number,
+    }
+}
+
+fn place(folder: &str, branch: &str) -> Place {
+    Place {
+        folder: folder.into(),
+        branch: branch.into(),
+    }
+}
+
+fn now(found: Option<Result<Found, String>>) -> Now {
+    Now {
+        here: Some(Here {
+            n: 3,
+            pr: pr(7),
+            about: About::default(),
+            found,
+        }),
+        ..Now::default()
+    }
+}
+
+#[test]
+fn a_shell_starts_only_in_the_folder_found_for_the_pr_on_screen() {
+    let yours = place("/code/web", "main");
+    let own = place("/code/web/.claude/worktrees/pr-7", "feat/a");
+    let both = now(Some(Ok(Found {
+        yours: yours.clone(),
+        own: Some(own.clone()),
+    })));
+    assert_eq!(both.place(3, false), Ok((pr(7), yours.clone())));
+    assert_eq!(both.place(3, true), Ok((pr(7), own)));
+    // The page showed another PR when you clicked.
+    assert!(both.place(2, false).is_err() && both.place(4, true).is_err());
+    let one = now(Some(Ok(Found { yours, own: None })));
+    assert!(one.place(3, true).is_err());
+    assert!(now(None).place(3, false).is_err());
+    assert!(now(Some(Err("not there".into()))).place(3, false).is_err());
+    assert!(Now::default().place(0, false).is_err());
+}
+
+#[test]
+fn it_stands_only_where_a_window_can_have_it() {
+    let at = |x: f64, width: f64| At {
+        x,
+        y: 1.0,
+        width,
+        height: 1.0,
+    };
+    assert!(at(300.5, 900.0).fits());
+    for wrong in [
+        at(-1.0, 9.0),
+        at(f64::NAN, 9.0),
+        at(0.0, f64::INFINITY),
+        at(0.0, 90_000.0),
+    ] {
+        assert!(!wrong.fits(), "{wrong:?}");
+    }
+    let look = |code: f64| Look {
+        dark: true,
+        code,
+        text: 13.0,
+    };
+    assert!(
+        look(12.0).fits() && !look(0.0).fits() && !look(400.0).fits() && !look(f64::NAN).fits()
+    );
+}
+
+#[test]
+fn covered_it_goes_out_of_sight_and_keeps_its_place() {
+    let at = At {
+        x: 1.0,
+        y: 2.0,
+        width: 3.0,
+        height: 4.0,
+    };
+    let mut now = Now {
+        at: Some(at),
+        shows: true,
+        ..Now::default()
+    };
+    assert_eq!(now.visible(), Some(at));
+    now.shows = false;
+    assert_eq!((now.visible(), now.at), (None, Some(at)));
+}
+
+#[test]
+fn the_page_is_told_in_the_words_it_knows() {
+    let news = News::Now {
+        shows: true,
+        look: Look {
+            dark: false,
+            code: 12.0,
+            text: 13.0,
+        },
+        here: Some(Box::new(Told {
+            n: 1,
+            repo: "acme/web".into(),
+            number: 7,
+            author: Some("kim".into()),
+            yours: Some(Shown {
+                folder: "~/code/web".into(),
+                branch: "main".into(),
+            }),
+            own: None,
+            problem: None,
+        })),
+    };
+    assert_eq!(
+        json!(news),
+        json!({
+            "kind": "now", "shows": true, "look": { "dark": false, "code": 12.0, "text": 13.0 },
+            "here": {
+                "n": 1, "repo": "acme/web", "number": 7, "author": "kim",
+                "yours": { "folder": "~/code/web", "branch": "main" }, "own": null, "problem": null,
+            },
+        })
+    );
+    assert_eq!(
+        json!(News::Ended { id: 4 }),
+        json!({ "kind": "ended", "id": 4 })
+    );
+}
+
+#[test]
+fn tauri_gives_its_page_no_permission_at_all() {
+    let folder = concat!(env!("CARGO_MANIFEST_DIR"), "/capabilities");
+    for file in fs::read_dir(folder).unwrap() {
+        let text = fs::read_to_string(file.unwrap().path()).unwrap();
+        let given: serde_json::Value = serde_json::from_str(&text).unwrap();
+        let windows = given["windows"].as_array().unwrap();
+        assert!(!windows.iter().any(|w| {
+            let name = w.as_str().unwrap();
+            name == WINDOW || name.contains('*')
+        }));
+        // Tauri also takes the name of a page, or an address from outside.
+        assert!(given.get("webviews").is_none() && given.get("remote").is_none());
+    }
+}
+
+/// Every file of the Rust side, by its path from `src`.
+fn sources() -> Vec<(String, String)> {
+    let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("src");
+    let (mut left, mut all) = (vec![root.clone()], Vec::new());
+    while let Some(dir) = left.pop() {
+        for entry in fs::read_dir(dir).unwrap() {
+            let path = entry.unwrap().path();
+            if path.is_dir() {
+                left.push(path);
+            } else if path.extension().is_some_and(|e| e == "rs") {
+                let name = path.strip_prefix(&root).unwrap().to_string_lossy().into();
+                all.push((name, fs::read_to_string(&path).unwrap()));
+            }
+        }
+    }
+    all
+}
+
+/// Whether a file could call into the terminal, by any way Rust has to name it.
+fn names_it(text: &str) -> bool {
+    text.contains("terminal::") || text.contains("    terminal,\n") || text.contains(", terminal")
+}
+
+#[test]
+fn nothing_else_in_sift_can_reach_a_shell() {
+    let all = sources();
+    // The phone, links, plugins, the pet, the AI service, AI sessions, and the hand-over.
+    for part in [
+        "phone",
+        "links",
+        "browser",
+        "plugins",
+        "pet",
+        "ai",
+        "claude",
+        "mcp",
+        "handoff",
+        "notify",
+        "commands/doors",
+    ] {
+        let of_it: Vec<_> = (all.iter())
+            .filter(|(path, _)| {
+                *path == format!("{part}.rs") || path.starts_with(&format!("{part}/"))
+            })
+            .collect();
+        assert!(!of_it.is_empty(), "{part} has moved");
+        for (path, text) in of_it {
+            assert!(!names_it(text), "{path} names the terminal");
+        }
+    }
+    let mut who: Vec<&str> = (all.iter())
+        .filter(|(path, text)| !path.starts_with("terminal") && names_it(text))
+        .map(|(path, _)| &**path)
+        .collect();
+    who.sort_unstable();
+    // They check who asks, turn it off, and end it. A new name here needs a look at what it does with a shell.
+    assert_eq!(
+        who,
+        [
+            "commands/mod.rs",
+            "commands/sift.rs",
+            "main.rs",
+            "update.rs",
+            "who.rs"
+        ]
+    );
+}
+
+#[test]
+fn a_link_cannot_name_it() {
+    for link in [
+        "sift://terminal",
+        "sift://terminal/acme/web/1",
+        "terminal://localhost/index.html",
+        "sift://pr/acme/web/1/terminal",
+    ] {
+        assert!(Link::from_sift(link).is_none(), "{link}");
+    }
+}
+
+#[test]
+fn off_covers_all_of_its_commands() {
+    let mut all = [FEATURE.commands, page::FEATURE.commands].concat();
+    all.sort_unstable();
+    let mut named: Vec<&str> = (crate::commands::names().into_iter())
+        .filter(|c| c.contains("terminal"))
+        .collect();
+    named.sort_unstable();
+    assert_eq!(all, named);
+    // No command belongs to both pages.
+    assert!(all.iter().all(|c| may_use("main", c) != may_use(WINDOW, c)));
+}

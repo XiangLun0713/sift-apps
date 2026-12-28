@@ -1,0 +1,6 @@
+{
+  "kind": "new",
+  "what": "Run commands in your own copy of a repository, in a terminal beside the pull request.",
+  "where": "Settings, Terminal",
+  "key": "terminal"
+}
