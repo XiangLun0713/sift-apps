@@ -87,6 +87,86 @@ test('a panel you drag at once is kept for the repository, as you see it', async
   await expect(comments(sift)).toHaveCount(0);
 });
 
+/** Four of them show at first, so one is under "Show 1 earlier". */
+const talk = (w: World) => {
+  w.talk.remarks = [1, 2, 3, 4, 5].map((n) => ({
+    ...{ id: `C${n}`, who: 'kim', at: '2026-01-06T09:00:00Z', html: `<p>Remark ${n}</p>` },
+    ...{ bot: false, hidden: false, review: '', reactions: [] },
+  }));
+};
+const box = (sift: Sift) => sift.page.getByLabel('Comment on the whole PR');
+/** Passes a PR of acme/web, where the comments stand on the right, while they still stand in the brief. */
+const passAcme = async (sift: Sift) => {
+  await sift.open(talk);
+  await leaveRight(sift);
+  await goIn(sift, GLOBEX);
+  await expect(comments(sift)).toHaveCount(0);
+  await sift.pick(ACME);
+  await expect(sift.brief).toContainText('Remark 5');
+};
+
+for (const by of ['mouse', 'keyboard'] as const)
+  test(`the press that goes in opens the comment box where the comments stand now, by ${by}`, async ({
+    sift,
+    page,
+  }) => {
+    await passAcme(sift);
+    const add = sift.brief.getByRole('button', { name: 'Add a comment' });
+    if (by === 'mouse') await add.click();
+    else {
+      await add.focus();
+      await page.keyboard.press('Enter');
+    }
+    await page.keyboard.type('Aha');
+    await expect(comments(sift)).toHaveAttribute('data-place', 'right');
+    await expect(comments(sift).getByLabel('Comment on the whole PR')).toBeFocused();
+    await expect(box(sift)).toHaveValue('Aha');
+    expect(await sift.calls('review')).toEqual([]);
+  });
+
+test('a press that only changes the section itself also works when the section moves', async ({ sift }) => {
+  await passAcme(sift);
+  await sift.brief.getByRole('button', { name: 'Show 1 earlier' }).click();
+  await expect(comments(sift)).toHaveAttribute('data-place', 'right');
+  await expect(comments(sift)).toContainText('Remark 1');
+});
+
+test('the menu of a section opens where the section stands now', async ({ sift }) => {
+  await passAcme(sift);
+  await sift.brief.getByRole('button', { name: 'Move Comments' }).click();
+  await expect(comments(sift).getByRole('menu', { name: 'Move Comments' })).toBeVisible();
+  await expect(comments(sift).getByRole('menuitemradio', { name: 'Right' })).toHaveAttribute('aria-checked', 'true');
+});
+
+test('a press in a section that goes back to the brief works there, also when it was folded', async ({
+  sift,
+  page,
+}) => {
+  await sift.open(talk);
+  await sift.brief.locator('[id="section panels/comments"]').click();
+  await expect(sift.brief).not.toContainText('Remark 5');
+  await leaveRight(sift);
+  await sift.pick(GLOBEX);
+  await expect(comments(sift)).toContainText('Remark 5');
+  await comments(sift).getByRole('button', { name: 'Reply' }).last().click();
+  await page.keyboard.type('yes');
+  await expect(comments(sift)).toHaveCount(0);
+  await expect(sift.brief.getByLabel('Comment on the whole PR')).toBeFocused();
+  await expect(box(sift)).toHaveValue('@kim yes');
+});
+
+test('a press in a section you hid in that repository brings it back for now', async ({ sift, page }) => {
+  await sift.open(talk);
+  await goIn(sift, ACME);
+  await sift.choose('Comments', 'Hide');
+  await goIn(sift, GLOBEX);
+  await sift.pick(ACME);
+  await sift.brief.getByRole('button', { name: 'Add a comment' }).click();
+  await page.keyboard.type('Aha');
+  await expect(box(sift)).toBeFocused();
+  await expect(box(sift)).toHaveValue('Aha');
+});
+
 test('"Keep this one instead" keeps what was on screen before', async ({ sift }) => {
   await sift.open();
   await leaveRight(sift);

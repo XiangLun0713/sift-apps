@@ -31,6 +31,7 @@ import {
 } from './layouts';
 import { drawn, type Form, frontOf, isHidden } from './narrow';
 import { LOG, PLUGIN, SECTIONS } from './places';
+import { pressIn } from './press';
 import { useForm } from './useForm';
 import { useKept } from './useKept';
 
@@ -118,18 +119,26 @@ export function useLayout(rows: Rows, { openSection }: Shell, notices: Notices, 
     toFront(id);
     if (!page) all.open(id);
   };
+  /** Brings a section to the front wherever it is. In the brief it is unfolded. */
+  const show = (id: string) => {
+    if (placeOf(all.mineNow(), id)) return turn(id);
+    toFront('brief');
+    all.open(id);
+    openSection(id);
+  };
   /** You went on in the PR, or pressed something in this panel. It stays in sight when another layout comes. */
-  const enter = (panel?: string) => {
-    if (all.goIn() && panel) turn(panel);
+  const enter = (panel?: string, section?: string) => {
+    if (!all.goIn() || !panel) return;
+    if (!section || placeOf(all.mineNow(), section)) return show(section ?? panel);
+    // It stands in the brief as before, folded or not.
+    toFront('brief');
+    all.open(section);
   };
   const enterLatest = useRef(enter);
   enterLatest.current = enter;
   useEffect(() => {
     // Before the press does its work, so that this already goes to the layout that comes.
-    const press = (e: MouseEvent) => {
-      const panel = e.target instanceof Element && e.target.closest<HTMLElement>('.panel')?.dataset.panel;
-      if (panel && panel !== 'list') enterLatest.current(panel);
-    };
+    const press = (e: MouseEvent) => pressIn(e, (...where) => enterLatest.current(...where));
     addEventListener('click', press, true);
     return () => removeEventListener('click', press, true);
   }, []);
@@ -216,13 +225,7 @@ export function useLayout(rows: Rows, { openSection }: Shell, notices: Notices, 
     },
     tab,
     turn,
-    /** Brings a section to the front wherever it is. In the brief it is unfolded. */
-    show: (id: string) => {
-      if (placeOf(all.mineNow(), id)) return turn(id);
-      toFront('brief');
-      all.open(id);
-      openSection(id);
-    },
+    show,
     /** Has a section that you hid stand in the brief again. */
     unhide: (id: string) => editPanel(id, (l) => toBrief(l, id)),
     /** You are in the PR now, and no longer passing it. */
