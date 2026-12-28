@@ -114,6 +114,42 @@ test('a layer that is not in the queue opens from the brief', async ({ sift }) =
   await expect(sift.diff).toContainText('first try');
 });
 
+test('a layer that is not in the queue opens at once, and shows what GitHub says later', async ({ sift, page }) => {
+  await sift.open((w) => {
+    tell(w);
+    w.slow.one = 60_000;
+    w.answers.one = { ...layers[0]!.pr, title: 'Send all the dates' };
+  });
+  await read(sift);
+  await sift.brief.getByRole('button', { name: /^Send the dates/ }).click();
+  await expect(sift.brief.locator('h1')).toHaveText('Send the dates');
+  await expect(sift.diff).toContainText('first try');
+  await page.clock.runFor(61_000);
+  await expect(sift.brief.locator('h1')).toHaveText('Send all the dates');
+});
+
+test('a line of a layer that is not in the queue leads there at once', async ({ sift }) => {
+  await sift.open((w) => {
+    tell(w);
+    w.slow.one = 60_000;
+  });
+  await read(sift);
+  await sift.diff.getByRole('button', { name: /^#33/ }).first().click();
+  await expect(sift.brief.locator('h1')).toHaveText('Sort the dates');
+  await expect(sift.diff.locator('.l2.at')).toContainText('second try');
+});
+
+test('a layer that GitHub does not give again stays open', async ({ sift }) => {
+  await sift.open((w) => {
+    tell(w);
+    w.fails.one = 'gh: Bad gateway';
+  });
+  await read(sift);
+  await sift.brief.getByRole('button', { name: /^Send the dates/ }).click();
+  await expect(sift.toast).toContainText('Bad gateway');
+  await expect(sift.brief.locator('h1')).toHaveText('Send the dates');
+});
+
 test('a layer without the newest code below it says so', async ({ sift }) => {
   await sift.open((w) => {
     tell(w);

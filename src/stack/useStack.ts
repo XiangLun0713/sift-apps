@@ -147,10 +147,11 @@ export function useStack(sift: Sift) {
     // eslint-disable-next-line react-hooks/exhaustive-deps -- only a new change on screen brings new places
   }, [reads, change]);
 
+  const goLayer = (k: string) => moves.openRef(refFrom(k), null, whole?.layers.find((l) => keyOf(l.pr) === k)?.pr);
   /** To a line in the PR that wrote it, where you can comment on it. */
   const goLine = (place: Place) => {
     setGoing(place);
-    moves.openRef(refFrom(place.key));
+    goLayer(place.key);
   };
   useEffect(() => {
     if (!going || reads) return;
@@ -178,6 +179,6 @@ export function useStack(sift: Sift) {
     },
     canRead: !!raw && !reads,
     goLine,
-    goLayer: (k: string) => moves.openRef(refFrom(k)),
+    goLayer,
   };
 }

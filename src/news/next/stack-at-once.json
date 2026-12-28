@@ -1,4 +1,4 @@
 {
   "kind": "fixed",
-  "what": "A whole stack opens at once, and reads its layers there."
+  "what": "A whole stack and each PR in it open at once."
 }

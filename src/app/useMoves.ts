@@ -6,7 +6,7 @@ import { fetchDescription } from '../description';
 import type { Focus } from '../focus';
 import type { Spot } from '../links/address';
 import { needsYou, type View } from '../List';
-import { keyOf, nameOf } from '../model';
+import { keyOf, nameOf, type RawPr } from '../model';
 import type { LayoutState } from '../panels/useLayout';
 import type { Trail } from '../reading-aids/useTrail';
 import { useSetting } from '../settings';
@@ -160,7 +160,8 @@ export function useMoves(
   }, []);
   /** The PR of the last link, and the place in it. `n` goes up each time, so the same link works twice. */
   const [target, setTarget] = useState<{ key: string; spot: Spot | null; n: number } | null>(null);
-  const openRef = (ref: PrRef, spot: Spot | null = null) => {
+  /** With `seen`, what is known of a PR shows at once, and what GitHub says now takes its place. */
+  const openRef = (ref: PrRef, spot: Spot | null = null, seen?: RawPr) => {
     if (!queue) return;
     // A link may write a name in other letters than GitHub does.
     const typed = nameOf(ref.owner, ref.repo, ref.number).toLowerCase();
@@ -175,11 +176,15 @@ export function useMoves(
     // It has to be in the list, also when it is not among what fits in your time.
     if (!known || !rows.fitted?.set.includes(known)) rows.fit(null);
     if (known) return go(known);
+    if (seen) {
+      setGuest(seen);
+      go(keyOf(seen));
+    }
     api.one(ref).then((r) => {
-      if (r) {
-        setGuest(r);
-        go(keyOf(r));
-      } else say('GitHub does not know this PR');
+      if (!r) return say('GitHub does not know this PR');
+      if (seen) return setGuest((o) => (o && keyOf(o) === keyOf(r) ? r : o));
+      setGuest(r);
+      go(keyOf(r));
     }, say);
   };
   // A link or an alert asked for this PR. It may not be in the queue. Each one is followed once.
