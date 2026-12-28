@@ -49,7 +49,8 @@ button {
 
 #top {
   display: flex;
-  /* In a narrow panel, whose code you run still has to be there in full. As a row of a grid it was cut off on a Mac. */
+  /* In a narrow panel, whose code you run still has to be there in full. macOS kept the old height of a
+     grid row when the width changed, and cut the line off. */
   flex: none;
   flex-wrap: wrap;
   align-items: center;
