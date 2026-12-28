@@ -131,6 +131,8 @@ test('a changed layout says so and can be put back, and a hidden panel comes bac
   const sheet = sift.dialog('Layout');
   await expect(sheet.getByRole('button', { name: /^Today/ })).toContainText('Changed by you');
   await sheet.getByRole('button', { name: 'Show Comments' }).click();
+  // The cursor follows it a moment later, and would take the next key away.
+  await expect(page.locator(':focus')).toContainText('Comments');
   await expect(sift.brief.getByRole('button', { name: /^Comments/ })).toHaveAttribute('aria-expanded', 'true');
   await sift.choose('Check log', 'Right');
   // Each layout keeps its own changes.
