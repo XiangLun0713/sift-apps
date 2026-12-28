@@ -118,7 +118,7 @@ type RowProps = {
   onSelect(id: string): void;
 };
 /** A PR by itself. It is given all of its words, so that a key draws the two rows it changes and not the whole list. */
-const PrRow = memo(
+export const PrRow = memo(
   function PrRow({ id, pr, risk, title, said, draft, about, value, done, on, onSelect }: RowProps) {
     return (
       <button type="button" className={`row${done ? ' out' : ''}`} aria-current={on} onClick={() => onSelect(id)}>

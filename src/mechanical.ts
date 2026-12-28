@@ -16,7 +16,7 @@ export type Token = {
 
 export const CODE = /\.[cm]?[jt]sx?$/;
 /** Comments that tools obey. */
-const ORDER =
+export const ORDER =
   /@ts-|@jsx|@flow|[@#]__|eslint|biome|oxlint|istanbul|c8 |v8 |webpack|@vite|prettier-ignore|sourceMappingURL/;
 /** After one of these a new line ends the statement. */
 const ENDS = new Set(['return', 'throw', 'break', 'continue', 'yield', 'async']);
@@ -197,9 +197,9 @@ function split(t: Token[]): { rest: Token[]; imports: Import[] } {
   return { rest, imports };
 }
 
-const closes = (t: Token | undefined) => !!t && ')]}'.includes(t.text);
+export const closes = (t: Token | undefined) => !!t && ')]}'.includes(t.text);
 /** A comma before a closing bracket is only style, except in an array, where two of them make a hole. */
-const tidy = (t: Token[]) => t.filter((x, i) => !(x.text === ',' && closes(t[i + 1]) && isValue(t[i - 1])));
+export const tidy = (t: Token[]) => t.filter((x, i) => !(x.text === ',' && closes(t[i + 1]) && isValue(t[i - 1])));
 const isValue = (t: Token | undefined) => !!t && t.text !== ',' && t.text !== '[' && t.text !== '(' && t.text !== '{';
 
 const segments = (from: string) =>
@@ -301,7 +301,7 @@ function sameImports(a: Import[], b: Import[], names: Names, moved: string[]): b
 }
 
 /** Each of these ends a line, and with it a line comment, but a diff does not show that. */
-const BREAK = /[\u2028\u2029]|\r(?!\n|$)/;
+export const BREAK = /[\u2028\u2029]|\r(?!\n|$)/;
 /** What kind of mechanical change this is, in a few words, or null. */
 export function mechanical(files: ChangedFile[]): string | null {
   if (!files.length || files.some((f) => !CODE.test(f.path))) return null;

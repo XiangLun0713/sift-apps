@@ -269,6 +269,23 @@ export function useSpaces({ config, chosen, onConfig }: Choices, { suggest, setP
     };
   };
 
+  /** Has you work by a code in one step. A part that is not in it stays as you have it now. `undo` takes all of it back. */
+  const use = async (shared: Shared) => {
+    const [was, had] = [index().at, kept.library()];
+    const id = await add(was === USUAL ? shared : { ...sharedOf(was), ...shared });
+    const added = kept.library().filter((x) => !had.includes(x));
+    const from = index().at;
+    go(id);
+    const undo = () => {
+      if (index().at === id) go(index().all.some((s) => s.id === from) ? from : USUAL);
+      kept.takeAway(id);
+      change({ all: index().all.filter((s) => s.id !== id) });
+      kept.forget(added);
+      readAgain(['panels', 'looks']);
+    };
+    return { name: nameOf(id), undo };
+  };
+
   // A file that is gone takes its name along. One that could not become yours at the start is tried again at the next. Asked again whenever your plugins are others.
   const files = shelfOf('plugins')?.yours;
   const many = now.all.length > 0;
@@ -300,6 +317,7 @@ export function useSpaces({ config, chosen, onConfig }: Choices, { suggest, setP
     pick,
     save,
     add,
+    use,
     fill,
     sharedOf,
     mineOf,

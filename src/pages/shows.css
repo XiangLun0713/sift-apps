@@ -1,0 +1,274 @@
+/* what the settings do, drawn beside them */
+.shows {
+  display: grid;
+  align-content: start;
+  gap: var(--space-3);
+  max-width: 60rem;
+}
+#diff > .shows {
+  padding: var(--space-4) var(--space-6) var(--space-8);
+}
+#brief .shows {
+  margin-top: var(--space-6);
+  padding-top: var(--space-4);
+  border-top: 1px solid var(--line);
+}
+.shows > h2 {
+  margin: 0;
+}
+.shows h3 {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-2);
+  margin-top: var(--space-2);
+  color: var(--mid);
+  font-size: var(--type-note-size);
+  font-weight: 600;
+}
+.shows h3 > span {
+  color: var(--dim);
+  font-weight: 400;
+}
+/* About 70 letters, however wide the window is. */
+.shows :is(p, li, dd),
+.setpage :is(p, small) {
+  max-width: 34em;
+}
+.setpage {
+  max-width: 44rem;
+}
+.drawing {
+  container-type: inline-size;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-large);
+  background: var(--win);
+}
+.drawing .stitle {
+  font-size: var(--type-title-size);
+  font-weight: 600;
+  line-height: 1.26;
+  overflow-wrap: anywhere;
+}
+.drawing > .mono,
+.scode > .mono {
+  max-width: none;
+  padding: var(--space-2) var(--space-3);
+  border-bottom: 1px solid var(--hair);
+  font-size: var(--type-note-size);
+  overflow-wrap: anywhere;
+}
+
+/* Sift in small. It is a grid of its own inside, because only what is in a container can ask how wide that is. */
+.small {
+  display: flex;
+  flex-wrap: wrap;
+}
+.slist {
+  flex: 1 1 14rem;
+  padding: var(--space-2);
+  border-right: 1px solid var(--line);
+  background: var(--side);
+}
+.sbrief {
+  flex: 2 1 20rem;
+  padding: var(--space-4);
+}
+.sbrief .facts {
+  margin-top: var(--space-3);
+}
+.sbrief details p {
+  padding-bottom: var(--space-3);
+}
+.scode {
+  flex: 1 1 100%;
+  border-top: 1px solid var(--line);
+  background: var(--src);
+}
+
+/* a change and its rating */
+.rated {
+  display: grid;
+  gap: var(--space-3);
+  padding: var(--space-4);
+}
+.rated .stitle {
+  display: grid;
+  gap: var(--space-1);
+}
+.rated .stitle > span {
+  color: var(--c);
+  font-size: var(--type-body-size);
+}
+.hits li,
+.owed li,
+.asks li,
+.brings li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 0 var(--space-4);
+  max-width: none;
+  padding: var(--space-2) 0;
+  border-top: 1px solid var(--hair);
+}
+.hits .mono {
+  font-size: var(--type-note-size);
+  overflow-wrap: anywhere;
+}
+.hits b {
+  color: var(--mid);
+  font-weight: 400;
+}
+.hits .high b {
+  color: var(--high);
+  font-weight: 600;
+}
+.tally {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3) var(--space-8);
+  margin: 0;
+}
+.tally dt {
+  color: var(--mid);
+}
+.tally dt,
+.rated .stitle > span {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+.tally dd {
+  margin: 0;
+  font-size: var(--type-large-size);
+  font-variant-numeric: tabular-nums;
+}
+
+/* In a narrow drawing the new code alone, and a reason below its file. */
+@container (max-width: 30rem) {
+  .drawing .l2 > :nth-child(-n + 2) {
+    display: none;
+  }
+  .drawing .l2 > i {
+    border-left: 0;
+  }
+  .drawing .l2 > span {
+    width: calc(100% - 4em);
+  }
+  .drawing .pin {
+    margin-left: var(--space-3);
+  }
+  .hits li {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* a day by the hour */
+.day {
+  display: grid;
+  gap: var(--space-1);
+  padding: var(--space-4);
+}
+.hrs {
+  display: grid;
+  grid-template-columns: 6.5rem repeat(24, minmax(0, 1fr));
+  gap: var(--space-half);
+  align-items: center;
+}
+.hrs > span {
+  color: var(--mid);
+}
+.hrs > i {
+  height: var(--space-4);
+}
+.hrs > i[data-now] {
+  outline: 2px solid var(--ink);
+  outline-offset: 1px;
+}
+.hrs small {
+  grid-column: span 6;
+  color: var(--dim);
+  font-size: var(--type-small-size);
+}
+[data-level] {
+  border-radius: var(--space-half);
+  background: color-mix(in srgb, var(--ink) var(--dark), transparent);
+}
+[data-level='0'] {
+  background: none;
+  box-shadow: inset 0 0 0 1px var(--line);
+}
+[data-level='1'] {
+  --dark: 22%;
+}
+[data-level='2'] {
+  --dark: 48%;
+}
+[data-level='3'] {
+  --dark: 82%;
+}
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-5);
+  color: var(--mid);
+  font-size: var(--type-note-size);
+}
+.legend i {
+  display: inline-block;
+  width: var(--space-3);
+  height: var(--space-3);
+}
+
+/* lists of what is there now */
+.owed b,
+.brings b {
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+.owed span,
+.brings span,
+.asks span + span {
+  color: var(--mid);
+  font-size: var(--type-note-size);
+}
+.owed span:nth-child(2) {
+  grid-area: 2 / 1;
+}
+.brings i {
+  grid-column: 1 / -1;
+  height: var(--space-1);
+  margin-top: var(--space-1);
+  border-radius: var(--space-half);
+  background: var(--ink);
+}
+.asks span + span {
+  text-align: end;
+}
+.asks[data-off] {
+  color: var(--dim);
+}
+
+/* where a terminal stands */
+.opens .mini {
+  height: 11rem;
+  margin: var(--space-4);
+}
+.opens > .mono {
+  border-top: 1px solid var(--line);
+  border-bottom: 0;
+  background: var(--src);
+}
+.says {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: var(--space-2) var(--space-4);
+  margin: 0;
+}
+.says dt {
+  color: var(--mid);
+}
+.says dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
