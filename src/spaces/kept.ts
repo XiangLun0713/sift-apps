@@ -126,6 +126,27 @@ export function limitsFor(id: string): Record<string, unknown> {
   const from = [...all.filter((s) => s === id), index().at, USUAL, ...all].map((s) => load('only', s));
   return Object.assign({}, ...from.filter(isRecord).toReversed());
 }
+/** What every workspace says about a plugin. Gives back what has them say it again, once its file is there again. */
+export function holdPlugin(name: string) {
+  const all = [USUAL, ...index().all.map((s) => s.id)].filter((id) => holderOf(id, 'plugins') === id);
+  const list = (id: string) => {
+    const on = get(id, 'plugins');
+    return Array.isArray(on) ? on : [];
+  };
+  const limits = (id: string) => {
+    const only = get(id, 'only');
+    return isRecord(only) ? only : {};
+  };
+  const was = all.map((id) => ({ id, on: list(id).includes(name), only: limits(id)[name] }));
+  return () => {
+    for (const { id, on, only } of was) {
+      if (holderOf(id, 'plugins') !== id) continue;
+      // Where it works comes first, so it never runs in more repositories than you let it.
+      if (only !== undefined) put(id, 'only', { ...limits(id), [name]: only });
+      if (on && !list(id).includes(name)) put(id, 'plugins', [...list(id), name]);
+    }
+  };
+}
 /** A plugin whose file is gone is off in every other workspace too, or a later file of that name could run unasked. */
 export function dropPlugins(there: string[]) {
   for (const { id } of [{ id: USUAL }, ...index().all]) {

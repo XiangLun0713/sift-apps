@@ -30,52 +30,57 @@ feature![
     open_plugins
 ];
 
-/// To start from, one for each place and a few more, with the places it fills. They come with Sift and never run by themselves.
-const EXAMPLES: [(&str, &str, &[Place]); 9] = [
+type Bundled = (&'static str, &'static str, &'static [Place]);
+
+/// Come with Sift, with the places they fill. They are off until you turn them on.
+const EXAMPLES: [Bundled; 1] = [(
+    "Tagging",
+    include_str!("../plugins/tagging.js"),
+    &[Place::List, Place::Panel],
+)];
+
+/// Came with Sift until 1.1, and are in the marketplace since. Whoever uses one gets it from here as a plugin of their
+/// own, because that must also work without GitHub.
+const MOVED: [Bundled; 8] = [
     (
         "Missing tests",
-        include_str!("../plugins/missing-tests.js"),
+        include_str!("../../marketplace/plugins/missing-tests/plugin.ts"),
         &[Place::Panel],
     ),
     (
         "Clock watch",
-        include_str!("../plugins/clock-watch.js"),
+        include_str!("../../marketplace/plugins/clock-watch/plugin.ts"),
         &[Place::Panel],
     ),
     (
         "Where the lines are",
-        include_str!("../plugins/where-the-lines-are.js"),
+        include_str!("../../marketplace/plugins/where-the-lines-are/plugin.ts"),
         &[Place::Panel],
     ),
     (
         "No tests in the list",
-        include_str!("../plugins/no-tests.js"),
+        include_str!("../../marketplace/plugins/no-tests-in-the-list/plugin.ts"),
         &[Place::List],
     ),
     (
         "Left behind",
-        include_str!("../plugins/left-behind.js"),
+        include_str!("../../marketplace/plugins/left-behind/plugin.ts"),
         &[Place::Code],
     ),
     (
         "Largest file",
-        include_str!("../plugins/largest-file.js"),
+        include_str!("../../marketplace/plugins/largest-file/plugin.ts"),
         &[Place::Brief],
     ),
     (
         "Worth asking",
-        include_str!("../plugins/worth-asking.js"),
+        include_str!("../../marketplace/plugins/worth-asking/plugin.ts"),
         &[Place::Comments],
     ),
     (
         "What the checks run on",
-        include_str!("../plugins/what-the-checks-run-on.js"),
+        include_str!("../../marketplace/plugins/what-the-checks-run-on/plugin.ts"),
         &[Place::Log],
-    ),
-    (
-        "Tagging",
-        include_str!("../plugins/tagging.js"),
-        &[Place::List, Place::Panel],
     ),
 ];
 
@@ -97,6 +102,7 @@ struct Plugin {
 struct Plugins {
     yours: Vec<Plugin>,
     examples: Vec<Plugin>,
+    moved: Vec<Plugin>,
 }
 
 fn folder(app: &AppHandle) -> Result<PathBuf, String> {
@@ -107,7 +113,7 @@ fn folder(app: &AppHandle) -> Result<PathBuf, String> {
 
 #[tauri::command(async)]
 fn plugins(app: AppHandle, store: State<'_, Store>) -> Result<Plugins, String> {
-    let example = |(name, source, fills): (&str, &str, &[Place])| Plugin {
+    let example = |(name, source, fills): Bundled| Plugin {
         name: name.into(),
         source: source.trim_end().into(),
         // Written without types, so it runs as it is.
@@ -132,6 +138,7 @@ fn plugins(app: AppHandle, store: State<'_, Store>) -> Result<Plugins, String> {
     Ok(Plugins {
         yours,
         examples: EXAMPLES.map(example).into(),
+        moved: MOVED.map(example).into(),
     })
 }
 

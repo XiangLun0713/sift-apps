@@ -12,7 +12,7 @@ const NAMES: Record<PluginPlace, string> = {
 export function fillsWords(fills: PluginPlace[]): string {
   const names = (Object.keys(NAMES) as PluginPlace[]).filter((p) => fills.includes(p)).map((p) => NAMES[p]);
   const last = names.pop();
-  return `Fills ${names.length ? `${names.join(', ')} and ${last}` : last}`;
+  return `Shows in ${names.length ? `${names.join(', ')} and ${last}` : last}`;
 }
 /** Over what it would show there. */
 export const HEADS: Record<PluginPlace, string> = {

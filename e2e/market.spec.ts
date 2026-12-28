@@ -10,6 +10,7 @@ const button = (sift: Sift, name: string | RegExp) => sift.diff.getByRole('butto
 const state = (sift: Sift) => sift.brief.locator('.mstate');
 const search = (sift: Sift) => sift.brief.getByLabel('Search the marketplace');
 const show = (sift: Sift, name: string) => line(sift, name).locator('.what').click();
+const installed = (sift: Sift) => sift.brief.getByRole('list', { name: 'Installed' }).getByRole('listitem');
 const kept = (page: Page, key: string) => page.evaluate((k) => localStorage.getItem(`sift.${k}`), key);
 
 async function open(sift: Sift, change?: (w: World) => void) {
@@ -49,7 +50,7 @@ test('the marketplace is asked only when you open it, and is searched and filter
 test('each kind is reached from where you have your own', async ({ sift }) => {
   await sift.open();
   for (const [page, name, only] of [
-    ['Plugins', 'Browse plugins by others', 'How many'],
+    ['Plugins', 'Get more', 'How many'],
     ['Pet', 'Browse pets by others', 'Kueh'],
   ] as const) {
     await sift.settings(page);
@@ -123,17 +124,17 @@ test('a plugin shows all of its code first, and starts off', async ({ sift, page
   await sift.press('Enter');
   await expect(sift.toast).toContainText('How many is added, and off');
   await expect(sift.diff.locator('h1')).toBeFocused();
-  await expect(line(sift, 'How many')).toContainText('Added');
+  await expect(line(sift, 'How many')).toContainText('Installed');
   expect((await sift.calls('save_plugin'))[0]).toMatchObject({ name: 'How many', was: null });
   await button(sift, /Turn it on in Plugins$/).click();
   await expect(sift.brief.getByLabel('Turn on How many')).not.toBeChecked();
-  await expect(sift.brief.locator('[data-plugin="How many"]')).toContainText('From the marketplace');
+  await expect(installed(sift)).toContainText('What How many does. Shows in a panel of its own.');
   await page.reload();
   // Keys pressed before this would reach nobody.
   await expect(page.locator('#app')).toBeVisible();
   await sift.settings('Plugins');
   await expect(sift.brief.getByLabel('Turn on How many')).not.toBeChecked();
-  await expect(sift.brief.locator('[data-plugin="How many"]')).toContainText('From the marketplace');
+  await expect(installed(sift)).toContainText('What How many does. Shows in a panel of its own.');
 });
 
 /** Your own from before, or none, and what was on and written then. */
@@ -231,7 +232,7 @@ test('a newer version waits for you, and what you changed stays as a copy', asyn
   await open(sift);
   for (const name of ['How many', 'Kueh']) {
     await sift.brief.getByRole('button', { name: `Add ${name}` }).click();
-    await expect(line(sift, name)).toContainText('Added');
+    await expect(line(sift, name)).toContainText('Installed');
   }
   await sift.settings('Pet');
   await sift.brief.getByRole('button', { name: 'Kueh', exact: true }).click();

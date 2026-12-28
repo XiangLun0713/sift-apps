@@ -1,6 +1,6 @@
 import { useMemo } from 'react';
 import { api, type Plugin } from '../api';
-import { type Mine, useShelf } from '../market/store';
+import { type Mine, type Taken, useShelf } from '../market/store';
 import { startChecker } from '../typed/ask';
 import type { Made } from '../typed/checker';
 
@@ -23,10 +23,11 @@ type Props = {
   /** Takes what you once wrote under this name out of the box. Comes after its file, so a refusal costs nothing. */
   isNew(name: string): void;
   load(): Promise<void>;
+  take(name: string): Promise<Taken>;
   go(): void;
 };
-/** Lets the marketplace add plugins. Only their source comes from it. */
-export function useMarketed({ files, fresh, isNew, load, go }: Props) {
+/** Lets the marketplace add and remove plugins. Only their source comes from it. */
+export function useMarketed({ files, fresh, isNew, load, take, go }: Props) {
   const yours = useMemo(
     () => files.yours.filter((p) => !p.problem).map((p): Mine => ({ id: p.name, name: p.name, text: p.source })),
     [files.yours],
@@ -56,5 +57,6 @@ export function useMarketed({ files, fresh, isNew, load, go }: Props) {
       await load();
       return { id, name, text: source };
     },
+    remove: ({ id }) => take(id),
   });
 }
