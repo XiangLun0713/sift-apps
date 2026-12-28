@@ -24,7 +24,7 @@ test('everything on a Mac leaves nothing out, and the speed test runs alone', ()
 
 test('what this machine cannot run is said', () => {
   expect(names(everything(LINUX))).toEqual(expect.arrayContaining(['clippy for the Mac', 'rust tests', 'speed']));
-  expect(everything(LINUX).left).toEqual(['the Rust tests on a real Mac, after the merge']);
+  expect(everything(LINUX).left).toEqual(['the Rust tests that only a Mac can run, which the release runs']);
   expect(names(everything(BARE))).not.toContain('rust tests');
   expect(everything(BARE).left.join()).toContain('the libraries of Tauri');
   expect(everything(BARE).left.join()).toContain('WebKit is not installed');
@@ -46,7 +46,7 @@ test('a change runs what it needs, and names the rest', () => {
   const rust = needed(LINUX, { rust: true, web: false, specs: [] }, [], []);
   expect(names(rust)).toEqual(expect.arrayContaining(['rust tests', 'rust packages']));
   expect(names(rust)).not.toContain('screen tests');
-  expect(rust.left).toEqual(['the Rust tests on a real Mac, after the merge']);
+  expect(rust.left).toEqual(['the Rust tests that only a Mac can run, which the release runs']);
 });
 
 test('a share and a name of the screen tests are checked', () => {
@@ -62,15 +62,24 @@ test('a share and a name of the screen tests are checked', () => {
     expect(() => screens([wrong])).toThrow('not a screen');
 });
 
-test('GitHub checks every part on a merge, and a Mac takes part', async () => {
+test('GitHub uses a Mac only when asked by hand, and a release checks everything on one before it builds', async () => {
   const text = await Bun.file(`${import.meta.dir}/../.github/workflows/check.yml`).text();
-  const { jobs } = Bun.YAML.parse(text) as {
+  const { jobs, on } = Bun.YAML.parse(text) as {
+    on: { workflow_dispatch: { inputs: { mac: { default: boolean } } } };
     jobs: Record<string, { if?: string; needs?: string[]; 'runs-on': string }>;
   };
   const parts = Object.keys(jobs).filter((name) => name !== 'check');
   expect(jobs.check?.needs?.toSorted()).toEqual(parts.toSorted());
-  expect(jobs.mac?.['runs-on']).toStartWith('macos');
-  expect(jobs.mac?.if).toBe("github.event_name != 'pull_request'");
+  for (const [name, job] of Object.entries(jobs)) if (name !== 'mac') expect(job['runs-on']).toBe('ubuntu-latest');
+  expect(jobs.mac?.if).toBe("github.event_name == 'workflow_dispatch' && inputs.mac");
+  expect(on.workflow_dispatch.inputs.mac.default).toBe(false);
   const release = await Bun.file(`${import.meta.dir}/../.github/workflows/release.yml`).text();
-  expect(release).toContain('bun run check --all');
+  const made = (Bun.YAML.parse(release) as { jobs: { release: { 'runs-on': string; steps: { run?: string }[] } } }).jobs
+    .release;
+  expect(made['runs-on']).toStartWith('macos');
+  const runs = made.steps.map((s) => s.run ?? '');
+  const at = (what: string) => runs.findIndex((r) => r.includes(what));
+  expect(at('bun run check --all')).toBeGreaterThan(-1);
+  expect(at('scripts/release.ts')).toBeGreaterThan(at('bun run check --all'));
+  expect(at('gh release create')).toBeGreaterThan(at('scripts/release.ts'));
 });

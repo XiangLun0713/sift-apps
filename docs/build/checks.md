@@ -12,8 +12,8 @@
 
 ## What runs where
 
-- A pull request runs every screen test that the change is known to reach, and the Rust tests on Linux. After a merge, everything runs, also on a Mac. When that fails, mend it before anything else goes in.
-- The tests of the wall around plugins, and a few others, run only on a Mac. So a pull request does not run them: when you change that code, say so in its text, and look at the `mac` job after the merge.
+- A pull request runs every screen test that the change is known to reach, and the Rust tests on Linux. After a merge, everything runs, on Linux too. When that fails, mend it before anything else goes in. Neither uses a Mac.
+- The tests of the wall around plugins, and a few others, run only on a Mac: with `bun run check` there when the Rust side changed, and in a release before it is built. GitHub does not run them on a pull request or after a merge. So when you change that code, say so in the pull request, and run them on a Mac before the release. `gh workflow run check.yml --ref <branch> -f mac=true` does that at GitHub, and nothing else starts it.
 - Rust that only macOS has goes in a `mac.rs`, with a stand-in for the tests in `src-tauri/src/linux/`.
 - `quality/ran.json` says which screen test ran which function. What it does not know runs more tests, not fewer. `bun run record` makes it again in about 8 minutes: do that before a release, in a pull request of its own.
 

@@ -62,7 +62,7 @@ export function everything({ mac, webkit, tauri }: Can): { stages: Job[][]; left
   return {
     stages: [[...FAST, FORMAT, ...jobs], ...(webkit ? [[screens()], [SPEED]] : [])],
     left: [
-      ...(mac ? [] : ['the Rust tests on a real Mac, after the merge']),
+      ...(mac ? [] : ['the Rust tests that only a Mac can run, which the release runs']),
       ...(mac || tauri ? [] : ['the Rust tests, because the libraries of Tauri are not installed']),
       ...(webkit ? [] : ['the screen tests and the speed test, because WebKit is not installed']),
     ],
