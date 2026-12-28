@@ -22,19 +22,12 @@ jobs:
         with:
           workspaces: src-tauri
           save-if: ${{ matrix.on == 'macos-latest' }}
+      - run: mkdir -p out && bun install --frozen-lockfile
+      - run: ROUNDS=2 bun scripts/try.ts . 2>&1 | tee out/log.txt
       - run: |
-          mkdir -p ../v out
-          for c in c8ed7bb:before cfa9f51:glide c84c70a:parts; do git worktree add ../v/${c#*:} ${c%:*}; (cd ../v/${c#*:} && bun install --frozen-lockfile); done
-          bun install --frozen-lockfile
-      - run: sw_vers; ROUNDS=2 CARGO_TARGET_DIR="$PWD/src-tauri/target" bun scripts/pet-cost.ts ../v/before ../v/glide ../v/parts . 2>&1 | tee out/log.txt
-      - if: always()
-        run: |
-          for n in 0 3; do
-            app=$(bun -e 'console.log(require("os").tmpdir())')/sift-pet-cost-$n.app; open -n $app; sleep 8
-            while [ $(( $(date +%s) / 30 % 5 )) != 1 ]; do sleep 1; done; sleep 9
-            for i in $(seq 10 40); do screencapture -x -t jpg out/$n-$i.jpg; done
-            pkill -f "$app/Contents/MacOS"; sleep 2
-          done
+          app=$(bun -e 'console.log(require("os").tmpdir())' 2>/dev/null)/sift-pet-cost-0.app; open -n $app; sleep 8
+          while [ $(( $(date +%s) / 30 % 9 )) != 1 ]; do sleep 1; done; sleep 9
+          for i in $(seq 10 14); do screencapture -x -t jpg out/f-$i.jpg; sleep .3; done
       - uses: actions/upload-artifact@v4
         if: always()
         with:
