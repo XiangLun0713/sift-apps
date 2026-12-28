@@ -129,6 +129,8 @@ test('a plugin shows all of its code first, and starts off', async ({ sift, page
   await expect(sift.brief.getByLabel('Turn on How many')).not.toBeChecked();
   await expect(sift.brief.locator('[data-plugin="How many"]')).toContainText('From the marketplace');
   await page.reload();
+  // Keys pressed before this would reach nobody.
+  await expect(page.locator('#app')).toBeVisible();
   await sift.settings('Plugins');
   await expect(sift.brief.getByLabel('Turn on How many')).not.toBeChecked();
   await expect(sift.brief.locator('[data-plugin="How many"]')).toContainText('From the marketplace');
