@@ -55,8 +55,11 @@ export function useQueue(config: Config, { say }: Notices, { hits }: Guards, { a
     return () => clearInterval(t);
   }, []);
 
-  /** Yours, and what agents opened for you. */
-  const yours = useMemo(() => [...(queue?.queue?.mine ?? []), ...(queue?.queue?.agents ?? [])], [queue]);
+  /** Yours, and what agents opened for you. GitHub can count one PR as both. */
+  const yours = useMemo(() => {
+    const all = [...(queue?.queue?.mine ?? []), ...(queue?.queue?.agents ?? [])];
+    return [...new Map(all.map((r) => [keyOf(r), r])).values()];
+  }, [queue]);
   const wanted = useMemo(
     () => [...(queue?.queue?.asked ?? []), ...yours, ...(guest ? [guest] : [])],
     [queue, yours, guest],
