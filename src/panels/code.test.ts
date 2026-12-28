@@ -14,6 +14,13 @@ test('a layout comes back from its code, with its name and what its panels are c
   expect(fromCode(`  ${toCode(layout)}\n`)).toEqual(layout);
 });
 
+test('a layout keeps its pins, and a code from before pins has none', () => {
+  const layout = { name: 'Evening', line, names };
+  expect(fromCode(toCode({ ...layout, pins: ['sort', 'take'] }))).toEqual({ ...layout, pins: ['sort', 'take'] });
+  expect(fromCode(toCode({ ...layout, pins: 'all' }))!.pins).toBe('all');
+  expect(fromCode(encode({ n: 'Evening', l: line, p: names, k: 'approve' }))).toEqual(layout);
+});
+
 test('a broken or too long code gives nothing', () => {
   const good = toCode({ name: 'Evening', line, names });
   for (const code of [

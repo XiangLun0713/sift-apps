@@ -171,7 +171,7 @@ export function BotRemarks({ all, linked, onLinked }: Linked & { all: Remark[] |
   }, [here]);
   if (!rest.length) return <Still name="Comments by bots">{all ? 'None' : 'Loading'}</Still>;
   return (
-    <details open={open} onToggle={(e) => setOpen(e.currentTarget.open)}>
+    <details data-part="bots" open={open} onToggle={(e) => setOpen(e.currentTarget.open)}>
       <summary>
         Comments by bots{rest.some((r) => !r.bot) ? ', or hidden' : ''}
         <span>{rest.length}</span>

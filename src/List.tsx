@@ -90,6 +90,8 @@ type Props = {
   titles: Record<string, string>;
   /** The last words on the second line of a row. */
   about(i: Item): string;
+  /** Which of its own tools stand at the head. */
+  has(tool: 'steps' | 'sort' | 'groups'): boolean;
   /** What this view adds to the head of the list. */
   tools?: ReactNode;
   onOpen(id: string): void;
@@ -227,29 +229,35 @@ export function List(p: Props) {
           <b>{p.count}</b>
           <span>{p.note}</span>
           <span className="sp" />
-          <span className="step kj">
-            <button type="button" title="Previous PR" onClick={() => p.onStep(-1)}>
-              <Key id="previousPr" />
-            </button>
-            <button type="button" title="Next PR" onClick={() => p.onStep(1)}>
-              <Key id="nextPr" />
-            </button>
-          </span>
+          {p.has('steps') && (
+            <span className="step kj">
+              <button type="button" title="Previous PR" onClick={() => p.onStep(-1)}>
+                <Key id="previousPr" />
+              </button>
+              <button type="button" title="Next PR" onClick={() => p.onStep(1)}>
+                <Key id="nextPr" />
+              </button>
+            </span>
+          )}
         </div>
-        <label className="sortb">
-          Sort:{' '}
-          <select value={p.sort} onChange={(e) => p.onSort(e.target.value as Sort)}>
-            {p.sorts.map(([k, name]) => (
-              <option key={k} value={k}>
-                {name}
-              </option>
-            ))}
-          </select>
-          <span className="dim">▾</span>
-        </label>
-        <label className="sortb">
-          <input type="checkbox" checked={!p.flat} onChange={(e) => p.onFlat(!e.target.checked)} /> Groups
-        </label>
+        {p.has('sort') && (
+          <label className="sortb">
+            Sort:{' '}
+            <select value={p.sort} onChange={(e) => p.onSort(e.target.value as Sort)}>
+              {p.sorts.map(([k, name]) => (
+                <option key={k} value={k}>
+                  {name}
+                </option>
+              ))}
+            </select>
+            <span className="dim">▾</span>
+          </label>
+        )}
+        {p.has('groups') && (
+          <label className="sortb">
+            <input type="checkbox" checked={!p.flat} onChange={(e) => p.onFlat(!e.target.checked)} /> Groups
+          </label>
+        )}
         {p.tools}
       </div>
       <div id="rows" className="scroll">

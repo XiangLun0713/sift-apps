@@ -19,6 +19,7 @@ const MAY = {
 const NEVER: [RegExp, string][] = [
   [/^p$|plugin/i, 'Plugins and parts of Sift'],
   [/^a$|pet/i, 'The pet'],
+  [/^k$|pin|tool/i, 'Pinned tools'],
   [/repo/i, 'Repositories'],
   [/owner|^org/i, 'Owners'],
   [/claude|reading/i, 'Claude'],
@@ -41,7 +42,7 @@ function plainLayout(layout: NonNullable<Shared['layout']>, dropped: string[]) {
   const l = fromLine(layout.line)!;
   const out = extrasOf(l).filter((id) => id === TERMINAL || !Object.hasOwn(SECTIONS, id));
   for (const id of out) dropped.push(id === TERMINAL ? 'The terminal' : nameOf(id.startsWith(PLUGIN) ? 'plugin' : ''));
-  return cleanLayout({ ...layout, line: toLine(out.reduce(toBrief, l)) })!;
+  return cleanLayout({ ...layout, pins: undefined, line: toLine(out.reduce(toBrief, l)) })!;
 }
 
 /** What someone's AI made, or null when it is no code at all. It is the code of a workspace, of which only a few parts count. */
