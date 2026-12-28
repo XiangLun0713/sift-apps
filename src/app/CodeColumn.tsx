@@ -9,31 +9,27 @@ import { AskContext } from '../questions/QuestionPin';
 import { useSeen } from '../questions/useSeen';
 import { guardRow } from '../reading-aids/feature';
 import { repoOf } from '../reading-aids/guard';
-import { Under } from '../shell/Sections';
 import type { Features } from './useFeatures';
 import type { Sift } from './useSift';
 
-/** The third column: the diff, or a commit or the map of a stack in its place. One section can stand under it. */
+/** The code: the diff, or a commit or the map of a stack in its place. */
 export function CodeColumn({ sift, features }: { sift: Sift; features: Features }) {
   const { stack, pr, selected } = sift.rows;
   const extra = features.at(selected);
   return (
-    <div id="code" className={sift.shell.over?.to === 'code' ? 'drop' : undefined}>
-      <section id="diff" className="scroll" ref={sift.scroll.diff}>
-        {extra ? (
-          extra.code?.()
-        ) : stack ? (
-          <StackMap item={stack} onSelect={sift.moves.select} />
-        ) : (
-          pr && (
-            <AskContext value={{ all: sift.questions.all, author: pr.author, ...sift.answers }}>
-              <Code sift={sift} pr={pr} />
-            </AskContext>
-          )
-        )}
-      </section>
-      {(stack || pr) && <Under sift={sift} features={features} />}
-    </div>
+    <section id="diff" className="scroll" ref={sift.scroll.diff}>
+      {extra ? (
+        extra.code?.()
+      ) : stack ? (
+        <StackMap item={stack} onSelect={sift.moves.select} />
+      ) : (
+        pr && (
+          <AskContext value={{ all: sift.questions.all, author: pr.author, ...sift.answers }}>
+            <Code sift={sift} pr={pr} />
+          </AskContext>
+        )
+      )}
+    </section>
   );
 }
 

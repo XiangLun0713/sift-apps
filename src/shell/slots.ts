@@ -17,16 +17,18 @@ export type ListRow = {
 };
 /** A group under the PRs. One without rows is not shown. It stands with the PRs to review unless `view` says otherwise. */
 export type ListGroup = { id: string; name: string; view?: View; rows: ListRow[] };
-/** A folded part of the brief of a PR or a stack, which can also stand under the code. `body` runs only while it shows. */
+/** A folded part of the brief of a PR or a stack, which can also be a panel in a place of its own. `body` runs only while it shows. */
 export type Section = {
   id: string;
   title: string;
   count?: ReactNode;
-  /** Why it has nothing to show under the code now. Until it has, it stays in the brief. */
-  idle?: string;
+  /** What its panel is called, when the title is about one PR. */
+  name?: string;
+  /** Where it leads. It is then one line, with nothing to unfold or to move. */
+  go?(): void;
   /** Its body scrolls by itself, up to its own edges. */
   fill?: boolean;
-  body(): ReactNode;
+  body?(): ReactNode;
 };
 export const PAGE_GROUPS = ['Experience', 'Work', 'Connections'] as const;
 /** A page of settings, in the same three columns: the names in the list, then `brief` and `code`. */

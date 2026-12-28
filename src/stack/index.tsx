@@ -1,7 +1,7 @@
 import { feature } from '../feature';
 import { Key } from '../Key';
 import { keyOf } from '../model';
-import { StackSection, WholeBrief } from './Layers';
+import { WholeBrief } from './Layers';
 import './stack.css';
 import { type StackState, useStack } from './useStack';
 import { WholeDiff } from './WholeDiff';
@@ -18,13 +18,13 @@ const placeOf = ({ raw, asked }: StackState) => {
 export const stack = feature({
   id: 'stack',
   use: useStack,
-  sections: (sift, own) => [
+  sections: (_, own) => [
     !!own.raw &&
       !own.reads && {
         id: 'layers',
         title: 'Stack',
         count: placeOf(own),
-        body: () => <StackSection sift={sift} own={own} />,
+        go: own.readWhole,
       },
   ],
   // A row of its own, so nothing on screen can be mistaken for the one PR that a decision is about.

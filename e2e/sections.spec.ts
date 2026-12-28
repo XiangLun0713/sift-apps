@@ -8,7 +8,7 @@ const section = (sift: Sift, name: string) => sift.brief.locator('.sec', { hasTe
 const title = (sift: Sift, name: string) => section(sift, name).locator('.st');
 /** Comes with the files of a PR that changes a name, so it stands last and pushes nothing down. */
 const USES = 'Who else uses it';
-const under = (sift: Sift) => sift.page.locator('#under');
+const under = (sift: Sift) => sift.in('bottom');
 
 const failed = (name: string, job: number | null): Check => ({
   name,
@@ -82,7 +82,7 @@ test('a section is dragged by its name: beside another one, or under the code', 
   await expect(sift.diff).toContainText('src/auth/token.ts');
 });
 
-test('the log of a failed check stands under the code, and a PR that passed keeps that room', async ({
+test('the log of a failed check stands under the code, and a PR that passed keeps that place', async ({
   sift,
   page,
 }) => {
@@ -94,21 +94,17 @@ test('the log of a failed check stands under the code, and a PR that passed keep
     }, all);
   await checks([]);
   await sift.pick('Tidy the docs');
-  await section(sift, 'Check log').hover();
-  await sift.brief.getByRole('button', { name: 'Put Check log under the code' }).click();
-  await expect(sift.toast).toContainText('No check has failed');
-  await expect(under(sift)).toHaveCount(0);
+  await sift.choose('Check log', 'Bottom');
+  await expect(under(sift)).toContainText('No checks');
   await checks([failed('unit', 5)]);
   await sift.pick('Change sign-in');
-  await section(sift, 'Check log').hover();
-  await sift.brief.getByRole('button', { name: 'Put Check log under the code' }).click();
-  await expect(under(sift)).toBeVisible();
   await sift.page.clock.runFor(1_000);
   await expect(under(sift)).toContainText('It broke here');
   await expect(sift.diff).toContainText('src/auth/token.ts');
   await sift.pick('Tidy the docs');
-  await expect(under(sift)).toHaveCount(0);
-  await expect(title(sift, 'Check log')).toContainText('Passed');
+  await expect(under(sift)).toContainText('Check log');
+  await expect(under(sift)).not.toContainText('It broke here');
+  await expect(title(sift, 'Check log')).toHaveCount(0);
 });
 
 test('an open log has the arrows until you leave it, and then they go through the code again', async ({
@@ -174,7 +170,7 @@ test('going to a place in the code leaves the open log where it is', async ({ si
   await expect(under(sift)).toContainText('It broke here');
 });
 
-test('a stack is one section, the first of all, and takes you to the others', async ({ sift, page }) => {
+test('a stack is one line, the first of all, and leads to the stack and the others in it', async ({ sift, page }) => {
   await sift.open((w) => {
     const [low, top] = [11, 13].map((n) => w.queue.queue.asked.find((p) => p.number === n)!);
     top!.baseRefName = 'feat/11';
@@ -191,10 +187,9 @@ test('a stack is one section, the first of all, and takes you to the others', as
   await expect.poll(() => names(sift)).toEqual(['Stack', 'Check log', 'Comments', USES]);
   await expect(title(sift, 'Stack')).toContainText('2 of 2');
   await title(sift, 'Stack').click();
-  await expect(section(sift, 'Stack').locator('.layers b')).toHaveText(['Change sign-in', 'Tidy the docs']);
-  await section(sift, 'Stack')
-    .getByRole('button', { name: /Tidy the docs/ })
-    .click();
+  await expect(sift.brief.locator('h1')).toHaveText('The whole stack');
+  await expect(sift.brief.locator('.layers b')).toHaveText(['Change sign-in', 'Tidy the docs']);
+  await sift.brief.getByRole('button', { name: /Tidy the docs/ }).click();
   await expect(sift.brief.locator('h1')).toHaveText('Tidy the docs');
 });
 

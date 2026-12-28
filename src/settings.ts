@@ -1,6 +1,7 @@
 import { useCallback, useState } from 'react';
 
-const read = <T>(key: string, fallback: T): T => {
+/** What was kept under this name, or the fallback when there is nothing that can be read. */
+export const read = <T>(key: string, fallback: T): T => {
   try {
     const v = localStorage.getItem(`sift.${key}`);
     return v === null ? fallback : (JSON.parse(v) as T);

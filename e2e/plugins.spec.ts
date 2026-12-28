@@ -45,9 +45,8 @@ test('an example becomes a folded section, which runs only once it is open', asy
   await page.reload();
   await sift.pick('Change sign-in');
   await expect(mine).toContainText('1 files');
-  await mine.hover();
-  await mine.getByRole('button', { name: 'Put Count files under the code' }).click();
-  await expect(page.locator('#under')).toContainText('1 files');
+  await sift.choose('Count files', 'Bottom');
+  await expect(sift.in('bottom')).toContainText('1 files');
 });
 
 test('what a plugin gives back is drawn as words, never as a page', async ({ sift }) => {

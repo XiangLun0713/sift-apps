@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 import { api, type LinkPlace, refOf } from '../api';
 import type { Sift } from '../app/useSift';
-import { showComments } from '../panels/useWriting';
+import { COMMENTS } from '../panels/places';
 import { goLine } from '../reading-aids/goLine';
 import type { Spot } from './address';
 
@@ -16,7 +16,7 @@ const GONE: Record<Spot['kind'], string> = {
 
 /** Once the PR of a link is on screen, goes to the comment, file or commit the link points at. */
 export function useLanding(sift: Sift) {
-  const { moves, rows, layout, shell, pane, trail, reading, remarks, threads, queue, scroll, notices } = sift;
+  const { moves, rows, layout, pane, trail, reading, remarks, threads, queue, scroll, notices } = sift;
   const { target } = moves;
   const { say } = notices;
   const { pr } = rows;
@@ -35,7 +35,7 @@ export function useLanding(sift: Sift) {
       const said = remarks.extras?.remarks.find((r) => r.id === place.id);
       // Those of bots have their own fold in the brief.
       if (said?.bot || said?.hidden) layout.turn('brief');
-      else showComments({ layout, shell });
+      else layout.show(COMMENTS);
       return remarks.goRemark(place.id);
     }
     if (place.kind === 'file') return go(place.path, place.line, place.side);

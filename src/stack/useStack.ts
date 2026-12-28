@@ -64,11 +64,15 @@ export function useStack(sift: Sift) {
       setOpen({ raw: r, view: rows.view });
       moves.select(WHOLE);
     };
-    if (asked[keyOf(r)]?.stack && shows) return go();
-    ask(r).then((s) => {
-      if (at.current !== from) return;
+    const open = (s: Stack) => {
       if (s.layers.length > 1) go();
-      else say('No other open PR is stacked with this one');
+      else if (s.forks) say('More than one PR stands on this one, so there is no one stack to read');
+      else say(`No other open PR is stacked with this one. It goes into ${s.base}.`);
+    };
+    const known = asked[keyOf(r)]?.stack;
+    if (known && shows) return open(known);
+    ask(r).then((s) => {
+      if (at.current === from) open(s);
     }, say);
   };
 

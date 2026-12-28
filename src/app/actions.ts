@@ -2,9 +2,18 @@ import { merging, mineGroupOf, SORTS, sortsOf } from '../groups';
 import type { KeyId } from '../keys';
 import { opening } from '../List';
 import type { Command } from '../Palette';
+import { placeOf } from '../panels/layouts';
 import type { Here } from '../search/results';
 import { onceDrawn } from './useScroll';
 import type { Sift } from './useSift';
+
+/** Hides the list, or shows it, also when its place is folded. */
+function flipList({ look, layout }: Sift) {
+  const place = placeOf(layout.now, 'list')!;
+  if (!layout.now.folded.includes(place)) return look.setList((x) => !x);
+  layout.fold(place);
+  look.setList(true);
+}
 
 /** What each key does to the PR you are on. A key that has nothing to do here says so, or stays quiet. */
 export function keysOf(s: Sift): Partial<Record<KeyId, (e: KeyboardEvent) => void>> {
@@ -59,7 +68,7 @@ export function keysOf(s: Sift): Partial<Record<KeyId, (e: KeyboardEvent) => voi
     handOff: own.handOff,
     github: s.github,
     undo: s.notices.outbox.undo,
-    list: () => look.setList((x) => !x),
+    list: () => flipList(s),
     help: () => sheet.setPanel('help'),
     // Only with a key of their own. Their keys with ⌘ also work in a text box.
     search: () => sheet.setPanel('search'),
@@ -186,7 +195,7 @@ export function commandsOf(s: Sift): Command[] {
     { name: 'Show PRs to review', key: 'queue', run: () => moves.show('queue') },
     { name: 'Show your PRs', key: 'mine', run: () => moves.show('mine') },
     { name: 'Hide or show descriptions', key: 'description', run: () => look.setDescription((x) => !x) },
-    { name: 'Hide or show the list', key: 'list', run: () => look.setList((x) => !x) },
+    { name: 'Hide or show the list', key: 'list', run: () => flipList(s) },
     { name: 'Switch light and dark', also: 'theme', run: look.flip },
     { name: 'Settings', key: 'settings', also: 'preferences', run: moves.openSettings },
     { name: 'Show all keys', key: 'help', run: () => sheet.setPanel('help') },

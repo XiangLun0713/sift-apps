@@ -1,12 +1,10 @@
 import { useMemo, useState } from 'react';
 import { api, type Found, refOf } from '../api';
 import type { Notices } from '../app/useNotices';
-import type { Pane } from '../app/usePane';
 import type { Rows } from '../app/useRows';
 import { onceDrawn } from '../app/useScroll';
 import { fileKey } from '../model';
 import type { LayoutState } from '../panels/useLayout';
-import type { Shell } from '../shell/useShell';
 import { namesOf, WORD } from './names';
 import { textOf } from './rows';
 import type { Trail } from './useTrail';
@@ -18,14 +16,7 @@ const SECTION = 'reading-aids/uses';
 
 export type UsesState = ReturnType<typeof useUses>;
 /** Who else uses the names that a PR changes, by name, from the code on this Mac. */
-export function useUses(
-  { pr }: Rows,
-  { turn }: LayoutState,
-  { under, openSection }: Shell,
-  { log }: Pane,
-  { row }: Trail,
-  { say }: Notices,
-) {
+export function useUses({ pr }: Rows, { show }: LayoutState, { row }: Trail, { say }: Notices) {
   const [picked, setPicked] = useState<{ pr: string; name: string } | null>(null);
   const [answers, setAnswers] = useState<Record<string, Answer>>({});
   /** The versions of PRs whose code is on its way. */
@@ -51,23 +42,20 @@ export function useUses(
     if (pr) setPicked({ pr: pr.key, name: what });
   };
   /** Opens the section at a name, with the cursor on it. */
-  const show = (what: string) => {
+  const open = (what: string) => {
     pick(what);
-    // A log takes the place under the code for as long as it is open.
-    const below = under === SECTION && !log;
-    turn(below ? 'code' : 'brief');
-    if (!below) openSection(SECTION);
+    show(SECTION);
     onceDrawn(() => document.querySelector<HTMLElement>('.nms [aria-pressed=true]')?.focus());
   };
   /** The word you marked, or else a name on the line you are on, or else the one that was shown last. */
   const inspect = () => {
     const marked = String(getSelection() ?? '').trim();
     const words = marked.split(WORD);
-    if (words.length === 3 && !words[0] && !words[2]) return show(marked);
+    if (words.length === 3 && !words[0] && !words[2]) return open(marked);
     const on = row();
     const here = on && [textOf(on), textOf(on, 'old')].join(' ').split(WORD);
     const what = here?.find((w) => names.includes(w)) ?? name;
-    if (what) show(what);
+    if (what) open(what);
     else say('This PR changes no names. Mark a word in the code first.');
   };
   const getCode = () => {
@@ -89,7 +77,7 @@ export function useUses(
     getting: getting.includes(code),
     ask,
     pick,
-    show,
+    show: open,
     inspect,
     getCode,
   };

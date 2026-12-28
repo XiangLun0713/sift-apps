@@ -14,7 +14,7 @@ import { Sections } from '../shell/Sections';
 import type { Features } from './useFeatures';
 import type { Sift } from './useSift';
 
-/** The second column: what a PR or a stack is about, and what to read in it. */
+/** The brief: what a PR or a stack is about, and what to read in it. */
 export function BriefColumn({ sift, features }: { sift: Sift; features: Features }) {
   const { queue, rows, claude, reading, moves } = sift;
   const { stack, pr } = rows;
