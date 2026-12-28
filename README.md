@@ -120,7 +120,7 @@ Then it asks which repositories to show, and when Claude may read them. You can 
 - A workspace is a name for the way you work: layout, plugins, sync times, density, looks and pet. Save what you have now as one in `⌘K`, and go from one to another in a single press. Sift never switches by itself, and a workspace can't hold what lets Sift do more, such as the repositories you allow.
 - A marketplace of plugins, layouts, looks, pets and workspaces that others made. You read all of a plugin's code before you add it, it starts off, and nothing updates by itself.
 - Send in your own, once you turn that on. You see every letter first, and Sift refuses keys and names from your pull requests.
-- A pet, if you want one. It tells you what is worth stopping for, in Sift or on the desktop, and you can design your own.
+- A pet, if you want one. It tells you what is worth stopping for, in Sift or on the desktop, and you can design your own. Up to three more can go out with it.
 
 ## Keys
 

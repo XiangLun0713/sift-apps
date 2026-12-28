@@ -31,7 +31,20 @@ test('only these settings belong to a workspace, and none of them lets Sift do m
   // Not the repositories you allow, your account, the terminal, an AI service, the rules for risk or sending something.
   // Those are in `config.json`, of which a workspace changes only the sync times, or in settings that are not here.
   expect(KEYS.toSorted()).toEqual([
-    ...['density', 'looks', 'off', 'only', 'order', 'panels', 'pet', 'pet.out', 'pets.kept', 'plugins', 'repo-layouts'],
+    ...[
+      'density',
+      'looks',
+      'off',
+      'only',
+      'order',
+      'panels',
+      'pet',
+      'pet.out',
+      'pets.along',
+      'pets.kept',
+      'plugins',
+      'repo-layouts',
+    ],
   ]);
 });
 

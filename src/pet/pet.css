@@ -113,6 +113,20 @@
   white-space: nowrap;
 }
 
+.along {
+  padding: 0;
+  list-style: none;
+}
+.along .setrow > .petpic {
+  flex: none;
+}
+.along .petname {
+  flex: 1;
+}
+.bring + .pets {
+  margin-top: var(--space-2);
+}
+
 /* the pet itself. Its colours are its own, so they mean nothing about risk. */
 .pet {
   position: absolute;

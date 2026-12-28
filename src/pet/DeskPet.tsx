@@ -1,9 +1,9 @@
 import { listen } from '@tauri-apps/api/event';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { api, type PetAsk, type PetNow } from '../api';
+import { company } from './company';
 import { cleanDesign } from './design';
 import type { Watch } from './gaze';
-import { cleanLook, STARTERS } from './look';
 import { PetBody } from './PetBody';
 import { FAR, hasMoved, LET_GO, look, LOOKS, nextLook, type Point } from './take';
 import { type Land, useGround } from './useGround';
@@ -13,7 +13,7 @@ import './moves.css';
 import './classic.css';
 import './desk.css';
 
-/** The pet and its words. */
+/** The pets and the words of the first. */
 const PARTS = '.pet > button, .petbubble';
 /** Pixels from the pointer to what is nearest of it. */
 const farFrom = ([x, y]: Point) =>
@@ -31,7 +31,7 @@ const ask = (what: PetAsk) => void api.askPet(what).catch(() => {});
  * `watch` tells the eyes of the pet what each look found.
  */
 function useMouse(land: Land) {
-  const [mouse, setMouse] = useState({ here: false, takes: false });
+  const [mouse, setMouse] = useState<{ here: boolean; takes: boolean; at?: string }>({ here: false, takes: false });
   const eyes = useRef(new Set<(at: Point) => void>());
   const watch = useCallback<Watch>((see) => {
     eyes.current.add(see);
@@ -53,7 +53,10 @@ function useMouse(land: Land) {
     const up = () => {
       pressed = false;
     };
-    const isOver = ([x, y]: Point) => !!document.elementFromPoint(x, y)?.closest(PARTS);
+    /** The pet under the pointer, also when that is on its words. */
+    const petAt = ([x, y]: Point) =>
+      document.elementFromPoint(x, y)?.closest(PARTS)?.closest<HTMLElement>('.pet')?.dataset.id;
+    let last: string | undefined;
     /** With `waits` it hears nothing until you use the mouse. */
     const see = async (waits = false) => {
       if (state === 'asks') return;
@@ -69,9 +72,16 @@ function useMouse(land: Land) {
         state = 'asks';
         const speaks = !!document.querySelector('.petbubble');
         // The pet may have walked under the pointer while that lay still, and then you did not go to it.
-        if (waits) was = look(was, { at: was.at, over: isOver(was.at), pressed, speaks });
+        if (waits) {
+          last = petAt(was.at);
+          was = look(was, { at: was.at, over: last !== undefined, pressed, speaks });
+        }
         const to: Point = at ? [at[0], at[1]] : was.at;
-        const now = look(was, { at: to, over: !!at && isOver(to), pressed, speaks });
+        const on = at ? petAt(to) : undefined;
+        // From one pet straight to another is going to it too.
+        if (on !== last) was = { ...was, over: false };
+        last = on;
+        const now = look(was, { at: to, over: on !== undefined, pressed, speaks });
         const moves = hasMoved(was.at, to);
         if (at) next = nextLook(farFrom(to), moves, !!at[2] || now.takes);
         for (const see of at ? eyes.current : []) see(to);
@@ -81,7 +91,12 @@ function useMouse(land: Land) {
         land.points(at && to, !!at?.[2]);
         // Something you carry over the edge stays in your hand until you let go.
         const here = !!at || now.takes;
-        setMouse((m) => (m.here === here && m.takes === now.takes ? m : { here, takes: now.takes }));
+        const { takes } = now;
+        setMouse((m) => {
+          // One that you carry can be a little behind the pointer.
+          const whose = takes ? (on ?? m.at) : undefined;
+          return m.here === here && m.takes === takes && m.at === whose ? m : { here, takes, at: whose };
+        });
         if (!here && asked === told) next = null;
       } catch {
         // It looks again in a moment.
@@ -125,7 +140,7 @@ function useMouse(land: Land) {
 export function DeskPet() {
   const [now, setNow] = useState<PetNow | null>(null);
   const land = useGround(!!now?.windows && !now.stays);
-  const { here, takes, watch } = useMouse(land);
+  const { here, at, watch } = useMouse(land);
   /** What it said last on this screen. It hops once for that, and not again when the pointer comes back. */
   const heard = useRef(0);
   const told = useRef(false);
@@ -151,18 +166,19 @@ export function DeskPet() {
   }, [now?.theme, now?.size]);
   if (!now) return null;
   const text = here ? now.text : '';
+  const same = { design: cleanDesign(now.design), stays: now.stays, watch, land };
+  const [first, ...more] = company(now.look, now.others);
   if (text) heard.current = now.says;
   return (
     <main className="desk">
       <PetBody
-        look={cleanLook(now.look) ?? STARTERS[0]!}
-        design={cleanDesign(now.design)}
-        stays={now.stays}
-        waits={takes || !!text}
+        {...same}
+        key={first.id}
+        id={first.id}
+        look={first.look}
+        waits={at === first.id || !!text}
         count={now.count}
         says={heard.current}
-        watch={watch}
-        land={land}
         onPress={() => ask('tell')}
       >
         {text && (
@@ -184,6 +200,9 @@ export function DeskPet() {
           </div>
         )}
       </PetBody>
+      {more.map(({ id, look }) => (
+        <PetBody {...same} key={id} id={id} look={look} waits={at === id} count={0} says={0} />
+      ))}
     </main>
   );
 }

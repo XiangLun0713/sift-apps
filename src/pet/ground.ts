@@ -62,6 +62,20 @@ export function nearest(ledges: Ledge[], place: Place, x: number) {
   return all.sort((a, b) => a.off - b.off)[0];
 }
 
+/** Where a pet stands: its left side and its feet. */
+export type Spot = { x: number; y: number };
+/** Between two that stand beside each other. */
+const APART = 8;
+export const isFree = ({ x, y }: Spot, taken: readonly Spot[]) =>
+  taken.every((t) => Math.abs(t.x - x) >= PET.width || Math.abs(t.y - y) >= PET.height);
+/** The place on a ledge that is nearest to `x` and that no other pet has, or null when it is full. */
+export function freeOn(ledge: Ledge, x: number, taken: readonly Spot[]): number | null {
+  const beside = taken.flatMap((t) => [t.x - PET.width - APART, t.x + PET.width + APART]);
+  const all = [x, ...beside].map((at) => clamp(at, ledge.from, ledge.to));
+  const free = all.filter((at) => isFree({ x: at, y: ledge.y }, taken));
+  return free.sort((a, b) => Math.abs(a - x) - Math.abs(b - x))[0] ?? null;
+}
+
 /** Jumps from as near as it can get, or nothing when that is too high or too far. A fall is never too deep. */
 function hopTo(a: Ledge, x: number, b: Ledge): Hop | null {
   if (a.y - b.y > JUMP) return null;

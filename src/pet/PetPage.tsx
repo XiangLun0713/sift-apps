@@ -3,6 +3,7 @@ import { keyLabel } from '../keys';
 import { Newer, ToMarket } from '../market/open';
 import { useOrigin } from '../market/store';
 import { Pick, Row, Switch } from '../settingParts';
+import { MorePets } from './MorePets';
 import { type Kind, KINDS, LEVELS } from './news';
 import { PetArt } from './PetArt';
 import { type PetState, PLACES } from './usePet';
@@ -79,6 +80,7 @@ export function PetPage({ sift, own }: { sift: Sift; own: PetState }) {
       {origin && <p className="mid">{pet.name} is from the marketplace.</p>}
       <Newer sift={sift} kind="pets" id={pet.id} />
       <ToMarket sift={sift} kind="pets" />
+      <MorePets own={own.pets} />
       <h2>What it tells you</h2>
       <p className="mid">Speak is a sentence. Count is a number on the pet, until you ask what changed.</p>
       <div className="petset">

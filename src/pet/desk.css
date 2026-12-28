@@ -31,6 +31,10 @@ body:has(.desk) {
   top: 6px;
   bottom: auto;
 }
+/* In front of the other pets. */
+.pet:has(.petbubble) {
+  z-index: 1;
+}
 .petbubble > div {
   display: flex;
   gap: 6px;

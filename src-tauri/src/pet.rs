@@ -14,6 +14,7 @@ use tauri::{AppHandle, Emitter, State, WebviewWindow};
 
 mod ground;
 mod mouse;
+mod others;
 mod over;
 mod screens;
 mod windows;
@@ -79,6 +80,9 @@ pub enum Ask {
 /// Lets the pet out, changes it, or with nothing takes it off the desktop.
 #[tauri::command(async)]
 fn set_pet(app: AppHandle, now: State<'_, Now>, pet: Option<Value>) -> Result<(), String> {
+    if let Some(pet) = &pet {
+        others::check(pet)?;
+    }
     *now.told.lock().unwrap() = pet.clone();
     windows::settle(&app)?;
     match pet {

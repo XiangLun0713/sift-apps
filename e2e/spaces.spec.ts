@@ -1,5 +1,7 @@
 import type { Page } from '@playwright/test';
+import type { PetNow } from '../src/api';
 import { preset, toLine } from '../src/panels/layouts';
+import { type Look, STARTERS } from '../src/pet/look';
 import { fromCode, START, toCode } from '../src/spaces/code';
 import { START as QUICK, type Times, weekOf } from '../src/times/times';
 import { expect, type Sift, test } from './sift';
@@ -374,6 +376,65 @@ test('with the keyboard alone: save, switch in the title bar, and Esc closes one
   await sift.press('Enter');
   await expect(inBar(sift)).toHaveText('Night');
   await expect(inBar(sift)).toBeFocused();
+});
+
+const outside = async (sift: Sift) => {
+  const pet = (await sift.calls('set_pet')).at(-1)?.pet as PetNow | null;
+  return pet && [pet.look, ...(pet.others ?? [])].map((look) => (look as { name: string }).name);
+};
+test('each has its own pets, and they switch at once', async ({ sift, page }) => {
+  await sift.open();
+  await page.evaluate(() => {
+    for (const [key, value] of Object.entries({ pet: true, 'pet.out': true, 'pets.along': [2, 2] }))
+      localStorage.setItem(`sift.${key}`, JSON.stringify(value));
+  });
+  await page.reload();
+  await expect.poll(() => outside(sift)).toEqual(['Kopi', 'Mochi', 'Mochi']);
+  await save(sift, 'Night');
+  await sift.settings('Pet');
+  await sift.brief.getByRole('button', { name: 'Send Mochi home' }).first().click();
+  await expect.poll(() => outside(sift)).toEqual(['Kopi', 'Mochi']);
+  await goTo(sift, 'Usual');
+  await expect.poll(() => outside(sift)).toEqual(['Kopi', 'Mochi', 'Mochi']);
+  await goTo(sift, 'Night');
+  await expect.poll(() => outside(sift)).toEqual(['Kopi', 'Mochi']);
+});
+
+test('a pet that you removed does not make way for a new one in another workspace', async ({ sift, page }) => {
+  await sift.open();
+  await sift.press('p');
+  await page.getByRole('button', { name: 'Let it out' }).click();
+  await sift.settings('Pet');
+  await page.getByRole('button', { name: 'Make a copy' }).click();
+  const more = sift.brief.getByRole('region', { name: 'More pets' });
+  await more.getByRole('button', { name: 'Bring another' }).click();
+  await more.getByRole('button', { name: 'Bring Kopi copy' }).click();
+  await expect(more.getByRole('button', { name: 'Bring another' })).toBeFocused();
+  await save(sift, 'Night');
+  await sift.settings('Pet');
+  await page.getByRole('button', { name: 'Remove Kopi copy' }).click();
+  await restart(page);
+  await sift.settings('Pet');
+  await sift.brief.getByRole('button', { name: 'New pet' }).click();
+  await expect.poll(() => outside(sift)).toEqual(['New pet']);
+  await goTo(sift, 'Usual');
+  await expect.poll(() => outside(sift)).toEqual(['Kopi']);
+});
+
+test('all pets of a shared one come, also two that you do not have and that share a name', async ({ sift }) => {
+  const [kopi, mochi] = STARTERS as readonly Look[] as readonly [Look, Look];
+  const red = { ...kopi, name: 'Momo', body: '#ff0000' } as Look;
+  const blue = { ...kopi, name: 'Momo', body: '#0000ff' } as Look;
+  const code = toCode({ name: 'Zoo', pets: { shown: true, out: true, looks: [red, blue, red, mochi] } });
+  await sift.open();
+  await save(sift, 'Night');
+  await act(sift, 'Save as a workspace');
+  await button(sift, 'Add one from a code').click();
+  await codeBox(sift).fill(code);
+  await button(sift, 'Add').click();
+  await expect(line(sift, 'Zoo')).toBeVisible();
+  await line(sift, 'Zoo').click();
+  await expect.poll(() => outside(sift)).toEqual(['Momo', 'Momo 2', 'Momo', 'Mochi']);
 });
 
 test('one of the marketplace is added without going there', async ({ sift }) => {

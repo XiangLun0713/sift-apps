@@ -20,7 +20,7 @@ export const PARTS = {
   sync: { name: 'Sync times', about: 'When Sift checks GitHub by itself', keys: [] },
   density: { name: 'Density', about: 'Comfortable or compact', keys: ['density'] },
   looks: { name: 'Looks', about: 'The light one and the dark one', keys: ['looks'] },
-  pets: { name: 'Pet', about: 'Which one is there, and where', keys: ['pet', 'pet.out', 'pets.kept'] },
+  pets: { name: 'Pet', about: 'Which ones are there, and where', keys: ['pet', 'pet.out', 'pets.kept', 'pets.along'] },
 } satisfies Record<string, Part>;
 export type PartId = keyof typeof PARTS;
 export const PART_IDS = Object.keys(PARTS) as PartId[];
@@ -44,6 +44,7 @@ export const STARTS: Record<string, (get: (key: string) => unknown) => unknown> 
   looks: () => ({ own: [], light: OWN.light.id, dark: OWN.dark.id }),
   pet: () => false,
   'pet.out': () => false,
+  'pets.along': () => [],
   'pets.kept': (get) => fromOldPets(get('pets') ?? OLD_STARTERS, get('pet.id') ?? STARTERS[0]!.id),
 };
 
