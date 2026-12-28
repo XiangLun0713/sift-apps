@@ -1,4 +1,4 @@
-import { type ReactNode, useCallback, useEffect, useRef, useState } from 'react';
+import { type ReactNode, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Chevron } from './bits';
 
 const WIDTH = 400;
@@ -32,7 +32,8 @@ export function PopFact({ name, tone, value, says, below, className = '', childr
   };
   const open = !!place;
   useEffect(() => () => clearTimeout(timer.current), []);
-  useEffect(() => {
+  // With useEffect it would listen a moment after it is on screen, and an esc in between would not close it.
+  useLayoutEffect(() => {
     if (!open) return;
     const esc = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
