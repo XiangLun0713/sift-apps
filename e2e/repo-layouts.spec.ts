@@ -291,17 +291,41 @@ test('a layout you pick and the list count for all when you are in no PR', async
   expect((await list(sift))!.width).toBe(284);
 });
 
+test('in a narrow window the panel you press stays in front, and nothing you left is lost', async ({ sift, page }) => {
+  await sift.open();
+  await leaveRight(sift);
+  await goIn(sift, GLOBEX);
+  await expect(comments(sift)).toHaveCount(0);
+  await page.setViewportSize({ width: 800, height: 700 });
+  const tab = (name: string) => page.locator('#tabs').getByRole('button', { name, exact: true });
+  await expect(tab('Comments')).toHaveCount(0);
+  await tab('Brief').click();
+  await page.locator('.rail').first().click();
+  await page.locator('#rows .row', { hasText: ACME }).click();
+  await expect(sift.brief.locator('h1')).toHaveText(ACME);
+  await sift.brief.locator('h1').click();
+  await expect(tab('Comments')).toBeVisible();
+  await expect(tab('Brief')).toHaveAttribute('aria-pressed', 'true');
+  await page.setViewportSize({ width: 1512, height: 945 });
+  await expect(comments(sift)).toHaveAttribute('data-place', 'right');
+});
+
 test('it all fits the smallest window with the largest text', async ({ sift, page }) => {
   await page.setViewportSize({ width: 1100, height: 640 });
   await page.addInitScript(() => localStorage.setItem('sift.text', '18'));
   await sift.open();
-  await leaveRight(sift);
+  await goIn(sift, ACME);
+  await sift.choose('Comments', 'Right');
+  // There is no room for a right side, so it is a tab.
+  await expect(page.locator('#tabs')).toContainText('Comments');
+  await page.locator('#tabs').getByRole('button', { name: 'Brief', exact: true }).click();
   await goIn(sift, GLOBEX);
   await sift.choose('Comments', 'Bottom');
   await goIn(sift, ACME);
   await expect(sift.toast).toContainText('The layout you left in acme/web');
   // Until the file has been on screen, its name stands on one line, which may be cut off.
   await page.clock.runFor(2_000);
+  await expect(page.locator('#tabs')).toContainText('Comments');
   await expect(sift.brief).toContainText('Every changed file has been on your screen.');
   await expect(sift.toast).toContainText('The layout you left in acme/web');
   expect(await faults(page)).toEqual([]);

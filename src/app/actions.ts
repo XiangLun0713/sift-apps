@@ -10,6 +10,7 @@ import type { Sift } from './useSift';
 
 /** Hides the list, or shows it, also when its place is folded. */
 function flipList({ look, layout }: Sift) {
+  if (layout.form === 'one') return layout.lay(!layout.over);
   const place = placeOf(layout.now, 'list')!;
   if (!layout.now.folded.includes(place)) return look.setList((x) => !x);
   layout.fold(place);

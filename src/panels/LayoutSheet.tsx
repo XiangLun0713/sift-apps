@@ -59,9 +59,9 @@ export function LayoutSheet({ sift, onClose }: { sift: Sift; onClose(): void }) 
     <Sheet name="Layout" className="ask lays" onClose={onClose}>
       <h3>Layout</h3>
       <p className="mid">
-        Sift keeps the one you pick{layout.remembers ? ', and in a PR it is for its repository' : ', for every PR'}.
-        Drag a panel by its name to move it, or use the menu beside the name. The list, the brief and the code show
-        theirs at the top edge.
+        Sift keeps the one you pick
+        {layout.byRepo.remembers ? ', and in a PR it is for its repository' : ', for every PR'}. Drag a panel by its
+        name to move it, or use the menu beside the name. The list, the brief and the code show theirs at the top edge.
       </p>
       <div className="tiles" ref={tiles}>
         {LAYOUT_IDS.map((id) => (

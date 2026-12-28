@@ -42,7 +42,7 @@ test('a change is a stop where it starts, also when it only removes', () => {
 });
 
 test('the height of a place grows with the lines that wrap', () => {
-  const sizes = { side: 300, letter: 7, text: 12 };
+  const sizes = { side: 300, end: 12, letter: 7, text: 12 };
   const high = (words: string) => tallness(toShown(toRows(`@@ -0,0 +1 @@\n+${words}`), 0, NONE).slice(1), sizes);
   expect(high('short')).toBeCloseTo(19.2);
   expect(high('x'.repeat(60))).toBeCloseTo(38.4);

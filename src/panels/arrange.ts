@@ -1,4 +1,5 @@
-import { type Layout, type Place, placeOf } from './layouts';
+import { type Place, placeOf } from './layouts';
+import type { Drawn } from './narrow';
 
 /** The code keeps at least this much, and more when several panels stand beside it. */
 export const CODE_LEAST = 320;
@@ -11,8 +12,8 @@ const RAIL = '1.9rem';
 const TABS = '3.2rem';
 
 export type Box = { left: string; top: string; width: string; height: string };
-/** What a box is measured in. A tall left place goes down to the foot of the window. The others end above the action bar. */
-export type Area = 'tall' | 'left' | 'rest';
+/** What a box is measured in. A tall left place goes down to the foot of the window. The others end above the action bar. A list laid over them has it all. */
+export type Area = 'tall' | 'left' | 'rest' | 'over';
 export type Spot = {
   id: string;
   place: Place;
@@ -63,9 +64,15 @@ function shares(ids: string[]) {
   });
 }
 
+/** Side by side, but those that share tabs share one column. */
+function columnsIn(ids: string[], tabs: string[]) {
+  const under = ids.filter((id) => tabs.includes(id));
+  return ids.flatMap((id) => (!under.includes(id) ? [[id]] : id === under[0] ? [under] : []));
+}
+
 type Column = { place: Place; ids: string[]; width: string };
 /** Which part of the window each panel gets, in CSS, so nothing has to be worked out again when the window changes. */
-export function arrange(l: Layout, stands: (id: string) => boolean, tab: string): Arranged {
+export function arrange(l: Drawn, stands: (id: string) => boolean, tab: string): Arranged {
   const at: Record<Place, string[]> = {
     left: l.left.filter(stands),
     middle: l.middle.filter(stands),
@@ -74,12 +81,11 @@ export function arrange(l: Layout, stands: (id: string) => boolean, tab: string)
   };
   const isFolded = (p: Place) => l.folded.includes(p) && at[p].length > 0;
   const { size } = l;
-  const one = l.way === 'one';
   const code = placeOf(l, 'code')!;
 
   // The columns behind the left place, from left to right.
   const open: Omit<Column, 'width'>[] = [
-    ...(l.way === 'beside' ? at.middle.map((id) => [id]) : [at.middle])
+    ...(l.way === 'beside' ? columnsIn(at.middle, l.tabs) : [at.middle])
       .filter((ids) => ids.length && !isFolded('middle'))
       .map((ids) => ({ place: 'middle' as const, ids })),
     ...(at.right.length && !isFolded('right') ? [{ place: 'right' as const, ids: at.right }] : []),
@@ -140,7 +146,7 @@ export function arrange(l: Layout, stands: (id: string) => boolean, tab: string)
 
   const stack = (place: Place, ids: string[], left: string, width: string, last: boolean, wide: boolean) => {
     const area = place !== 'left' ? 'rest' : tall ? 'tall' : 'left';
-    const single = one && place === 'middle';
+    const single = ids.some((id) => l.tabs.includes(id));
     const top = single && ids.length > 1 ? TABS : '0px';
     const now = ids.includes(tab) ? tab : ids[0];
     if (single && ids.length > 1) tabs = { ids, box: { left, top: '0px', width, height: TABS } };

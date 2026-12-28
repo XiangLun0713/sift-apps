@@ -65,11 +65,13 @@ function move(pane: HTMLElement, by: number) {
 
 let pen: CanvasRenderingContext2D | null = null;
 function sizesOf(code: HTMLElement): Sizes {
-  const { font, fontSize } = getComputedStyle(code);
+  const style = getComputedStyle(code);
+  const { font, fontSize } = style;
   const text = parseFloat(fontSize);
   pen ??= document.createElement('canvas').getContext('2d');
   if (pen) pen.font = font;
-  return { side: code.clientWidth / 2 - 4 * text, letter: pen?.measureText('0').width || text * 0.6, text };
+  const end = parseFloat(style.getPropertyValue('--space-3')) || 0;
+  return { side: code.clientWidth / 2 - 4 * text, end, letter: pen?.measureText('0').width || text * 0.6, text };
 }
 /** Gives the places that are not drawn the height their lines will have. */
 function size(pane: HTMLElement, state: State) {
@@ -77,7 +79,7 @@ function size(pane: HTMLElement, state: State) {
   if (!code) return;
   const now = sizesOf(code);
   const { sizes: old, fresh } = state;
-  const same = old.side === now.side && old.letter === now.letter && old.text === now.text;
+  const same = old.side === now.side && old.end === now.end && old.letter === now.letter && old.text === now.text;
   state.sizes = now;
   for (const f of same ? fresh : filesIn(pane))
     for (const e of undrawnIn(f)) e.style.height = `${tallness(standsFor(e), now)}px`;
@@ -177,7 +179,7 @@ function start(pane: HTMLElement): State {
   pane.addEventListener('scroll', () => settle(pane), { passive: true });
   // Sift keeps the place itself, and two that correct the same shift would go too far.
   pane.style.overflowAnchor = 'none';
-  const sizes = { side: 0, letter: 0, text: 0 };
+  const sizes = { side: 0, end: 0, letter: 0, text: 0 };
   const state: State = { place: null, top: 0, due: false, empty: false, fresh: new Set(), sizes, ahead: 0, watch };
   states.set(pane, state);
   watch.observe(pane);

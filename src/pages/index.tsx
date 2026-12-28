@@ -16,6 +16,7 @@ export const pages = feature({
       at: 1,
       finds: [
         ['Theme', 'dark light colour'],
+        ['Density', 'compact comfortable space closer lines'],
         ['Text size', 'font larger smaller'],
         ['Code size', 'font larger smaller'],
         ['Keep descriptions open'],

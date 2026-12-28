@@ -51,7 +51,10 @@ export function choicesOf({ layout, notices }: Sift, id: string, name: string): 
             },
           },
         ]),
-    ...(place ? [{ name: `Fold ${SIDES[place]}`, key: FOLDS[place], run: () => layout.fold(place) }] : []),
+    // Under a tab it stands in no side that could fold.
+    ...(place && place === placeOf(layout.shown, id)
+      ? [{ name: `Fold ${SIDES[place]}`, key: FOLDS[place], run: () => layout.fold(place) }]
+      : []),
   ];
 }
 

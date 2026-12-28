@@ -7,13 +7,15 @@ export function useLook() {
   const [code, setCode] = useSetting('code', 12);
   const [list, setList] = useSetting('list', true);
   const [theme, setTheme] = useSetting<'dark' | 'light'>('theme', 'dark');
+  const [density, setDensity] = useSetting<'comfortable' | 'compact'>('density', 'comfortable');
   const [description, setDescription] = useSetting('description', false);
   useEffect(() => {
     const { style, dataset } = document.documentElement;
     style.setProperty('--t', `${text}px`);
     style.setProperty('--code', `${code}px`);
     dataset.theme = theme;
-  }, [text, code, theme]);
+    dataset.density = density;
+  }, [text, code, theme, density]);
   /** Makes all text larger or smaller. Zero puts it back. */
   const resize = (by: number) => {
     setText((v) => (by ? Math.max(10, Math.min(18, v + by)) : 13));
@@ -29,6 +31,8 @@ export function useLook() {
     setList,
     theme,
     setTheme,
+    density,
+    setDensity,
     description,
     setDescription,
     resize,

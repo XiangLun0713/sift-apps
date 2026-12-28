@@ -107,22 +107,23 @@ export function layoutFor(kept: Kept, m: Memory, repo: string | null): Layout {
   return withList(plain ? { ...own, size: usual.size } : own, usual);
 }
 
+/** Gives a layout as the window shows it. A narrow one has some panels in other places. */
+export type Draw = (l: Layout) => Layout;
 /** The places that must be open before you can see a panel. The bottom stands under the code. */
 const needs = (l: Layout, id: string): Place[] => {
   const place = placeOf(l, id) ?? placeOf(l, 'brief')!;
   return place === 'bottom' ? [place, placeOf(l, 'code')!] : [place];
 };
 /** Opens what a panel needs, and brings it back when you had hidden it. */
-export function bring(l: Layout, id: string): Layout {
+export function bring(l: Layout, id: string, draw: Draw): Layout {
   const next = l.hidden.includes(id) ? toBrief(l, id) : l;
-  const open = needs(next, id);
-  return next.folded.some((p) => open.includes(p))
-    ? { ...next, folded: next.folded.filter((p) => !open.includes(p)) }
-    : next;
+  const seen = draw(next);
+  const shut = needs(seen, id).filter((p) => seen.folded.includes(p) && next.folded.includes(p));
+  return shut.length ? { ...next, folded: next.folded.filter((p) => !shut.includes(p)) } : next;
 }
 /** The panels that Sift brought to the front, without those in a place that you fold now. */
-export const withoutPlace = (l: Layout, ids: string[], place: Place) =>
-  ids.filter((id) => !needs(l, id).includes(place));
+export const withoutPlace = (l: Layout, ids: string[], place: Place, draw: Draw) =>
+  ids.filter((id) => !needs(draw(l), id).includes(place));
 
 type At = {
   selected: string | null;

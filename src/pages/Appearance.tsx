@@ -17,6 +17,13 @@ export const Appearance = ({ sift }: { sift: Sift }) => {
               onPick={(theme) => look.setTheme(theme)}
             />
           </Row>
+          <Row name="Density" note="Compact has less space between things, and the same text">
+            <Pick
+              value={look.density}
+              names={{ comfortable: 'Comfortable', compact: 'Compact' }}
+              onPick={(density) => look.setDensity(density)}
+            />
+          </Row>
           <Row name="Text size" note={`${keyLabel('larger')} and ${keyLabel('smaller')} change both sizes`}>
             <Size name="Text size" value={look.text} min={10} onSize={look.setText} />
           </Row>

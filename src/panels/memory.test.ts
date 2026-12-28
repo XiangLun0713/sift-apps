@@ -13,6 +13,7 @@ import {
   withList,
   withoutPlace,
 } from './memory';
+import { drawn } from './narrow';
 import { COMMENTS } from './places';
 
 const usual: Kept = { at: 'today', own: {}, names: {}, saved: [] };
@@ -91,11 +92,21 @@ test('the list stays where it is and as wide, whatever comes back', () => {
   expect(withList(move(right, COMMENTS, 'left'), now).left).toEqual(['list', COMMENTS]);
 });
 
+const wide = (l: Layout) => l;
 test('a panel is brought to the front with the code above it, and a hidden one goes back to the brief', () => {
   const l: Layout = { ...move(preset('today'), COMMENTS, 'bottom'), folded: ['middle', 'bottom'] };
-  expect(bring(l, COMMENTS).folded).toEqual([]);
-  expect(bring(l, 'code').folded).toEqual(['bottom']);
-  expect(bring(preset('today'), 'code')).toEqual(preset('today'));
-  expect(bring({ ...preset('today'), hidden: [COMMENTS], folded: ['middle'] }, COMMENTS)).toEqual(preset('today'));
-  expect(withoutPlace(l, [COMMENTS, 'code', 'list'], 'middle')).toEqual(['list']);
+  expect(bring(l, COMMENTS, wide).folded).toEqual([]);
+  expect(bring(l, 'code', wide).folded).toEqual(['bottom']);
+  expect(bring(preset('today'), 'code', wide)).toEqual(preset('today'));
+  expect(bring({ ...preset('today'), hidden: [COMMENTS], folded: ['middle'] }, COMMENTS, wide)).toEqual(
+    preset('today'),
+  );
+  expect(withoutPlace(l, [COMMENTS, 'code', 'list'], 'middle', wide)).toEqual(['list']);
+  // Under tabs the right side has moved to the middle, so nothing of it is folded.
+  const deep = move(preset('deep'), COMMENTS, 'right');
+  const close = (x: Layout) => drawn(x, 'close');
+  expect(bring(deep, COMMENTS, close)).toBe(deep);
+  expect(bring({ ...deep, folded: ['right'] }, COMMENTS, close).folded).toEqual([]);
+  // The strip of the list is no place you folded.
+  expect(bring(deep, 'list', (x) => drawn(x, 'one'))).toBe(deep);
 });
