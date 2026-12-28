@@ -1,5 +1,6 @@
 import { expect, test } from 'bun:test';
-import { type Body, born, hold, hop, letGo, PET, step } from './walk';
+import { PET } from './ground';
+import { type Body, born, hold, hop, letGo, step } from './walk';
 
 const ROOM = { width: 300, height: 100 };
 const LAST = ROOM.width - PET.width;

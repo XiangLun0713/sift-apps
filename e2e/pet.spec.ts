@@ -195,7 +195,7 @@ test('it walks inside its room, and can be picked up and thrown', async ({ sift,
   await show(sift);
   const room = (await pet(sift).locator('.petroom').boundingBox())!;
   const seen = new Set<number>();
-  for (let i = 0; i < 40; i++) {
+  for (let i = 0; i < 80; i++) {
     await page.clock.runFor(500);
     const b = (await pet(sift).locator('.pet').boundingBox())!;
     expect(b.x).toBeGreaterThanOrEqual(room.x - 1);
