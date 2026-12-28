@@ -14,6 +14,8 @@ type State = {
   /** Files with new places, whose heights are still a guess. */
   fresh: Set<HTMLElement>;
   sizes: Sizes;
+  /** The frame in which more is drawn ahead. */
+  ahead: number;
   watch: ResizeObserver;
 };
 const states = new WeakMap<HTMLElement, State>();
@@ -100,16 +102,22 @@ function layOut(pane: HTMLElement) {
   }
   return near;
 }
+/** The places without lines that are in view, and the closest one that you could soon scroll to. */
 function nearPlaces(pane: HTMLElement, files: HTMLElement[]) {
   const box = pane.getBoundingClientRect();
-  return files.flatMap(undrawnIn).filter((e) => {
+  const all = files.flatMap(undrawnIn).map((e) => {
     const at = e.getBoundingClientRect();
-    return at.bottom > box.top - pane.clientHeight && at.top < box.bottom + pane.clientHeight;
+    return { e, off: Math.max(box.top - at.bottom, at.top - box.bottom) };
   });
+  const ahead = all.filter(({ off }) => off >= 0 && off < pane.clientHeight).sort((a, b) => a.off - b.off);
+  return { inView: all.filter(({ off }) => off < 0).map(({ e }) => e), ahead: ahead[0]?.e };
 }
 
-/** Draws the lines in and near the view, while the line you look at stays where it is. */
-export function settle(pane: HTMLElement) {
+/**
+ * Draws the lines in view, while the line you look at stays where it is. Those near the view come after it, one place in
+ * each frame, because all of them at once would make you wait at every jump.
+ */
+export function settle(pane: HTMLElement, more = false) {
   const state = states.get(pane);
   if (!state) return;
   state.due = false;
@@ -127,9 +135,14 @@ export function settle(pane: HTMLElement) {
     size(pane, state);
     const files = layOut(pane);
     if (place) putBack(pane, place);
-    const places = nearPlaces(pane, files);
-    if (!places.length) break;
-    draw(places);
+    const { inView, ahead } = nearPlaces(pane, files);
+    if (!inView.length && ahead && !more) {
+      cancelAnimationFrame(state.ahead);
+      state.ahead = requestAnimationFrame(() => settle(pane, true));
+    }
+    if (!inView.length && !(ahead && more)) break;
+    draw(inView.length ? inView : [ahead!]);
+    if (!inView.length) more = false;
     if (place) putBack(pane, place);
     else place = placeIn(pane);
   }
@@ -165,7 +178,7 @@ function start(pane: HTMLElement): State {
   // Sift keeps the place itself, and two that correct the same shift would go too far.
   pane.style.overflowAnchor = 'none';
   const sizes = { side: 0, letter: 0, text: 0 };
-  const state: State = { place: null, top: 0, due: false, empty: false, fresh: new Set(), sizes, watch };
+  const state: State = { place: null, top: 0, due: false, empty: false, fresh: new Set(), sizes, ahead: 0, watch };
   states.set(pane, state);
   watch.observe(pane);
   return state;

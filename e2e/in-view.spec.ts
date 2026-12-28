@@ -76,6 +76,26 @@ test('the line you look at stays where it is while the lines around it are drawn
   expect(down.most).toBeLessThan(3);
 });
 
+test('a jump draws what is in view, and then the lines one screen ahead without moving it', async ({ sift, page }) => {
+  await open(sift);
+  /** The places without lines that are at most this many screens away from the view. */
+  const blank = (screens: number) =>
+    page.evaluate((far) => {
+      const box = document.querySelector('#diff')!.getBoundingClientRect();
+      const places = [...document.querySelectorAll('#diff .undrawn')].map((e) => e.getBoundingClientRect());
+      return places.filter((r) => r.bottom > box.top - far * box.height && r.top < box.bottom + far * box.height)
+        .length;
+    }, screens);
+  await scrollTo(page, 30_000);
+  expect(await blank(0)).toBe(0);
+  expect(await blank(1)).toBeGreaterThan(0);
+  const before = await middle(page);
+  await page.clock.runFor(1_000);
+  expect(await blank(1)).toBe(0);
+  expect(Math.abs((await middle(page)).top - before.top)).toBeLessThan(2);
+  expect((await middle(page)).words).toBe(before.words);
+});
+
 test('find counts every match from the start, and goes to those that are not drawn', async ({ sift, page }) => {
   await open(sift);
   await sift.press('Meta+f');
