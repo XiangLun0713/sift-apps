@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { isOwn } from '../market/store';
 import { useSetting } from '../settings';
+import { cleanAlong, MOST_OTHERS } from './company';
 import { cleanDesign, type Design } from './design';
 import {
   type Built,
@@ -66,7 +67,10 @@ export function usePets() {
   const pets = [...(design === 'new' ? STARTERS : OLD_STARTERS), ...own];
   const pet = pets.find((p) => p.id === kept.id)!;
   const builtIn = isBuiltIn(pet.id);
-  const [removed, setRemoved] = useState<{ at: number; pet: Pet } | null>(null);
+  /** Kept beside the others and not among them, so that an older Sift does not drop your pets for it. */
+  const [storedAlong, setAlong] = useSetting<unknown>('pets.along', []);
+  const along = cleanAlong(storedAlong, pets);
+  const [removed, setRemoved] = useState<{ at: number; pet: Pet; along: number } | null>(null);
   /** The drawing of a pet made of parts, and the other way round, so changing your mind loses neither. */
   const other = useRef(new Map<number, Look>());
 
@@ -91,6 +95,16 @@ export function usePets() {
     pet,
     /** It comes with Sift, so it can only be copied. */
     builtIn,
+    /** Those that go out with it, in the order they came. */
+    along: along.map((id) => pets.find((p) => p.id === id)!),
+    bring: (id: number) => setAlong([...along, id].slice(0, MOST_OTHERS)),
+    sendHome: (at: number) => setAlong(along.toSpliced(at, 1)),
+    /** The one that was the first takes its place. */
+    makeFirst: (at: number) => {
+      const id = along[at]!;
+      setAlong(along.with(at, pet.id));
+      update((k) => ({ ...k, id }));
+    },
     pick: (id: number) => update((k) => ({ ...k, id })),
     change,
     add,
@@ -124,7 +138,10 @@ export function usePets() {
     removed: removed?.pet,
     remove: () => {
       if (builtIn) return;
-      setRemoved({ at: own.indexOf(pet), pet });
+      const stay = along.filter((id) => id !== pet.id);
+      setRemoved({ at: own.indexOf(pet), pet, along: along.length - stay.length });
+      // Its number can be used again, and then a stranger would come along.
+      setAlong(stay);
       // The one before it. The built-in ones are always there.
       const { id } = pets[pets.indexOf(pet) - 1]!;
       update((k) => ({ own: k.own.filter((p) => p.id !== pet.id), id }));
@@ -132,6 +149,8 @@ export function usePets() {
     putBack: () => {
       if (!removed) return;
       update((k) => ({ own: k.own.toSpliced(removed.at, 0, removed.pet), id: removed.pet.id }));
+      const again = Array<number>(removed.along).fill(removed.pet.id);
+      setAlong([...along, ...again].slice(0, MOST_OTHERS));
       setRemoved(null);
     },
   };

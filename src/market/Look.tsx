@@ -3,14 +3,16 @@ import { keyed } from '../keyed';
 import { fromCode as toLayout } from '../panels/code';
 import { Holds } from '../panels/OwnLayouts';
 import { fromCode as toPet } from '../pet/code';
+import { cleanDesign } from '../pet/design';
 import { PetArt } from '../pet/PetArt';
+import { read } from '../settings';
 import { differs } from './differs';
 import type { Item } from './item';
 import type { Kind } from './kinds';
 
 const Pet = ({ code }: { code: string }) => {
   const look = toPet(code);
-  return look && <PetArt look={look} />;
+  return look && <PetArt look={look} design={cleanDesign(read('pet.design', 'classic'))} />;
 };
 const Layout = ({ code }: { code: string }) => {
   const layout = toLayout(code);

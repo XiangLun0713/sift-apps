@@ -36,8 +36,8 @@ function useStill() {
   return still;
 }
 
-const roomOf = (e: HTMLElement, land?: Land): Room => ({
-  ...land?.room,
+const roomOf = (e: HTMLElement, id: string, land?: Land): Room => ({
+  ...land?.roomOf(id),
   width: e.parentElement?.clientWidth ?? 0,
   height: e.parentElement?.clientHeight ?? 0,
 });
@@ -57,11 +57,14 @@ type Props = {
   count: number;
   /** Goes up each time it has something to say, and then it hops and waves. */
   says: number;
-  onPress(): void;
+  /** Without this it only greets you. */
+  onPress?(): void;
   /** Where its eyes find the pointer, and where it feels a stroke. */
   watch?: Watch;
-  /** The windows on this screen. Without them there is only the floor. */
+  /** The windows and the other pets on this screen. Without them there is only the floor. */
   land?: Land;
+  /** Which of the pets there it is. */
+  id?: string;
   children?: ReactNode;
 };
 /** The pet in its room, which is the element around it. It walks by itself, and can be pressed, picked up and thrown. */
@@ -75,12 +78,15 @@ export function PetBody({
   onPress,
   watch = watchMouse,
   land,
+  id = '',
   children,
 }: Props) {
   const box = useRef<HTMLDivElement>(null);
   const body = useRef<Body>(undefined);
   const still = useStill();
   const [near, setNear] = useState(false);
+  /** How often you pressed one that has nothing to say. */
+  const [greets, setGreets] = useState(0);
   const reacts = design === 'new';
   const stops = waits || (reacts && near);
   const waiting = useRef(stops);
@@ -96,7 +102,8 @@ export function PetBody({
     const el = box.current!;
     let frame = 0;
     let rest: ReturnType<typeof setTimeout> | undefined;
-    body.current ??= born(roomOf(el, land));
+    const seat = land?.join(id, () => start());
+    body.current ??= born(roomOf(el, id, land));
     let painted = '';
     /** The walk that WebKit draws by itself, on a layer of its own, so that no code runs for each step. */
     let glides: { run: Animation; from: number; since: number; vx: number; end: number; y: number } | undefined;
@@ -118,7 +125,7 @@ export function PetBody({
     };
     // Moved here and not by React, because a jump does this sixty times a second.
     const paint = (b: Body, now: number) => {
-      const room = roomOf(el, land);
+      const room = roomOf(el, id, land);
       const walks = b.does === 'walk' && !!b.vx;
       const look = {
         does: b.does,
@@ -138,7 +145,7 @@ export function PetBody({
         el.style.transform = at;
       }
       painted = next;
-      land?.sees(b);
+      seat?.sees(b);
     };
     const stop = () => {
       cancelAnimationFrame(frame);
@@ -146,7 +153,7 @@ export function PetBody({
     };
     const settle = () => {
       stop();
-      body.current = appear(body.current!, roomOf(el, land), stays || waiting.current);
+      body.current = appear(body.current!, roomOf(el, id, land), stays || waiting.current);
       paint(body.current, performance.now());
     };
     const move = () => {
@@ -157,7 +164,7 @@ export function PetBody({
       const was = body.current!;
       // A jump that was held up goes on where it was. A walk went on meanwhile.
       const dt = was.does === 'air' ? Math.min(0.04, gone) : gone;
-      const next = step(was, dt, now, roomOf(el, land), stays || waiting.current);
+      const next = step(was, dt, now, roomOf(el, id, land), stays || waiting.current);
       const b = reacts ? drowsy(was, next, now) : next;
       body.current = b;
       paint(b, now);
@@ -181,21 +188,20 @@ export function PetBody({
     start();
     const size = new ResizeObserver(() => (still ? settle() : start()));
     if (el.parentElement) size.observe(el.parentElement);
-    if (land) land.changed = start;
     return () => {
-      if (land) land.changed = () => {};
+      seat?.leave();
       stop();
       glides?.run.cancel();
       size.disconnect();
     };
-  }, [stays, still, land, reacts]);
+  }, [stays, still, land, id, reacts]);
 
   useEffect(() => {
-    if (!says) return;
+    if (!says && !greets) return;
     act.current(hop);
     const t = setTimeout(() => act.current((b) => wave(b, performance.now())), 600);
     return () => clearTimeout(t);
-  }, [says]);
+  }, [says, greets]);
 
   // One that walks stops at once. One that stood still finds out by itself when its time is over.
   useEffect(() => {
@@ -248,7 +254,7 @@ export function PetBody({
       removeEventListener('pointermove', move);
       removeEventListener('pointerup', drop);
       removeEventListener('pointercancel', drop);
-      if (dragged.current) act.current((b) => letGo(b, land?.room.goal));
+      if (dragged.current) act.current((b) => letGo(b, land?.roomOf(id).goal));
     };
     addEventListener('pointermove', move);
     addEventListener('pointerup', drop);
@@ -256,16 +262,20 @@ export function PetBody({
     e.preventDefault();
   };
   return (
-    <div className="pet" ref={box} data-waits={waits}>
+    <div className="pet" ref={box} data-id={id} data-waits={waits}>
       <button
         type="button"
-        aria-label={`Ask ${look.name} ${count ? 'what changed' : 'what to do first'}`}
+        aria-label={
+          onPress ? `Ask ${look.name} ${count ? 'what changed' : 'what to do first'}` : `Say hello to ${look.name}`
+        }
         onPointerDown={pickUp}
         onPointerEnter={() => setNear(true)}
         onPointerLeave={() => setNear(false)}
         onClick={(e) => {
           // The press that ends a drag is not a question.
-          if (!e.detail || !dragged.current) onPress();
+          if (e.detail && dragged.current) return;
+          if (onPress) onPress();
+          else setGreets((n) => n + 1);
         }}
       >
         <PetArt look={look} design={design} />

@@ -19,7 +19,8 @@ test('the table says how much more each part takes than no pet', () => {
   expect(text.split('\n').slice(2, 4)).toEqual(['| no pet | 2.0 |  |', '| walks on the floor | 3.0 | 1.0 |']);
 });
 
-test('a folder can say which design its pet has', () => {
-  expect(wanted('../before')).toEqual({ folder: '../before', design: 'classic' });
-  expect(wanted('.#new')).toEqual({ folder: '.', design: 'new' });
+test('a folder can say which design its pets have and how many there are', () => {
+  expect(wanted('../before')).toEqual({ folder: '../before', design: 'classic', count: 1 });
+  expect(wanted('.#new')).toEqual({ folder: '.', design: 'new', count: 1 });
+  expect(wanted('.#classic,4')).toEqual({ folder: '.', design: 'classic', count: 4 });
 });

@@ -2,9 +2,12 @@ import { invoke } from '@tauri-apps/api/core';
 
 /** What you can ask a pet on the desktop. The main window answers. */
 export type PetAsk = 'tell' | 'open' | 'hush' | 'home';
-/** All that a pet on the desktop is told. `look` is checked again there. */
+/** All that the pets on the desktop are told. `look` and `others` are checked again there. */
 export type PetNow = {
+  /** The first one, which speaks. */
   look: unknown;
+  /** Up to three more, which never do. */
+  others?: unknown[];
   design: 'classic' | 'new';
   stays: boolean;
   count: number;
