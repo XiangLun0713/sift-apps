@@ -4,20 +4,25 @@ import { read, useSetting } from '../settings';
 import { isPage } from '../shell/slots';
 import type { Shell } from '../shell/useShell';
 import {
+  cleanName,
   CORE,
+  extrasOf,
   fold,
   fromOld,
   hide,
   isChanged,
   isCore,
+  isLayout,
   type Kept,
   type Layout,
-  type LayoutId,
   layoutOf,
   move,
   type Place,
   placeOf,
   preset,
+  PRESETS,
+  type Saved,
+  type Shared,
   type Size,
   step,
   toBrief,
@@ -25,11 +30,25 @@ import {
   toLine,
   type Way,
 } from './layouts';
-import { COMMENTS, LOG } from './places';
+import { LOG, PLUGIN, SECTIONS } from './places';
 
-const NAMES: Record<string, string> = { ...CORE, [LOG]: 'Check log', [COMMENTS]: 'Comments' };
+const NAMES = new Map(Object.entries({ ...CORE, ...SECTIONS }));
+const isOn = (plugin: string) => {
+  const on = read<unknown>('plugins', []);
+  return Array.isArray(on) && on.includes(plugin);
+};
+/** Whether this Sift can fill a panel: it is one of its own, or a plugin that you turned on. */
+export const hasPanel = (id: string) => NAMES.has(id) || (id.startsWith(PLUGIN) && isOn(id.slice(PLUGIN.length)));
+const newId = () => `own-${crypto.getRandomValues(new Uint32Array(2)).join('-')}`;
+
 const old = () =>
   fromOld({ layout: read('layout', 'today'), under: read('under', null), widths: read<unknown>('widths', null) });
+
+/** The layout with this id as it stands now, and you in it. */
+const keptAs = (kept: Kept, at: string, l: Layout): Kept =>
+  isLayout(at)
+    ? { ...kept, at, own: { ...kept.own, [at]: toLine(l) } }
+    : { ...kept, at, saved: kept.saved.map((s) => (s.id === at ? { ...s, line: toLine(l) } : s)) };
 
 export type LayoutState = ReturnType<typeof useLayout>;
 /** Which panel stands where. Only you change it: nothing here looks at the PR. */
@@ -44,9 +63,28 @@ export function useLayout({ selected }: Rows, { openSection }: Shell) {
   const now = page ? preset('today', mine.size) : mine;
 
   const set = (next: Layout, names = kept.names) => {
-    if (next !== mine) save({ ...kept, names, own: { ...kept.own, [kept.at]: toLine(next) } });
+    if (next !== mine) save({ ...keptAs(kept, kept.at, next), names });
   };
-  const keep = (at: LayoutId, l: Layout) => save({ ...kept, at, own: { ...kept.own, [at]: toLine(l) } });
+  const keep = (at: string, l: Layout) => save(keptAs(kept, at, l));
+  const { saved } = kept;
+  const own = saved.find((s) => s.id === kept.at);
+  const nameOf = (id: string): string | undefined => {
+    // A panel of a plugin that is off keeps its place, but does not stand there empty.
+    if (id.startsWith(PLUGIN)) return hasPanel(id) ? id.slice(PLUGIN.length) : undefined;
+    return NAMES.get(id) ?? (Object.hasOwn(kept.names, id) ? kept.names[id] : undefined);
+  };
+  const shared: Shared = {
+    name: own?.name ?? PRESETS[isLayout(kept.at) ? kept.at : 'today'].name,
+    line: toLine(mine),
+    names: Object.fromEntries(
+      extrasOf(mine).map((id) => [id, nameOf(id) ?? own?.names[id] ?? id.slice(id.indexOf('/') + 1)]),
+    ),
+  };
+  const [removed, setRemoved] = useState<{ at: number; layout: Saved } | null>(null);
+  const add = (layout: Shared) => {
+    const id = newId();
+    save({ ...kept, at: id, saved: [...saved, { ...layout, id }] });
+  };
   /** Brings a panel to the front, also when its place is folded or shows another one. */
   const turn = (what: string) => {
     // A log without a place of its own opens under the code.
@@ -62,15 +100,39 @@ export function useLayout({ selected }: Rows, { openSection }: Shell) {
   };
   return {
     chosen: kept.at,
-    /** Your widths go along to the next layout. */
-    choose: (id: LayoutId) => keep(id, { ...layoutOf({ ...kept, at: id }), size: mine.size }),
-    at: page ? ('today' as const) : kept.at,
+    title: shared.name,
+    /** Your widths go along from one built-in layout to the next. One of your own has widths of its own. */
+    choose: (id: string) => {
+      const to = layoutOf({ ...kept, at: id });
+      keep(id, isLayout(id) && !own ? { ...to, size: mine.size } : to);
+    },
+    /** Your own layouts, and which of them you are in. What you change in one is kept at once. */
+    saved,
+    own,
+    /** The one you are in, to give away or to keep under a name. */
+    shared,
+    add,
+    saveAs: (name: string) => add({ ...shared, name: cleanName(name) || shared.name }),
+    rename: (name: string) =>
+      save({ ...kept, saved: saved.map((s) => (s === own ? { ...s, name: cleanName(name) || s.name } : s)) }),
+    removed: removed?.layout,
+    remove: () => {
+      if (!own) return;
+      setRemoved({ at: saved.indexOf(own), layout: own });
+      save({ ...kept, at: 'today', saved: saved.filter((s) => s !== own) });
+    },
+    bringBack: () => {
+      if (!removed) return;
+      save({ ...kept, at: removed.layout.id, saved: saved.toSpliced(removed.at, 0, removed.layout) });
+      setRemoved(null);
+    },
+    at: page ? 'today' : kept.at,
     now,
-    /** The layouts in which you moved something. */
-    changed: (id: LayoutId) => isChanged(id, layoutOf({ ...kept, at: id })),
-    putBack: () => keep(kept.at, preset(kept.at, mine.size)),
+    /** The built-in layouts in which you moved something. */
+    changed: (id: string) => isLayout(id) && isChanged(id, layoutOf({ ...kept, at: id })),
+    putBack: () => isLayout(kept.at) && keep(kept.at, preset(kept.at, mine.size)),
     /** What a panel is called, also on a PR that does not have it. Undefined for one that Sift does not know. */
-    nameOf: (id: string): string | undefined => NAMES[id] ?? kept.names[id],
+    nameOf,
     move: (id: string, name: string, to: Place, near?: { id: string; after: boolean }) =>
       set(move(mine, id, to, near), isCore(id) ? kept.names : { ...kept.names, [id]: name }),
     step: (id: string, by: 1 | -1) => set(step(mine, id, by)),

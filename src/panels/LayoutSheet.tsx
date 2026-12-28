@@ -1,12 +1,13 @@
-import { useEffect, useRef } from 'react';
+import { useCallback, useEffect, useRef } from 'react';
 import type { Sift } from '../app/useSift';
 import { sheetOf } from '../feature';
 import { LayoutIcon } from '../Icons';
 import { type KeyId, keyLabel, pressed } from '../keys';
 import { Sheet } from '../Sheet';
 import { follow } from './follow';
-import { LAYOUT_IDS, preset, PRESETS } from './layouts';
+import { fromLine, LAYOUT_IDS, preset, PRESETS } from './layouts';
 import { Mini } from './Mini';
+import { OwnLayouts } from './OwnLayouts';
 import type { LayoutState } from './useLayout';
 
 const STEPS: Partial<Record<KeyId, 1 | -1>> = { previousPlace: -1, previousPr: -1, nextPlace: 1, nextPr: 1 };
@@ -21,7 +22,7 @@ export const hiddenIn = ({ now, nameOf }: LayoutState) =>
 /** The names of the layouts, each with a drawing of it. Its number, or the arrows and ⏎, picks one. */
 export function LayoutSheet({ sift: { layout }, onClose }: { sift: Sift; onClose(): void }) {
   const tiles = useRef<HTMLDivElement>(null);
-  const pick = (id: (typeof LAYOUT_IDS)[number]) => {
+  const pick = (id: string) => {
     layout.choose(id);
     onClose();
   };
@@ -29,27 +30,28 @@ export function LayoutSheet({ sift: { layout }, onClose }: { sift: Sift; onClose
   const hidden = hiddenIn(layout);
   const latest = useRef({ pick, onClose });
   latest.current = { pick, onClose };
+  const toChosen = useCallback(() => tiles.current?.querySelector<HTMLElement>('[aria-pressed=true]')?.focus(), []);
   useEffect(() => {
+    toChosen();
     const all = () => [...(tiles.current?.querySelectorAll('button') ?? [])];
-    all()
-      .find((b) => b.ariaPressed === 'true')
-      ?.focus();
     const down = (e: KeyboardEvent) => {
-      if (e.metaKey || e.ctrlKey || e.altKey || e.repeat) return;
+      if (e.metaKey || e.ctrlKey || e.altKey || e.repeat || e.target instanceof HTMLInputElement) return;
       const id = LAYOUT_IDS.find((l) => PRESETS[l].key === e.key);
       const key = pressed(e);
       const by = key && STEPS[key];
       if (id) latest.current.pick(id);
       else if (by) {
         const at = all().indexOf(document.activeElement as HTMLButtonElement);
-        all()[(at + by + LAYOUT_IDS.length) % LAYOUT_IDS.length]?.focus();
+        all()
+          .at((at + by) % all().length)
+          ?.focus();
       } else if (key === 'layouts') latest.current.onClose();
       else return;
       e.preventDefault();
     };
     addEventListener('keydown', down);
     return () => removeEventListener('keydown', down);
-  }, []);
+  }, [toChosen]);
   return (
     <Sheet name="Layout" className="ask lays" onClose={onClose}>
       <h3>Layout</h3>
@@ -68,7 +70,15 @@ export function LayoutSheet({ sift: { layout }, onClose }: { sift: Sift; onClose
             <span className="mid">{layout.changed(id) ? 'Changed by you' : PRESETS[id].about}</span>
           </button>
         ))}
+        {layout.saved.map(({ id, name, line }) => (
+          <button type="button" key={id} aria-pressed={layout.chosen === id} onClick={() => pick(id)}>
+            <Mini layout={fromLine(line)!} />
+            <b className="own">{name}</b>
+            <span className="mid">Your own</span>
+          </button>
+        ))}
       </div>
+      <OwnLayouts layout={layout} toChosen={toChosen} />
       {(changed || hidden.length > 0) && (
         <div className="also">
           {changed && (
@@ -80,7 +90,7 @@ export function LayoutSheet({ sift: { layout }, onClose }: { sift: Sift; onClose
                 onClose();
               }}
             >
-              Put {PRESETS[layout.chosen].name} back
+              Put {layout.title} back
             </button>
           )}
           {hidden.map(([id, name]) => (
@@ -109,7 +119,7 @@ export const LayoutButton = ({ sift: { layout, sheet } }: { sift: Sift }) => (
     type="button"
     className="btn bare ico"
     aria-label="Layout"
-    data-tip={`Layout: ${PRESETS[layout.chosen].name}${layout.changed(layout.chosen) ? ', changed' : ''} ${keyLabel('layouts')}`}
+    data-tip={`Layout: ${layout.title}${layout.changed(layout.chosen) ? ', changed' : ''} ${keyLabel('layouts')}`}
     aria-expanded={sheet.panel === sheetOf('panels')}
     onClick={() => sheet.setPanel(sheetOf('panels'))}
   >
