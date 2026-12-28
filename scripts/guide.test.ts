@@ -12,7 +12,15 @@ export const nap = feature<State & { more: More }>({
 });`,
 };
 const text = (change: Record<string, string> = {}, body = 'When you are tired.\n\n1. Press [snooze].\n2. Sleep.\n') => {
-  const fields = { id: 'nap', title: 'Take a nap', group: 'Review', place: 'nap/bed', keys: '[snooze]', needs: '[]' };
+  const fields = {
+    id: 'nap',
+    title: 'Take a nap',
+    group: 'Review',
+    place: 'nap/bed',
+    keys: '[snooze]',
+    needs: '[]',
+    words: '[]',
+  };
   const lines = Object.entries({ ...fields, ...change }).map(([k, v]) => `${k}: ${v}`);
   return `---\n${lines.join('\n')}\n---\n${body}`;
 };
@@ -20,7 +28,7 @@ const card = (t: string, id = 'nap') => ({ path: `guide/${id}.md`, text: t });
 const wrong = (t: string) => cards([CODE, card(t)], {}, {}).wrong;
 
 test('a good card reaches the app in parts, with the names of its keys', () => {
-  const { all, wrong } = cards([CODE, card(text()), card('How to', 'README')], {}, {});
+  const { all, wrong } = cards([CODE, card(text({ words: '[siesta]' })), card('How to', 'README')], {}, {});
   expect(all).toEqual([
     {
       id: 'nap',
@@ -29,6 +37,7 @@ test('a good card reaches the app in parts, with the names of its keys', () => {
       place: 'nap/bed',
       keys: ['snooze'],
       needs: [],
+      words: ['siesta'],
       when: 'When you are tired.',
       steps: ['Press [snooze].', 'Sleep.'],
     },
@@ -62,6 +71,15 @@ test('a card is short and plain', () => {
   expect(wrong(text({ group: 'Rest' }))[0]).toContain('needs a group');
   expect(wrong(text({ why: 'tired' }))[0]).toContain('has "why"');
   expect(wrong('Take a nap.')[0]).toContain('has no fields');
+});
+
+test('a card has a few more words to find it by, which it does not say itself', () => {
+  expect(wrong(text({ words: '[siesta, forty winks, snooze]' }))).toEqual([]);
+  expect(wrong(text({ words: 'siesta' }))[0]).toContain('needs a list in "words"');
+  expect(wrong(text({ words: '[a1, b1, c1, d1, e1, f1, g1]' }))[0]).toContain('more than 6 words');
+  expect(wrong(text({ words: '[siesta, siesta]' }))[0]).toContain('the same word twice');
+  expect(wrong(text({ words: '[Siesta]' }))[0]).toContain('needs small letters');
+  expect(wrong(text({ words: '[tired]' }))[0]).toContain('says already');
 });
 
 test('a card needs only cards that are there, and never itself', () => {

@@ -5,6 +5,7 @@ group: Review
 place: none
 keys: [undo]
 needs: []
+words: [cancel, revert, oops, wrong button]
 ---
 When you approved, posted or merged by mistake.
 

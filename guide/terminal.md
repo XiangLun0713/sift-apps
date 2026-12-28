@@ -5,6 +5,7 @@ group: Connect
 place: page:terminal/terminal
 keys: [settings, terminal]
 needs: []
+words: [shell, command line, console, zsh, run tests]
 ---
 When you want to run something in your own copy of the repository.
 

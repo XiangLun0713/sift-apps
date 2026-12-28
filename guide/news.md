@@ -5,6 +5,7 @@ group: Start
 place: page:news/news
 keys: [settings]
 needs: []
+words: [changelog, release notes, version]
 ---
 When Sift was updated and you want to know what changed.
 

@@ -5,6 +5,7 @@ group: Your PRs
 place: none
 keys: [mine, merge, undo]
 needs: [your-prs]
+words: [squash, land, ship, close, publish]
 ---
 When your pull request can go on.
 

@@ -11,6 +11,8 @@ export type Card = {
   keys: KeyId[];
   /** Other cards that help first. */
   needs: string[];
+  /** What else people type to find it. Only what the title and the text do not say. */
+  words: string[];
   /** When you want this. Here and in the steps, `[approve]` stands for the key that the user has for it. */
   when: string;
   steps: string[];

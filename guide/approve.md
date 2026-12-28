@@ -5,6 +5,7 @@ group: Review
 place: none
 keys: [approve, undo]
 needs: [review-a-pr]
+words: [lgtm, accept, sign off, thumbs up]
 ---
 When you are done reading and the change is good.
 

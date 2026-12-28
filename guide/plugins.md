@@ -5,6 +5,7 @@ group: Make it yours
 place: page:plugins/plugins
 keys: [settings]
 needs: []
+words: [extension, add-on, script, customise, javascript]
 ---
 When you want to see something about a pull request that Sift does not say.
 

@@ -5,6 +5,7 @@ group: Review
 place: reading-aids/guards
 keys: [nextLine, guard]
 needs: []
+words: [protect, lock, watch, pin]
 ---
 When you want to be stopped before you approve a pull request that changes a certain line.
 

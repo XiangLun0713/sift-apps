@@ -5,6 +5,7 @@ group: Review
 place: none
 keys: [snooze, untilMorning, untilPush]
 needs: []
+words: [hide, postpone, remind me, skip, dismiss]
 ---
 When a pull request can wait and should leave your list until then.
 

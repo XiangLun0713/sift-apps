@@ -5,6 +5,7 @@ group: Your PRs
 place: list
 keys: [mine, edit, update]
 needs: []
+words: [my pull requests, author, waiting, status]
 ---
 When you want to know what your own pull requests wait for.
 

@@ -5,6 +5,7 @@ group: Start
 place: brief
 keys: [previousPr, nextPr, previousPlace, nextPlace, approve]
 needs: [repositories]
+words: [get started, begin, how to, tutorial, basics]
 ---
 When a pull request waits for you.
 

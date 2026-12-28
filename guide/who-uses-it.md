@@ -5,6 +5,7 @@ group: Review
 place: reading-aids/uses
 keys: [nextLine, inspect, goBack]
 needs: []
+words: [references, callers, definition, usages, impact]
 ---
 When you wonder what else a changed name can break.
 
