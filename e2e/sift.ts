@@ -99,6 +99,8 @@ export class Sift {
     await this.page.getByRole('button', { name: `Move ${name}`, exact: true }).focus();
     await this.press('Enter');
     const menu = this.page.getByRole('menu', { name: `Move ${name}` });
+    // The choices are read at once, so they have to be there.
+    await expect(menu.locator('.o').first()).toBeFocused();
     const at = (await menu.locator('.o .z').allTextContents()).indexOf(choice);
     expect(at, choice).toBeGreaterThanOrEqual(0);
     for (let i = 0; i < at; i++) await this.press('ArrowDown');
