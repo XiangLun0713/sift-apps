@@ -16,7 +16,7 @@ const root = join(import.meta.dir, '..');
 const CODE = /^(?:src|terminal)\/.*\.tsx?$/;
 /** Nothing here reaches a screen, or the unit tests look at it. */
 const APART =
-  /^(?:src-tauri|docs|design|extension|marketplace|\.github|\.githooks|quality)\/|^scripts\/(?!ui\.ts|design\.ts)|\.test\.ts$|\.md$|^(?:LICENSE|install\.sh|icon\.svg|rust-toolchain\.toml|\.gitignore)$|\.d\.ts$/;
+  /^(?:src-tauri|docs(?!\/notes)|design|extension|marketplace|\.github|\.githooks|quality)\/|^scripts\/(?!ui\.ts|design\.ts)|\.test\.ts$|\.md$|^(?:LICENSE|install\.sh|icon\.svg|rust-toolchain\.toml|\.gitignore)$|\.d\.ts$/;
 const RUST = /^src-tauri\/|^rust-toolchain\.toml$|^scripts\/check\.ts$|^\.github\/workflows\/check\.yml$/;
 /** Files outside of src-tauri that the Rust tests read. */
 const RUST_READS = /^src\/.*cases\.json$|^marketplace\//;
@@ -74,8 +74,8 @@ export function pick(changes: Change[], ran: Ran, all: Record<string, string>): 
 
   for (const { path, before, now } of web) {
     if (/^e2e\/[^/]+\.spec\.ts$/.test(path)) add([path]);
-    // Nearly every change adds one, and all that other screens show of it is a dot.
-    else if (/^src\/news\/.*\.json$/.test(path)) add(specs.filter((s) => s === 'e2e/news.spec.ts'));
+    // Nearly every change adds one, and all that other screens show of it is a dot. The pictures stand on the same page.
+    else if (/^src\/news\/.*\.json$|^docs\/notes\//.test(path)) add(specs.filter((s) => s === 'e2e/news.spec.ts'));
     else if (/^(?:src\/[^/]+|terminal)\/.*\.(?:css|json|html)$/.test(path)) {
       // A list is read by the feature whose folder it is in.
       const folder = path.startsWith('terminal/') ? 'terminal' : path.split('/', 2).join('/');

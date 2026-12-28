@@ -72,3 +72,17 @@ export function closeUp(t: Theme, part: Shot) {
     `<div class="art" style="height:${height + 100}px">${bars(t, CLOSE)}<div class="win" style="left:75px;top:50px;width:${width}px"><img src="${part.src}"></div></div>`,
   );
 }
+
+/** `joined` leaves out the edge and the shadow, for a piece that belongs to the one beside it. */
+export type Piece = { src: string; width: number; left: number; top: number; joined?: boolean };
+/** A small picture for the release notes: parts of the app that run off the edges. */
+export const card = (t: Theme, pieces: Piece[]) =>
+  page(
+    t,
+    `<style>body,.art{width:640px}.art{height:400px;border-radius:0}</style><div class="art">${bars(t, LOW)}${pieces
+      .map(
+        ({ src, width, left, top, joined }) =>
+          `<div class="win" style="left:${left}px;top:${top}px;width:${width}px${joined ? ';border-radius:0;box-shadow:none' : ''}"><img src="${src}"></div>`,
+      )
+      .join('')}</div>`,
+  );

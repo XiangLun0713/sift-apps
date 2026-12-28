@@ -1,7 +1,7 @@
 import { feature } from '../feature';
 import { Key } from '../Key';
 import { keyOf } from '../model';
-import { WholeBrief } from './Layers';
+import { StackSection, WholeBrief } from './Layers';
 import './stack.css';
 import { type StackState, useStack } from './useStack';
 import { WholeDiff } from './WholeDiff';
@@ -18,14 +18,15 @@ const placeOf = ({ raw, asked }: StackState) => {
 export const stack = feature({
   id: 'stack',
   use: useStack,
-  sections: (_, own) => [
+  sections: (sift, own) => [
     !!own.raw &&
       !own.reads && {
         id: 'layers',
         title: 'Stack',
         count: placeOf(own),
         state: own.asked?.stack ? undefined : own.asked?.error ? 'failed' : 'loading',
-        go: own.readWhole,
+        fixed: true,
+        body: () => <StackSection sift={sift} own={own} />,
       },
   ],
   // A row of its own, so nothing on screen can be mistaken for the one PR that a decision is about.
@@ -37,8 +38,8 @@ export const stack = feature({
       rows: [
         {
           id: 'whole',
-          title: sift.queue.build([own.open.whole.layers[0]!.pr])[0]!.title,
-          note: `${own.layers.length} PRs as one change`,
+          title: sift.queue.build([own.open.whole?.layers[0]?.pr ?? own.open.known[0]!])[0]!.title,
+          note: own.open.whole ? `${own.layers.length} PRs as one change` : 'Reading the layers',
           brief: () => <WholeBrief sift={sift} own={own} />,
           actions: () => {
             const [first] = own.layers;

@@ -111,9 +111,12 @@ export const isYours = (id: KeyId) => !KEYS[id].in && chosen[id] !== PLAIN[id];
 /** Whether you gave this key to something else. Your keys win over the numbers of the panels. */
 export const isTaken = (id: KeyId) => KEYS[id].in === 'panel' && Object.values(chosen).includes(KEYS[id].label);
 
-type Press = Pick<KeyboardEvent, 'key' | 'metaKey' | 'shiftKey'> & Partial<Pick<KeyboardEvent, 'altKey' | 'code'>>;
+type Press = Pick<KeyboardEvent, 'key' | 'metaKey' | 'shiftKey'> &
+  Partial<Pick<KeyboardEvent, 'altKey' | 'code' | 'ctrlKey'>>;
 /** The key that was pressed. The snooze question has keys of its own, and so have the panels. */
 export function pressed(e: Press, place?: Key['in']): KeyId | undefined {
+  // With both, a key belongs to macOS, such as ⌃⌘F for full screen.
+  if (e.metaKey && e.ctrlKey) return;
   const press = `${e.metaKey ? '⌘' : ''}${e.key.toLowerCase()}`;
   const has = (id: KeyId, k: Key, p: string) =>
     !place && isPlain(p) ? chosen[id] === p : k.in === place && k.press.includes(p);

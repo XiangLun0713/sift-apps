@@ -91,7 +91,14 @@ test('styles and lists run the tests of their feature', () => {
     'e2e/open.spec.ts',
   ]);
   expect(specs(change('src/list/words.json', '[]', '[1]'))).toEqual(['list', 'open', 'tall']);
-  expect(specs(change('src/news/next/a.json', '1', null))).toEqual([]);
+  const news = { ...all, 'e2e/news.spec.ts': 'news' };
+  const known = { ...ran, specs: { ...ran.specs, 'e2e/news.spec.ts': [said('news'), 1] as [string, number] } };
+  for (const path of ['src/news/next/a.json', 'docs/notes/pet-dark.png'])
+    expect(pick([change(path, '1', null)], known, news)).toEqual({
+      rust: false,
+      web: true,
+      specs: ['e2e/news.spec.ts'],
+    });
   expect(specs(change('src/app.css', 'a{}', 'b{}'))).toHaveLength(4);
 });
 

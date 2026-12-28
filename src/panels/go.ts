@@ -62,7 +62,9 @@ const wayBack = ({ shell, moves }: Sift, id: string) =>
 /** What the number of a panel does. In a panel other than the list, the brief and the code, it goes back to where you were. */
 export function goPanel(sift: Sift, features: Features, id: string) {
   const at = document.activeElement;
-  if (panelOf(id)?.contains(at)) return isCore(id) ? undefined : goBack(sift, id);
+  const panel = panelOf(id);
+  // The cursor stays for a moment in a panel that has just folded away.
+  if (panel?.contains(at) && !panel.dataset.away) return isCore(id) ? undefined : goBack(sift, id);
   const why = whyNot(sift, features, id);
   if (why) {
     if (!sift.layout.isOff(id) || isPage(sift.rows.selected)) return sift.notices.say(why);

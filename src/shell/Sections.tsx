@@ -58,12 +58,12 @@ export function Sections({ sift, features }: { sift: Sift; features: Features })
                 className="st"
                 id={sectionId(s.id)}
                 aria-expanded={open}
-                onPointerDown={drag.start(s.id)}
+                onPointerDown={s.fixed ? undefined : drag.start(s.id)}
                 onClick={(e) => {
-                  if (!e.detail || !drag.dragged.current) shell.foldSection(s.id);
+                  if (s.fixed || !e.detail || !drag.dragged.current) shell.foldSection(s.id);
                 }}
                 onKeyDown={(e) => {
-                  if (!e.altKey || (e.key !== 'ArrowUp' && e.key !== 'ArrowDown')) return;
+                  if (s.fixed || !e.altKey || (e.key !== 'ArrowUp' && e.key !== 'ArrowDown')) return;
                   e.preventDefault();
                   step(i, e.key === 'ArrowUp' ? -1 : 1);
                 }}
@@ -72,7 +72,7 @@ export function Sections({ sift, features }: { sift: Sift; features: Features })
                 {s.title}
                 <span>{s.count}</span>
               </button>
-              <PanelMenu sift={sift} id={s.id} name={nameOf(s.id)} />
+              {!s.fixed && <PanelMenu sift={sift} id={s.id} name={nameOf(s.id)} />}
             </div>
             {open && <div className={`sb${s.fill ? ' fill' : ''}`}>{s.body?.()}</div>}
           </section>

@@ -1,7 +1,10 @@
 import { expect, test } from 'bun:test';
 import { applyKeys, HELP, isYours, type KeyId, KEYS, PLAIN, pressed } from './keys';
 
-const press = (key: string, more: { metaKey?: boolean; shiftKey?: boolean; altKey?: boolean; code?: string } = {}) => ({
+const press = (
+  key: string,
+  more: { metaKey?: boolean; ctrlKey?: boolean; shiftKey?: boolean; altKey?: boolean; code?: string } = {},
+) => ({
   key,
   metaKey: false,
   shiftKey: false,
@@ -24,6 +27,11 @@ test('⌘ and shift choose another action where one is given', () => {
   expect(pressed(press('g', { metaKey: true }))).toBe('nextMatch');
   expect(pressed(press('G', { metaKey: true, shiftKey: true }))).toBe('previousMatch');
   expect(pressed(press('K', { metaKey: true, shiftKey: true }))).toBe('search');
+});
+
+test('⌃⌘F goes to macOS, which enters and leaves full screen with it', () => {
+  expect(pressed(press('f', { metaKey: true }))).toBe('find');
+  expect(pressed(press('f', { metaKey: true, ctrlKey: true }))).toBeUndefined();
 });
 
 test('with ⌥ the key itself counts, whatever letter it gives, and only then', () => {

@@ -60,6 +60,23 @@ test('a PR that an agent opened for you is reviewed among yours, and undo comes 
   expect(await sift.calls('review')).toEqual([]);
 });
 
+test('a PR that GitHub counts as yours and as given to you is there once, and ↓ goes past it', async ({
+  sift,
+  page,
+}) => {
+  await sift.open((w) => {
+    story(w);
+    w.queue.queue.mine.unshift(structuredClone(w.queue.queue.agents[0]!));
+  });
+  await sift.yours();
+  const rows = page.locator('#rows .row');
+  await expect(rows).toHaveCount(3);
+  await expect(row(sift, 'Round the totals')).toHaveCount(1);
+  await rows.first().click();
+  for (let i = 0; i < 2; i++) await sift.press('ArrowDown');
+  await expect(rows.last()).toHaveAttribute('aria-current', 'true');
+});
+
 test('a nudge is written into the comment box, and only you send it', async ({ sift, page }) => {
   await sift.open(story);
   await sift.yours();

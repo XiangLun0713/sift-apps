@@ -1,7 +1,7 @@
 import type { Stack } from '../api';
 import type { Sift } from '../app/useSift';
 import { num } from '../bits';
-import { keyOf, type Pr } from '../model';
+import { keyOf, type Pr, type RawPr } from '../model';
 import type { StackState } from './useStack';
 
 const word = (p: Pr, me: string) => {
@@ -13,9 +13,13 @@ const word = (p: Pr, me: string) => {
   return p.byName ? 'Waits for you' : 'In review';
 };
 
-type Props = { sift: Sift; stack: Stack; current?: string; onGo(key: string): void };
+/** Without a base, GitHub has not named every layer yet. */
+type Named = Omit<Stack, 'base'> & { base?: string };
+const soFar = (known: RawPr[]): Named => ({ layers: known.map((pr) => ({ pr, behind: null })), forks: false });
+
+type Props = { sift: Sift; stack: Named; error?: string; current?: string; onGo(key: string): void };
 /** Every layer, the top one first, as they stand on each other. */
-export function Layers({ sift: { queue }, stack, current, onGo }: Props) {
+export function Layers({ sift: { queue }, stack, error, current, onGo }: Props) {
   // One by one, because `build` ties the PRs it gets to each other.
   const prs = stack.layers.map((l) => ({ ...l, p: queue.build([l.pr])[0]! }));
   const late = prs.flatMap((l, i) =>
@@ -39,7 +43,11 @@ export function Layers({ sift: { queue }, stack, current, onGo }: Props) {
           ))
           .reverse()}
       </div>
-      <p className="mid">Goes into {stack.base}, from the bottom up.</p>
+      <p className="mid">
+        {stack.base
+          ? `Goes into ${stack.base}, from the bottom up.`
+          : (error ?? 'Reading the other layers from GitHub.')}
+      </p>
       {stack.forks && (
         <p className="mid">More than one PR stands on #{prs.at(-1)!.p.n}, so the stack is shown up to there.</p>
       )}
@@ -52,17 +60,30 @@ export function Layers({ sift: { queue }, stack, current, onGo }: Props) {
   );
 }
 
+/** The stack under its line in the brief. The code stays that of the PR you are on until you press the button. */
+export function StackSection({ sift, own }: { sift: Sift; own: StackState }) {
+  const { stack = soFar(own.known), error } = own.asked ?? {};
+  return (
+    <>
+      <Layers sift={sift} stack={stack} error={error} current={sift.rows.pr?.key} onGo={own.goLayer} />
+      <button type="button" className="btn" onClick={own.readWhole}>
+        Read as one change
+      </button>
+    </>
+  );
+}
+
 /** The second column while the whole stack is read. */
 export function WholeBrief({ sift, own }: { sift: Sift; own: StackState }) {
   if (!own.open) return null;
-  const { whole } = own.open;
+  const { known, whole = soFar(known) } = own.open;
   const apart = own.change?.files.filter((f) => f.pieces.length > 1).length ?? 0;
   const { skipped = 0 } = own.change ?? {};
   return (
     <>
       <div className="meta">
         <span>{own.open.raw.repository.name}</span>
-        <span>{own.layers.length} open PRs</span>
+        {own.open.whole && <span>{own.layers.length} open PRs</span>}
       </div>
       <h1>The whole stack</h1>
       <p className="mid">Read as one change. Press a PR above the code to comment on that line in its own PR.</p>

@@ -196,9 +196,9 @@ test('a question, a comment and a file Claude has not read are found far down', 
 test('a comment you write stays while you scroll, and the way back to it works', async ({ sift, page }) => {
   await open(sift);
   await goFile(sift, 41);
-  await expect(row(sift, END, 20)).toBeInViewport();
+  await expect(row(sift, END, 10)).toBeInViewport();
   await page.clock.runFor(1_000);
-  await row(sift, END, 20).locator('[data-line]').last().click();
+  await row(sift, END, 10).locator('[data-line]').last().click();
   await sift.type('Half a thought');
   const box = sift.diff.getByRole('textbox', { name: 'Comment' });
   await box.evaluate((e: HTMLTextAreaElement) => e.setSelectionRange(5, 6));

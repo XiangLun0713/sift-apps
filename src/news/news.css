@@ -13,8 +13,31 @@
   color: var(--dim);
   font-size: var(--type-note-size);
 }
+.news figure {
+  margin: 0;
+}
+.news figure img {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: var(--radius-medium);
+}
+.news figcaption {
+  padding: var(--space-2) 0;
+  color: var(--mid);
+}
+.news figcaption b {
+  display: block;
+  color: var(--ink);
+}
+.cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 20rem), 1fr));
+  gap: var(--space-4);
+  margin-top: var(--space-4);
+}
 .before {
-  max-width: 40rem;
+  max-width: 60rem;
   padding: var(--space-4) var(--space-6) var(--space-8);
 }
 .fresh::before {

@@ -29,6 +29,8 @@ export type Section = {
   name?: string;
   /** Where it leads. It is then one line, with nothing to unfold or to move. */
   go?(): void;
+  /** It keeps its place in the brief, with nothing to move or to turn off. */
+  fixed?: boolean;
   /** Its body scrolls by itself, up to its own edges. */
   fill?: boolean;
   /** You are writing in it, so it shows also when you turned it off. */

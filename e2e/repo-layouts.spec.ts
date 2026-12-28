@@ -296,6 +296,8 @@ test('the log Sift opens is no wish of yours for that repository', async ({ sift
   await sift.choose('Check log', 'Bottom');
   await sift.choose('Check log', 'Fold the bottom');
   await expect(page.locator('.rail')).toHaveCount(1);
+  // Sift asks for the checks a moment after you come to a PR, and has no log to open before that.
+  await expect(sift.brief.getByRole('button', { name: '1 check failed' })).toBeVisible();
   await sift.press('Shift+L');
   await expect(page.locator('.rail')).toHaveCount(0);
   await goIn(sift, GLOBEX);

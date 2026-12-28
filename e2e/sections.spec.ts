@@ -170,7 +170,7 @@ test('going to a place in the code leaves the open log where it is', async ({ si
   await expect(under(sift)).toContainText('It broke here');
 });
 
-test('a stack is one line, the first of all, and leads to the stack and the others in it', async ({ sift, page }) => {
+test('a stack is one line, the first of all, and unfolds to the others in it', async ({ sift, page }) => {
   await sift.open((w) => {
     const [low, top] = [11, 13].map((n) => w.queue.queue.asked.find((p) => p.number === n)!);
     top!.baseRefName = 'feat/11';
@@ -187,7 +187,7 @@ test('a stack is one line, the first of all, and leads to the stack and the othe
   await expect.poll(() => names(sift)).toEqual(['Stack', 'Check log', 'Comments', USES]);
   await expect(title(sift, 'Stack')).toContainText('2 of 2');
   await title(sift, 'Stack').click();
-  await expect(sift.brief.locator('h1')).toHaveText('The whole stack');
+  await expect(sift.brief.locator('h1')).toHaveText('Change sign-in');
   await expect(sift.brief.locator('.layers b')).toHaveText(['Change sign-in', 'Tidy the docs']);
   await sift.brief.getByRole('button', { name: /Tidy the docs/ }).click();
   await expect(sift.brief.locator('h1')).toHaveText('Tidy the docs');
