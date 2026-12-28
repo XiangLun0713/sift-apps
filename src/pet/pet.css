@@ -151,51 +151,39 @@
   text-align: center;
   font-variant-numeric: tabular-nums;
 }
-[data-does] svg,
-.petpic svg {
+.petart {
+  position: relative;
   display: block;
   width: 100%;
+  aspect-ratio: 96 / 76;
+}
+.petart :is(span, svg) {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
   overflow: visible;
 }
-.zz {
+.petart .zz {
   display: none;
   stroke: var(--ink);
 }
-.shut,
-.paw {
+.petart :is(.shut, .paw) {
   display: none;
 }
-.leg,
-.open {
-  transform-box: fill-box;
-}
-.leg {
-  transform-origin: 50% 0;
-}
-.open {
-  transform-origin: center;
-}
 .head {
-  transform-origin: 69px 48px;
-}
-.tail {
-  transform-origin: 20px 46px;
+  transform-origin: 72% 63%;
 }
 .all {
-  transform-origin: 48px 74px;
+  transform-origin: 50% 97.5%;
 }
-.trunk {
-  transform-origin: 45px 62px;
-}
-.paw {
-  transform-origin: 74px 58px;
-}
-[data-way='left'] svg {
+[data-way='left'] .petart {
   transform: scaleX(-1);
 }
-[data-does='wave'] .paw,
-[data-does='sleep'] .shut,
-[data-does='sleep'][data-way='right'] .zz {
+[data-does='wave'] .petart .paw,
+[data-does='sleep'] .petart .shut,
+[data-does='sleep'][data-way='right'] .petart .zz {
   display: block;
 }
 [data-does='wave'] .paw {
@@ -205,19 +193,19 @@
   transform: rotate(-5deg);
 }
 [data-does='sleep'] .all {
-  transform: translateY(11px);
+  transform: translateY(14.5%);
 }
 [data-does='sleep'] .leg {
   transform: scaleY(0.35);
 }
 [data-does='sleep'] .head {
-  transform: translate(2px, 7px) rotate(5deg);
+  transform: translate(2.1%, 9.2%) rotate(5deg);
 }
-[data-does='sleep'] .open {
+[data-does='sleep'] .petart .open {
   display: none;
 }
 [data-does='held'] .all {
-  transform-origin: 69px 10px;
+  transform-origin: 72% 13%;
 }
 :is([data-does='air'], [data-does='held']) .leg.a {
   transform: rotate(-24deg);
@@ -293,7 +281,7 @@
 }
 @keyframes pet-bob {
   to {
-    transform: translateY(2.5px) rotate(1.5deg);
+    transform: translateY(3.3%) rotate(1.5deg);
   }
 }
 @keyframes pet-breathe {
@@ -320,14 +308,14 @@
 @keyframes pet-doze {
   from {
     opacity: 0;
-    transform: translate(-4px, 6px);
+    transform: translate(-4.2%, 7.9%);
   }
   50% {
     opacity: 1;
   }
   to {
     opacity: 0;
-    transform: translate(5px, -7px);
+    transform: translate(5.2%, -9.2%);
   }
 }
 @keyframes pet-swing {
