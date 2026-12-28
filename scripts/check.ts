@@ -13,6 +13,8 @@ const FAST: Job[] = [
   ['unit tests', ['bun', 'test', 'src', 'scripts', './phone']],
 ];
 const SCREEN: Job = ['screen tests', ['bun', 'scripts/ui.ts', 'build'], ['bunx', 'playwright', 'test']];
+/** Measures time, so it runs by itself once everything else is done. */
+const SPEED: Job = ['speed', ['bun', 'scripts/ui.ts', 'build'], ['bunx', 'playwright', 'test', '--project', 'speed']];
 const FORMAT: Job = ['rust format', ['cargo', 'fmt', ...rust, '--check']];
 /** Needs a Mac, because the app uses its alerts and menus. */
 const RUST: Job = [
@@ -36,17 +38,21 @@ const APPS: Job = [
 /** CI runs the parts on different machines. Without a name, everything but the apps runs. */
 const PARTS: Record<string, Job[]> = {
   '--fast': [...FAST, FORMAT],
-  '--web': [...FAST, SCREEN],
+  '--web': [...FAST, SCREEN, SPEED],
   '--rust': [FORMAT, RUST],
   '--ios': [APPS],
 };
 
 /** A Mac runs everything before a push. Elsewhere the Rust side cannot be built, so what is left to GitHub is said out loud. */
 export function forPush(mac: boolean, webkit: boolean): { jobs: Job[]; left: string[] } {
-  if (mac) return { jobs: [...FAST, FORMAT, RUST, SCREEN], left: [] };
+  if (mac) return { jobs: [...FAST, FORMAT, RUST, SCREEN, SPEED], left: [] };
   return {
-    jobs: webkit ? [...FAST, FORMAT, SCREEN] : [...FAST, FORMAT],
-    left: ['Clippy', 'the Rust tests', ...(webkit ? [] : ['the screen tests, because WebKit is not installed'])],
+    jobs: webkit ? [...FAST, FORMAT, SCREEN, SPEED] : [...FAST, FORMAT],
+    left: [
+      'Clippy',
+      'the Rust tests',
+      ...(webkit ? [] : ['the screen tests and the speed test, because WebKit is not installed']),
+    ],
   };
 }
 
@@ -76,14 +82,15 @@ if (import.meta.main) {
   const part = process.argv[2];
   if (part && part !== '--push' && !(part in PARTS))
     throw new Error(`There is no ${part}, only ${[...Object.keys(PARTS), '--push'].join(', ')}`);
-  let jobs = part && part in PARTS ? PARTS[part]! : [...FAST, FORMAT, RUST, SCREEN];
+  let jobs = part && part in PARTS ? PARTS[part]! : [...FAST, FORMAT, RUST, SCREEN, SPEED];
   let left: string[] = [];
   if (part === '--push') {
     // Loaded only here, because CI's Mac half runs without the packages.
     const { webkit } = await import('@playwright/test');
     ({ jobs, left } = forPush(process.platform === 'darwin', existsSync(webkit.executablePath())));
   }
-  const done = await Promise.all(jobs.map(run));
+  const done = await Promise.all(jobs.filter((j) => j !== SPEED).map(run));
+  if (jobs.includes(SPEED)) done.push(await run(SPEED));
   for (const what of left) console.log(`! not run here: ${what}. The check on the pull request runs it`);
   if (done.includes(false)) process.exit(1);
 }
