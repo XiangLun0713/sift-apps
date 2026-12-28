@@ -25,6 +25,7 @@ mod on_a_mac {
 
     /// What macOS says when it refuses, from `sys/errno.h` and `bootstrap.h`.
     const EPERM: i32 = 1;
+    const ENOENT: i32 = 2;
     const EBADF: i32 = 9;
     const ENOMEM: i32 = 12;
     const EMFILE: i32 = 24;
@@ -147,16 +148,16 @@ mod on_a_mac {
     }
 
     /// Without the wall each of these works, or a refusal would prove nothing.
-    fn refused(what: &str, with: &str, behind: &str, why: i32) {
+    fn refused(what: &str, with: &str, behind: &str, why: &[i32]) {
         assert_eq!(
             tries(what, with, "nothing"),
             "done",
             "{what}, without a wall"
         );
-        assert_eq!(
-            tries(what, with, behind),
-            format!("refused {why}"),
-            "{what}, behind {behind}"
+        let said = tries(what, with, behind);
+        assert!(
+            why.iter().any(|w| said == format!("refused {w}")),
+            "{what}, behind {behind}: {said}"
         );
     }
 
@@ -175,22 +176,27 @@ mod on_a_mac {
                 &server.local_addr().unwrap().to_string(),
             ),
             ("wait for a connection", "127.0.0.1:0"),
-            ("start a program", "/usr/bin/true"),
-            ("become a program", "/bin/echo"),
             ("fork", ""),
         ] {
-            refused(what, with, "sandbox", EPERM);
+            refused(what, with, "sandbox", &[EPERM]);
         }
-        refused("find a service", "", "sandbox", BOOTSTRAP_NOT_PRIVILEGED);
+        // macOS 15 says that a program is not there, when it may not be seen.
+        for (what, with) in [
+            ("start a program", "/usr/bin/true"),
+            ("become a program", "/bin/echo"),
+        ] {
+            refused(what, with, "sandbox", &[EPERM, ENOENT]);
+        }
+        refused("find a service", "", "sandbox", &[BOOTSTRAP_NOT_PRIVILEGED]);
         fs::remove_file(file).unwrap();
         fs::remove_file(written).unwrap();
     }
 
     #[test]
     fn the_limits_hold_without_the_sandbox() {
-        refused("read a file", "/etc/hosts", "limits", EMFILE);
-        refused("fork", "", "limits", EAGAIN);
-        refused("take a gigabyte", "", "limits", ENOMEM);
+        refused("read a file", "/etc/hosts", "limits", &[EMFILE]);
+        refused("fork", "", "limits", &[EAGAIN]);
+        refused("take a gigabyte", "", "limits", &[ENOMEM]);
     }
 
     #[test]
@@ -199,7 +205,7 @@ mod on_a_mac {
             "read a file",
             &format!("/dev/fd/{LEFT_OPEN}"),
             "closed",
-            EBADF,
+            &[EBADF],
         );
     }
 }

@@ -11,19 +11,21 @@ fn main() {
     let me = std::env::args().nth(1).unwrap_or("plain".into());
     if me == "fds" { for e in std::fs::read_dir("/dev/fd").unwrap() { print!("{:?} ", e.unwrap().file_name()); } println!(); return; }
     if me == "bench" {
-        let small: serde_json::Value = serde_json::from_str(r#"{"title":"x","files":[{"path":"a.ts","added":["const n = 1;"],"removed":[]}]}"#).unwrap();
-        for prs in [1, 80] {
+        let program = |which: usize| std::fs::canonicalize(["./without", "./with"][which]).unwrap();
+        for (files, lines) in [(1, 1), (5, 20), (10, 40), (30, 60)] {
+            let line = "  const total = items.reduce((sum, item) => sum + item.price, 0);";
+            let pr = serde_json::json!({"title":"x","files":(0..files).map(|i| serde_json::json!({"path":format!("src/a{i}.ts"),"added":vec![line;lines],"removed":vec![line;lines/2]})).collect::<Vec<_>>()});
             let mut took = [vec![], vec![]];
-            for i in 0..200 {
+            for i in 0..100 {
                 for which in [i % 2, 1 - i % 2] {
                     let t = std::time::Instant::now();
-                    let mut r = plugins::engine::Runner::new("pr => [{ big: pr.files.length }]", || { let mut c = std::process::Command::new(["./without", "./with"][which]); c.current_dir("/"); c = std::process::Command::new(std::fs::canonicalize(["./without", "./with"][which]).unwrap()); c.arg("--run-plugin"); Ok(c) });
-                    for _ in 0..prs { r.run(&small).unwrap(); }
+                    let mut r = plugins::engine::Runner::new(include_str!("../../../src-tauri/plugins/missing-tests.js"), || { let mut c = std::process::Command::new(program(which)); c.arg("--run-plugin"); Ok(c) });
+                    for _ in 0..80 { r.run(&pr).unwrap(); }
                     took[which].push(t.elapsed().as_micros());
                 }
             }
             for t in &mut took { t.sort(); }
-            println!("BENCH {prs} PRs: without median {} p25 {}, with median {} p25 {} us", took[0][100], took[0][50], took[1][100], took[1][50]);
+            println!("BENCH 80 PRs of {files} files, {lines} lines: without {} us, with {} us, {:+.1}%", took[0][50], took[1][50], 100.0 * (took[1][50] as f64 / took[0][50] as f64 - 1.0));
         }
         return;
     }

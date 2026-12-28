@@ -5,17 +5,39 @@ on:
 permissions:
   contents: read
 jobs:
-  profile:
-    runs-on: xcode-27
-    timeout-minutes: 10
+  wall:
+    strategy:
+      fail-fast: false
+      matrix:
+        on: [macos-15, macos-26, xcode-27]
+    runs-on: ${{ matrix.on }}
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
+      - run: sw_vers; uname -m; cp rust-toolchain.toml .github/try/
       - working-directory: .github/try
         run: |
-          cp ../../rust-toolchain.toml .
-          printf '#[cfg(target_os = "macos")]\npub fn stages() {}\n' >> ../../src-tauri/src/plugins/wall.rs
-          cargo build --release 2>/dev/null
-          for i in 1 2 3 4; do
-          for r in '(version 1)(deny default)|0' '(version 1)(deny default (with no-log))|0' '(version 3)(deny default)|0' 'pure-computation|1' 'no-network|1'; do ./target/release/try profile "${r%|*}" "${r#*|}"; done; done
+          cat >> ../../src-tauri/src/plugins/wall.rs <<'R'
+          #[cfg(target_os = "macos")]
+          pub fn stages() {
+              let t = std::time::Instant::now();
+              mac::know_the_time_zone(); let a = t.elapsed();
+              mac::close_the_rest(); let b = t.elapsed();
+              mac::sandbox(); let c = t.elapsed();
+              mac::limits(); let d = t.elapsed();
+              println!("STAGES zone {:?} close {:?} sandbox {:?} limits {:?}", a, b - a, c - b, d - c);
+          }
+          R
+          cargo test -- --nocapture --test-threads=1
+      - if: always()
+        working-directory: .github/try
+        run: |
+          cargo build --release 2>/dev/null; cp target/release/try with
+          sed -i '' 's/if !wall::up()/if false/' ../../src-tauri/src/plugins/engine.rs
+          cargo build --release 2>/dev/null; cp target/release/try without
+          for i in 1 2 3; do ./with stages; done
+          ./with bench; ./with bench
+          for i in 1 2 3; do
+          for r in '(version 1)(deny default)|0' '(version 1)(deny default (with no-log))|0' '(version 3)(deny default)|0' 'pure-computation|1' 'no-network|1'; do ./with profile "${r%|*}" "${r#*|}"; done; done
