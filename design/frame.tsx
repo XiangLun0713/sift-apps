@@ -28,7 +28,8 @@ const Every = () => (
 function Frame() {
   const [at, setAt] = useState(() => read(location.hash));
   const stage = useRef<HTMLDivElement>(null);
-  useEffect(() => {
+  // Before anyone can see a link, because an address that changes earlier would be missed.
+  useLayoutEffect(() => {
     const go = () => setAt(read(location.hash));
     addEventListener('hashchange', go);
     return () => removeEventListener('hashchange', go);
