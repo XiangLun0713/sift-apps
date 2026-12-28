@@ -2,7 +2,7 @@
 id: search
 title: Find any PR, code or action
 group: Start
-place: none
+place: find:risk:high
 keys: [search]
 needs: []
 words: [filter, command palette, go to, jump, look for]

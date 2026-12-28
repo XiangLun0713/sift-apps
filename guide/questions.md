@@ -2,7 +2,7 @@
 id: questions
 title: Answer what needs your judgement
 group: Review
-place: none
+place: find:questions
 keys: [questions, keep, comment]
 needs: [claude]
 words: [decide, checklist, what to look at, doubts]

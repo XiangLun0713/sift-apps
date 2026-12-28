@@ -155,7 +155,7 @@ test('the keys inside a log follow the ones you chose', async ({ sift, page }) =
   await expect(under(sift)).not.toContainText('Getting ready');
   await sift.press('q');
   await expect(under(sift)).toContainText('Getting ready');
-  await sift.press('?');
+  await sift.keys();
   await expect(sift.dialog('Keys')).toContainText('J Space Q work on the log');
 });
 

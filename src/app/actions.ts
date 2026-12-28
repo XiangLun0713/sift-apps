@@ -240,7 +240,8 @@ export function commandsOf(s: Sift): Command[] {
     { name: 'Hide or show the list', group: 'panel', key: 'list', run: () => flipList(s) },
     { name: 'Switch light and dark', group: 'setting', also: 'theme', run: look.flip },
     { name: 'Settings', group: 'setting', key: 'settings', also: 'preferences', run: moves.openSettings },
-    { name: 'Show all keys', group: 'go', often: true, key: 'help', run: () => sheet.setPanel('help') },
+    { name: 'Help', group: 'go', often: true, key: 'help', also: 'how to guide', run: () => sheet.setPanel('help') },
+    { name: 'Show all keys', group: 'go', also: 'shortcuts help', run: () => sheet.setPanel('keys') },
   ];
   return all.filter((c) => !!c);
 }

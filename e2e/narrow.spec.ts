@@ -246,7 +246,7 @@ test('what the title bar has no room for is in one menu', async ({ sift, page })
   const more = page.locator('#bar').getByRole('button', { name: 'More' });
   await more.click();
   const items = page.getByRole('menu', { name: 'More' }).getByRole('menuitem');
-  await expect(items).toHaveText([/^Focus mode/, /^Keyboard shortcuts/, /^Settings/]);
+  await expect(items).toHaveText([/^Focus mode/, /^Help/, /^Settings/]);
   await expect(items.first()).toBeFocused();
   // Its keys stay in it.
   await sift.press('a');

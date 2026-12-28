@@ -37,6 +37,8 @@ export type Command = {
 type Props = {
   commands: Command[];
   prs: Here[];
+  /** What is typed already when it opens. */
+  start?: string;
   onPr(pr: PrRef & { spot?: Spot | null }): void;
   onAsk: Ask;
   onClose(): void;
@@ -48,9 +50,9 @@ const refName = (p: PrRef) => `${p.repo} #${p.number}`;
 const hits = (c: Command, query: string) => holds(`${c.name} ${c.note ?? ''} ${query ? (c.also ?? '') : ''}`, query);
 
 /** Search for PRs and actions. An action with choices opens its own menu. */
-export function Palette({ commands, prs, onPr, onAsk, onClose, onHelp }: Props) {
+export function Palette({ commands, prs, start = '', onPr, onAsk, onClose, onHelp }: Props) {
   const [menu, setMenu] = useState<Command | null>(null);
-  const [query, setQuery] = useState('');
+  const [query, setQuery] = useState(start);
   const [at, setAt] = useState(0);
   const input = useRef<HTMLInputElement>(null);
   const own = useId();

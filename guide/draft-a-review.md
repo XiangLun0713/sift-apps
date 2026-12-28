@@ -2,7 +2,7 @@
 id: draft-a-review
 title: Let Claude draft a review
 group: Review
-place: none
+place: find:draft
 keys: [draft, keep, drop, edit, confirm]
 needs: [claude]
 words: [automatic, ai review, suggestions, bugs]

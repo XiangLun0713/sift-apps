@@ -2,7 +2,7 @@
 id: workspaces
 title: Keep a way of working
 group: Make it yours
-place: none
+place: find:Save as a workspace
 keys: [search]
 needs: [panels]
 words: [profile, mode, context, preset]

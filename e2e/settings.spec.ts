@@ -40,9 +40,9 @@ test('the menu of macOS opens settings, also over a sheet', async ({ sift, page 
   await sift.open();
   await sift.pick('Tidy the docs');
   await sift.press('?');
-  await expect(sift.dialog('Keys')).toBeVisible();
+  await expect(sift.dialog('Help')).toBeVisible();
   await page.evaluate(() => window.__fake.fire('settings'));
-  await expect(sift.dialog('Keys')).toHaveCount(0);
+  await expect(sift.dialog('Help')).toHaveCount(0);
   await expect(title(sift)).toHaveText('Appearance');
   await sift.press('Escape');
   await expect(title(sift)).toHaveText('Tidy the docs');

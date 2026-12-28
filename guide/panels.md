@@ -2,7 +2,7 @@
 id: panels
 title: Arrange the panels
 group: Make it yours
-place: none
+place: find:layouts
 keys: [layouts, foldLeft, foldBottom]
 needs: []
 words: [sidebar, columns, move, resize, hide, sections]

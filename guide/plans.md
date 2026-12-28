@@ -2,7 +2,7 @@
 id: plans
 title: Ask before the code
 group: Your PRs
-place: none
+place: find:Ask before the code
 keys: [search, confirm]
 needs: []
 words: [proposal, design, rfc, approach, idea first]

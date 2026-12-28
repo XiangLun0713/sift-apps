@@ -3,7 +3,7 @@ id: your-prs
 title: See whose move it is
 group: Your PRs
 place: list
-keys: [mine, edit, update]
+keys: [update, mine, edit]
 needs: []
 words: [my pull requests, author, waiting, status]
 ---

@@ -1,0 +1,244 @@
+import type { Card } from '../src/help/card';
+import cards from '../src/help/cards.json' with { type: 'json' };
+import { keyLabel, KEYS } from '../src/keys';
+import { expect, type Sift, test } from './sift';
+import { small } from './targets';
+
+const ALL = cards as Card[];
+const help = (sift: Sift) => sift.dialog('Help');
+const box = (sift: Sift) => help(sift).getByRole('textbox');
+const card = (sift: Sift) => help(sift).getByRole('article');
+const way = (sift: Sift) => card(sift).locator('.way button');
+const marked = (sift: Sift) => sift.page.locator('[data-marked]');
+const page = (sift: Sift) => sift.page.locator('#rows [aria-current=true]');
+/** Finds a card by its title, with the keyboard. */
+const look = async (sift: Sift, id: string) => {
+  const { title } = ALL.find((c) => c.id === id)!;
+  await sift.press('?');
+  await sift.type(title);
+  await expect(card(sift).locator('h4')).toHaveText(title);
+};
+
+/** What has to come first on the PR of these tests, and says so on the button. */
+const FIRST: Record<string, string> = {
+  questions: 'Pick another PR',
+  clashes: 'Pick another PR',
+  scripts: 'Pick another PR',
+  'whole-stacks': 'Pick another PR',
+  'after-the-merge': 'Pick one of yours first',
+  'remind-a-reviewer': 'Pick one of yours first',
+  'fix-in-claude-code': 'Pick one of yours first',
+  merge: 'Pick one of yours first',
+};
+
+test('every card takes you to its place, or says what comes first', async ({ sift }) => {
+  test.slow();
+  await sift.open();
+  for (const { id, place } of ALL) {
+    // Each from the same start, as if you had just come from the list.
+    await sift.press('Meta+1');
+    await sift.pick('Change sign-in');
+    await look(sift, id);
+    if (place === 'none') {
+      await expect(way(sift), id).toHaveCount(0);
+      await sift.press('Escape');
+      continue;
+    }
+    await expect(way(sift), id).toHaveText(FIRST[id] ?? 'Take me there');
+    await sift.press('Enter');
+    await expect(help(sift), id).toHaveCount(0);
+    if (place.startsWith('find:')) {
+      if (!FIRST[id]) {
+        const what = place.slice('find:'.length);
+        const search = sift.dialog('Search');
+        if (what.includes(':')) await expect(search.getByRole('textbox'), id).toHaveValue(what);
+        else if (what in KEYS) {
+          const label = keyLabel(what as keyof typeof KEYS);
+          await expect(search.locator('.o.on kbd').or(search.locator('.o.on .chev')).first(), id).toBeVisible();
+          await expect(search.getByRole('textbox'), id).not.toHaveValue('');
+          if (what !== 'layouts') await expect(search.locator('.o.on kbd'), id).toHaveText(label);
+        } else await expect(search.locator('.o.on .z'), id).toHaveText(what);
+        await sift.press('Escape');
+        continue;
+      }
+    }
+    await expect(marked(sift), id).toBeVisible();
+    if (place.startsWith('page:')) await expect(page(sift), id).toBeFocused();
+    await sift.page.clock.runFor(2_500);
+    await expect(marked(sift), id).toHaveCount(0);
+  }
+  // Going to all of them has sent and changed nothing.
+  for (const command of ['post_review', 'save_settings', 'merge', 'find'])
+    expect(await sift.calls(command)).toEqual([]);
+});
+
+test('with the settings open, the way goes back to the PR first, and then on', async ({ sift }) => {
+  await sift.open();
+  await sift.pick('Change sign-in');
+  await sift.settings('Risk');
+  await look(sift, 'approve');
+  await expect(way(sift)).toHaveText('Close the settings first');
+  await sift.press('Enter');
+  await expect(sift.brief.locator('h1')).toHaveText('Change sign-in');
+  await expect(way(sift)).toHaveText('Take me there');
+  await sift.press('Enter');
+  await expect(sift.dialog('Search').locator('.o.on')).toHaveText('ApproveA');
+  expect(await sift.calls('post_review')).toEqual([]);
+});
+
+test('what is off is never turned on by the help. It takes you to the switch', async ({ sift, page: window }) => {
+  await window.addInitScript(() => localStorage.setItem('sift.off', '["own/nudge"]'));
+  await sift.open((w) => {
+    w.settings.reading = 'off';
+  });
+  await sift.pick('Change sign-in');
+  await look(sift, 'draft-a-review');
+  await expect(way(sift)).toHaveText('Turn Claude on first');
+  await sift.press('Enter');
+  await expect(page(sift)).toHaveText('Claude');
+  await expect(marked(sift)).toContainText('When Claude reads a pull request');
+  await sift.press('Escape');
+  await look(sift, 'remind-a-reviewer');
+  await expect(card(sift)).toContainText('Nudge is turned off.');
+  await expect(way(sift)).toHaveText('Turn it on first');
+  await sift.press('Enter');
+  await expect(page(sift)).toHaveText('Plugins');
+  expect(await window.evaluate(() => localStorage.getItem('sift.off'))).toBe('["own/nudge"]');
+  expect(await sift.calls('save_settings')).toEqual([]);
+});
+
+test('a section that this PR has opens in the brief and is marked', async ({ sift }) => {
+  await sift.open((w) => {
+    const of = (number: number) => ({ owner: 'acme', repo: 'web', number });
+    w.clashes = [{ a: of(12), b: of(21), files: ['src/small.ts'] }];
+  });
+  await sift.pick('Add a long table');
+  await look(sift, 'clashes');
+  await way(sift).click();
+  await expect(marked(sift)).toHaveAttribute('data-sec', 'clash/clashes');
+  await expect(sift.brief.locator('.clash')).toBeInViewport();
+});
+
+test('without a PR the help says to pick one', async ({ sift }) => {
+  await sift.open((w) => {
+    w.queue.queue.asked = [];
+  });
+  await look(sift, 'comment');
+  await expect(way(sift)).toHaveText('Pick a PR first');
+  await sift.press('Enter');
+  await expect(marked(sift)).toHaveAttribute('data-panel', 'list');
+});
+
+test('“Show me” plays once, and a step at a time for who wants less motion', async ({ sift, page: window }) => {
+  await sift.open();
+  await look(sift, 'snooze');
+  const asks = card(sift).locator('.scene').getByText('Snooze until');
+  const says = card(sift).locator('.says p');
+  await expect(asks).toHaveAttribute('data-off');
+  await card(sift).getByRole('button', { name: 'Show me' }).click();
+  await window.clock.runFor(1_800);
+  await expect(says).toHaveText('SSift asks until when.');
+  await expect(asks).not.toHaveAttribute('data-off');
+  const { height } = (await card(sift).boundingBox())!;
+  await window.clock.runFor(10_000);
+  await expect(says).toHaveText('1It leaves your list until then.');
+  expect((await card(sift).boundingBox())!.height).toBe(height);
+  await window.emulateMedia({ reducedMotion: 'reduce' });
+  await sift.press('Escape');
+  await look(sift, 'snooze');
+  await card(sift).getByRole('button', { name: 'Next step' }).click();
+  await window.clock.runFor(10_000);
+  await expect(says).toHaveText('SSift asks until when.');
+});
+
+test('a tip is something you never used, and never the same twice in a row', async ({ sift, page: window }) => {
+  const but = ['snooze', 'draft'];
+  const used = ALL.flatMap((c) =>
+    but.includes(c.keys[0]!) ? [] : [c.place, c.place.slice('find:'.length), c.keys[0]],
+  );
+  await window.addInitScript((all) => {
+    if (!localStorage.getItem('sift.tried')) localStorage.setItem('sift.tried', JSON.stringify(all));
+  }, used);
+  await sift.open();
+  await sift.press('?');
+  const title = card(sift).locator('h4');
+  const tip = help(sift).getByRole('button', { name: "Something I haven't tried" });
+  await tip.click();
+  const first = (await title.textContent())!;
+  expect([
+    'Put a PR away for later',
+    'Let Claude draft a review',
+    'Comment on a line',
+    'Fit the list into your time',
+  ]).toContain(first);
+  for (let i = 0; i < 6; i++) {
+    const before = (await title.textContent())!;
+    await tip.click();
+    await expect(title).not.toHaveText(before);
+  }
+  // Using it, in whatever way, takes it out.
+  await sift.press('Escape');
+  await sift.pick('Change sign-in');
+  await sift.press('s');
+  await expect.poll(() => window.evaluate(() => localStorage.getItem('sift.tried'))).toContain('"snooze"');
+});
+
+test('it is found by words and by a key, with the keyboard only', async ({ sift }) => {
+  await sift.open();
+  await sift.press('?');
+  await expect(help(sift).locator('.helplist h4')).toHaveText([
+    'Start',
+    'Review',
+    'Your PRs',
+    'Make it yours',
+    'Connect',
+  ]);
+  await sift.type('dismiss');
+  await expect(card(sift).locator('h4')).toHaveText('Put a PR away for later');
+  await box(sift).fill('r');
+  await expect(help(sift).locator('.helplist li').first()).toHaveText('Run failed checks againR');
+  await expect(card(sift).locator('h4')).toHaveText('Read why a check failed');
+  await box(sift).fill('stack');
+  const rows = help(sift).locator('.helplist button');
+  await expect(rows.first()).toHaveAttribute('aria-current', 'true');
+  await sift.press('ArrowDown');
+  await expect(rows.nth(1)).toHaveAttribute('aria-current', 'true');
+  await expect(card(sift).locator('h4')).toHaveText((await rows.nth(1).textContent())!);
+  await box(sift).fill('nothing like it');
+  await expect(help(sift)).toContainText('No card fits this. Try another word.');
+  await sift.press('Escape');
+  await expect(help(sift)).toHaveCount(0);
+});
+
+test('a card says the keys you chose', async ({ sift, page: window }) => {
+  await window.addInitScript(() => localStorage.setItem('sift.keys', '{"snooze":"n"}'));
+  await sift.open();
+  await look(sift, 'snooze');
+  await expect(card(sift).locator('ol kbd').first()).toHaveText('N');
+});
+
+test('nothing is cut off or too small to press, at any text size and in a narrow window', async ({
+  sift,
+  page: window,
+}) => {
+  await sift.open();
+  for (const [size, width] of [
+    [10, 1512],
+    [18, 1512],
+    [13, 390],
+    [18, 390],
+  ] as const) {
+    await window.setViewportSize({ width, height: 800 });
+    await window.evaluate((s) => localStorage.setItem('sift.text', String(s)), size);
+    await window.reload();
+    await expect(window.locator('#app')).toBeVisible();
+    await look(sift, 'who-uses-it');
+    const wide = await help(sift).evaluate((e) =>
+      [e, ...e.querySelectorAll('.scroll, .scene > div')].map((x) => x.scrollWidth - x.clientWidth),
+    );
+    expect(Math.max(...wide), `${size} at ${width}`).toBeLessThanOrEqual(0);
+    expect(await small(window, '.sheet.help'), `${size} at ${width}`).toEqual([]);
+    await way(sift).scrollIntoViewIfNeeded();
+    await expect(way(sift)).toBeInViewport();
+  }
+});

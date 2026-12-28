@@ -2,7 +2,7 @@
 id: your-own-service
 title: See what your own service said
 group: Review
-place: service/said
+place: page:settings/claude
 keys: [settings]
 needs: []
 words: [bot, coderabbit, copilot, external, integration]

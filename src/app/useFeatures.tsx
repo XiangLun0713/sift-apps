@@ -76,6 +76,7 @@ export function useFeatures(sift: Sift, all = FEATURES) {
     /** The row or page that is selected, when it is one of theirs. */
     at: (selected: string | null) => [...groups.flatMap((g) => g.rows), ...pages].find((x) => x.id === selected),
     groups,
+    goSection,
     sections,
     pages,
     strip: live.map((f) => f.strip && <Fragment key={f.id}>{f.strip(sift, f.own)}</Fragment>),

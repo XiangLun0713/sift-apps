@@ -2,7 +2,7 @@
 id: open-a-pr
 title: Open a PR from Sift
 group: Your PRs
-place: none
+place: list
 keys: [mine, go, confirm]
 needs: []
 words: [create, new pull request, submit]
