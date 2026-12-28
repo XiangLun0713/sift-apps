@@ -89,6 +89,7 @@ const FINDS = {
     ['about you', 'About you'],
     ['language', 'Language'],
     ['checkouts', 'Folder with your checkouts'],
+    ['own service', 'Your own service'],
   ],
   Pet: [
     ['on the desktop', 'On the desktop'],
