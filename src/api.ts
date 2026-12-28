@@ -43,7 +43,7 @@ export type { Question, Questions, Unsure } from './api/questions';
 export type { FoundPr, Queue } from './api/queue';
 export type { Commit, Left } from './api/reading';
 export { type PrRef, refFrom, refOf } from './api/ref';
-export type { Status } from './api/sift';
+export type { Does, Status } from './api/sift';
 export type { Stack, StackLayer } from './api/stack';
 export type { Extra, Reaction, Remark } from './api/talking';
 export type { Found, Use } from './api/uses';
