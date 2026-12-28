@@ -1,14 +1,17 @@
 import { useEffect, useRef } from 'react';
 import type { Plugin } from '../api';
 import type { Sift } from '../app/useSift';
+import { placeOf } from '../panels/layouts';
 import type { Runs } from './useRuns';
 
 /** You stayed on a PR this long, so nothing is waiting for the Mac. */
 const QUIET = 500;
 
-/** Whether you have this section open somewhere: in the brief, under the code or at the side. */
-const isOpen = ({ shell, layout }: Sift, id: string) =>
-  shell.opened.includes(id) || shell.under === id || layout.side === id;
+/** Whether you have this section open somewhere: in a place that is not folded, or unfolded in the brief. */
+const isOpen = ({ shell, layout: { now } }: Sift, id: string) => {
+  const place = placeOf(now, id);
+  return place ? !now.folded.includes(place) : !now.hidden.includes(id) && shell.opened.includes(id);
+};
 
 /** Runs the plugins you have open on the PRs in your lists, so that each is ready before you get there. */
 export function useAhead(sift: Sift, shown: Plugin[], { ran, runAll, busy }: Runs) {

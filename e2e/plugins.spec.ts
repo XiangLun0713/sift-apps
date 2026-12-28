@@ -85,6 +85,31 @@ test('an open plugin has its answer ready for the next PR, and runs again only o
   await expect.poll(async () => (await rounds(sift)).slice(1)).toEqual([['acme 11']]);
 });
 
+test('a plugin on the right is ready for the next PR too, and not while the right is folded', async ({
+  sift,
+  page,
+}) => {
+  await sift.open();
+  await openPlugins(sift);
+  await add(sift, 'Count files');
+  await sift.press('Escape');
+  await sift.pick('Change sign-in');
+  await sift.choose('Count files', 'Right');
+  await expect(sift.in('right')).toContainText('1 files');
+  await page.clock.runFor(1_000);
+  await expect.poll(async () => (await rounds(sift)).length).toBe(1);
+  const alone = (await sift.calls('run_plugin')).length;
+  await sift.pick('Add a long table');
+  await expect(sift.in('right')).toContainText('3 files');
+  expect((await sift.calls('run_plugin')).length).toBe(alone);
+  await sift.choose('Count files', 'Fold the right side');
+  await sift.news((w) => {
+    w.queue.queue.asked[0]!.headRefOid = 'b'.repeat(40);
+  });
+  await page.clock.runFor(2_000);
+  expect((await rounds(sift)).length).toBe(1);
+});
+
 test('a round that runs out of time goes on with the rest, and one that never ends is not tried without end', async ({
   sift,
   page,
