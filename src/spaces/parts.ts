@@ -1,5 +1,6 @@
 import { fromOld, isLayout, type Kept as Layouts, type Saved } from '../panels/layouts';
-import { fromOldPets, STARTERS } from '../pet/look';
+import { STARTERS } from '../pet/look';
+import { fromOldPets, OLD_STARTERS } from '../pet/old';
 
 type Part = { name: string; about: string; keys: string[] };
 /**
@@ -40,7 +41,7 @@ export const STARTS: Record<string, (get: (key: string) => unknown) => unknown> 
   density: () => 'comfortable',
   pet: () => false,
   'pet.out': () => false,
-  'pets.kept': (get) => fromOldPets(get('pets') ?? STARTERS, get('pet.id') ?? STARTERS[0]!.id),
+  'pets.kept': (get) => fromOldPets(get('pets') ?? OLD_STARTERS, get('pet.id') ?? STARTERS[0]!.id),
 };
 
 /** A setting that holds something of a workspace beside something that all of them share, which stays with Usual. */

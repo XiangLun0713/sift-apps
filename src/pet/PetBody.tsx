@@ -1,9 +1,28 @@
 import { type PointerEvent, type ReactNode, useEffect, useRef, useState } from 'react';
+import type { Design } from './design';
+import { gaze, type Watch, watchMouse } from './gaze';
 import { PET } from './ground';
 import type { Look } from './look';
 import { PetArt } from './PetArt';
+import { isStroked, NO_STROKE, stroke } from './stroke';
 import type { Land } from './useGround';
-import { appear, type Body, born, hold, hop, isInTheWay, isStill, letGo, type Room, step, wave } from './walk';
+import {
+  appear,
+  type Body,
+  born,
+  drowsy,
+  hold,
+  hop,
+  isInTheWay,
+  isStill,
+  lasts,
+  letGo,
+  please,
+  type Room,
+  step,
+  walked,
+  wave,
+} from './walk';
 
 const STILL = '(prefers-reduced-motion: reduce)';
 function useStill() {
@@ -29,6 +48,8 @@ const PICKS_UP = 5;
 
 type Props = {
   look: Look;
+  /** Only the new one reacts to the pointer. */
+  design: Design;
   stays: boolean;
   /** Stops where it is, because it speaks or you are at it. */
   waits?: boolean;
@@ -37,31 +58,68 @@ type Props = {
   /** Goes up each time it has something to say, and then it hops and waves. */
   says: number;
   onPress(): void;
+  /** Where its eyes find the pointer, and where it feels a stroke. */
+  watch?: Watch;
   /** The windows on this screen. Without them there is only the floor. */
   land?: Land;
   children?: ReactNode;
 };
 /** The pet in its room, which is the element around it. It walks by itself, and can be pressed, picked up and thrown. */
-export function PetBody({ look, stays, waits = false, count, says, onPress, land, children }: Props) {
+export function PetBody({
+  look,
+  design,
+  stays,
+  waits = false,
+  count,
+  says,
+  onPress,
+  watch = watchMouse,
+  land,
+  children,
+}: Props) {
   const box = useRef<HTMLDivElement>(null);
   const body = useRef<Body>(undefined);
   const still = useStill();
-  const waiting = useRef(waits);
-  waiting.current = waits;
+  const [near, setNear] = useState(false);
+  const reacts = design === 'new';
+  const stops = waits || (reacts && near);
+  const waiting = useRef(stops);
+  waiting.current = stops;
   /** Changes what it does, and draws from there on. */
   const act = useRef<(change: (b: Body) => Body) => void>(() => {});
   const dragged = useRef(false);
+  const pressed = useRef(false);
+  /** When it was last worked out where it is. */
+  const last = useRef(performance.now());
 
   useEffect(() => {
     const el = box.current!;
     let frame = 0;
     let rest: ReturnType<typeof setTimeout> | undefined;
-    let last = performance.now();
     body.current ??= born(roomOf(el, land));
-    // Moved here and not by React, because this happens sixty times a second.
     let painted = '';
-    const paint = (b: Body) => {
+    /** The walk that WebKit draws by itself, on a layer of its own, so that no code runs for each step. */
+    let glides: { run: Animation; from: number; since: number; vx: number; end: number; y: number } | undefined;
+    const glide = (b: Body, now: number) => {
+      const { vx, end = b.x } = b;
+      if (glides?.vx === vx && glides.end === end && glides.y === b.y) {
+        const gone = now - glides.since;
+        if (Math.abs(glides.from + (vx * gone) / 1000 - b.x) < 1) {
+          // They part when the page was held up.
+          if (Math.abs(Number(glides.run.currentTime ?? gone) - gone) > 60) glides.run.currentTime = gone;
+          return;
+        }
+      }
+      glides?.run.cancel();
+      const [from, to] = [b.x, end].map((x) => `translate(${x}px, ${Math.round(b.y)}px) translateY(-100%)`);
+      el.style.transform = to!;
+      const run = el.animate({ transform: [from!, to!] }, Math.abs((end - b.x) / vx) * 1000);
+      glides = { run, from: b.x, since: now, vx, end, y: b.y };
+    };
+    // Moved here and not by React, because a jump does this sixty times a second.
+    const paint = (b: Body, now: number) => {
       const room = roomOf(el, land);
+      const walks = b.does === 'walk' && !!b.vx;
       const look = {
         does: b.does,
         side: b.x + PET.width / 2 > room.width / 2 ? 'left' : 'right',
@@ -69,14 +127,17 @@ export function PetBody({ look, stays, waits = false, count, says, onPress, land
         over: isInTheWay(b, room) ? 'work' : '',
         words: land && b.y < HIGH ? 'below' : 'above',
       };
-      const at = `translate(${Math.round(b.x)}px, ${Math.round(b.y)}px) translateY(-100%)`;
-      const now = at + Object.values(look).join();
-      // Writing the same again would draw the whole screen once more, also under a pet that sits.
-      if (now !== painted) {
+      const at = walks ? '' : `translate(${Math.round(b.x)}px, ${Math.round(b.y)}px) translateY(-100%)`;
+      const next = at + Object.values(look).join();
+      // Writing the same again would draw it once more, also under a pet that sits.
+      if (next !== painted) Object.assign(el.dataset, look);
+      if (walks) glide(b, now);
+      else if (next !== painted) {
+        glides?.run.cancel();
+        glides = undefined;
         el.style.transform = at;
-        Object.assign(el.dataset, look);
-        painted = now;
       }
+      painted = next;
       land?.sees(b);
     };
     const stop = () => {
@@ -86,28 +147,35 @@ export function PetBody({ look, stays, waits = false, count, says, onPress, land
     const settle = () => {
       stop();
       body.current = appear(body.current!, roomOf(el, land), stays || waiting.current);
-      paint(body.current);
+      paint(body.current, performance.now());
     };
     const move = () => {
       stop();
       const now = performance.now();
-      const dt = Math.min(0.04, (now - last) / 1000);
-      last = now;
-      const b = step(body.current!, dt, now, roomOf(el, land), stays || waiting.current);
+      const gone = (now - last.current) / 1000;
+      last.current = now;
+      const was = body.current!;
+      // A jump that was held up goes on where it was. A walk went on meanwhile.
+      const dt = was.does === 'air' ? Math.min(0.04, gone) : gone;
+      const next = step(was, dt, now, roomOf(el, land), stays || waiting.current);
+      const b = reacts ? drowsy(was, next, now) : next;
       body.current = b;
-      paint(b);
+      paint(b, now);
       if (b.does === 'held') return;
-      if (isStill(b)) rest = setTimeout(move, Math.max(0, b.until - now));
-      else frame = requestAnimationFrame(move);
+      if (b.does === 'air') frame = requestAnimationFrame(move);
+      else rest = setTimeout(move, lasts(b, now));
     };
     const start = () => {
       if (still) return settle();
       // One that is on its way loses no time by being told something.
-      if (isStill(body.current!)) last = performance.now();
+      if (isStill(body.current!)) last.current = performance.now();
       move();
     };
     act.current = (change) => {
-      body.current = change(body.current!);
+      const now = performance.now();
+      const b = walked(body.current!, (now - last.current) / 1000);
+      if (b.does === 'walk') last.current = now;
+      body.current = change(b);
       start();
     };
     start();
@@ -117,9 +185,10 @@ export function PetBody({ look, stays, waits = false, count, says, onPress, land
     return () => {
       if (land) land.changed = () => {};
       stop();
+      glides?.run.cancel();
       size.disconnect();
     };
-  }, [stays, still, land]);
+  }, [stays, still, land, reacts]);
 
   useEffect(() => {
     if (!says) return;
@@ -130,13 +199,43 @@ export function PetBody({ look, stays, waits = false, count, says, onPress, land
 
   // One that walks stops at once. One that stood still finds out by itself when its time is over.
   useEffect(() => {
-    if (waits && body.current?.does === 'walk')
+    if (stops && body.current?.does === 'walk')
       act.current((b) => ({ ...b, does: 'sit', until: performance.now() + 1000 }));
-  }, [waits]);
+  }, [stops]);
+
+  useEffect(() => {
+    if (still || !reacts) return;
+    const el = box.current!;
+    let was = '';
+    let hand = NO_STROKE;
+    const off = watch((at) => {
+      const r = el.getBoundingClientRect();
+      // In steps too small to see. Each one is drawn again.
+      const [x, y] = gaze([r.left + r.width / 2, r.top + r.height * 0.4], at).map((n) => n.toFixed(1));
+      if (`${x} ${y}` !== was) {
+        was = `${x} ${y}`;
+        el.style.setProperty('--look-x', x!);
+        el.style.setProperty('--look-y', y!);
+      }
+      const over = at[0] >= r.left && at[0] <= r.right && at[1] >= r.top && at[1] <= r.bottom;
+      if (!over || pressed.current) return;
+      const now = performance.now();
+      hand = stroke(hand, at[0], now);
+      if (!isStroked(hand)) return;
+      hand = NO_STROKE;
+      act.current((b) => please(b, now));
+    });
+    return () => {
+      off();
+      el.style.removeProperty('--look-x');
+      el.style.removeProperty('--look-y');
+    };
+  }, [watch, still, reacts]);
 
   const pickUp = (e: PointerEvent) => {
     dragged.current = false;
     if (e.button) return;
+    pressed.current = true;
     const [x, y] = [e.clientX, e.clientY];
     const move = (at: globalThis.PointerEvent) => {
       if (!dragged.current && Math.hypot(at.clientX - x, at.clientY - y) < PICKS_UP) return;
@@ -145,6 +244,7 @@ export function PetBody({ look, stays, waits = false, count, says, onPress, land
       if (room) act.current((b) => hold(b, at.clientX - room.left, at.clientY - room.top));
     };
     const drop = () => {
+      pressed.current = false;
       removeEventListener('pointermove', move);
       removeEventListener('pointerup', drop);
       removeEventListener('pointercancel', drop);
@@ -161,12 +261,14 @@ export function PetBody({ look, stays, waits = false, count, says, onPress, land
         type="button"
         aria-label={`Ask ${look.name} ${count ? 'what changed' : 'what to do first'}`}
         onPointerDown={pickUp}
+        onPointerEnter={() => setNear(true)}
+        onPointerLeave={() => setNear(false)}
         onClick={(e) => {
           // The press that ends a drag is not a question.
           if (!e.detail || !dragged.current) onPress();
         }}
       >
-        <PetArt look={look} />
+        <PetArt look={look} design={design} />
         {count > 0 && <b>{count}</b>}
       </button>
       {children}

@@ -46,6 +46,13 @@ export function PetPage({ sift, own }: { sift: Sift; own: PetState }) {
         <Row name="Its window" note="Or drag it by its name. It floats where a column has no room" wide>
           <Pick value={own.spot.place} names={PLACES} onPick={(place) => own.setSpot({ place, x: null, y: null })} />
         </Row>
+        <Row name="New design" note="Redrawn pets that watch your pointer and like to be stroked">
+          <Switch
+            name="New design"
+            on={own.pets.design === 'new'}
+            onChange={(on) => own.pets.setDesign(on ? 'new' : 'classic')}
+          />
+        </Row>
         <Row name="Movement" wide>
           <Pick
             value={own.stays ? 'stays' : 'walks'}
@@ -59,7 +66,7 @@ export function PetPage({ sift, own }: { sift: Sift; own: PetState }) {
         {own.pets.pets.map((p) => (
           <button type="button" key={p.id} aria-pressed={p.id === own.pets.pet.id} onClick={() => own.pets.pick(p.id)}>
             <span className="petpic">
-              <PetArt look={p} />
+              <PetArt look={p} design={own.pets.design} />
             </span>
             <span className="petname">{p.name}</span>
           </button>

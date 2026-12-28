@@ -6,7 +6,6 @@ use objc2::{
     rc::{Retained, autoreleasepool},
     runtime::AnyObject,
 };
-use objc2_app_kit::NSEvent;
 use objc2_foundation::{NSArray, NSDictionary, NSNumber, NSString, ns_string};
 use serde::Serialize;
 
@@ -121,11 +120,6 @@ pub fn seen() -> Vec<Win> {
             })
             .collect()
     })
-}
-
-/// Whether a button of the mouse is down, in any app.
-pub fn pressed() -> bool {
-    NSEvent::pressedMouseButtons() != 0
 }
 
 #[cfg(test)]

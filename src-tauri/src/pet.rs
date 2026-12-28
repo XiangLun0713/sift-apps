@@ -13,6 +13,7 @@ use std::{
 use tauri::{AppHandle, Emitter, State, WebviewWindow};
 
 mod ground;
+mod mouse;
 mod over;
 mod screens;
 mod windows;
@@ -95,19 +96,26 @@ fn pet_now(now: State<'_, Now>) -> Option<Value> {
 /// Where the pointer is, from the top left of this window of the pet, and whether a button is down. It has to ask,
 /// because the window gets no mouse.
 /// Nothing when the pointer is over another screen: the window there is told to look, and this one can stop.
-#[tauri::command]
+/// With `waits` it answers once you used the mouse, so that a pet that nobody goes to wakes nothing. That is why this
+/// is not on the main thread.
+#[tauri::command(async)]
 fn pet_pointer(
     app: AppHandle,
     window: WebviewWindow,
     now: State<'_, Now>,
+    waits: bool,
 ) -> Result<Option<(f64, f64, bool)>, String> {
+    if waits {
+        mouse::wait();
+    }
+    let pressed = mouse::pressed();
     let at = windows::pointer(&app).map_err(|e| e.to_string())?;
     let found = now.places().pointer(window.label(), at);
     if let Some(Pointer::Elsewhere { new: true }) = found {
         app.emit("pet-look", ()).map_err(|e| e.to_string())?;
     }
     Ok(match found {
-        Some(Pointer::Here(x, y)) => Some((x, y, ground::pressed())),
+        Some(Pointer::Here(x, y)) => Some((x, y, pressed)),
         _ => None,
     })
 }

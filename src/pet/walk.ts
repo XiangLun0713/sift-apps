@@ -13,8 +13,9 @@ import {
   type Win,
 } from './ground';
 
-/** What a pet is doing. `air` is a hop, a jump or a fall, `held` is in your hand. */
-export type Does = 'walk' | 'sit' | 'sleep' | 'wave' | 'air' | 'held';
+/** What a pet is doing. `air` is a hop, a jump or a fall, `held` is in your hand, `happy` is after you stroked it. */
+export const DOES = ['walk', 'sit', 'yawn', 'sleep', 'wake', 'wave', 'happy', 'air', 'land', 'dizzy', 'held'] as const;
+export type Does = (typeof DOES)[number];
 /** `x` is its left side and `y` its feet, from the top left of the room. */
 export type Body = {
   x: number;
@@ -22,6 +23,8 @@ export type Body = {
   vx: number;
   vy: number;
   way: 1 | -1;
+  /** Where this walk ends. Between now and then nothing has to be worked out, because its pace, `vx`, stays the same. */
+  end?: number;
   does: Does;
   until: number;
   /** Where it stands, or stood last. */
@@ -56,6 +59,8 @@ const PACE = 46;
 /** With somewhere to be. */
 const BRISK = 100;
 const THROW = 500;
+/** Falling onto something faster than this makes it dizzy. In pixels a second, about 130 pixels of falling. */
+const HARD = 620;
 /** How far over the edge a jump goes. */
 const OVER = 24;
 const SHY = 110;
@@ -67,10 +72,26 @@ export const born = (room: Room): Body => ({
   ...{ does: 'sit', until: 0, on: 'floor' },
 });
 /** These stand still, so nothing has to be drawn until their time is over. */
-export const isStill = ({ does }: Body) => does === 'sit' || does === 'sleep' || does === 'wave';
+export const isStill = ({ does }: Body) => does !== 'walk' && does !== 'air' && does !== 'held';
+/** Whatever else happens, it finishes these first. */
+const isBusy = ({ does, until }: Body, now: number) =>
+  now < until && (does === 'happy' || does === 'land' || does === 'dizzy' || does === 'wake');
 /** In front of your work, where it is half see-through. */
 export const isInTheWay = (b: Body, room: Room) =>
   b.does !== 'air' && b.does !== 'held' && isOver(b.on, b.x, b.y, room.windows ?? []);
+
+/** A walk that went on for `dt` seconds. The picture glides by itself, and this is where it is by now. */
+export function walked(b: Body, dt: number): Body {
+  if (b.does !== 'walk' || b.end === undefined) return b;
+  const x = b.x + b.vx * dt;
+  return { ...b, x: b.vx < 0 ? Math.max(b.end, x) : Math.min(b.end, x) };
+}
+/** Milliseconds until something changes by itself: it arrives, or its time is over. */
+export const lasts = (b: Body, now: number) => {
+  const there = b.does === 'walk' && b.vx ? (((b.end ?? b.x) - b.x) / b.vx) * 1000 : Infinity;
+  // Whole ones, because a timer for a part of one can come back before anything changed.
+  return Math.max(0, Math.ceil(Math.min(b.until - now, there)));
+};
 
 const allOf = (room: Room) => [floorOf(room), ...(room.ledges ?? [])];
 const doing = (b: Body, does: Does, now: number, seconds: number): Body => ({
@@ -86,7 +107,9 @@ const land = (b: Body, ledge: Ledge, room: Room): Body => ({
 
 /** What to do next. One that stays put only sits and sleeps. */
 function next(b: Body, now: number, stays: boolean, random: () => number, doors: Place[]): Body {
+  if (b.does === 'land') return doing(b, 'sit', now, b.to ? 0 : 0.7);
   const [r, more] = [random(), random()];
+  if (b.does === 'yawn') return doing(b, 'sleep', now, 7 + more * 5);
   if (stays) return doing(b, r < 0.6 ? 'sit' : 'sleep', now, 5 + more * 5);
   if (doors.length && r < 0.2) return { ...b, aim: doors[Math.floor(more * doors.length)] };
   if (r < 0.6) return doing({ ...b, way: random() < 0.45 ? (-b.way as 1 | -1) : b.way }, 'walk', now, 3 + more * 5);
@@ -108,7 +131,9 @@ function fly(b: Body, dt: number, now: number, room: Room): Body {
   const [first] = met.filter((l) => !heads || l.place === b.to).sort((l, m) => l.y - m.y);
   const ledge = first ?? (y >= room.height ? all[0] : undefined);
   if (!ledge) return heads ? flown : { ...flown, to: undefined };
-  return doing(land(flown, ledge, room), 'sit', now, b.to ? 0.25 : 0.7);
+  const down = land(flown, ledge, room);
+  // A jump was meant to end here, however far down that is.
+  return !b.to && vy > HARD ? doing(down, 'dizzy', now, 2.2) : doing(down, 'land', now, 0.42);
 }
 
 /** Moves along with its window, and stays on the edge when that changes its size. Null when the edge is gone. */
@@ -140,16 +165,22 @@ function jump(b: Body, { ledge, x }: Hop): Body {
   return { ...b, does: 'air', vy, vx: (x - b.x) / seconds, to: ledge.place };
 }
 
-function go(b: Body, hop: Hop, dt: number, now: number): Body {
+function go(b: Body, hop: Hop, now: number): Body {
   const off = hop.from - b.x;
-  const by = BRISK * dt;
-  const near = Math.abs(off) <= by + 0.5;
+  const near = Math.abs(off) <= 0.5;
   // The floor and the foot of a window in full screen are one line.
   if (near && Math.abs(hop.ledge.y - b.y) < 1 && hop.x === hop.from) return { ...b, x: hop.x, on: hop.ledge.place };
   if (near) return jump({ ...b, x: hop.from, way: way(hop.x - hop.from, b.way) }, hop);
-  return { ...doing(b, 'walk', now, 1), to: undefined, way: way(off, b.way), x: b.x + Math.sign(off) * by };
+  const to = Math.sign(off) as 1 | -1;
+  return { ...doing(b, 'walk', now, 1), to: undefined, way: way(off, b.way), vx: to * BRISK, end: hop.from };
 }
 const way = (by: number, was: 1 | -1) => (Math.abs(by) < 1 ? was : by > 0 ? 1 : -1);
+
+/** Walks on to the end of the ledge that it faces. */
+const stroll = (b: Body, pace: number, ledge: Ledge): Body => ({
+  ...b,
+  ...{ does: 'walk', vx: b.way * pace, end: b.way < 0 ? ledge.from : ledge.to },
+});
 
 /** Turns it away from a pointer that comes near while it stands in front of your work. */
 function shyAway(b: Body, now: number, room: Room, ledge: Ledge): Body | null {
@@ -162,33 +193,33 @@ function shyAway(b: Body, now: number, room: Room, ledge: Ledge): Body | null {
   // In a corner it goes past the pointer.
   const away = off >= 0 ? 1 : -1;
   const to = space[away]! < PET.width ? (-away as 1 | -1) : away;
-  return { ...b, way: to, does: 'walk', until: now + SHY_FOR, shy: now + SHY_FOR };
+  return { ...stroll({ ...b, way: to }, BRISK, ledge), until: now + SHY_FOR, shy: now + SHY_FOR };
 }
 
 /** The pet a moment later. `dt` is in seconds, `now` in milliseconds. */
 export function step(b: Body, dt: number, now: number, room: Room, stays = false, random = Math.random): Body {
   if (b.does === 'held') return b;
   if (b.does === 'air') return fly(b, dt, now, room);
-  const carried = carry(b, room);
+  const carried = carry(walked(b, dt), room);
   if (!carried) return { ...b, does: 'air', vx: 0, vy: 0, to: undefined };
   const [there, ledge] = carried;
+  if (isBusy(b, now)) return there;
   const still = stays || !!room.quiet;
   const shy = now < (b.shy ?? 0);
   const away = still || shy ? null : shyAway(there, now, room, ledge);
   if (away) return away;
   if (!still && !shy) {
     const hop = trip(there, room, ledge);
-    // It has just landed, and gets its breath back before the next jump.
-    if (hop && b.to && now < b.until) return there;
     if (hop === 'there') return { ...doing(there, 'sit', now, 1), went: room.goal, aim: undefined, to: undefined };
-    if (hop) return go(there, hop, dt, now);
+    if (hop) return go(there, hop, now);
   }
-  if (now >= b.until || (still && b.does === 'walk'))
-    return next({ ...there, aim: undefined }, now, still, random, nextTo(allOf(room), ledge, there.x));
+  if (now >= b.until || (still && b.does === 'walk')) {
+    const then = next({ ...there, aim: undefined }, now, still, random, nextTo(allOf(room), ledge, there.x));
+    return then.does === 'walk' ? stroll(then, PACE, ledge) : then;
+  }
   if (b.does !== 'walk') return there;
-  const x = clamp(there.x + b.way * (shy ? BRISK : PACE) * dt, ledge.from, ledge.to);
-  if (x <= ledge.from) return { ...there, x, way: 1 };
-  return x >= ledge.to ? { ...there, x, way: -1 } : { ...there, x };
+  const wall = there.x <= ledge.from ? 1 : there.x >= ledge.to ? -1 : b.way;
+  return stroll({ ...there, way: wall }, shy ? BRISK : PACE, ledge);
 }
 
 /** With less motion it does not walk or jump. It sits where it is, or appears in the window you stay in. */
@@ -207,8 +238,16 @@ export function appear(b: Body, room: Room, stays = false): Body {
   return land(sits, below[0] ?? all[0]!, room);
 }
 
+/** Puts a yawn before every sleep and a stretch after it, but not into a fall. The classic pets have neither. */
+export function drowsy(was: Body, b: Body, now: number): Body {
+  if (b.does === 'sleep' && was.does !== 'sleep' && was.does !== 'yawn') return doing(b, 'yawn', now, 1.8);
+  return was.does === 'sleep' && b.does !== 'sleep' && b.does !== 'air' ? doing(b, 'wake', now, 1.1) : b;
+}
+
 export const hop = (b: Body): Body =>
   b.does === 'held' ? b : { ...b, does: 'air', vy: -300, vx: 0, to: undefined, aim: undefined };
+export const please = (b: Body, now: number): Body =>
+  b.does === 'held' || b.does === 'air' ? b : doing(b, 'happy', now, 2.4);
 export const wave = (b: Body, now: number): Body =>
   b.does === 'held' || b.does === 'air' ? b : doing(b, 'wave', now, 3);
 /** In your hand: the middle of its back is at the pointer. */

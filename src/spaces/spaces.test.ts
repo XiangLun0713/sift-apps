@@ -4,7 +4,7 @@ import { STARTERS } from '../pet/look';
 import { START as QUICK, weekOf } from '../times/times';
 import { fromCode, LONGEST_CODE, pluginsIn, type Shared, START, toCode, words } from './code';
 import { copyInto, dropPlugins, index, limitsFor, load, setIndex, store, takeAway, USUAL } from './kept';
-import { KEYS, PART_IDS, type PartId } from './parts';
+import { KEYS, PART_IDS, type PartId, STARTS } from './parts';
 
 const kept = new Map<string, string>();
 beforeEach(() => {
@@ -127,6 +127,11 @@ test('a plugin whose file is gone is off in every workspace, so a later file of 
   setIndex({ at: 'n' });
   dropPlugins(['sift/Tagging']);
   expect(raw('plugins')).toEqual([]);
+});
+
+test('someone who never changed a pet has none of their own in a workspace', () => {
+  // The duck looks different since Sift 1.0, which must not pass for a change you made.
+  expect(STARTS['pets.kept']!(() => undefined)).toEqual({ own: [], id: 1 });
 });
 
 test('a plugin keeps your limit in a workspace that comes from someone else', () => {

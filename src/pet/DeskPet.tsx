@@ -1,81 +1,105 @@
 import { listen } from '@tauri-apps/api/event';
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { api, type PetAsk, type PetNow } from '../api';
+import { cleanDesign } from './design';
+import type { Watch } from './gaze';
 import { cleanLook, STARTERS } from './look';
 import { PetBody } from './PetBody';
-import { hasMoved, LET_GO, look, type Point } from './take';
+import { FAR, hasMoved, LET_GO, look, LOOKS, nextLook, type Point } from './take';
 import { type Land, useGround } from './useGround';
 import './pet.css';
+import './pose.css';
+import './moves.css';
+import './classic.css';
 import './desk.css';
 
-/** How often it looks where the pointer is. Often enough to be ready before you press. */
-const LOOKS = 80;
-/** The same while the pointer moves this near to it, in pixels, so that a quick press is not too early. */
-const SOON = 20;
-const NEAR = 120;
 /** The pet and its words. */
 const PARTS = '.pet > button, .petbubble';
-const isNear = ([x, y]: Point) =>
-  [...document.querySelectorAll(PARTS)].some((e) => {
-    const b = e.getBoundingClientRect();
-    return x > b.left - NEAR && x < b.right + NEAR && y > b.top - NEAR && y < b.bottom + NEAR;
-  });
+/** Pixels from the pointer to what is nearest of it. */
+const farFrom = ([x, y]: Point) =>
+  Math.min(
+    ...[...document.querySelectorAll(PARTS)].map((e) => {
+      const b = e.getBoundingClientRect();
+      return Math.max(b.left - x, x - b.right, b.top - y, y - b.bottom, 0);
+    }),
+  );
 const ask = (what: PetAsk) => void api.askPet(what).catch(() => {});
 
 /**
  * Takes the mouse while you are at the pet, and lets it through otherwise. There is a window like this on each screen,
  * and only the one with the pointer keeps looking. The others wait until they are told to look again.
+ * `watch` tells the eyes of the pet what each look found.
  */
 function useMouse(land: Land) {
   const [mouse, setMouse] = useState({ here: false, takes: false });
+  const eyes = useRef(new Set<(at: Point) => void>());
+  const watch = useCallback<Watch>((see) => {
+    eyes.current.add(see);
+    return () => void eyes.current.delete(see);
+  }, []);
   useEffect(() => {
     let was = LET_GO;
     let pressed = false;
-    let busy = false;
-    let timer: ReturnType<typeof setInterval> | undefined;
-    let soon: ReturnType<typeof setTimeout> | undefined;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    /** The look that counts now. An answer to an older one comes too late. */
+    let turn = 0;
+    let state: 'idle' | 'asks' | 'waits' = 'idle';
     /** Goes up each time it is told to look, so an answer from before that does not stop it. */
     let told = 0;
+    let gone = false;
     const down = () => {
       pressed = true;
     };
     const up = () => {
       pressed = false;
     };
-    const see = async () => {
-      if (busy) return;
-      busy = true;
+    const isOver = ([x, y]: Point) => !!document.elementFromPoint(x, y)?.closest(PARTS);
+    /** With `waits` it hears nothing until you use the mouse. */
+    const see = async (waits = false) => {
+      if (state === 'asks') return;
+      state = waits ? 'waits' : 'asks';
+      clearTimeout(timer);
+      const mine = ++turn;
       const asked = told;
+      let next: number | null = LOOKS;
+      let calm = false;
       try {
-        const at = await api.petPointer();
-        const over = !!at && !!document.elementFromPoint(at[0], at[1])?.closest(PARTS);
+        const at = await api.petPointer(waits);
+        if (mine !== turn || gone) return;
+        state = 'asks';
         const speaks = !!document.querySelector('.petbubble');
-        const now = look(was, { at: at ? [at[0], at[1]] : was.at, over, pressed, speaks });
-        const comes = !!at && hasMoved(was.at, [at[0], at[1]]) && isNear([at[0], at[1]]);
+        // The pet may have walked under the pointer while that lay still, and then you did not go to it.
+        if (waits) was = look(was, { at: was.at, over: isOver(was.at), pressed, speaks });
+        const to: Point = at ? [at[0], at[1]] : was.at;
+        const now = look(was, { at: to, over: !!at && isOver(to), pressed, speaks });
+        const moves = hasMoved(was.at, to);
+        if (at) next = nextLook(farFrom(to), moves, !!at[2] || now.takes);
+        for (const see of at ? eyes.current : []) see(to);
+        calm = !!at && !moves && !at[2] && !now.takes && !now.back;
         if (now.takes !== was.takes) await api.petTakes(now.takes);
         was = now;
-        land.points(at && [at[0], at[1]], !!at?.[2]);
+        land.points(at && to, !!at?.[2]);
         // Something you carry over the edge stays in your hand until you let go.
         const here = !!at || now.takes;
         setMouse((m) => (m.here === here && m.takes === now.takes ? m : { here, takes: now.takes }));
-        if (!here && asked === told) stop();
-        else if (comes) soon = setTimeout(() => void see(), SOON);
+        if (!here && asked === told) next = null;
       } catch {
         // It looks again in a moment.
       } finally {
-        busy = false;
+        if (mine === turn) {
+          state = 'idle';
+          if (!gone && next !== null) timer = setTimeout(() => void see(calm), next);
+        }
       }
     };
-    const stop = () => {
-      clearInterval(timer);
-      clearTimeout(soon);
-      timer = undefined;
-    };
-    let gone = false;
+    // Eyes that walk past a pointer keep looking at it while that lies still. macOS need not be asked for that.
+    const passes = setInterval(() => {
+      if (state !== 'waits' || !eyes.current.size || !document.querySelector(".pet[data-does='walk']")) return;
+      for (const see of eyes.current) see(was.at);
+    }, FAR);
     const start = () => {
       if (gone) return;
       told++;
-      timer ??= setInterval(() => void see(), LOOKS);
       void see();
     };
     const off = listen('pet-look', start);
@@ -86,21 +110,22 @@ function useMouse(land: Land) {
     addEventListener('pointercancel', up);
     return () => {
       gone = true;
-      stop();
+      clearTimeout(timer);
+      clearInterval(passes);
       void off.then((f) => f());
       removeEventListener('pointerdown', down);
       removeEventListener('pointerup', up);
       removeEventListener('pointercancel', up);
     };
   }, [land]);
-  return mouse;
+  return { ...mouse, watch };
 }
 
 /** All that is in the see-through window over one of your screens. */
 export function DeskPet() {
   const [now, setNow] = useState<PetNow | null>(null);
   const land = useGround(!!now?.windows && !now.stays);
-  const { here, takes } = useMouse(land);
+  const { here, takes, watch } = useMouse(land);
   /** What it said last on this screen. It hops once for that, and not again when the pointer comes back. */
   const heard = useRef(0);
   const told = useRef(false);
@@ -131,10 +156,12 @@ export function DeskPet() {
     <main className="desk">
       <PetBody
         look={cleanLook(now.look) ?? STARTERS[0]!}
+        design={cleanDesign(now.design)}
         stays={now.stays}
         waits={takes || !!text}
         count={now.count}
         says={heard.current}
+        watch={watch}
         land={land}
         onPress={() => ask('tell')}
       >

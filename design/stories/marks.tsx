@@ -220,14 +220,16 @@ export const MARKS: Part[] = [
     group: 'Marks',
     use: 'Where the user put it. It is made of parts and two colours, or drawn in cells.',
     not: 'To say something that is said nowhere else.',
-    stories: STARTERS.map((look) => ({
-      id: look.name.toLowerCase(),
-      name: look.name,
-      show: () => (
-        <div className="petpic">
-          <PetArt look={look} />
-        </div>
-      ),
-    })),
+    stories: (['classic', 'new'] as const).flatMap((design) =>
+      STARTERS.map((look) => ({
+        id: `${look.name.toLowerCase()}${design === 'new' ? '-new' : ''}`,
+        name: design === 'new' ? `${look.name}, new design` : look.name,
+        show: () => (
+          <div className="petpic">
+            <PetArt look={look} design={design} />
+          </div>
+        ),
+      })),
+    ),
   },
 ];

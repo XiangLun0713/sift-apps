@@ -8,6 +8,7 @@ Sift is a Mac app for clearing a pull request queue. Agents write most of its co
 
 - `bun run fix` formats and does the simple lint fixes.
 - `bun run pictures` makes the README pictures again, in light and dark. Run it when a screen in them changes. The story in them is made up, in `scripts/pictures/story.ts`.
+- `bun run pets` draws every pet, part and pose on one page. Read `src/pet/DESIGN.md` before you change how a pet looks or moves.
 - One screen test: `bun run test:ui -g "words from its name"`. One Rust test: `cargo test --manifest-path src-tauri/Cargo.toml name`.
 - The speed test runs alone, after the rest: `bun run test:ui -g "speed"`. Its limits in `quality/speed.json` may only go down.
 - Never pass `--no-verify`, skip a test, raise a number in `quality/lint.json`, or loosen a rule to get past a failure. If a rule is wrong, change it in its own pull request and say why.
