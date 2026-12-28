@@ -5,12 +5,13 @@
 //! of your own commands. The main page says where the terminal stands, whether it shows, and for which PR.
 
 use crate::{
+    about::{About, about},
     app::{checkouts, config, log, ours},
     feature,
     pr::PrRef,
     store::Store,
 };
-use folder::{About, Found, Place};
+use folder::{Found, Place};
 use now::{At, Here, Look, News, Now, Page, Shown, Told};
 use shells::Shell;
 use std::{
@@ -110,7 +111,7 @@ fn tell(app: &AppHandle) {
 
 fn found(app: &AppHandle, pr: &PrRef) -> (About, Result<Found, String>) {
     let store = app.state::<Store>();
-    let about = folder::about(&store, pr);
+    let about = about(&store, pr);
     let found = checkouts(app)
         .and_then(|all| {
             all.ok_or_else(|| "Choose the folder with your checkouts in Settings first".into())

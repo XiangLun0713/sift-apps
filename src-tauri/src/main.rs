@@ -4,6 +4,7 @@
     allow(dead_code, unused_imports, reason = "used on a Mac")
 )]
 
+mod about;
 mod after;
 mod ai;
 mod alerts;
@@ -13,6 +14,7 @@ mod browser;
 mod checks;
 mod clash;
 mod claude;
+mod closing;
 mod code;
 mod commands;
 mod config;
@@ -86,16 +88,16 @@ fn main() {
         ))
         .manage(Shared::default())
         .manage(Reader::default())
+        .manage(closing::Closing::default())
         .manage(code::Trees::default())
         .manage(pet::Now::default())
         .manage(terminal::Terminal::default())
         .register_uri_scheme_protocol(terminal::WINDOW, terminal::serve::page)
         .invoke_handler(commands::run)
         .on_window_event(|window, event| {
-            // Closing the window keeps the menu bar count running.
             if let tauri::WindowEvent::CloseRequested { api, .. } = event {
                 api.prevent_close();
-                let _ = window.hide();
+                closing::close(window);
             }
         })
         .setup(|app| {
@@ -116,6 +118,7 @@ fn main() {
                 config::speak_as(&c);
             }
             menu::setup(app)?;
+            closing::watch(app.handle())?;
 
             let handle = app.handle().clone();
             app.deep_link().on_open_url(move |event| {

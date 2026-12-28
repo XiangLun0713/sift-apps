@@ -1,7 +1,7 @@
 //! What the page of the terminal can ask for. No other window has these commands, see `who.rs`.
 
-use super::{News, Terminal, folder, is_on, settle, shells, stand, tell};
-use crate::{app::ours, feature};
+use super::{News, Terminal, is_on, settle, shells, stand, tell};
+use crate::{app::ours, feature, handoff::branch};
 use serde::{Deserialize, Serialize};
 use shells::{Shell, Size};
 use std::sync::{Arc, atomic::Ordering};
@@ -88,7 +88,7 @@ fn terminal_start(
         id,
         repo,
         folder: super::short(&app, &place.folder),
-        branch: folder::branch(&place.folder),
+        branch: branch(&place.folder),
         author: whose.author,
         known: whose.known,
     })
@@ -121,7 +121,7 @@ fn terminal_took(terminal: State<'_, Terminal>, id: u64, bytes: usize) {
 
 #[tauri::command(async)]
 fn terminal_branch(terminal: State<'_, Terminal>, id: u64) -> Result<String, String> {
-    Ok(folder::branch(&shell(&terminal, id)?.folder))
+    Ok(branch(&shell(&terminal, id)?.folder))
 }
 
 /// Ends a shell and all that runs in it. When something does and you are not `sure`, it ends nothing and names that.

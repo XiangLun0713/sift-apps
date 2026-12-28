@@ -151,7 +151,6 @@ export function useOwn(
     api
       .handOff(
         refOf(pr.raw),
-        pr.raw.headRefName,
         blockers(pr).map((b) =>
           b === 'CI is failing' && failing.length ? `CI is failing: ${failing.map((c) => c.name).join(', ')}` : b,
         ),

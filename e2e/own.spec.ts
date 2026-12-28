@@ -88,5 +88,8 @@ test('Claude Code opens once, and says where', async ({ sift }) => {
   await sift.press('h');
   await sift.press('h');
   await expect(sift.toast).toContainText('Opened in Terminal');
-  expect(await sift.calls('hand_off')).toHaveLength(1);
+  const calls = await sift.calls('hand_off');
+  expect(calls).toHaveLength(1);
+  // The Rust side finds the branch itself.
+  expect(Object.keys(calls[0]!).sort()).toEqual(['blockers', 'pr']);
 });

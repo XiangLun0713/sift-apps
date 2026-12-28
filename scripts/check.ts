@@ -163,7 +163,10 @@ async function plan(part: string | undefined): Promise<{ stages: Job[][]; left: 
 if (import.meta.main) {
   const { stages, left } = await plan(process.argv[2]);
   let good = true;
-  for (const jobs of stages) if (good) good = !(await Promise.all(jobs.map(run))).includes(false);
+  for (const jobs of stages) {
+    if (good) good = !(await Promise.all(jobs.map(run))).includes(false);
+    else console.log(`! not run, because of the above: ${jobs.map((j) => j.name).join(', ')}`);
+  }
   for (const what of left) console.log(`! left to GitHub: ${what}`);
   if (!good) process.exit(1);
 }

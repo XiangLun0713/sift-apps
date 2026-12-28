@@ -47,6 +47,8 @@ export class Sift {
   }
   /** Opens a page of the settings, as you would. */
   async settings(page: string) {
+    // After a restart, keys pressed before this would reach nobody.
+    await expect(this.page.locator('#app')).toBeVisible();
     await this.press('Meta+,');
     const name = this.page.locator('#rows').getByRole('button', { name: page, exact: true });
     await name.click();
