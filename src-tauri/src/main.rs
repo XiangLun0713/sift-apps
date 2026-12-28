@@ -21,6 +21,7 @@ mod leftovers;
 mod links;
 #[cfg(test)]
 mod live;
+mod market;
 mod mcp;
 mod menu;
 mod notify;

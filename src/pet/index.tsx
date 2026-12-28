@@ -38,7 +38,7 @@ export const pet = feature<PetState>({
       <PetIcon />
     </button>
   ),
-  pages: (_, own) => [
+  pages: (sift, own) => [
     {
       id: 'pet',
       name: 'Pet',
@@ -50,7 +50,7 @@ export const pet = feature<PetState>({
         ['Its window', 'pet place'],
         ['Movement', 'pet walks stays'],
       ],
-      brief: () => <PetPage own={own} />,
+      brief: () => <PetPage sift={sift} own={own} />,
       code: () => <PetMaker own={own.pets} />,
     },
   ],

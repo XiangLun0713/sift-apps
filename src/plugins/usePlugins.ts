@@ -1,11 +1,14 @@
 import { useCallback, useEffect, useLayoutEffect, useState, useSyncExternalStore } from 'react';
 import { api, type Plugin } from '../api';
 import type { Sift } from '../app/useSift';
+import { isOwn } from '../market/store';
 import { startOrder } from '../panels/parts';
 import { lineUp, moveBeside, PLUGIN, SHIPPED } from '../panels/places';
+import { pageOf } from '../shell/slots';
 import type { Made } from '../typed/checker';
 import { type On, runs, stateOf, subscribe, turnOn } from './live';
 import { useAhead } from './useAhead';
+import { useMarketed } from './useMarketed';
 import { useWriting } from './useWriting';
 import { worksOn } from './where';
 
@@ -36,6 +39,14 @@ export function usePlugins(sift: Sift) {
     addEventListener('focus', back);
     return () => removeEventListener('focus', back);
   }, [load]);
+
+  /** Whatever was known under this name was about another file. */
+  const fresh = (name: string) => {
+    parts.turnPlugin(name, false);
+    parts.setOnly(name, undefined);
+    setGone((o) => o.filter((g) => g.plugin.id !== name));
+  };
+  useMarketed({ files, fresh, load, go: () => sift.moves.openPage(pageOf('plugins', 'plugins')) });
 
   // One that you removed keeps its line, so what you see does not move and its place is known.
   const mine = files.yours.map(yours);
@@ -77,7 +88,10 @@ export function usePlugins(sift: Sift) {
       return say(e);
     }
     // A new one is shown at once. One that you turned off stays off.
-    if (was === null) parts.turnPlugin(name, true);
+    if (was === null) {
+      parts.turnPlugin(name, true);
+      isOwn('plugins', name);
+    }
     await load();
     box.isSaved(name, source, asked);
     setGone((o) => o.filter((g) => g.plugin.id !== name));

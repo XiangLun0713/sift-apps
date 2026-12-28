@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import type { Sift } from '../app/useSift';
+import { ToMarket } from '../market/open';
 import { called, type Pr } from '../model';
 import { PARTS } from '../panels/parts';
 import { PartLine, PluginLine } from './Lines';
@@ -37,9 +38,12 @@ export function PluginList({ plugins, sift }: Props) {
           <PluginLine key={p.id} plugin={p} plugins={plugins} sift={sift} prs={prs} sort={sort} />
         ))}
       </ul>
-      <button type="button" className="btn sm" onClick={plugins.openFolder}>
-        Open the folder
-      </button>
+      <div className="plugmore">
+        <ToMarket sift={sift} kind="plugins" />
+        <button type="button" className="btn sm" onClick={plugins.openFolder}>
+          Open the folder
+        </button>
+      </div>
       <h2>What you would see</h2>
       {pr ? (
         <>

@@ -37,26 +37,33 @@ function Name({ start, onSave }: { start: string; onSave(name: string): void }) 
   );
 }
 
-/** What a pasted code holds. You see it before it is yours. */
-function Came({ layout }: { layout: Shared }) {
+/** What a layout from someone else holds. */
+export function Holds({ layout }: { layout: Shared }) {
   const l = fromLine(layout.line)!;
   const called = (ids: string[]) => ids.map((id) => layout.names[id]).join(', ');
   const needs = Object.keys(layout.names).filter((id) => !hasPanel(id));
   const hides = l.hidden.filter(hasPanel);
   return (
-    <div className="came">
+    <>
       <Mini layout={l} />
       <div>
         <b>{layout.name}</b>
         {needs.length > 0 && <p className="mid">Needs {called(needs)}. The place stays free until you have it.</p>}
         {hides.length > 0 && <p className="mid">Hides {called(hides)}</p>}
       </div>
-      <button type="submit" className="btn sm">
-        Add
-      </button>
-    </div>
+    </>
   );
 }
+
+/** What a pasted code holds. You see it before it is yours. */
+const Came = ({ layout }: { layout: Shared }) => (
+  <div className="came">
+    <Holds layout={layout} />
+    <button type="submit" className="btn sm">
+      Add
+    </button>
+  </div>
+);
 
 function FromCode({ onAdd }: { onAdd(layout: Shared): void }) {
   const [text, setText] = useState('');
