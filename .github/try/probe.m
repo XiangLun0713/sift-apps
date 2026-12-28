@@ -31,9 +31,9 @@ int main(int argc, char **argv) { @autoreleasepool {
       printf("  %s | layer %s | pid %s | %s,%s %sx%s\n", [w[@"kCGWindowOwnerName"] UTF8String], [w[@"kCGWindowLayer"] description].UTF8String, [w[@"kCGWindowOwnerPID"] description].UTF8String,
         [b[@"X"] description].UTF8String,[b[@"Y"] description].UTF8String,[b[@"Width"] description].UTF8String,[b[@"Height"] description].UTF8String); }
     return 0; }
-  if ([what isEqual:@"click"] || [what isEqual:@"move"]) { CGPoint p = {atof(argv[2]), atof(argv[3])};
-    CGEventType t[] = {kCGEventMouseMoved, kCGEventMouseMoved, kCGEventLeftMouseDown, kCGEventLeftMouseUp};
-    for (int i=0;i<([what isEqual:@"click"]?4:2);i++) { CGPoint q = p; if (i==0) q.x -= 40; CGEventRef e = CGEventCreateMouseEvent(0,t[i],q,0); CGEventPost(kCGHIDEventTap,e); usleep(400000);} return 0; }
+  if ([what isEqual:@"click"] || [what isEqual:@"move"] || [what isEqual:@"rclick"]) { BOOL right = [what isEqual:@"rclick"]; CGPoint p = {atof(argv[2]), atof(argv[3])};
+    CGEventType t[] = {kCGEventMouseMoved, kCGEventMouseMoved, right?kCGEventRightMouseDown:kCGEventLeftMouseDown, right?kCGEventRightMouseUp:kCGEventLeftMouseUp};
+    for (int i=0;i<([what isEqual:@"move"]?2:4);i++) { CGPoint q = p; if (i==0) q.x -= 40; CGEventRef e = CGEventCreateMouseEvent(0,t[i],q,right); CGEventSetFlags(e,0); CGEventPost(kCGHIDEventTap,e); usleep(400000);} return 0; }
   if ([what isEqual:@"key"]) { for (int d=1; d>=0; d--) { CGEventPost(kCGHIDEventTap, CGEventCreateKeyboardEvent(0, 7, d)); usleep(100000);} return 0; }
   if ([what isEqual:@"press"]) { // press <code> [cmd|opt|ctrl|shift]
     CGEventFlags f = 0; for (int i=3;i<argc;i++) { NSString *m=@(argv[i]); f |= [m isEqual:@"cmd"]?kCGEventFlagMaskCommand:[m isEqual:@"opt"]?kCGEventFlagMaskAlternate:[m isEqual:@"ctrl"]?kCGEventFlagMaskControl:kCGEventFlagMaskShift; }

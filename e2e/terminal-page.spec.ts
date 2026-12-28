@@ -83,6 +83,22 @@ test('a paste of more lines is shown first, and only ⌘⏎ or its button runs i
   await expect.poll(() => typed(sift)).toBe('echo oneone\rtwo');
 });
 
+test('the menu of macOS opens on the text only, because beside it one press on Reload would end every shell', async ({
+  sift,
+  page,
+}) => {
+  const opens = (where: string) =>
+    page
+      .locator(where)
+      .evaluate((e) => e.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true })));
+  await sift.openTerminal();
+  expect(await opens('button#empty')).toBe(false);
+  await page.locator('button#empty').click();
+  await expect(text(page)).toContainText('robin web %');
+  expect(await opens('#top')).toBe(false);
+  expect(await opens('.xterm-screen')).toBe(true);
+});
+
 test('closing asks first when something runs, and names it', async ({ sift, page }) => {
   await started(sift, page);
   await page.keyboard.type('sleep 100');

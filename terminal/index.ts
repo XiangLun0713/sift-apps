@@ -194,6 +194,10 @@ addEventListener(
   },
   true,
 );
+// On the text the menu copies and pastes. Elsewhere all it has is Reload, which would end every shell without a word.
+addEventListener('contextmenu', (e) => {
+  if (!(e.target instanceof Element && e.target.closest('.xterm'))) e.preventDefault();
+});
 // Text or a file that is dropped here would be typed without a word.
 for (const name of ['dragover', 'drop'] as const) addEventListener(name, (e) => e.preventDefault(), true);
 new ResizeObserver(() => {
