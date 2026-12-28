@@ -129,9 +129,10 @@ Then it asks which repositories to show, and when Claude may read them. You can 
 | `B` `T`   | Description, Claude's take     | `C`         | Comment                              |
 | `⌘K` `⌘F` | Search PRs, find in the diff   | `⌘⏎`        | Post                                 |
 | `Q`       | Next question                  | `Y` `C`     | It's fine, or ask the author         |
-| `1` `2`   | To review, yours               | `Z`         | Undo                                 |
+| `⌘1` `⌘2` | To review, yours               | `Z`         | Undo                                 |
 | `I` `⇧G`  | Who uses a name, guard a line  | `K`         | Turn a comment into a script         |
 | `L`       | Layout                         | `P`         | The pet                              |
+| `1` … `9` | Go to a panel by its number     | `⌘B` `⌘J`   | Fold the left side, the bottom       |
 
 `?` shows all of them.
 

@@ -128,6 +128,8 @@ export function useLayout({ selected }: Rows, { openSection }: Shell) {
     },
     at: page ? 'today' : kept.at,
     now,
+    /** Your layout, also while a settings page stands in front of it. */
+    mine,
     /** The built-in layouts in which you moved something. */
     changed: (id: string) => isLayout(id) && isChanged(id, layoutOf({ ...kept, at: id })),
     putBack: () => isLayout(kept.at) && keep(kept.at, preset(kept.at, mine.size)),
