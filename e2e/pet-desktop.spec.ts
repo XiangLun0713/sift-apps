@@ -181,7 +181,19 @@ test('it speaks only on the screen with the pointer, and asks for the pointer on
   });
   await expect(words).toHaveText('kim needs your review of web #11.');
   await page.clock.runFor(1_000);
-  expect(await looks(sift)).toBeGreaterThan(asked + 3);
+  await point(sift, ...(await middle(sift)));
+  await expect.poll(() => lastTakes(sift)).toBe(true);
+});
+
+test('while the mouse lies still it asks for nothing, and a move is noticed at once', async ({ sift, page }) => {
+  await openDesk(sift, { ...MADE_UP, text: '', stays: true });
+  await point(sift, 700, 100);
+  await page.clock.runFor(1_000);
+  const asked = await looks(sift);
+  await page.clock.runFor(4_000);
+  expect((await looks(sift)) - asked).toBeLessThanOrEqual(2);
+  await point(sift, ...(await middle(sift)));
+  await expect.poll(() => lastTakes(sift)).toBe(true);
 });
 
 test('it hops once for what it says, and not again when the pointer comes back', async ({ sift, page }) => {

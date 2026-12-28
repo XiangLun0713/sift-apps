@@ -6,19 +6,17 @@ const DARKER = `color-mix(in srgb,var(--pet) 72%,${LINE})`;
 const RED = '#d9503f';
 
 /**
- * A part that moves by itself. Each is a picture of its own on top of the others, because WebKit moves a whole picture
- * without drawing it again, and a part inside one only by drawing all of it. `around` is the point it turns around.
+ * A part that moves by itself, around a point of the picture. Each stands in a box of its own, because WebKit moves a
+ * box without any work for Sift. A part inside a picture, or a picture itself, it works out again for every step.
  */
 const Part = ({
+  className,
   around: [x, y] = [48, 38],
   ...rest
 }: { around?: [x: number, y: number] } & SVGProps<SVGSVGElement>) => (
-  <svg
-    viewBox="0 0 96 76"
-    aria-hidden="true"
-    style={{ transformOrigin: `${(x / 96) * 100}% ${(y / 76) * 100}%` }}
-    {...rest}
-  />
+  <span className={className} style={{ transformOrigin: `${(x / 96) * 100}% ${(y / 76) * 100}%` }}>
+    <svg viewBox="0 0 96 76" aria-hidden="true" {...rest} />
+  </span>
 );
 const LINES = {
   stroke: LINE,

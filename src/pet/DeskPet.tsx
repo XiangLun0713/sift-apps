@@ -29,8 +29,10 @@ function useMouse(land: Land) {
   useEffect(() => {
     let was = LET_GO;
     let pressed = false;
-    let busy = false;
     let timer: ReturnType<typeof setTimeout> | undefined;
+    /** The look that counts now. An answer to an older one comes too late. */
+    let turn = 0;
+    let state: 'idle' | 'asks' | 'waits' = 'idle';
     /** Goes up each time it is told to look, so an answer from before that does not stop it. */
     let told = 0;
     let gone = false;
@@ -40,21 +42,31 @@ function useMouse(land: Land) {
     const up = () => {
       pressed = false;
     };
-    const see = async () => {
-      if (busy) return;
-      busy = true;
+    const isOver = ([x, y]: Point) => !!document.elementFromPoint(x, y)?.closest(PARTS);
+    /** With `waits` it hears nothing until you use the mouse. */
+    const see = async (waits = false) => {
+      if (state === 'asks') return;
+      state = waits ? 'waits' : 'asks';
       clearTimeout(timer);
+      const mine = ++turn;
       const asked = told;
       let next: number | null = LOOKS;
+      let calm = false;
       try {
-        const at = await api.petPointer();
-        const over = !!at && !!document.elementFromPoint(at[0], at[1])?.closest(PARTS);
+        const at = await api.petPointer(waits);
+        if (mine !== turn || gone) return;
+        state = 'asks';
         const speaks = !!document.querySelector('.petbubble');
-        const now = look(was, { at: at ? [at[0], at[1]] : was.at, over, pressed, speaks });
-        if (at) next = nextLook(farFrom([at[0], at[1]]), hasMoved(was.at, [at[0], at[1]]), !!at[2] || now.takes);
+        // The pet may have walked under the pointer while that lay still, and then you did not go to it.
+        if (waits) was = look(was, { at: was.at, over: isOver(was.at), pressed, speaks });
+        const to: Point = at ? [at[0], at[1]] : was.at;
+        const now = look(was, { at: to, over: !!at && isOver(to), pressed, speaks });
+        const moves = hasMoved(was.at, to);
+        if (at) next = nextLook(farFrom(to), moves, !!at[2] || now.takes);
+        calm = !!at && !moves && !at[2] && !now.takes && !now.back;
         if (now.takes !== was.takes) await api.petTakes(now.takes);
         was = now;
-        land.points(at && [at[0], at[1]], !!at?.[2]);
+        land.points(at && to, !!at?.[2]);
         // Something you carry over the edge stays in your hand until you let go.
         const here = !!at || now.takes;
         setMouse((m) => (m.here === here && m.takes === now.takes ? m : { here, takes: now.takes }));
@@ -62,8 +74,10 @@ function useMouse(land: Land) {
       } catch {
         // It looks again in a moment.
       } finally {
-        busy = false;
-        if (!gone && next !== null) timer = setTimeout(() => void see(), next);
+        if (mine === turn) {
+          state = 'idle';
+          if (!gone && next !== null) timer = setTimeout(() => void see(calm), next);
+        }
       }
     };
     const start = () => {

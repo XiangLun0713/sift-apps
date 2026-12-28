@@ -215,15 +215,15 @@ test('while it walks, its place is written once and not for each step', async ({
   await page.clock.runFor(3_000);
   await expect.poll(async () => (await feet(sift)).x - from.x).toBeGreaterThan(100);
   expect(await page.evaluate(() => (window as unknown as { seen: { n: number } }).seen.n)).toBe(0);
-  // All that moves is a layer that WebKit moves by itself. Anything else would be drawn again for each step.
+  // WebKit moves a box by itself. A picture, or a part of one, it works out again for each step.
   const moving = await pet(sift).evaluate((e) =>
     e.getAnimations({ subtree: true }).map((a) => {
       const { target } = a.effect as KeyframeEffect;
-      return target instanceof SVGElement && target.ownerSVGElement ? 'inside a picture' : 'a layer';
+      return target instanceof HTMLElement ? 'a box' : 'a picture';
     }),
   );
   expect(moving.length).toBeGreaterThan(5);
-  expect(new Set(moving)).toEqual(new Set(['a layer']));
+  expect(new Set(moving)).toEqual(new Set(['a box']));
 });
 
 test('words that come while it walks stop it where it is seen', async ({ sift, page }) => {
@@ -236,4 +236,13 @@ test('words that come while it walks stop it where it is seen', async ({ sift, p
   await expect(pet(sift).getByRole('status')).toBeVisible();
   await page.clock.runFor(200);
   expect(Math.abs((await feet(sift)).x - x)).toBeLessThan(15);
+});
+
+test('one that walked under a still pointer leaves the next press to the app below', async ({ sift, page }) => {
+  await openDesk(sift, {}, {}, WALKS);
+  await point(sift, 200, FLOOR - 30);
+  for (let n = 0; n < 60 && (await feet(sift)).x < 150; n++) await page.clock.runFor(100);
+  await point(sift, 203, FLOOR - 30);
+  await page.clock.runFor(200);
+  expect(await sift.calls('pet_takes')).toEqual([]);
 });
