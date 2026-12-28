@@ -12,6 +12,8 @@ export type Runs = ReturnType<typeof makeRuns>;
  */
 export function makeRuns(changed: () => void) {
   const kept = new Map<string, Map<string, Said>>();
+  /** Why Sift no longer runs a plugin ahead of time, by its code. That holds for every PR, wherever it works. */
+  const givenUp = new Map<string, string>();
   const running = new Map<string, Promise<Said>>();
   /** The code of those that are on, which is never forgotten. */
   let on: string[] = [];
@@ -54,7 +56,10 @@ export function makeRuns(changed: () => void) {
   /** One plugin on many PRs, in one go. */
   const runAll = async (code: string, prs: Pr[]): Promise<Round> => {
     const said = await api.runPluginOnAll(prs.map(askedOf), code);
-    for (const [i, s] of said.entries()) if (s) put(code, prs[i]!, s);
+    for (const [i, s] of said.entries()) {
+      if (s) put(code, prs[i]!, s);
+      if (s && 'gaveUp' in s) givenUp.set(code, s.problem);
+    }
     changed();
     return said;
   };
@@ -63,6 +68,7 @@ export function makeRuns(changed: () => void) {
     saidOn,
     run,
     runAll,
+    gaveUpOn: (code: string) => givenUp.get(code),
     /** Whether it ran on this PR, also when that went wrong. */
     ran: (code: string, pr: Pr) => !!saidOn(code, pr),
     isRunning: (code: string, pr: Pr) => running.has(nameOf(code, pr)),

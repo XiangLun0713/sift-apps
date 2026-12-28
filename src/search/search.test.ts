@@ -57,6 +57,14 @@ test('different filters must all fit, and the same one twice means either', () =
   expect(allows(toQuery('risk:low'), pr(2, { risk: null }))).toBe(false);
 });
 
+test('said:service finds what your own service reviewed, and nothing when it did not', () => {
+  const all = [{ pr: pr(1), said: true, go: () => {} }, { pr: pr(2), said: false, go: () => {} }, ...here(pr(3))];
+  expect(names(all, 'said:service')).toEqual(['web #1 · kim']);
+  expect(names(all, 'said:service from:lee')).toEqual([]);
+  expect(toQuery('said:service')).toMatchObject({ here: true, narrow: true, hint: '' });
+  expect(toQuery('said:kim').hint).toBe('Only said:service, for what your own service reviewed.');
+});
+
 test('a PR is found by its number in every way people write it, and never mixed up with another owner', () => {
   const all = here(pr(112), pr(11), pr(11, {}, 'globex/web'), pr(12, { title: 'Undo web#11' }));
   expect(names(all, 'web#11').slice(0, 2)).toEqual(['web #11 · kim', 'web #11 · kim']);

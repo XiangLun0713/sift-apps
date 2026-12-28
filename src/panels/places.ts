@@ -5,6 +5,11 @@ export const LOG = 'panels/log';
 export const COMMENTS = 'panels/comments';
 /** In front of the name of a plugin, in the id of its panel. */
 export const PLUGIN = 'plugins/';
+/** In front of the name of a plugin that comes with Sift. No file of yours can have it in its name, so none can pass for one. */
+export const SHIPPED = 'sift/';
+/** What a plugin is called, from the id of its panel. */
+export const pluginName = (id: string) =>
+  id.slice(PLUGIN.length + (id.startsWith(PLUGIN + SHIPPED) ? SHIPPED.length : 0));
 /** The sections of Sift itself that can stand in a place of their own, and what their panel is called. A layout from someone else is checked against it. */
 export const SECTIONS: Record<string, string> = {
   [LOG]: 'Check log',
@@ -16,6 +21,7 @@ export const SECTIONS: Record<string, string> = {
   'judgement/found': 'Found by your scripts',
   'reading-aids/uses': 'Who else uses it',
   'reading-aids/guards': 'Guarded lines',
+  'service/said': 'Your own service',
 };
 
 /** Your order, with each section you have never moved behind the one it follows by default. */

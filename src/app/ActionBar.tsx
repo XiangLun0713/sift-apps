@@ -3,6 +3,7 @@ import { Key } from '../Key';
 import type { Pr } from '../model';
 import type { Arranged } from '../panels/arrange';
 import { VERDICTS } from '../ReviewPanel';
+import { nameOf, reviewedNow } from '../service/said';
 import { HoldButton } from '../shell/HoldButton';
 import { type Verdict, written } from '../talk';
 import type { Features } from './useFeatures';
@@ -105,10 +106,14 @@ function OwnActions({ sift: { own }, pr }: { sift: Sift; pr: Pr }) {
 }
 
 function Decide({ sift }: { sift: Sift }) {
-  const { claude, review, answers, drafting, layout } = sift;
+  const { claude, config, review, answers, drafting, layout, rows } = sift;
   const open = answers.left.length;
+  const asks = claude.ai && !drafting.step;
   return (
     <>
+      {asks && rows.pr && reviewedNow(rows.pr.raw, config.service) && (
+        <span className="mid already">{nameOf(config.service)} already reviewed this version.</span>
+      )}
       {open ? (
         <button type="button" className="btn main" onClick={answers.next}>
           {open} {open === 1 ? 'question' : 'questions'} left <Key id="questions" />
@@ -122,7 +127,7 @@ function Decide({ sift }: { sift: Sift }) {
           Approve <Key id="approve" />
         </HoldButton>
       )}
-      {claude.ai && !drafting.step && (
+      {asks && (
         <button
           type="button"
           className="btn"

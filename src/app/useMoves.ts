@@ -7,6 +7,7 @@ import type { Focus } from '../focus';
 import type { Spot } from '../links/address';
 import { needsYou, type View } from '../List';
 import { keyOf, nameOf } from '../model';
+import type { LayoutState } from '../panels/useLayout';
 import type { Trail } from '../reading-aids/useTrail';
 import { useSetting } from '../settings';
 import { isPage, isRow, pageOf } from '../shell/slots';
@@ -27,6 +28,7 @@ export function useMoves(
   { queue, status, items, mine, wanted, doneNow, ready, guest, setGuest }: QueueState,
   rows: Rows,
   { walk }: Shell,
+  { lay }: LayoutState,
   { diff, placeNow, goBack, toTop }: Scroll,
   { reset: resetPane }: Pane,
   { leave, cursor, pick }: Trail,
@@ -116,6 +118,8 @@ export function useMoves(
     setFocus(null);
     setView(v);
     setSelected(null);
+    // In a narrow window the list is only a strip until you ask for it.
+    lay(true);
   };
   /** Where you were when you opened a settings page: the PR, the place in it, and focus mode. */
   const before = useRef<{ id: string; focus: Focus | null; back(): void } | null>(null);

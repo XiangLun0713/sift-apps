@@ -20,7 +20,7 @@ export type Adds = { fills: PluginPlace[] } & Record<'panel' | 'brief' | 'commen
     code: (At & { text: string })[];
     problems: string[];
   };
-/** With `gaveUp`, Sift did not run it, because it took too long on the PRs before. */
+/** With `gaveUp`, Sift no longer runs it ahead of time, because it took too long on 3 PRs in a row. */
 export type Said = { adds: Adds } | { problem: string; gaveUp?: true };
 /** One answer for each PR. Null stands for one whose turn did not come, because the others took too long. */
 export type Round = (Said | null)[];

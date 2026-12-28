@@ -16,16 +16,13 @@ const naming = (folders: string[], find: RegExp) =>
     .sort();
 
 /**
- * The rating, the hold, the fast lane, sorting, filters, plugins and the phone must never see the second judgement. Do
+ * The rating, the hold, the fast lane, sorting, filters and plugins must never see the second judgement. Do
  * not add a file here to make this pass: using it for more than its page is a decision for the owner.
  */
 test('only the page of your own record sees the second judgement', () => {
-  expect(naming(['src', 'phone'], /['"][./\w]*\/weigh(?:\/[\w./]*)?['"]/)).toEqual([
-    'src/api.ts',
-    'src/judgement/index.tsx',
-  ]);
-  expect(naming(['src', 'phone'], /\bapi\.(?:weigh|weighed|setTruer)\b/)).toEqual([]);
-  expect(naming(['src', 'phone'], /['"](?:weigh|weighed|set_truer)['"]/)).toEqual(['src/api/weigh.ts']);
+  expect(naming(['src'], /['"][./\w]*\/weigh(?:\/[\w./]*)?['"]/)).toEqual(['src/api.ts', 'src/judgement/index.tsx']);
+  expect(naming(['src'], /\bapi\.(?:weigh|weighed|setTruer)\b/)).toEqual([]);
+  expect(naming(['src'], /['"](?:weigh|weighed|set_truer)['"]/)).toEqual(['src/api/weigh.ts']);
 });
 
 test('on the Rust side it is only stored, asked for and carried along after a merge', () => {

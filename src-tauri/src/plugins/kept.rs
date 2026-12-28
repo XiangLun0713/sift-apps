@@ -50,7 +50,7 @@ pub enum Said {
     Adds {
         adds: Adds,
     },
-    /// Sift gave up on this plugin, so it did not run. The words are the same for each PR.
+    /// Sift gave up on this plugin, on this PR or on one before it. The words are the same for each PR.
     #[serde(rename_all = "camelCase")]
     GaveUp {
         problem: &'static str,
@@ -245,6 +245,10 @@ pub fn all(
     let start = Instant::now();
     let mut plugin = Runner::new(code, program);
     let mut places: Option<Kept<Vec<Place>>> = None;
+    let gave_up = || Said::GaveUp {
+        problem: GAVE_UP,
+        gave_up: true,
+    };
     let mut slow = 0;
     let mut given_up = GIVEN_UP.has(code);
     let mut answer = |asked: &Asked| -> Option<Said> {
@@ -258,11 +262,7 @@ pub fn all(
             return Some(said.into());
         }
         if given_up {
-            let problem = GAVE_UP;
-            return Some(Said::GaveUp {
-                problem,
-                gave_up: true,
-            });
+            return Some(gave_up());
         }
         if start.elapsed() > time {
             return None;
@@ -283,6 +283,7 @@ pub fn all(
         if slow == GIVE_UP {
             given_up = true;
             GIVEN_UP.add(code);
+            return Some(gave_up());
         }
         Some(said.into())
     };

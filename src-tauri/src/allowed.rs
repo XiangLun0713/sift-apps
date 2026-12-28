@@ -142,7 +142,7 @@ mod tests {
         "take_back_plan",
     ];
     /// With a list.
-    const LISTS: &[&str] = &["phone_pack", "guesses", "run_plugin_on_all"];
+    const LISTS: &[&str] = &["guesses", "run_plugin_on_all"];
     /// These name no PR. What they give comes from `config.has`, or is about no PR at all.
     const NONE: &[&str] = &[
         "pushed_branches",
@@ -187,13 +187,6 @@ mod tests {
         "queue",
         "find_prs",
         "people",
-        "phone_state",
-        "phone_certificate",
-        "phone_code",
-        "phone_unpair",
-        "phone_answers",
-        "phone_took",
-        "phone_yes",
         "past_prs",
         "taste_page",
         "save_taste",
@@ -218,7 +211,6 @@ mod tests {
             c if PR.contains(&c) => json!({ "pr": pr, "text": "" }),
             c if RAW.contains(&c) => json!({ "pr": raw, "oid": "abc" }),
             c if AT.contains(&c) => json!({ "at": pr }),
-            "phone_pack" => json!({ "prs": [], "more": 0, "read": [{ "pr": pr }] }),
             _ => json!({ "prs": [{ "pr": pr, "commit": "abc" }] }),
         }
     }

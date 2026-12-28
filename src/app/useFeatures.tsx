@@ -3,6 +3,7 @@ import { sheetOf } from '../feature';
 import { FEATURES } from '../features';
 import { follow } from '../panels/follow';
 import { placeOf } from '../panels/layouts';
+import { numberOf } from '../panels/numbers';
 import { LOG } from '../panels/places';
 import { inOrder, pageOf, rowOf, type Section } from '../shell/slots';
 import type { Sift } from './useSift';
@@ -24,7 +25,10 @@ export function useFeatures(sift: Sift, all = FEATURES) {
       })),
   );
   const sections = live.flatMap((f) =>
-    (f.sections?.(sift, f.own) ?? []).filter((s) => !!s).map((s) => ({ ...s, id: `${f.id}/${s.id}` })),
+    (f.sections?.(sift, f.own) ?? [])
+      .filter((s) => !!s)
+      .map((s) => ({ ...s, id: `${f.id}/${s.id}` }))
+      .filter((s) => s.keep || !sift.shell.parts.isOff(s.id)),
   );
   const pages = inOrder(
     live.flatMap((f) =>
@@ -49,6 +53,7 @@ export function useFeatures(sift: Sift, all = FEATURES) {
       ...sections.map((s) => ({
         name: `Go to ${s.title}`,
         group: 'go' as const,
+        key: numberOf(sift.layout.mine, s.id),
         also: 'section',
         run: () => goSection(s),
       })),

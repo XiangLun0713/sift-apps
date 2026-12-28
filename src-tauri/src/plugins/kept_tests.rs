@@ -166,10 +166,11 @@ fn a_plugin_that_runs_out_of_time_three_times_in_a_row_is_given_up() {
         "pr => { if (pr.id === 2 || pr.id > 3) while (true) {} return [{ text: pr.title }]; }";
     let (said, _) = round.run(code, &prs);
     assert_eq!((parts(&said[0]).len(), parts(&said[2]).len()), (1, 1));
-    for i in [1, 3, 4, 5] {
+    for i in [1, 3, 4] {
         assert!(problem(&said[i]).contains("took too long"), "{i}");
     }
-    for said in &said[6..] {
+    // The third says it already, also when no PR comes after it.
+    for said in &said[5..] {
         let json = serde_json::to_value(said).unwrap();
         assert_eq!(json, json!({ "problem": GAVE_UP, "gaveUp": true }));
     }

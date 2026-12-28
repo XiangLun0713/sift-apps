@@ -141,11 +141,10 @@ export function useQuestions(
       ),
     [asked, places],
   );
-  /** `of` is a PR at one version of its code, as `fileKey` names it. */
-  const setFineOf = (of: string, name: string, yes: boolean) =>
-    setFines(({ [of]: old = [], ...rest }) => {
+  const setFine = (name: string, yes: boolean) =>
+    setFines(({ [id]: old = [], ...rest }) => {
       const next = [...old.filter((x) => x !== name), ...(yes ? [name] : [])];
-      return Object.fromEntries([...Object.entries(rest), [of, next] as const].slice(-KEPT));
+      return Object.fromEntries([...Object.entries(rest), [id, next] as const].slice(-KEPT));
     });
   const marks = finesOf(
     all.filter((q) => !q.note),
@@ -164,11 +163,7 @@ export function useQuestions(
       if (said) ask();
       else if (on) look(on.raw);
     },
-    setFine: (name: string, yes: boolean) => setFineOf(id, name, yes),
-    fine,
-    setFineOf,
-    /** What was written elsewhere in Sift, so that no PR still shows what was known before. */
-    learn,
+    setFine,
     marks,
   };
 }

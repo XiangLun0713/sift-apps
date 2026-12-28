@@ -9,7 +9,6 @@ import { links } from './fake/links';
 import { open } from './fake/open';
 import { own } from './fake/own';
 import { pet } from './fake/pet';
-import { phone } from './fake/phone';
 import { plans } from './fake/plans';
 import { plugins } from './fake/plugins';
 import { questions } from './fake/questions';
@@ -50,7 +49,6 @@ const PARTS: Part[] = [
   open,
   own,
   pet,
-  phone,
   plans,
   plugins,
   questions,
@@ -111,6 +109,8 @@ function install(world: World, parts: Part[]) {
         }
         if (command.startsWith('plugin:')) return null;
         calls.push({ command, args: copy(args) });
+        const { [command]: ms } = world.slow;
+        if (ms) await new Promise((done) => setTimeout(done, ms));
         if (world.fails[command]) throw world.fails[command];
         if (command in world.answers) return copy(world.answers[command]);
         const answer = answers[command];

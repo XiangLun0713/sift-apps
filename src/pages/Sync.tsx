@@ -12,7 +12,7 @@ export const Sync = ({ sift }: { sift: Sift }) => {
   const last = `Last: ${syncedWords(status?.synced_at ?? null, new Date(now))}.`;
   return (
     <SettingPage sift={sift} name="Sync and alerts">
-      {({ save, tell }) => (
+      {({ config, save, tell }) => (
         <>
           <Row name="Start at login">
             <Switch
@@ -32,7 +32,7 @@ export const Sync = ({ sift }: { sift: Sift }) => {
               {status?.syncing ? 'Syncing' : 'Sync now'}
             </button>
           </Row>
-          <TimesRows times={sift.config.sync} onTimes={(sync) => save({ ...sift.config, sync })} tell={tell} />
+          <TimesRows times={config.sync} onTimes={(sync) => save({ ...config, sync })} tell={tell} />
           <Row
             name="Alerts for your own PRs"
             note={

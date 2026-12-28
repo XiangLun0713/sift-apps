@@ -17,8 +17,17 @@ test('a plugin that never ends is given up, which its page says once, until its 
   const rounds = async () => (await sift.calls('run_plugin_on_all')).length;
   await expect.poll(rounds).toBe(1);
   await sift.settings('Plugins');
-  const wrong = sift.brief.locator('.plugs').first().locator('.wrong');
+  const wrong = sift.brief.locator('[data-plugin="Endless"] .wrong');
   await expect(wrong).toHaveText('Sift no longer runs it ahead of time.');
+  // Working in fewer repositories, or in all of them again, is no new start.
+  const endless = sift.brief.locator('[data-plugin="Endless"]');
+  await endless.getByRole('button', { name: /^Endless/ }).click();
+  for (const where of ['Only some', 'All repositories']) {
+    await endless.getByRole('button', { name: where }).click();
+    if (where === 'Only some') await endless.getByLabel('globex/web').check();
+    await page.clock.runFor(2_000);
+    await expect(wrong).toHaveText('Sift no longer runs it ahead of time.');
+  }
   // Sift starts again, and it is tried once more.
   await page.reload();
   await ahead(page);
@@ -99,6 +108,15 @@ test('tag: finds the PRs with a word of a plugin, on this Mac alone, and nothing
   await flip(sift, 'Tagging', false);
   await expect(page.locator('.pwords')).toHaveCount(0);
   await expect(await search(sift, 'tag:docs')).toHaveCount(0);
+});
+
+test('tag: finds nothing in a repository where the plugin does not work', async ({ sift, page }) => {
+  await page.addInitScript(() => localStorage.setItem('sift.only', '{"Tagging":["acme/web"]}'));
+  await on(page, { Tagging: TAGGING });
+  await sift.open();
+  await ahead(page);
+  await expect(words(sift, 'Add a long table')).toHaveCount(2);
+  await expect(await search(sift, 'tag:big')).toHaveText([/Add a long table/, /My ready change/]);
 });
 
 test('tags change neither the order of the list, nor a risk, nor what you can press', async ({ sift, page }) => {

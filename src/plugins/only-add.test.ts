@@ -22,13 +22,13 @@ const SEARCHES = ['src/search/tags.ts'];
 test('nothing that rates, sorts, holds or approves can see what a plugin says', async () => {
   const root = join(import.meta.dir, '../..');
   const reads: string[] = [];
-  for await (const path of new Glob('{src,phone}/**/*.{ts,tsx}').scan(root)) {
+  for await (const path of new Glob('src/**/*.{ts,tsx}').scan(root)) {
     if (path.startsWith('src/plugins/') || path.startsWith('src/api')) continue;
     const text = await Bun.file(join(root, path)).text();
     if (/from '(?:\.\.?\/)+plugins(?:\/[\w-]+)?'|\brunPlugin(?:OnAll)?\b/.test(text)) reads.push(path);
   }
   expect(reads.toSorted()).toEqual([...DRAWS, ...SEARCHES, 'src/features.ts'].toSorted());
-  // The phone decides in Rust, which keeps what plugins said for the window alone.
+  // Rust keeps what plugins said for the window alone.
   const rust: string[] = [];
   for await (const path of new Glob('src-tauri/src/**/*.rs').scan(root)) {
     if (/^src-tauri\/src\/(plugins(\.rs|\/)|commands\/|main\.rs|allowed\.rs)|tests\.rs$/.test(path)) continue;

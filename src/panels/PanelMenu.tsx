@@ -1,8 +1,11 @@
 import { type KeyboardEvent, useEffect, useRef, useState } from 'react';
 import type { Sift } from '../app/useSift';
 import { MoreIcon } from '../Icons';
-import { follow } from './follow';
+import { Key } from '../Key';
+import type { KeyId } from '../keys';
+import { enter, follow } from './follow';
 import { isCore, type Place, placeOf, PLACES } from './layouts';
+import { FOLDS, numberOf } from './numbers';
 
 export const PLACE_NAMES: Record<Place, string> = { left: 'Left', middle: 'Middle', right: 'Right', bottom: 'Bottom' };
 export const SIDES: Record<Place, string> = {
@@ -11,8 +14,8 @@ export const SIDES: Record<Place, string> = {
   right: 'the right side',
   bottom: 'the bottom',
 };
-const AT: Record<Place, string> = { left: 'on', middle: 'in', right: 'on', bottom: 'at' };
-type Choice = { name: string; on?: boolean; run(): void };
+export const AT: Record<Place, string> = { left: 'on', middle: 'in', right: 'on', bottom: 'at' };
+type Choice = { name: string; key?: KeyId; on?: boolean; run(): void };
 
 /** What can be done with a panel, for its menu and for ⌘K. */
 export function choicesOf({ layout, notices }: Sift, id: string, name: string): Choice[] {
@@ -48,7 +51,10 @@ export function choicesOf({ layout, notices }: Sift, id: string, name: string): 
             },
           },
         ]),
-    ...(place ? [{ name: `Fold ${SIDES[place]}`, run: () => layout.fold(place) }] : []),
+    // Under a tab it stands in no side that could fold.
+    ...(place && place === placeOf(layout.shown, id)
+      ? [{ name: `Fold ${SIDES[place]}`, key: FOLDS[place], run: () => layout.fold(place) }]
+      : []),
   ];
 }
 
@@ -59,6 +65,11 @@ export function PanelMenu({ sift, id, name }: { sift: Sift; id: string; name: st
   const button = useRef<HTMLButtonElement>(null);
   const list = useRef<HTMLDivElement>(null);
   const open = !!at;
+  const key = numberOf(sift.layout.mine, id);
+  const choices = [
+    ...choicesOf(sift, id, name),
+    ...(key ? [{ name: 'Go to it', key, run: () => enter(sift, id) } as Choice] : []),
+  ];
   useEffect(() => {
     if (!open) return;
     list.current?.querySelector('button')?.focus();
@@ -79,7 +90,7 @@ export function PanelMenu({ sift, id, name }: { sift: Sift; id: string; name: st
     const left = Math.max(8, Math.min(r.right - 220, innerWidth - 228));
     setAt(r.bottom + HIGH < innerHeight ? { left, top: r.bottom + 4 } : { left, bottom: innerHeight - r.top + 4 });
   };
-  const key = (e: KeyboardEvent) => {
+  const press = (e: KeyboardEvent) => {
     if (!open || e.metaKey) return;
     // While it is open, no key may reach the PR behind it.
     e.stopPropagation();
@@ -98,7 +109,7 @@ export function PanelMenu({ sift, id, name }: { sift: Sift; id: string; name: st
   };
   return (
     // eslint-disable-next-line jsx-a11y/no-static-element-interactions -- it only listens to the keys of the buttons in it
-    <span className="pmenu" onKeyDown={key}>
+    <span className="pmenu" onKeyDown={press}>
       <button
         type="button"
         ref={button}
@@ -113,7 +124,7 @@ export function PanelMenu({ sift, id, name }: { sift: Sift; id: string; name: st
       </button>
       {at && (
         <div className="pop" role="menu" ref={list} aria-label={`Move ${name}`} style={at}>
-          {choicesOf(sift, id, name).map((c) => (
+          {choices.map((c) => (
             <button
               type="button"
               className="o"
@@ -130,6 +141,7 @@ export function PanelMenu({ sift, id, name }: { sift: Sift; id: string; name: st
                 {c.on ? '✓' : ''}
               </span>
               <span className="z">{c.name}</span>
+              {c.key && <Key id={c.key} />}
             </button>
           ))}
         </div>

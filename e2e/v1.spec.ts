@@ -71,7 +71,7 @@ for (const [text, theme] of [
       const all = await faults(page);
       if (all.length) found[at] = all;
     };
-    for (const view of ['1', '2']) {
+    for (const view of ['Meta+1', 'Meta+2']) {
       await sift.press(view);
       const count = await rows(sift).count();
       expect(count).toBeGreaterThan(3);

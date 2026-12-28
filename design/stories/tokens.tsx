@@ -1,5 +1,5 @@
 import type { CSSProperties, ReactNode } from 'react';
-import { COLOURS, CORNERS, FONTS, type Named, SIZES, SPACES, TIMES, weakest } from '../names';
+import { closer, COLOURS, CORNERS, FONTS, type Named, SIZES, SPACES, TIMES, weakest } from '../names';
 import type { Part } from '../story';
 
 const Table = ({ all, show }: { all: Named[]; show(t: Named): ReactNode }) => (
@@ -18,7 +18,10 @@ const Table = ({ all, show }: { all: Named[]; show(t: Named): ReactNode }) => (
           <td>
             <code>{t.name}</code>
           </td>
-          <td>{t.light}</td>
+          <td>
+            {t.light}
+            {closer(t.name) && `, ${closer(t.name)} in compact`}
+          </td>
           <td>{show(t)}</td>
           <td>{t.use}</td>
         </tr>
