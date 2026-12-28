@@ -5,7 +5,8 @@ Releases are made by the owner.
 1. Raise the version in `package.json` and `src-tauri/Cargo.toml`.
 2. Run `bun scripts/news.ts`. Write [the release note](../../src/news/next/README.md#the-release-note).
 3. Run `bun run record`, in a pull request of its own.
-4. Merge, and push the tag `v<version>`. `scripts/release.ts` then builds it at GitHub.
+4. Merge, and run `bun run check --all` on a Mac, on `main`. Some tests run nowhere else before the tag, and a tag cannot be moved when one of them fails.
+5. Push the tag `v<version>`. `scripts/release.ts` then builds it at GitHub.
 
 ## What no test here can show
 
