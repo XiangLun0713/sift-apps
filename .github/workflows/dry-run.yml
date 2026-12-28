@@ -1,0 +1,34 @@
+name: dry run of a release
+# Temporary, and never merged. It does all that a release does, but publishes nothing, with a key made for this run only.
+on:
+  push:
+    branches: ["claude/project-thread-b24w1q"]
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: macos-15-intel
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: oven-sh/setup-bun@v2
+      - run: bun install --frozen-lockfile
+      - run: bunx playwright install webkit
+      - run: bun run check --all
+  build:
+    runs-on: macos-15-intel
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: oven-sh/setup-bun@v2
+      - run: bun install --frozen-lockfile
+      - name: Build
+        run: |
+          bunx tauri signer generate --ci -w "$RUNNER_TEMP/key" -p "" > /dev/null
+          export TAURI_SIGNING_PRIVATE_KEY="$(cat "$RUNNER_TEMP/key")" TAURI_SIGNING_PRIVATE_KEY_PASSWORD=""
+          env -u GITHUB_REF_NAME bun scripts/release.ts
+      - run: ls -l release && cat release/SHA256SUMS && lipo -archs src-tauri/target/universal-apple-darwin/release/bundle/macos/Sift.app/Contents/MacOS/*
