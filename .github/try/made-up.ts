@@ -40,12 +40,17 @@ await Bun.write(page, (await page.text()).replace('<head>', '<head><script src="
 
 const shell = Bun.file(`${dist}/terminal/index.js`);
 // F8 puts the old styles back, to compare them.
-const log = `(() => { const box = document.createElement('pre'); box.style.cssText = 'position:fixed;right:0;bottom:0;margin:0;font:10px monospace;color:orange;pointer-events:none;z-index:9';
+const log = `(() => { const box = document.createElement('pre'); box.style.cssText = 'position:fixed;right:0;bottom:0;margin:0;font:8px monospace;color:orange;background:#000;pointer-events:none;z-index:9';
 let old = false; const cut = { old: [0, 0], now: [0, 0] }, lines = [];
 const was = document.createElement('style'); was.textContent = 'body{display:grid!important;grid-template-rows:auto minmax(0,1fr)!important}#top{overflow:hidden!important}';
 const flip = () => { old = !old; if (old) document.head.append(was); else was.remove(); };
 addEventListener('keydown', (e) => { if (e.key === 'F8') { e.preventDefault(); e.stopImmediatePropagation(); flip(); } }, true);
-setInterval(() => { const t = document.getElementById('top'), a = document.getElementById('author'); if (!t || !a) return; document.body.append(box);
-const c = cut[old ? 'old' : 'now'], is = a.getBoundingClientRect().bottom > document.getElementById('room').getBoundingClientRect().top + 1; c[1]++; if (is) { c[0]++; if (lines.length < 6) lines.push((old ? 'old' : 'now') + ' cut at ' + innerWidth + ' top ' + t.offsetHeight); }
-box.textContent = 'styles: ' + (old ? 'old' : 'now') + '\\nold cut ' + cut.old.join(' of ') + '\\nnow cut ' + cut.now.join(' of ') + '\\n' + lines.join('\\n'); }, 250); })();`;
+let last = '';
+setInterval(() => { const q = (x) => document.querySelector(x), t = q('#top'), a = q('#author'), r = q('#room'), v = q('.screen:not([hidden])'); if (!t || !a) return; document.body.append(box);
+const y = (e) => Math.round(e.getBoundingClientRect().top) + '-' + Math.round(e.getBoundingClientRect().bottom);
+const moved = [...document.querySelectorAll('*')].filter((e) => e.scrollTop > 0).map((e) => (e.id || String(e.className).slice(0, 20) || e.tagName) + ':' + e.scrollTop).join(',');
+const now = [old ? 'old' : 'now', innerWidth + 'x' + innerHeight, 'top', y(t), 'author', y(a), 'room', y(r), v ? 'rows ' + v.querySelectorAll('.xterm-rows > div').length + ' ' + y(v.querySelector('.xterm-rows')) : '', moved].join(' ');
+const c = cut[old ? 'old' : 'now'], is = a.getBoundingClientRect().bottom > r.getBoundingClientRect().top + 1 || a.getBoundingClientRect().bottom > t.getBoundingClientRect().bottom + 1; c[1]++; if (is) c[0]++;
+if (now !== last) { last = now; lines.push(Math.round(performance.now() / 100) / 10 + ' ' + (is ? 'CUT ' : '') + now); lines.splice(0, lines.length - 11); }
+box.textContent = 'old cut ' + cut.old.join(' of ') + ', now cut ' + cut.now.join(' of ') + '\\n' + lines.join('\\n'); }, 100); })();`;
 await Bun.write(shell, log + (await shell.text()));

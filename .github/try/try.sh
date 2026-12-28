@@ -43,9 +43,9 @@ try() { rm -f /tmp/x; term; run "echo $1 > /tmp/x"; W=$(cat /tmp/x 2>/dev/null);
 full() { osascript -e 'with timeout of 10 seconds' -e "tell application \"System Events\" to tell process \"Sift\" to set value of attribute \"AXFullScreen\" of window 1 to $1" -e 'end timeout'; }
 wide() { python3 -c "import json;print(json.load(open('f')).get('window'))"; }
 settle() { for n in $(seq 20); do sleep 2; where > /dev/null; at 330 93; facts > f 2>/dev/null; [ "$(wide)" = "[$1, $2]" ] && break; done; echo "settled after $((n*2)) s or more: page $(wide), window $WX,$WY ${WW}x$WH"; ./probe list | grep -i "front"; }
-steps() { for r in 1 2 3; do
-  term; key 3 cmd ctrl; sleep 5; where >/dev/null; shot $1-full$r; term; key 3 cmd ctrl; sleep 5; where; shot $1-back$r
-done; term; key 13 cmd; sleep 1.5; open "$APP"; sleep 2; where; shot $1-reopened; }
-launch; go; sleep 3; try first; ./probe drag $((WX+WW-2)) $((WY+WH-2)) $((WX+WW-300)) $((WY+WH-160)) 1500; sleep 1; where; try smaller
-term; key 100; sleep 1; echo "== old"; steps old; try b; term; key 100; sleep 1; echo "== now"; steps now; try c
-term; key 100; sleep 1; steps old-again; term; key 100; sleep 1; steps now-again; try last
+steps() { for r in 1 2; do
+  term; key 3 cmd ctrl; sleep 5; where >/dev/null; try f$r; shot $1-full$r; term; key 3 cmd ctrl; sleep 5; where; shot $1-back$r; try w$r; shot $1-typed$r
+done; term; key 13 cmd; sleep 1.5; open "$APP"; sleep 2; where; shot $1-reopened; try r; term; at $((BX+150)) $((BY+15)); shot $1-beside; ./probe rclick $((WX+BX+150)) $((WY+BY+15)); sleep 1; shot $1-right; key 53; }
+launch; go; sleep 3; try first; run 'seq 40'; ./probe drag $((WX+WW-2)) $((WY+WH-2)) $((WX+WW-300)) $((WY+WH-160)) 1500; sleep 1; where; shot dragged; try smaller; shot smaller
+term; key 100; sleep 1; echo "== old"; steps old; term; key 100; sleep 1; echo "== now"; steps now
+term; key 100; sleep 1; steps old-again; term; key 100; sleep 1; steps now-again
