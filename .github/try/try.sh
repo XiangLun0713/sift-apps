@@ -48,7 +48,7 @@ for d in 0 -1 -2 -3; do ./probe drag $((WX+X)) $((T+d)) $((WX+X)) $((T-200)) 900
 sleep .5; shot 09-dragged; go; run 'stty size >> /tmp/said'; tail -1 /tmp/said
 echo "== resizing the window"; ./probe drag $((WX+WW-2)) $((WY+WH-2)) $((WX+WW-300)) $((WY+WH-160)) 1500; sleep 1; where; shot 10-smaller; go; go; run 'stty size >> /tmp/said'; tail -1 /tmp/said; ./probe drag $((WX+WW-2)) $((WY+WH-2)) $((WX+WW+298)) $((WY+WH+158)) 700; sleep 1; where; shot 11-larger
 get() { python3 -c "import json;d=json.load(open('f'));print(round($1))"; }
-sift() { at 600 32; facts > f; BX=$(get "d['box'][0]"); BY=$(get "d['box'][1]"); }
+sift() { at 330 93; facts > f; BX=$(get "d['box'][0]"); BY=$(get "d['box'][1]"); }
 term() { sift; at $((BX+300)) $((BY+150)); sleep .4; }
 echo "== paste of two lines"; printf 'echo one >> /tmp/pasted\necho two >> /tmp/pasted\n' > p; term; pbcopy < p; key 9 cmd; sleep 1; shot 12-paste; ls /tmp/pasted 2>&1; key 36; sleep .5; ls /tmp/pasted 2>&1; key 9 cmd; sleep .8; key 36 cmd; sleep 1; shot 12b-pasted; key 36; sleep .5; cat /tmp/pasted
 echo "== full screen"; term; key 3 cmd ctrl; sleep 4; shot 13-full; run 'echo in full screen >> /tmp/said; stty size >> /tmp/said'; tail -2 /tmp/said; key 53; sleep 1; ./probe list | grep -i sift; key 40 cmd; sleep 1; shot 14-full-sheet; key 53; sleep .5; key 50 ctrl; sleep .7; shot 15-full-after; key 3 cmd ctrl; sleep 4; where; shot 16-window-again
@@ -57,7 +57,7 @@ echo "== closing with something running"; term; run '(trap "" HUP; exec sleep 10
 at $((BX+54)) $((BY+15)); sleep 1; shot 18-close-asks; left; key 36 cmd; sleep 2; left; shot 19-closed
 echo "== the folder of the PR"; term; sleep 2; run 'pwd > /tmp/said2'; cat /tmp/said2; at $((BX+280)) $((BY+15)); sleep 2; run 'pwd > /tmp/said2; git branch --show-current >> /tmp/said2'; cat /tmp/said2; shot 19b-own-folder
 echo "== quitting with something running"; run 'sleep 1006 & sleep 1007'; left; quit; left; pgrep -lx sift
-echo "== turned off with something running"; launch; go; sleep 3; term; sleep 1; run 'sleep 1008'; left; shot 20-again; at 600 32; key 43 cmd; sleep 1
+echo "== turned off with something running"; launch; go; sleep 3; term; sleep 1; run 'sleep 1008'; left; shot 20-again; at 330 93; key 43 cmd; sleep 1
 for i in 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16; do facts > f; grep -q '"pr":"Terminal"' f && break; key 125; sleep .3; done; cat f; shot 22-settings-terminal
 at $(get "d['sw'][0]") $(get "d['sw'][1]"); sleep 3; left; shot 23-off; grep terminal "$D/config.json"; key 53; sleep 1; go; shot 24-off-no-panel; facts
 echo "== turned on again"; key 43 cmd; sleep 1; facts > f; at $(get "d['sw'][0]") $(get "d['sw'][1]"); sleep 1; key 53; sleep 3; term; sleep 1; run 'echo on again > /tmp/said3'; cat /tmp/said3; shot 24b-on-again

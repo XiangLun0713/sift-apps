@@ -202,8 +202,9 @@ fn stand_terminal(
     look: Look,
     pr: Option<PrRef>,
 ) -> Result<(), String> {
-    // Without a shell for a PR it may not touch, but still where the panel is, or it would stay over something else.
-    let pr = pr.filter(|pr| ours(&app, pr).is_ok());
+    if let Some(pr) = &pr {
+        ours(&app, pr)?;
+    }
     if !look.fits() || at.is_some_and(|at| !at.fits()) {
         return Err("The terminal cannot stand there".into());
     }

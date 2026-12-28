@@ -4,6 +4,7 @@ import { world as start } from '../../e2e/world';
 
 const world = structuredClone(start);
 world.settings.terminal = true;
+world.settings.repos = ['acme/web'];
 const away = (s: string) => s.replaceAll('__TAURI_', '__MADE_');
 const own = `
 const made = window.__MADE_INTERNALS__, real = window.__TAURI_INTERNALS__, invoke = made.invoke, said = [];

@@ -32,6 +32,8 @@ export class Tab {
   starting = false;
   /** Whether you may type. */
   live = false;
+  /** Until it has written something. A letter that is there before the prompt is written twice. */
+  private quiet = false;
   private send: (text: string) => void = () => {};
   private early = '';
   private moved = false;
@@ -55,7 +57,7 @@ export class Tab {
 
   /** What you typed or pasted. Before the shell is there it waits, so that no first letter is lost. */
   type(text: string) {
-    if (this.starting) this.early += text;
+    if (this.starting || (this.live && this.quiet)) this.early += text;
     else if (this.live) {
       this.send(text);
       if (text.includes('\r')) {
@@ -68,12 +70,14 @@ export class Tab {
   async start(here: Here, own: boolean) {
     if (this.starting || this.live) return;
     this.starting = true;
+    this.quiet = true;
     this.changed();
     try {
       let id = -1;
       const started = await shell.start(here.n, own, { cols: this.term.cols, rows: this.term.rows }, (part) => {
         const bytes = new Uint8Array(part);
         this.term.write(bytes, () => void shell.took(id, bytes.length).catch(() => {}));
+        this.speaks();
         this.settle();
       });
       id = started.id;
@@ -81,15 +85,24 @@ export class Tab {
       this.started = started;
       this.live = true;
       this.send = sender(id);
+      // One that never writes anything can still be typed in.
+      setTimeout(() => this.speaks(), 1000);
       // The panel may have changed its size meanwhile.
       shell.resize(id, { cols: this.term.cols, rows: this.term.rows }).catch(() => {});
     } finally {
-      const { early } = this;
-      this.early = '';
       this.starting = false;
-      if (early && this.live) this.type(early);
+      if (!this.quiet) this.speaks();
+      if (!this.live) this.early = '';
       this.changed();
     }
+  }
+
+  private speaks() {
+    this.quiet = false;
+    if (!this.live || this.starting) return;
+    const { early } = this;
+    this.early = '';
+    if (early) this.type(early);
   }
 
   /** You may have changed the branch with what you ran. What the shell wrote is not looked at, only that it is quiet. */
