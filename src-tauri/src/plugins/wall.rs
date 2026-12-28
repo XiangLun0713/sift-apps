@@ -3,6 +3,7 @@
 //!
 //! `sandbox_init` has been marked as old since macOS 10.8, but macOS offers nothing else that a process can put around
 //! itself, and Chromium uses it too. Its rules are not documented, so there are as few as can be: no to everything.
+//! The sets of rules that macOS has ready by name are quicker, but macOS 27 kills a process that asks for one.
 //! If a new macOS ever refuses it, plugins stop running and say so.
 
 /// Puts the wall up for as long as this process lives. False means that it does not stand, so nothing may run.
