@@ -36,8 +36,9 @@ for (const style of STYLE_IDS)
       await page.addInitScript((n) => {
         Math.random = () => n;
       }, dice);
-      await sift.openPet(() => {});
-      await page.evaluate((now) => window.__fake.fire('pet', now), { ...NOW, design: style } satisfies PetNow);
+      await sift.openPet((w) => {
+        w.pet.now = { ...NOW, design: style };
+      });
       await until(sift, `[data-does=${does}]:not([data-tic])`);
       await expect.poll(() => running(sift)).toBe(0);
       await until(sift, `[data-does=${does}][data-tic]`);
@@ -48,8 +49,9 @@ for (const style of STYLE_IDS)
 
 test('with less motion a resting pet does not even blink', async ({ sift, page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
-  await sift.openPet(() => {});
-  await page.evaluate((now) => window.__fake.fire('pet', now), { ...NOW, design: 'ink' } satisfies PetNow);
+  await sift.openPet((w) => {
+    w.pet.now = { ...NOW, design: 'ink' };
+  });
   await expect(pets(sift)).toHaveCount(4);
   for (let s = 0; s < 20; s++) {
     await page.clock.runFor(1_000);
