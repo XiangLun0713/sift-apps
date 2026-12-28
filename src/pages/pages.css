@@ -1,0 +1,56 @@
+/* the settings pages in the columns */
+.setpage > h1 {
+  margin-bottom: var(--space-3);
+}
+.setpage .setrow {
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-5);
+  min-height: 52px;
+  padding: var(--space-2) 0;
+}
+.setpage h1 + .setrow {
+  border-top: 0;
+}
+.setpage .setrow > span:first-child {
+  flex: 1 1 10em;
+}
+.setpage .seg {
+  flex-wrap: wrap;
+}
+.rule {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: var(--space-1) var(--space-2);
+  align-items: center;
+  padding: var(--space-3) 0;
+  border-top: 1px solid var(--hair);
+}
+.rule .mono,
+.rule p {
+  grid-column: 1 / -1;
+}
+.rule .mono {
+  font-family: var(--mono);
+  font-size: var(--type-note-size);
+}
+.rule [aria-invalid='true'] {
+  border-color: var(--high);
+}
+.said {
+  display: block;
+  position: sticky;
+  bottom: 0;
+  margin-top: var(--space-2);
+  padding: var(--space-3) 0;
+  border-top: 1px solid var(--line);
+  background: var(--win);
+}
+.version {
+  padding: var(--space-4) var(--space-3) 0;
+  color: var(--dim);
+  font-size: var(--type-note-size);
+}
+/* A path or an address in it has no space to break at. */
+.setpage > .said {
+  overflow-wrap: anywhere;
+}

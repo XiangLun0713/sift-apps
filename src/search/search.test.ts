@@ -40,6 +40,13 @@ test('filters are read out of what you type, and the rest stays as it was', () =
     expect(toQuery(code)).toMatchObject({ text: code, narrow: false });
   expect(toQuery('risk:banana').hint).toBe('Risk is low, medium or high.');
   expect(toQuery('risk:hi').hint).toBe('');
+  // Only Sift knows a tag, so GitHub is not asked. One of two words stands in quotes.
+  expect(toQuery('tag:"No tests" tag:big menu')).toMatchObject({
+    tag: ['"no tests"', 'big'],
+    text: 'menu',
+    here: true,
+  });
+  expect(toQuery('the tag: "x"')).toMatchObject({ text: 'the tag: "x"', narrow: false });
 });
 
 test('different filters must all fit, and the same one twice means either', () => {
@@ -48,6 +55,14 @@ test('different filters must all fit, and the same one twice means either', () =
   for (const yes of ['risk:high from:kim', 'from:lee from:kim', 'checks:fail file:AUTH/']) expect(fits(yes)).toBe(true);
   for (const no of ['risk:high from:lee', 'risk:low', 'checks:passing', 'file:billing']) expect(fits(no)).toBe(false);
   expect(allows(toQuery('risk:low'), pr(2, { risk: null }))).toBe(false);
+});
+
+test('said:service finds what your own service reviewed, and nothing when it did not', () => {
+  const all = [{ pr: pr(1), said: true, go: () => {} }, { pr: pr(2), said: false, go: () => {} }, ...here(pr(3))];
+  expect(names(all, 'said:service')).toEqual(['web #1 · kim']);
+  expect(names(all, 'said:service from:lee')).toEqual([]);
+  expect(toQuery('said:service')).toMatchObject({ here: true, narrow: true, hint: '' });
+  expect(toQuery('said:kim').hint).toBe('Only said:service, for what your own service reviewed.');
 });
 
 test('a PR is found by its number in every way people write it, and never mixed up with another owner', () => {

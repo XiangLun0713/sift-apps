@@ -1,0 +1,47 @@
+import type { Sift } from '../app/useSift';
+import { keyLabel } from '../keys';
+import { Pick, Row, Size, Switch } from '../settingParts';
+import { Looks } from '../themes/Looks';
+import { draftNow, useLooks } from '../themes/store';
+import { SettingPage } from './SettingPage';
+
+/** How Sift looks on this Mac. */
+export const Appearance = ({ sift }: { sift: Sift }) => {
+  const { look } = sift;
+  useLooks();
+  return (
+    <SettingPage sift={sift} name="Appearance">
+      {({ tell }) => (
+        <>
+          {/* While you make a look, Sift is as light or dark as that. */}
+          {!draftNow() && (
+            <Row name="Theme">
+              <Pick
+                value={look.chosenTheme}
+                names={{ light: 'Light', dark: 'Dark', system: 'Same as this Mac' }}
+                onPick={(theme) => look.setTheme(theme)}
+              />
+            </Row>
+          )}
+          <Looks sift={sift} tell={tell} />
+          <Row name="Density" note="Compact has less space between things, and the same text">
+            <Pick
+              value={look.density}
+              names={{ comfortable: 'Comfortable', compact: 'Compact' }}
+              onPick={(density) => look.setDensity(density)}
+            />
+          </Row>
+          <Row name="Text size" note={`${keyLabel('larger')} and ${keyLabel('smaller')} change both sizes`}>
+            <Size name="Text size" value={look.text} min={10} onSize={look.setText} />
+          </Row>
+          <Row name="Code size">
+            <Size name="Code size" value={look.code} min={9} onSize={look.setCode} />
+          </Row>
+          <Row name="Keep descriptions open" note={`${keyLabel('description')} opens and folds them`}>
+            <Switch name="Keep descriptions open" on={look.description} onChange={look.setDescription} />
+          </Row>
+        </>
+      )}
+    </SettingPage>
+  );
+};

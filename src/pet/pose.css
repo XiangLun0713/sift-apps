@@ -1,18 +1,32 @@
 /* how a pet stands. Each thing it does has a pose of its own, which also shows with less motion. */
-[data-does] svg,
-.petpic svg {
+.petart {
+  position: relative;
   display: block;
   width: 100%;
+  aspect-ratio: 96 / 76;
+}
+/* Without weight, so that any pose can hide a part. */
+:where(.petart) :where(span, svg) {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
   overflow: visible;
+  pointer-events: none;
+}
+/* The pet is where it is drawn, and not where the empty corner of a turned part is. */
+.petart svg * {
+  pointer-events: auto;
 }
 [data-way='left'] {
   --turned: -1;
 }
-[data-way='left'] :is(svg, .above) {
+[data-way='left'] :is(.petart, .above) {
   transform: scaleX(-1);
 }
 .above {
-  transform-origin: 48px 0;
+  transform-origin: 50% 0;
 }
 .zz {
   stroke: var(--ink);
@@ -20,41 +34,16 @@
 :is(.zz, .hearts, .stars, .paw, .shut, .joy, .daze, .ah, .oh, .yawn, .bubble) {
   display: none;
 }
-:is(.leg, .arm, .ear, .open, .yawn, .hearts path, .stars path) {
-  transform-box: fill-box;
-}
-:is(.leg, .arm) {
-  transform-origin: 50% 0;
-}
-:is(.open, .yawn, .hearts path, .stars path) {
-  transform-origin: center;
-}
-.ear {
-  transform-origin: 50% 100%;
-}
-.ear.hangs {
-  transform-origin: 80% 0;
-}
 .all {
-  transform-origin: 50px 75px;
+  transform-origin: 52.08% 98.68%;
 }
 .head {
-  transform-origin: 50px 54px;
+  transform-origin: 52.08% 71.05%;
 }
-.trunk {
-  transform-origin: 51px 72px;
-}
-.tail {
-  transform-origin: 36px 65px;
-}
-.bubble {
-  transform-origin: 55px 41px;
-}
-.neck {
-  transform-origin: 50px 50px;
-}
-.paw {
-  transform-origin: 70px 56px;
+/* The other side of a head whose middle is a little right of the middle of the picture. */
+.mirror {
+  transform: scaleX(-1);
+  transform-origin: 52.08% 0;
 }
 .arm.a {
   transform: rotate(24deg);
@@ -66,7 +55,7 @@
   transform: translate(calc(var(--look-x, 0) * var(--turned, 1) * 2px), calc(var(--look-y, 0) * 2px));
 }
 .face {
-  transform: translate(calc(var(--look-x, 0) * var(--turned, 1) * 1.5px), calc(var(--look-y, 0) * 1px));
+  transform: translate(calc(var(--look-x, 0) * var(--turned, 1) * 1.56%), calc(var(--look-y, 0) * 1.32%));
 }
 
 /* its face */
@@ -94,11 +83,11 @@
   transform: rotate(-5deg);
 }
 [data-does='yawn'] .head {
-  transform: translateY(-1px) rotate(-7deg);
+  transform: translateY(-1.32%) rotate(-7deg);
 }
 /* Curled up, with its chin on its paws. */
 [data-does='sleep'] .head {
-  transform: translate(8px, 14px) rotate(5deg) scale(1.02, 0.95);
+  transform: translate(8.33%, 18.42%) rotate(5deg) scale(1.02, 0.95);
 }
 [data-does='sleep'] .ear.near {
   transform: rotate(-15deg) scaleY(0.92);
@@ -107,25 +96,25 @@
   transform: rotate(-15deg) scaleY(0.92);
 }
 [data-does='sleep'] .trunk {
-  transform: translateX(-13px) scale(1.42, 1.02);
+  transform: translateX(-13.54%) scale(1.42, 1.02);
 }
 [data-does='sleep'] .neck {
-  transform: translate(8px, 12px) scaleY(0.6);
+  transform: translate(8.33%, 15.79%) scaleY(0.6);
 }
 [data-does='sleep'] .arm.a {
-  transform: translate(13px, 15px) scaleY(0.6);
+  transform: translate(13.54%, 19.74%) scaleY(0.6);
 }
 [data-does='sleep'] .arm.b {
-  transform: translate(-7px, 15px) scaleY(0.6);
+  transform: translate(-7.29%, 19.74%) scaleY(0.6);
 }
 [data-does='sleep'] .leg.a {
-  transform: translateX(-17px);
+  transform: translateX(-17.71%);
 }
 [data-does='sleep'] .leg.b {
-  transform: translateX(-8px) scale(0.5);
+  transform: translateX(-8.33%) scale(0.5);
 }
 [data-does='sleep'] .cells {
-  transform: translateY(11px);
+  transform: translateY(14.47%);
 }
 [data-does='sleep'] .cells .leg {
   transform: scaleY(0.35);
@@ -137,11 +126,11 @@
   transform: rotate(-112deg);
 }
 :is([data-does='held'], [data-does='air']) .leg {
-  transform: translateY(3px) rotate(12deg);
+  transform: translateY(3.95%) rotate(12deg);
 }
 :is([data-does='held'], [data-does='air']) .leg.b {
-  transform: translateY(3px) rotate(-12deg);
+  transform: translateY(3.95%) rotate(-12deg);
 }
 [data-does='held'] .all {
-  transform-origin: 50px 8px;
+  transform-origin: 52.08% 10.53%;
 }

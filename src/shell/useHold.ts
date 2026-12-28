@@ -7,6 +7,7 @@ import { keyLabel } from '../keys';
 import { fileKey } from '../model';
 import type { LayoutState } from '../panels/useLayout';
 import type { Answers } from '../questions/useAnswers';
+import { index } from '../spaces/kept';
 import { holdFor } from './hold';
 
 export type Hold = ReturnType<typeof useHold>;
@@ -16,7 +17,7 @@ export type Hold = ReturnType<typeof useHold>;
  */
 export function useHold(
   { pr }: Rows,
-  { hidesCode, turn }: LayoutState,
+  { hidesCode, turn, who }: LayoutState,
   { writes, draft, canPost, approve, postDraft }: Review,
   { left, next }: Answers,
   /** Shows a guarded line that this PR changes, once, in place of approving. True when it did. */
@@ -52,6 +53,8 @@ export function useHold(
   const latest = useRef(send);
   latest.current = send;
   const stop = useCallback(() => {
+    // Every key and every press comes by here, and without a hold there is nothing to draw.
+    if (!timer.current) return;
     clearTimeout(timer.current);
     timer.current = undefined;
     setOn(false);
@@ -74,8 +77,8 @@ export function useHold(
       latest.current();
     }, ms);
   };
-  // Another PR, new code, another rating or a sheet on top: what was held is no longer what you see.
-  const what = `${pr ? fileKey(pr.raw) : ''} ${ms} ${panel} ${ready} ${!draft} ${hidesCode} ${!left.length}`;
+  // Another PR, new code, another rating, another layout or workspace, or a sheet on top: what was held is no longer what you see.
+  const what = `${pr ? fileKey(pr.raw) : ''} ${ms} ${panel} ${ready} ${!draft} ${hidesCode} ${who} ${!left.length} ${index().at}`;
   // eslint-disable-next-line react-hooks/exhaustive-effect-dependencies -- it stops because this changed
   useEffect(() => stop, [what, stop]);
   useEffect(() => {

@@ -5,6 +5,7 @@ import { GuardList } from './GuardList';
 import { neighbour, pathOf, textOf } from './rows';
 import { useBack } from './useBack';
 import { Uses } from './Uses';
+import { USES } from './useUses';
 
 /** Guards the line, or stops guarding it. */
 export function guardRow({ rows, guards, notices, layout, pane }: Sift, row: HTMLElement | null) {
@@ -21,7 +22,7 @@ export function guardRow({ rows, guards, notices, layout, pane }: Sift, row: HTM
   if (!row.dataset.now) return notices.say('This PR removes that line. Guard one that stays.');
   const text = textOf(row);
   if (!text) return notices.say('There is nothing on this line to guard');
-  const [before, after] = [neighbour(row, 'previousElementSibling'), neighbour(row, 'nextElementSibling')];
+  const [before, after] = [neighbour(row, -1), neighbour(row, 1)];
   if (!telling(text) && !before && !after)
     return notices.say('This line looks like many others, so Sift could not find it again');
   const id = `guard${Date.now().toString(36)}`;
@@ -41,15 +42,18 @@ export const readingAids = feature({
     guard: () => guardRow(sift, sift.trail.row()),
   }),
   actions: (sift, { goBack }) => [
-    { name: 'Back to the line you left', key: 'goBack', also: 'return previous', run: goBack },
-    !!sift.rows.pr && {
-      name: 'Who else uses a name',
-      key: 'inspect',
-      also: 'inspect peek callers references',
-      run: () => sift.uses.inspect(),
-    },
+    { name: 'Back to the line you left', group: 'go', key: 'goBack', also: 'return previous', run: goBack },
+    !!sift.rows.pr &&
+      !sift.shell.parts.isOff(USES) && {
+        name: 'Who else uses a name',
+        group: 'go',
+        key: 'inspect',
+        also: 'inspect peek callers references',
+        run: () => sift.uses.inspect(),
+      },
     !!sift.rows.pr && {
       name: 'Guard this line, or stop',
+      group: 'act',
       key: 'guard',
       also: 'watch breakpoint',
       run: () => guardRow(sift, sift.trail.row()),
@@ -59,9 +63,15 @@ export const readingAids = feature({
     const { pr } = sift.rows;
     const here = pr ? sift.guards.all.filter((g) => g.repo === repoOf(pr)).length : 0;
     const changed = pr ? sift.guards.hits(pr).length : 0;
-    const { name, count } = sift.uses;
+    const { name, count, state } = sift.uses;
     return [
-      !!name && { id: 'uses', title: 'Who else uses it', count, body: () => <Uses key={pr?.key} sift={sift} /> },
+      !!name && {
+        id: 'uses',
+        title: 'Who else uses it',
+        count,
+        state,
+        body: () => <Uses key={pr?.key} sift={sift} />,
+      },
       here > 0 && {
         id: 'guards',
         title: 'Guarded lines',

@@ -1,5 +1,7 @@
 import { memo } from 'react';
 import { type Line, type Row, tokens } from '../patch';
+import { LineMark } from '../plugins/LineMark';
+import type { Word } from '../plugins/live';
 import type { Guard } from './guard';
 import { WORD } from './names';
 
@@ -87,6 +89,8 @@ const Side = ({ line, n, plain, fixed, dot, names }: SideProps) =>
 
 type Props = {
   row: Exclude<Row, { gap: string }>;
+  /** What the file calls this line. Also there when it has no number. */
+  name: string;
   id: string | undefined;
   className: string;
   plain: boolean;
@@ -98,10 +102,13 @@ type Props = {
   on: boolean;
   canGuard: boolean;
   names: Names;
+  /** What plugins say about the added line. */
+  marks?: Word[];
 };
 /** One line of the diff, both sides. On its own, so that going down a long file draws two lines and not all of them. */
 export const CodeRow = memo(function CodeRow({
   row: { left, right, at, extra },
+  name,
   id,
   className,
   plain,
@@ -111,6 +118,7 @@ export const CodeRow = memo(function CodeRow({
   on,
   canGuard,
   names,
+  marks,
 }: Props) {
   const words = guard ? 'Stop guarding this line' : 'Guard this line';
   const dot = canGuard && (guard || on) && (right || guard) && (
@@ -125,6 +133,7 @@ export const CodeRow = memo(function CodeRow({
   );
   return (
     <div
+      data-row={name}
       data-at={at.toFixed(4)}
       data-now={right?.new}
       data-was={left?.type === '-' ? left.old : undefined}
@@ -135,6 +144,7 @@ export const CodeRow = memo(function CodeRow({
     >
       <Side line={left} n="old" plain={plain} fixed={fixedLeft} dot={!right || gone ? dot : null} names={names} />
       <Side line={right} n="new" plain={plain} fixed={extra} dot={right && !gone ? dot : null} names={names} />
+      {marks && <LineMark words={marks} />}
     </div>
   );
 });

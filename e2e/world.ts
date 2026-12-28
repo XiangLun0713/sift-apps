@@ -6,18 +6,21 @@ import type {
   Issue,
   Merged,
   Permission,
+  PetGround,
   PetNow,
-  PhoneAnswer,
-  PhoneState,
-  PhoneYes,
   Pushed,
   Score,
   Suggestion,
+  Weighed,
 } from '../src/api';
 import type { Question } from '../src/api/questions';
+import type { Here, Look } from '../src/api/shell';
 import type { Config, SetupState } from '../src/config';
 import type { Address, Spot } from '../src/links/address';
 import type { ChangedFile, RawPr } from '../src/model';
+import { START, weekOf } from '../src/times/times';
+import type { Later } from '../src/when';
+import { goods } from './goods';
 
 export const ME = 'robin';
 export const HEAD = 'a'.repeat(40);
@@ -128,12 +131,17 @@ export const keyOf = (r: RawPr) => `${r.repository.owner.login}/${r.repository.n
 
 export const config: Config = {
   owners: ['acme', 'globex'],
+  repos: ['acme/web', 'globex/web'],
   reading: 'opened',
   tags: 'none',
   about: '',
   language: 'English',
   code: '~/code',
   risk: null,
+  terminal: false,
+  service: '',
+  sync: { quick: START, week: weekOf(START), away: 15 },
+  send: false,
 };
 export const setup: SetupState = {
   gh: 'ready',
@@ -158,11 +166,32 @@ export const world = {
     piles: 0,
     syncing: false,
     synced_at: 1_767_600_000,
+    later: null as Later | null,
     version: '1.0.0',
     alerts: 'allowed',
     at_login: false,
     reading: 0,
+    missing: null as number | null,
   },
+  /** What the terminal's own page is told. */
+  terminal: {
+    shows: true,
+    look: { dark: true, code: 12, text: 13 } as Look,
+    here: {
+      n: 1,
+      repo: 'acme/web',
+      number: 7,
+      author: 'kim',
+      known: true,
+      yours: { folder: '~/code/web', branch: 'main' },
+      own: null,
+      problem: null,
+    } as Here | null,
+    /** Set by the made-up shell: what its last one writes by itself. */
+    says: undefined as ((text: string) => void) | undefined,
+  },
+  /** What there is to choose from. */
+  repos: { repos: ['acme/web', 'globex/web', 'acme/secret', 'robin/notes'], more: false },
   queue: {
     queue: {
       me: ME,
@@ -190,12 +219,13 @@ export const world = {
   /** How sure Sift is about a PR, by its key, and how its guesses did. */
   sure: {} as Record<string, number>,
   score: { last: [], right: 0, always: 0, enough: 20, beats: false } as Score,
-  /** What the pet on the desktop was told, and where the pointer is over the desktop. */
-  pet: { now: null as PetNow | null, pointer: [0, 0] as [number, number] },
-  phone: { phones: [], address: null, print: null, pairing: null, problem: null } as PhoneState,
-  /** What a phone handed in and the window has not taken yet. */
-  phoneAnswers: [] as PhoneAnswer[],
-  phoneYes: [] as PhoneYes[],
+  /** What the pet on the desktop was told, and where the pointer is over its screen. Null when it is over another. */
+  pet: {
+    now: null as PetNow | null,
+    pointer: [0, 0] as [number, number, boolean?] | null,
+    /** The windows on its screen. */
+    ground: { windows: [], front: null, walks: true } as PetGround,
+  },
   /** Your PRs after their merge. */
   merged: [] as Merged[],
   /** Pairs of PRs that the Mac could not merge one after the other. */
@@ -211,14 +241,31 @@ export const world = {
   look: { commits: [], files: [], template: '' } as BranchLook,
   permissions: [] as Permission[],
   scars: { back: [] as unknown[], looked: 0, waiting: 2 },
+  /** An hour that is off. */
+  quiet: false,
+  /** Your record of both judgements of risk, and what Claude answers about each PR. */
+  weighed: [] as Weighed[],
+  answered: { answers: [], unread: [], usd: 0.04 } as Weighed['said'],
   /** Issues that ask before the code, and where you can ask. */
   plans: { asked: [] as Issue[], mine: [] as Issue[] },
   places: [
     { owner: 'acme', repo: 'web' },
     { owner: 'globex', repo: 'app' },
   ],
+  /** What GitHub says about the marketplace now. `offline` is why it does not answer. */
+  market: {
+    items: goods(),
+    at: Date.parse('2026-01-07T08:00:00Z') / 1000,
+    offline: null as string | null,
+    /** The company's file turns sending off. */
+    locked: false,
+    /** What Rust says in the moment of sending, when it refuses. */
+    refuses: null as string | null,
+  },
   answers: {} as Record<string, unknown>,
   /** Commands that fail, with what they say. */
   fails: {} as Record<string, string>,
+  /** Commands that take a while, in milliseconds of the fake clock. */
+  slow: {} as Record<string, number>,
 };
 export type World = typeof world;

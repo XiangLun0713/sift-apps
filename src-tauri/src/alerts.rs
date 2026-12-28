@@ -1,6 +1,6 @@
 //! Decides when one of your own PRs needs you, by comparing it with the last check.
 
-use crate::{checks, github, pr::PrRef, store::Store};
+use crate::{checks, config::Config, github, pr::PrRef, repos, store::Store};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use std::{
@@ -8,7 +8,10 @@ use std::{
     sync::Mutex,
 };
 
-const PR: &str = "fragment F on PullRequest{repository{name owner{login}} number title isDraft updatedAt baseRefName headRefName headRefOid mergeStateStatus isInMergeQueue autoMergeRequest{enabledAt} reviewDecision commits(last:1){nodes{commit{statusCheckRollup{state}}}} comments(last:30){nodes{author{__typename login} bodyText createdAt}} reviews(last:30){nodes{author{__typename login} state bodyText submittedAt}} reviewThreads(last:100){nodes{comments(last:5){nodes{author{__typename login} bodyText createdAt}}}}}";
+const PR: &str = "fragment F on PullRequest{id repository{name owner{login}} number title isDraft updatedAt baseRefName headRefName headRefOid mergeStateStatus isInMergeQueue autoMergeRequest{enabledAt} reviewDecision commits(last:1){nodes{commit{statusCheckRollup{state}}}} comments(last:30){nodes{author{__typename login} bodyText createdAt}} reviews(last:30){nodes{author{__typename login} state bodyText submittedAt}}}";
+
+/// What was said on the lines. GitHub counts it many times over, so it is asked only for a PR that changed.
+const LINES: &str = "reviewThreads(last:100){nodes{comments(last:5){nodes{author{__typename login} bodyText createdAt}}}}";
 
 const KEY: &str = "alerts";
 
@@ -20,6 +23,9 @@ struct Seen {
     failed: Option<String>,
     /// The commit already told to be ready to merge.
     ready: Option<String>,
+    /// How the PR was when what was said on its lines was last asked.
+    #[serde(default)]
+    changed: String,
 }
 
 #[derive(Default, Serialize, Deserialize)]
@@ -83,6 +89,15 @@ fn is_bot(v: &Value) -> bool {
     v["author"]["__typename"] == "Bot"
 }
 
+/// A comment on a line gives its PR a new time, and also a new review.
+fn changed(pr: &Value) -> String {
+    let review = nodes(&pr["reviews"])
+        .map(|r| s(&r["submittedAt"]))
+        .max()
+        .unwrap_or_default();
+    format!("{} {review}", s(&pr["updatedAt"]))
+}
+
 /// One line that fits an alert.
 fn quote(said: &Said) -> String {
     const LIMIT: usize = 160;
@@ -100,7 +115,10 @@ fn quote(said: &Said) -> String {
 
 /// What is new on one PR, the most important first, with a line of detail for each.
 fn news(was: &Seen, pr: &Value, me: &str, on_parent: bool) -> (Seen, Vec<(String, String)>) {
-    let mut now = was.clone();
+    let mut now = Seen {
+        changed: changed(pr),
+        ..was.clone()
+    };
     let mut out = Vec::new();
     let new = |x: &Said| x.at > was.said.as_str() && x.who != me;
 
@@ -220,14 +238,45 @@ fn compare(memory: Option<Memory>, me: &str, prs: &[Value]) -> (Memory, Vec<Aler
     (memory, alerts)
 }
 
+/// Adds what was said on the lines of each PR that changed since the last check. The others have nothing new there.
+fn add_lines(
+    memory: Option<&Memory>,
+    prs: &mut [Value],
+    ask: impl Fn(&[String]) -> Result<Value, String>,
+) -> Result<(), String> {
+    let seen = |pr: &Value| memory.and_then(|m| m.prs.get(&name(pr)));
+    let mut wanted: BTreeMap<String, &mut Value> = (prs.iter_mut())
+        .filter(|pr| seen(pr).is_none_or(|was| was.changed != changed(pr)))
+        .map(|pr| (s(&pr["id"]).to_string(), pr))
+        .collect();
+    let ids: Vec<String> = wanted.keys().cloned().collect();
+    // GitHub takes a hundred in one question at most, and answers fewer sooner.
+    for some in ids.chunks(30) {
+        let mut found = ask(some)?;
+        let Some(all) = found.as_array_mut() else {
+            return Err("GitHub did not say what was said on the lines".into());
+        };
+        for one in all {
+            if let Some(pr) = wanted.get_mut(s(&one["id"])) {
+                pr["reviewThreads"] = one["reviewThreads"].take();
+            }
+        }
+    }
+    Ok(())
+}
+
+fn lines(ids: &[String]) -> Result<Value, String> {
+    github::by_id(ids, &format!("... on PullRequest{{id {LINES}}}"))
+}
+
 /// Asks GitHub about your open PRs and says which of them need you since the last check.
-pub fn check(store: &Store, scope: &str) -> Result<Vec<Alert>, String> {
+pub fn check(store: &Store, config: &Config) -> Result<Vec<Alert>, String> {
     // "Check now" can run beside the timer, and both would send the same alerts.
     static ONE_AT_A_TIME: Mutex<()> = Mutex::new(());
     let _turn = ONE_AT_A_TIME.lock().unwrap_or_else(|e| e.into_inner());
-    let mine = format!("is:pr is:open archived:false {scope} author:@me");
-    let (me, prs) = github::search(&mine, PR)?;
-    let memory = store.get(KEY).and_then(|m| serde_json::from_str(&m).ok());
+    let (me, mut prs) = repos::search(config, "is:pr is:open archived:false author:@me", PR)?;
+    let memory: Option<Memory> = store.get(KEY).and_then(|m| serde_json::from_str(&m).ok());
+    add_lines(memory.as_ref(), &mut prs, lines)?;
     let (memory, mut alerts) = compare(memory, &me, &prs);
     let text = serde_json::to_string(&memory).map_err(|e| e.to_string())?;
     store.put(KEY, &text)?;
@@ -331,6 +380,45 @@ mod tests {
                 vec![pr(1, thread(vec![a, b]))]
             ]),
             [vec![], vec!["#1: new comment"]]
+        );
+    }
+
+    #[test]
+    fn what_was_said_on_lines_is_asked_only_for_a_pr_that_changed() {
+        let asked = |memory: Option<&Memory>, prs: &mut Vec<Value>| {
+            let ids = std::cell::RefCell::new(Vec::new());
+            let said =
+                json!({ "nodes": [{ "comments": { "nodes": [by("lee", "User", "Hi", 9)] } }] });
+            add_lines(memory, prs, |some| {
+                ids.borrow_mut().extend_from_slice(some);
+                Ok(some
+                    .iter()
+                    .map(|id| json!({ "id": id, "reviewThreads": said }))
+                    .collect())
+            })
+            .unwrap();
+            ids.into_inner()
+        };
+        let at = |n: u64, over: Value| {
+            let mut pr = pr(n, over);
+            pr["id"] = format!("P{n}").into();
+            pr
+        };
+        let mut first = vec![at(1, json!({})), at(2, json!({})), at(3, json!({}))];
+        assert_eq!(asked(None, &mut first), ["P1", "P2", "P3"]);
+        let quiet = [1, 2, 3].map(|n| at(n, json!({})));
+        let (memory, _) = compare(None, "me", &quiet);
+        let mut next = quiet.to_vec();
+        assert_eq!(asked(Some(&memory), &mut next), [""; 0]);
+        next[0]["updatedAt"] = "2026-01-09T00:00:00Z".into();
+        next[1]["reviews"]["nodes"] = json!([by("lee", "User", "", 9)]);
+        next[2]["commits"] = ci("FAILURE");
+        assert_eq!(asked(Some(&memory), &mut next), ["P1", "P2"]);
+        let (_, alerts) = compare(Some(memory), "me", &next);
+        let titles: Vec<&str> = alerts.iter().map(|a| &*a.title).collect();
+        assert_eq!(
+            titles,
+            ["#1: new comment", "#2: new comment", "#3: CI failed"]
         );
     }
 
@@ -459,17 +547,20 @@ mod tests {
         assert_eq!(q.chars().count(), "lee: ".len() + 161);
     }
 
-    /// `SIFT_SCOPE='user:<name>' cargo test your_real_prs -- --ignored --nocapture` shows what would be told if all were new.
+    /// `SIFT_OWNER=<name> cargo test your_real_prs -- --ignored --nocapture` shows what would be told if all were new.
     #[test]
     #[ignore = "asks GitHub"]
     fn your_real_prs() {
         let store = Store::memory();
-        let scope = std::env::var("SIFT_SCOPE").unwrap();
-        assert_eq!(check(&store, &scope).unwrap(), []);
+        let config = Config {
+            owners: vec![std::env::var("SIFT_OWNER").unwrap()],
+            ..Config::default()
+        };
+        assert_eq!(check(&store, &config).unwrap(), []);
         store.put(KEY, r#"{"newest":"","prs":{}}"#).unwrap();
-        for a in check(&store, &scope).unwrap() {
+        for a in check(&store, &config).unwrap() {
             println!("{a:#?}");
         }
-        assert_eq!(check(&store, &scope).unwrap(), []);
+        assert_eq!(check(&store, &config).unwrap(), []);
     }
 }

@@ -1,0 +1,4 @@
+{
+  "kind": "fixed",
+  "what": "Closing Sift in full screen closes it, instead of leaving a black screen."
+}

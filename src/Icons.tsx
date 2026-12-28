@@ -52,12 +52,6 @@ export const KeysIcon = () => (
     <path d="M4.2 6.6h.01M6.7 6.6h.01M9.3 6.6h.01M11.8 6.6h.01M5.2 9.5h5.6" />
   </Icon>
 );
-export const UnderIcon = () => (
-  <Icon>
-    <rect x="1.6" y="2.2" width="12.8" height="11.6" rx="2" />
-    <path d="M1.8 9.5h12.4" />
-  </Icon>
-);
 export const LayoutIcon = () => (
   <Icon>
     <rect x="1.6" y="2.2" width="12.8" height="11.6" rx="2" />
@@ -74,5 +68,15 @@ export const SearchIcon = () => (
   <Icon>
     <circle cx="7" cy="7" r="4.4" />
     <path d="M10.4 10.4 14 14" />
+  </Icon>
+);
+export const GripIcon = () => (
+  <Icon>
+    <path d="M6 4h.01M10 4h.01M6 8h.01M10 8h.01M6 12h.01M10 12h.01" strokeWidth="2" />
+  </Icon>
+);
+export const MoreIcon = () => (
+  <Icon>
+    <path d="M3.5 8h.01M8 8h.01M12.5 8h.01" strokeWidth="2" />
   </Icon>
 );

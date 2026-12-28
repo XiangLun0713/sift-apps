@@ -1,7 +1,10 @@
 import { expect, test } from 'bun:test';
-import { HELP, type KeyId, KEYS, pressed } from './keys';
+import { applyKeys, HELP, isYours, type KeyId, KEYS, PLAIN, pressed } from './keys';
 
-const press = (key: string, more: { metaKey?: boolean; shiftKey?: boolean } = {}) => ({
+const press = (
+  key: string,
+  more: { metaKey?: boolean; ctrlKey?: boolean; shiftKey?: boolean; altKey?: boolean; code?: string } = {},
+) => ({
   key,
   metaKey: false,
   shiftKey: false,
@@ -26,14 +29,38 @@ test('⌘ and shift choose another action where one is given', () => {
   expect(pressed(press('K', { metaKey: true, shiftKey: true }))).toBe('search');
 });
 
+test('⌃⌘F goes to macOS, which enters and leaves full screen with it', () => {
+  expect(pressed(press('f', { metaKey: true }))).toBe('find');
+  expect(pressed(press('f', { metaKey: true, ctrlKey: true }))).toBeUndefined();
+});
+
+test('with ⌥ the key itself counts, whatever letter it gives, and only then', () => {
+  const both = { metaKey: true, altKey: true };
+  for (const key of ['∫', 'b', 'Dead']) expect(pressed(press(key, { ...both, code: 'KeyB' }))).toBe('foldRight');
+  // On a keyboard where B is on another key, ⌘B still goes by its letter.
+  expect(pressed(press('b', { metaKey: true, code: 'KeyN' }))).toBe('foldLeft');
+  expect(pressed(press('x', { metaKey: true, code: 'KeyB' }))).toBeUndefined();
+  expect(pressed(press('j', { ...both, code: 'KeyJ' }))).toBeUndefined();
+  expect(pressed(press('∫', { altKey: true, code: 'KeyB' }))).toBeUndefined();
+});
+
 test('the snooze question has its own 1 and 2, and no other keys', () => {
-  expect(pressed(press('1'))).toBe('queue');
+  expect(pressed(press('1'))).toBeUndefined();
+  expect(pressed(press('1'), 'panel')).toBe('panel1');
   expect(pressed(press('1'), 'snooze')).toBe('untilMorning');
   expect(pressed(press('v'), 'snooze')).toBeUndefined();
 });
 
-test('the sheet shows every key that is not explained where it is used', () => {
-  const shown = new Set(HELP.flatMap(([, rows]) => rows.flatMap(([, ...ids]) => ids)));
-  const left = (Object.keys(KEYS) as KeyId[]).filter((id) => !shown.has(id));
-  expect(left).toEqual(['resetText', 'go', 'untilMorning', 'untilPush']);
+test('every key stands in the sheet, in exactly one group', () => {
+  const shown = HELP.flatMap(([, rows]) => rows.flatMap(([, ...ids]) => ids));
+  expect(shown.toSorted()).toEqual((Object.keys(KEYS) as KeyId[]).toSorted());
+});
+
+test('a key is yours only when it is not the one Sift comes with', () => {
+  applyKeys({ ...PLAIN, approve: 'e', edit: 'a', nextPr: 'j' });
+  expect((['approve', 'edit', 'nextPr', 'comment', 'untilPush', 'search'] as const).map(isYours)).toEqual([
+    ...[true, true, true],
+    ...[false, false, false],
+  ]);
+  applyKeys(PLAIN);
 });

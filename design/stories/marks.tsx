@@ -1,0 +1,235 @@
+import { Chevron, Grain, Words } from '../../src/bits';
+import { CiFact } from '../../src/ChecksList';
+import { Faces } from '../../src/Faces';
+import * as Icons from '../../src/Icons';
+import { Reviewers } from '../../src/open/Reviewers';
+import { STARTERS } from '../../src/pet/look';
+import { PetArt } from '../../src/pet/PetArt';
+import { PopFact } from '../../src/PopFact';
+import { checks, LONG } from '../made-up';
+import type { Part, State } from '../story';
+import { Talking } from '../Talking';
+
+const nothing = () => {};
+const open = (stage: HTMLElement) => stage.querySelector<HTMLElement>('dd button')!.click();
+const Risk = ({ says = 'Medium', why = ['It changes who gets a refund.'] }) => (
+  <dl className="facts">
+    <PopFact
+      name="Risk"
+      tone="medium"
+      says={says}
+      className="reasons"
+      value={
+        <>
+          <Grain risk="medium" />
+          {says}
+        </>
+      }
+    >
+      {() => (
+        <ul className="why medium">
+          {why.map((w) => (
+            <li key={w}>{w}</li>
+          ))}
+        </ul>
+      )}
+    </PopFact>
+  </dl>
+);
+const ci =
+  (tone: string, label: string, error = '') =>
+  () => (
+    <dl className="facts">
+      <CiFact
+        tone={tone}
+        label={label}
+        checks={error ? undefined : checks}
+        error={error}
+        at={null}
+        onLog={nothing}
+        onRerun={error ? null : nothing}
+      />
+    </dl>
+  );
+const people = ['kim', 'robin'].map((name) => ({ name, team: false, note: '' }));
+const Chips = ({ asked }: { asked: typeof people }) => (
+  <div className="edit">
+    <Reviewers at={{ owner: 'acme', repo: 'web' }} asked={asked} suggested={people} onChange={nothing} />
+  </div>
+);
+const faces = (state?: State) => ({
+  state,
+  show: () => (
+    <Talking>
+      <Faces
+        id="1"
+        reactions={[
+          { content: 'THUMBS_UP', count: 2, mine: true },
+          { content: 'EYES', count: 1, mine: false },
+        ]}
+      />
+    </Talking>
+  ),
+});
+
+export const MARKS: Part[] = [
+  {
+    id: 'risk',
+    name: 'Risk mark',
+    group: 'Marks',
+    use: 'Once for each PR. The number of bars says the same as the colour, so it reads without colour.',
+    not: 'For anything but the risk that Sift worked out.',
+    stories: [
+      {
+        id: 'all',
+        name: 'Low, medium, high and not known yet',
+        show: () => (
+          <div className="beside">
+            {(['low', 'medium', 'high'] as const).map((r) => (
+              <Grain key={r} risk={r} />
+            ))}
+            <Grain risk={null} />
+          </div>
+        ),
+      },
+    ],
+  },
+  {
+    id: 'fold',
+    name: 'Fold mark',
+    group: 'Marks',
+    use: 'On something that opens. It turns when the button has aria-expanded.',
+    not: 'For going to another place.',
+    stories: [false, true].map((is) => ({
+      id: is ? 'open' : 'shut',
+      name: is ? 'Open' : 'Shut',
+      show: () => (
+        <button type="button" className="grp" aria-expanded={is}>
+          Fast lane <em>4</em>
+          <Chevron />
+        </button>
+      ),
+    })),
+  },
+  {
+    id: 'icons',
+    name: 'Icons',
+    group: 'Marks',
+    use: 'In the title bar and at the foot of the list, on a button that has a name for screen readers.',
+    not: 'Where a word fits.',
+    stories: [
+      {
+        id: 'all',
+        name: 'All of them',
+        show: () => (
+          <div className="beside">
+            {Object.entries(Icons).map(([name, Icon]) => (
+              <span key={name} title={name}>
+                <Icon />
+              </span>
+            ))}
+          </div>
+        ),
+      },
+    ],
+  },
+  {
+    id: 'words',
+    name: 'Words by Claude',
+    group: 'Marks',
+    use: 'For everything Claude wrote. Serif says so, and code stays code.',
+    not: 'For words by Sift or a person.',
+    stories: [
+      {
+        id: 'say',
+        name: 'About the whole PR',
+        show: () => (
+          <p className="say">
+            <Words>A refund older than 90 days now gets an error from `tooLate()`.</Words>
+          </p>
+        ),
+      },
+      {
+        id: 'long',
+        name: 'Very long text',
+        show: () => (
+          <p className="say">
+            <Words>{`${LONG}. ${LONG}, as \`refundThatIsOlderThanNinetyDaysGetsAnErrorWithAReason()\` says.`}</Words>
+          </p>
+        ),
+      },
+    ],
+  },
+  {
+    id: 'fact',
+    name: 'Fact',
+    group: 'Marks',
+    use: 'At the top of a PR. Point at it, or press it, to see what is behind it.',
+    not: 'For something the user has to do.',
+    stories: [
+      { id: 'rest', name: 'Rest', show: () => <Risk /> },
+      { id: 'hover', name: 'Hover', state: 'hover', on: 'dd button', show: () => <Risk /> },
+      { id: 'focus', name: 'Focus', state: 'focus', on: 'dd button', show: () => <Risk /> },
+      { id: 'open', name: 'Open', tall: 200, begin: open, show: () => <Risk /> },
+      { id: 'long', name: 'Very long text', tall: 420, begin: open, show: () => <Risk why={[LONG, `${LONG}.`]} /> },
+    ],
+  },
+  {
+    id: 'checks',
+    name: 'Checks',
+    group: 'Marks',
+    use: 'The checks of a PR, as one bar and as a list.',
+    not: 'For the checks of a branch without a PR.',
+    stories: [
+      { id: 'rest', name: 'Rest', show: ci('no', 'Failing') },
+      { id: 'open', name: 'Open', tall: 420, begin: open, show: ci('no', 'Failing') },
+      { id: 'error', name: 'Error', tall: 200, begin: open, show: ci('', 'None', 'GitHub did not answer. Try again.') },
+    ],
+  },
+  {
+    id: 'chips',
+    name: 'Chips',
+    group: 'Marks',
+    use: 'For names you can add and take away, such as reviewers.',
+    not: 'For one choice out of a few.',
+    stories: [
+      { id: 'some', name: 'Some', show: () => <Chips asked={people.slice(0, 1)} /> },
+      { id: 'empty', name: 'Empty', show: () => <Chips asked={[]} /> },
+      { id: 'hover', name: 'Hover', state: 'hover', show: () => <Chips asked={people.slice(0, 1)} /> },
+      { id: 'long', name: 'Very long text', show: () => <Chips asked={[{ name: LONG, team: true, note: '' }]} /> },
+    ],
+  },
+  {
+    id: 'faces',
+    name: 'Reactions',
+    group: 'Marks',
+    use: 'Under a comment. The one with a dark edge is yours.',
+    not: 'As an answer to a question.',
+    stories: [
+      { id: 'rest', name: 'Rest', ...faces() },
+      { id: 'hover', name: 'Hover', ...faces('hover'), on: '[aria-pressed=false]' },
+      {
+        ...{ id: 'open', name: 'Open', ...faces() },
+        begin: (stage) => stage.querySelector<HTMLElement>('.more')?.click(),
+      },
+    ],
+  },
+  {
+    id: 'pet',
+    name: 'Pet',
+    group: 'Marks',
+    use: 'Where the user put it. It is made of parts and two colours, or drawn in cells.',
+    not: 'To say something that is said nowhere else.',
+    stories: (['classic', 'new'] as const).flatMap((design) =>
+      STARTERS.map((look) => ({
+        id: `${look.name.toLowerCase()}${design === 'new' ? '-new' : ''}`,
+        name: design === 'new' ? `${look.name}, new design` : look.name,
+        show: () => (
+          <div className="petpic">
+            <PetArt look={look} design={design} />
+          </div>
+        ),
+      })),
+    ),
+  },
+];

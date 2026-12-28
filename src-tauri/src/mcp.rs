@@ -154,13 +154,14 @@ fn call(desk: &Desk, params: &Value) -> Result<Value, (i64, String)> {
     Ok(json!({ "content": [{ "type": "text", "text": text }], "isError": wrong }))
 }
 
-/// Looks up who holds the key, and what they may see now: only owners you chose in Sift and also gave to this AI.
+/// Looks up who holds the key, and what they may see now: only repositories you allow in Sift, of
+/// the owners you gave to this AI.
 fn admit(desk: &Desk) -> Result<tools::Guest<'_>, String> {
     let door = desk.store.door(&desk.key)?.ok_or(
         "Sift does not know this connection. They can turn it on in Sift, under Settings, AI sessions, and use the command shown there",
     )?;
     let chosen = Config::load(&desk.config)?;
-    let owners: Vec<String> = (door.owners.iter().filter(|o| chosen.has(o)))
+    let owners: Vec<String> = (door.owners.iter().filter(|o| chosen.names_owner(o)))
         .cloned()
         .collect();
     if owners.is_empty() {
@@ -173,6 +174,7 @@ fn admit(desk: &Desk) -> Result<tools::Guest<'_>, String> {
         store: &desk.store,
         door,
         owners,
+        chosen,
         patience: desk.patience,
     })
 }

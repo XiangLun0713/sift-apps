@@ -1,9 +1,11 @@
 import { Fragment } from 'react';
 import { sheetOf } from '../feature';
 import { FEATURES } from '../features';
-import { placesOf } from '../panels/places';
-import { pageOf, rowOf } from '../shell/slots';
-import { onceDrawn } from './useScroll';
+import { follow } from '../panels/follow';
+import { placeOf } from '../panels/layouts';
+import { numberOf } from '../panels/numbers';
+import { LOG } from '../panels/places';
+import { inOrder, pageOf, rowOf, type Section } from '../shell/slots';
 import type { Sift } from './useSift';
 
 export type Features = ReturnType<typeof useFeatures>;
@@ -23,21 +25,23 @@ export function useFeatures(sift: Sift, all = FEATURES) {
       })),
   );
   const sections = live.flatMap((f) =>
-    (f.sections?.(sift, f.own) ?? []).filter((s) => !!s).map((s) => ({ ...s, id: `${f.id}/${s.id}` })),
+    (f.sections?.(sift, f.own) ?? [])
+      .filter((s) => !!s)
+      .map((s) => ({ ...s, id: `${f.id}/${s.id}` }))
+      .filter((s) => s.keep || !sift.shell.parts.isOff(s.id)),
   );
-  const pages = live.flatMap((f) =>
-    (f.pages?.(sift, f.own) ?? []).filter((p) => !!p).map((p) => ({ ...p, id: pageOf(f.id, p.id) })),
+  const pages = inOrder(
+    live.flatMap((f) =>
+      (f.pages?.(sift, f.own) ?? []).filter((p) => !!p).map((p) => ({ ...p, id: pageOf(f.id, p.id) })),
+    ),
   );
-  const goSection = (id: string) => {
-    const { order, under } = sift.shell;
-    const { side, turn } = sift.layout;
-    const below = placesOf(sections, { order, under, side, log: !!sift.pane.log }).under?.id === id;
-    turn(side === id ? 'talk' : below ? 'code' : 'brief');
-    if (side !== id && !below) sift.shell.openSection(id);
-    onceDrawn(() => {
-      const there = side === id ? '#side button, #side [tabindex]' : below ? '#unpin' : `[id="section ${id}"]`;
-      document.querySelector<HTMLElement>(there)?.focus();
-    });
+  const goSection = ({ id, go, enter }: Section) => {
+    const { layout, pane } = sift;
+    if (go ?? enter) return (go ?? enter)!();
+    // A log you opened stands at the bottom, also when you gave it no place.
+    if (id === LOG && pane.log && !placeOf(layout.now, id)) layout.turn('code');
+    else layout.show(id);
+    follow(id);
   };
   return {
     keys: () =>
@@ -46,8 +50,28 @@ export function useFeatures(sift: Sift, all = FEATURES) {
       >,
     actions: () => [
       ...live.flatMap((f) => f.actions?.(sift, f.own) ?? []).filter((c) => !!c),
-      ...sections.map((s) => ({ name: `Go to ${s.title}`, also: 'section', run: () => goSection(s.id) })),
-      ...pages.map((p) => ({ name: `Settings: ${p.name}`, run: () => sift.moves.openPage(p.id) })),
+      ...sections.map((s) => ({
+        name: `Go to ${s.title}`,
+        group: 'go' as const,
+        key: numberOf(sift.layout.mine, s.id),
+        also: 'section',
+        run: () => goSection(s),
+      })),
+      ...pages.map((p) => ({
+        name: `Settings: ${p.name}`,
+        group: 'setting' as const,
+        run: () => sift.moves.openPage(p.id),
+      })),
+      ...pages.flatMap((p) =>
+        (p.finds ?? []).map(([name, also]) => ({
+          id: `${p.id} ${name}`,
+          name,
+          note: p.name,
+          also: `${also ?? ''} settings`,
+          group: 'setting' as const,
+          run: () => sift.moves.openPage(p.id, name),
+        })),
+      ),
     ],
     /** The row or page that is selected, when it is one of theirs. */
     at: (selected: string | null) => [...groups.flatMap((g) => g.rows), ...pages].find((x) => x.id === selected),

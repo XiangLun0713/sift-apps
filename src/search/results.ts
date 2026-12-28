@@ -4,14 +4,19 @@ import { findCode, type Spot } from './code';
 import { allows, holds, type Query } from './filters';
 
 /** A PR in your lists, and how to go to it or to a line in it. */
-export type Here = { pr: Pr; go(spot?: Spot): void };
+export type Here = {
+  pr: Pr;
+  /** Your own service reviewed the present version. */
+  said?: boolean;
+  go(spot?: Spot): void;
+};
 const MOST = 30;
 
 /** The PRs in your lists that fit, and the lines of code in them. `shown` holds the keys of the first. */
 export function look(all: Here[], q: Query): { prs: Command[]; lines: Command[]; shown: Set<string> } {
   const want = q.text.toLowerCase();
   if (!want && !q.narrow) return { prs: [], lines: [], shown: new Set() };
-  const allowed = all.filter((h) => allows(q, h.pr));
+  const allowed = all.filter((h) => allows(q, h.pr, h.said));
   const ref = want.replace(/\s+/g, '');
   /** Typed as its number, on its own or with the repository. */
   const exact = ({ pr }: Here) =>

@@ -49,6 +49,7 @@ impl Reader {
         &self,
         store: &Store,
         prs: &[(Value, String, bool)],
+        may: impl Fn(&Value) -> bool + Sync,
         step: impl Fn(&str, Result<f64, String>) + Sync,
     ) {
         if self.busy.swap(true, Ordering::SeqCst) {
@@ -73,6 +74,11 @@ impl Reader {
                         else {
                             break;
                         };
+                        // A round can take minutes, and your settings can change meanwhile.
+                        if !may(pr) {
+                            self.left.fetch_sub(1, Ordering::SeqCst);
+                            continue;
+                        }
                         let done = read(store, pr, files, *own);
                         match &done {
                             Ok(_) => in_a_row.store(0, Ordering::SeqCst),

@@ -6,7 +6,7 @@ import { see } from './seen';
 /** How often Sift looks at what is on screen, in milliseconds. */
 const LOOK = 400;
 
-/** The changed lines you can see now, by file. A line counts when its middle is in view, because a long one may never fit. */
+/** The changed lines you can see now, by file. One that is not drawn has no row, so it never counts. A line counts when its middle is in view, because a long one may never fit. */
 function look(pane: HTMLElement, pr: Pr) {
   const box = pane.getBoundingClientRect();
   const top = box.top + covered(pane);
@@ -42,7 +42,8 @@ export function useSeen(pr: Pr, pane: RefObject<HTMLElement | null>, off: boolea
       const now = { top: d.scrollTop, height: d.scrollHeight };
       const flew = last.top < 0 || Math.abs(now.top - last.top) > d.clientHeight / 2;
       last = now;
-      const place = `${now.top} ${now.height} ${d.clientHeight}`;
+      // Lines can be drawn after you stopped, in just the room that was kept for them.
+      const place = `${now.top} ${now.height} ${d.clientHeight} ${allRows(d).length}`;
       if (flew || place === done) return;
       done = place;
       look(d, pr);

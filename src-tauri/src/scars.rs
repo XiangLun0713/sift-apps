@@ -105,7 +105,13 @@ fn is_a_fix(title: &str) -> bool {
 }
 
 /// What one answer of GitHub means for a PR you approved.
-fn judge(pr: &PrRef, approved: i64, answer: &Value, has: impl Fn(&str) -> bool, now: i64) -> Look {
+fn judge(
+    pr: &PrRef,
+    approved: i64,
+    answer: &Value,
+    has: impl Fn(&PrRef) -> bool,
+    now: i64,
+) -> Look {
     let it = &answer["data"]["repository"]["pullRequest"];
     let Some(merged) = seconds(s(&it["mergedAt"])) else {
         let over = s(&it["state"]) == "CLOSED" || now >= approved + GIVE_UP;
@@ -126,7 +132,7 @@ fn judge(pr: &PrRef, approved: i64, answer: &Value, has: impl Fn(&str) -> bool, 
             repo: s(&later["repository"]["name"]).into(),
             number: later["number"].as_u64().unwrap_or(0),
         };
-        let (Some(at), true) = (seconds(s(&later["mergedAt"])), has(&from.owner)) else {
+        let (Some(at), true) = (seconds(s(&later["mergedAt"])), has(&from)) else {
             continue;
         };
         let same_repo = from.owner == pr.owner && from.repo == pr.repo;
@@ -162,16 +168,16 @@ pub fn ask(pr: &PrRef) -> Result<Value, String> {
     )
 }
 
-/// Looks at the few that are due, and gives how many. A PR of an owner you left waits until you have that owner again.
+/// Looks at the few that are due, and gives how many. A PR of a repository you took off your list waits until it is back.
 pub fn round(
     store: &Store,
-    has: impl Fn(&str) -> bool,
+    has: impl Fn(&PrRef) -> bool,
     now: i64,
     ask: impl Fn(&PrRef) -> Result<Value, String>,
 ) -> Result<usize, String> {
     store.note_approvals()?;
     let due = store.due(now)?.into_iter();
-    let due = due.filter_map(|d| named(&d.pr).filter(|p| has(&p.owner)).map(|p| (p, d)));
+    let due = due.filter_map(|d| named(&d.pr).filter(|p| has(p)).map(|p| (p, d)));
     let mut looked = 0;
     for (pr, d) in due.take(AT_ONCE) {
         let look = match ask(&pr) {
@@ -208,17 +214,19 @@ pub struct Page {
     waiting: usize,
 }
 
-pub fn page(store: &Store, has: impl Fn(&str) -> bool) -> Result<Page, String> {
+pub fn page(store: &Store, has: impl Fn(&PrRef) -> bool) -> Result<Page, String> {
     store.note_approvals()?;
     let mut page = Page::default();
     for (key, found) in store.looked_back()? {
-        let Some(pr) = named(&key).filter(|p| has(&p.owner)) else {
+        let Some(pr) = named(&key).filter(|p| has(p)) else {
             continue;
         };
-        let Some(found) = found.and_then(|f| serde_json::from_str::<Found>(&f).ok()) else {
+        let Some(mut found) = found.and_then(|f| serde_json::from_str::<Found>(&f).ok()) else {
             page.waiting += 1;
             continue;
         };
+        // It was allowed when it was found, which can be long ago.
+        found.by.retain(|b| has(&b.pr));
         page.looked += 1;
         if !found.by.is_empty() {
             page.back.push(Back { pr, found });
@@ -248,8 +256,8 @@ mod tests {
             "mergedAt": merged, "timelineItems": { "nodes": named } } } } })
     }
 
-    fn yours(owner: &str) -> bool {
-        owner == "acme"
+    fn yours(pr: &PrRef) -> bool {
+        pr.owner == "acme"
     }
 
     #[test]
@@ -340,6 +348,9 @@ mod tests {
         assert_eq!((seen.looked, seen.waiting), (1, 1));
         assert_eq!(seen.back[0].pr, web(1));
         assert_eq!(seen.back[0].found.by[0].days, 0);
+        // The one that fixed it is stored, and its repository was taken off the list since.
+        let seen = page(&store, |pr| yours(pr) && pr.number != 9).unwrap();
+        assert_eq!((seen.looked, seen.back.len()), (1, 0));
         assert_eq!(round(&store, yours, then + DAY, ask).unwrap(), 1);
     }
 

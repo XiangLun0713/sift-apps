@@ -2,7 +2,8 @@
 //! from what you did with its comments, and only you put them on the page. It never touches a PR's risk.
 
 use crate::{
-    claude::{self, Place, Turn},
+    ai::{self, Place, Work},
+    claude::{self, Turn},
     store::Store,
 };
 use serde_json::{Value, json};
@@ -95,6 +96,10 @@ fn material(decisions: &[Decision]) -> String {
     Value::Array(all).to_string()
 }
 
+fn key(decided: &str) -> String {
+    ai::shelf(format!("taste:{VERSION}:{}", claude::hash(&[decided])))
+}
+
 /// Lines for your page that Claude reads in your decisions. The same decisions are asked about once, whatever is on the
 /// page by then: the screen leaves out what you have or turned down.
 pub fn suggest(
@@ -109,14 +114,14 @@ pub fn suggest(
         ));
     }
     let decided = material(decisions);
-    let key = format!("taste:{VERSION}:{}", claude::hash(&[&decided]));
+    let key = key(&decided);
     let known = || -> Option<Value> { serde_json::from_str(&store.get(&key)?).ok() };
     let _turn = Turn::take(&key);
     if let Some(known) = known() {
         return Ok((known, false));
     }
-    let answer = claude::ask(
-        "opus",
+    let answer = ai::ask(
+        Work::Learn,
         Place::Nowhere,
         &format!(
             "{}\n\n<turned_down>\n{}\n</turned_down>\n\n<decisions>\n{decided}\n</decisions>",
@@ -134,6 +139,7 @@ pub fn suggest(
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::ai::testing;
 
     fn list(all: &[&str]) -> Vec<String> {
         all.iter().map(|s| (*s).to_string()).collect()
@@ -144,6 +150,15 @@ mod tests {
         (0..n)
             .map(|i| ("acme/web#1".into(), "drop".into(), note(i).to_string()))
             .collect()
+    }
+
+    #[test]
+    fn asks_as_it_always_did() {
+        testing::unchanged("taste", |store, _| {
+            let all = drops(ENOUGH);
+            let said = suggest(store, &all, &list(&["Tests"]), &list(&["Old"])).unwrap();
+            (key(&material(&all)), said.0)
+        });
     }
 
     #[test]
@@ -172,7 +187,7 @@ mod tests {
     fn the_same_decisions_are_never_asked_about_twice() {
         let store = Store::memory();
         let all = drops(ENOUGH);
-        let key = format!("taste:{VERSION}:{}", claude::hash(&[&material(&all)]));
+        let key = key(&material(&all));
         store.put(&key, r#"{"lines":[]}"#).unwrap();
         let (_, asked) = suggest(&store, &all, &list(&["New"]), &list(&["Old"])).unwrap();
         assert!(!asked);

@@ -1,7 +1,13 @@
 //! Claude's reading of a PR. Each answer is stored against the content of the diff, so a PR is read again
 //! only when its code changes: not for comments, checks, edits to the text, a merge from main, or a restart.
 
-use crate::{questions, same::Same, store::Store};
+use crate::{
+    ai::{self, Place, Work, ask},
+    questions,
+    same::Same,
+    store::Store,
+    weigh,
+};
 use serde_json::Value;
 use sha2::{Digest, Sha256};
 use std::{
@@ -9,10 +15,8 @@ use std::{
     sync::{Condvar, Mutex},
 };
 
-mod ask;
 mod question;
 mod reader;
-pub use ask::{Place, ask, program};
 pub use question::question;
 pub use reader::Reader;
 
@@ -53,7 +57,7 @@ pub fn key(pr: &Value, files: &str) -> String {
 
 /// The same for a diff whose hash is known, so a list of PRs needs no diffs.
 pub fn brief_key(pr: &Value, code: &str) -> String {
-    format!("brief:{VERSION}:#{}:{code}", pr["number"])
+    ai::shelf(format!("brief:{VERSION}:#{}:{code}", pr["number"]))
 }
 
 /// A PR you open while the background is reading it waits for that answer, so nothing is paid for twice.
@@ -96,7 +100,7 @@ pub fn read(store: &Store, pr: &Value, files: &str, own: bool) -> Result<(Value,
     }
     let (text, unread) = question(pr, &list, own);
     let mut brief = ask(
-        "sonnet",
+        Work::Read,
         Place::Nowhere,
         &text,
         include_str!("../prompts/pr.txt"),
@@ -108,7 +112,7 @@ pub fn read(store: &Store, pr: &Value, files: &str, own: bool) -> Result<(Value,
 }
 
 pub fn check_key(pr: &Value, code: &str) -> String {
-    format!("check:{VERSION}:#{}:{code}", pr["number"])
+    ai::shelf(format!("check:{VERSION}:#{}:{code}", pr["number"]))
 }
 
 /// A separate look for bugs before a PR may enter the fast lane. It is not told what the first read said.
@@ -131,7 +135,7 @@ pub fn second_read(
         include_str!("../prompts/check.txt"),
         include_str!("../prompts/check.json"),
     );
-    match ask("opus", Place::Nowhere, &text, system, schema) {
+    match ask(Work::Check, Place::Nowhere, &text, system, schema) {
         Ok(said) => store.put(&key, &said.to_string()).map(|()| (said, true)),
         Err(e) => {
             reader.note_failure(key);
@@ -141,7 +145,7 @@ pub fn second_read(
 }
 
 fn left_key(pr: &Value, code: &str) -> String {
-    format!("left:{VERSION}:#{}:{code}", pr["number"])
+    ai::shelf(format!("left:{VERSION}:#{}:{code}", pr["number"]))
 }
 
 /// What Claude thinks is left to do on your own draft. It runs once for each version of the code, and again
@@ -165,7 +169,7 @@ pub fn left(
     let (text, _) = question(pr, &list, true);
     let text = format!("{text}\n\n<talk>\n{}\n</talk>", talk()?);
     let said = ask(
-        "sonnet",
+        Work::Read,
         Place::Nowhere,
         &text,
         include_str!("../prompts/left.txt"),
@@ -209,16 +213,21 @@ pub fn carry(store: &Store, pr: &Value, was: &str, now: &str, same: &Same) {
             let _ = store.put(&new, &said.to_string());
         }
     }
+    weigh::carry(store, pr, was, now, same);
+}
+
+fn stack_key(text: &str) -> String {
+    ai::shelf(format!("stack:{VERSION}:{}", hash(&[text])))
 }
 
 /// A stack is described from what was said about its PRs, and again only when that changes.
 pub fn read_stack(store: &Store, text: &str) -> Result<Value, String> {
-    let key = format!("stack:{VERSION}:{}", hash(&[text]));
+    let key = stack_key(text);
     if let Some(known) = store.get(&key).and_then(|k| serde_json::from_str(&k).ok()) {
         return Ok(known);
     }
     let said = ask(
-        "sonnet",
+        Work::Read,
         Place::Nowhere,
         text,
         include_str!("../prompts/stack.txt"),
@@ -231,6 +240,7 @@ pub fn read_stack(store: &Store, text: &str) -> Result<Value, String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::ai::testing;
     use serde_json::json;
     use std::{
         sync::atomic::{AtomicUsize, Ordering},
@@ -240,6 +250,29 @@ mod tests {
 
     fn pr() -> Value {
         json!({ "repository": { "name": "web" }, "number": 7, "title": "t", "body": "b", "headRefOid": "one", "baseRefName": "main" })
+    }
+
+    #[test]
+    fn asks_as_it_always_did() {
+        let (pr, files) = (testing::pr(), testing::files());
+        let code = hash(&[&files]);
+        testing::unchanged("read", |store, _| {
+            (key(&pr, &files), read(store, &pr, &files, true).unwrap().0)
+        });
+        testing::unchanged("check", |store, _| {
+            let said = second_read(store, &Reader::default(), &pr, &files);
+            (check_key(&pr, &code), said.unwrap().0)
+        });
+        testing::unchanged("left", |store, _| {
+            let said = left(store, &pr, &files, || Ok("robin: ok".into()), Ask::Once);
+            (left_key(&pr, &code), said.unwrap().unwrap())
+        });
+        testing::unchanged("stack", |store, _| {
+            (
+                stack_key("1. Add a cart"),
+                read_stack(store, "1. Add a cart").unwrap(),
+            )
+        });
     }
 
     #[test]
@@ -268,9 +301,14 @@ mod tests {
         let (brief, asked) = read(&store, &pr(), "[1]", false).unwrap();
         assert_eq!((s(&brief["said"]["think"]), asked), ("known", false));
         let calls = AtomicUsize::new(0);
-        Reader::default().round(&store, &[(pr(), "[1]".into(), false)], |_, _| {
-            calls.fetch_add(1, Ordering::SeqCst);
-        });
+        Reader::default().round(
+            &store,
+            &[(pr(), "[1]".into(), false)],
+            |_| true,
+            |_, _| {
+                calls.fetch_add(1, Ordering::SeqCst);
+            },
+        );
         assert_eq!(calls.into_inner(), 0);
     }
 
@@ -306,6 +344,7 @@ mod tests {
     #[ignore = "asks Claude"]
     fn left_on_a_real_pr() {
         use crate::{github, pr::PrRef};
+        testing::for_real();
         for name in std::env::var("SIFT_PR").unwrap().split(',') {
             let store = Store::memory();
             let pr = github::one(&PrRef::parse(&format!("sift://pr/{name}")).unwrap()).unwrap();

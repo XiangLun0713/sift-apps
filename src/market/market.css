@@ -1,0 +1,224 @@
+.market {
+  display: grid;
+  gap: var(--space-3);
+  align-content: start;
+}
+.market > h1,
+.market > p {
+  margin: 0;
+}
+.market > .seg {
+  justify-self: start;
+  flex-wrap: wrap;
+}
+.market > .field {
+  width: 100%;
+}
+.market .mstate {
+  min-height: 3em;
+  overflow-wrap: anywhere;
+}
+.mitems {
+  margin: 0 calc(-1 * var(--space-2));
+}
+.mitems > li {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-1) var(--space-2) var(--space-1) 0;
+  border-top: 1px solid var(--hair);
+}
+.mitems > li > :last-child {
+  flex: none;
+}
+.mitems .what {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  gap: var(--space-3);
+  padding: var(--space-2);
+  border-radius: var(--radius-medium);
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+.mitems .what > span:last-child {
+  min-width: 0;
+}
+.mitems .what:hover {
+  background: var(--hover);
+}
+.mitems .what[aria-pressed='true'] {
+  background: var(--sel);
+  --dim: var(--mid);
+}
+.mitems b {
+  font-weight: 600;
+}
+.mitems small {
+  display: block;
+}
+.mitems .kind {
+  display: inline;
+  color: var(--mid);
+}
+.micon {
+  flex: none;
+  width: var(--space-8);
+  height: var(--space-8);
+  font-size: var(--type-title-size);
+  line-height: var(--space-8);
+  text-align: center;
+  overflow: hidden;
+}
+.mnone,
+.mitem {
+  padding: var(--space-5) var(--space-6);
+}
+.mitem {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-4);
+  overflow-wrap: anywhere;
+}
+.mitem > header {
+  display: flex;
+  gap: var(--space-4);
+}
+.mitem h1,
+.mitem header p {
+  margin: 0;
+}
+.mitem h1:focus {
+  outline: 0;
+}
+.mitem .madd,
+.newer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+}
+.mitem .madd label {
+  display: grid;
+  gap: var(--space-2);
+  flex: 1 1 100%;
+}
+.mitem .itemcode {
+  margin: 0;
+  padding: var(--space-3);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-medium);
+  background: var(--src);
+  font: var(--type-note-size) / 1.6 var(--mono);
+  white-space: pre-wrap;
+}
+.itemcode :is(ins, del) {
+  display: block;
+  text-decoration: none;
+  background: var(--addbg);
+}
+.itemcode del {
+  background: var(--delbg);
+}
+.itemcode .sign {
+  display: inline-block;
+  width: 2ch;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.itemlook {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+}
+.itemlook .petpic {
+  width: 8rem;
+}
+.itemlook .mini {
+  flex: none;
+  width: 10rem;
+}
+.itemtwo {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
+  gap: var(--space-4);
+  margin-bottom: var(--space-4);
+}
+.mwords pre {
+  padding: var(--space-3);
+  border-radius: var(--radius-medium);
+  background: var(--hover);
+  font: var(--type-note-size) / 1.6 var(--mono);
+  white-space: pre-wrap;
+}
+.mwords blockquote {
+  margin: var(--space-2) 0;
+  padding-left: var(--space-3);
+  border-left: 2px solid var(--line);
+}
+.mwords ol {
+  list-style: decimal;
+  padding-left: var(--space-5);
+}
+.mwords ul {
+  list-style: disc;
+  padding-left: var(--space-5);
+}
+.newer {
+  padding: var(--space-1) var(--space-2) var(--space-3);
+}
+.mown {
+  display: grid;
+  gap: var(--space-2);
+  justify-items: start;
+  border-top: 1px solid var(--hair);
+}
+.mown > .setrow {
+  width: 100%;
+}
+.msend > form {
+  display: grid;
+  gap: var(--space-4);
+  justify-items: start;
+}
+.msend form label {
+  display: grid;
+  gap: var(--space-2);
+  width: 100%;
+}
+.msend .field {
+  width: 100%;
+  resize: vertical;
+}
+.msend > :is(p, h2) {
+  margin: 0;
+}
+.mfound {
+  margin: 0;
+  padding-left: var(--space-5);
+  list-style: disc;
+  color: var(--high);
+}
+.mall {
+  counter-reset: line;
+}
+.mall > span {
+  display: block;
+  padding-left: 5ch;
+  text-indent: -5ch;
+}
+/* The number is no part of the text, so it is not copied and not read out. */
+.mall > span::before {
+  content: attr(data-line) / '';
+  display: inline-block;
+  width: 5ch;
+  text-indent: 0;
+  color: var(--dim);
+}
+.mall > .bad {
+  background: var(--delbg);
+}
+.mown .switch:disabled {
+  opacity: 0.5;
+  cursor: default;
+}

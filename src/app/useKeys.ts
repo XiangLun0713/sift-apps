@@ -1,5 +1,8 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useLayoutEffect, useRef } from 'react';
 import { type KeyId, pressed } from '../keys';
+import { TYPES } from '../panels/follow';
+import { foldSide, goPanel } from '../panels/go';
+import { panelAt } from '../panels/numbers';
 import { isPage } from '../shell/slots';
 import { keysOf } from './actions';
 import type { Features } from './useFeatures';
@@ -35,9 +38,16 @@ function press(e: KeyboardEvent, s: Sift, features: Features) {
   if (e.metaKey && id) {
     const everywhere: Partial<Record<KeyId, () => void>> = {
       search: () => setPanel('search'),
-      settings: () => setPanel('settings'),
+      settings: s.moves.openSettings,
       sync: s.queue.sync,
       ...(panel ? {} : { queue: () => s.moves.show('queue'), mine: () => s.moves.show('mine') }),
+      ...(panel || focus === 'asking' || on(e, TYPES)
+        ? {}
+        : {
+            foldLeft: () => foldSide(s, features, 'left'),
+            foldRight: () => foldSide(s, features, 'right'),
+            foldBottom: () => foldSide(s, features, 'bottom'),
+          }),
       // In a text box, ⌘Z belongs to the text.
       ...(!e.shiftKey && outbox.label && !on(e, 'input,textarea') ? { undo: outbox.undo } : {}),
       find: s.pane.openFind,
@@ -76,8 +86,9 @@ function press(e: KeyboardEvent, s: Sift, features: Features) {
     // Search handles Esc itself, because it may only go back a level.
     if (panel === 'search') return;
     if (panel) return setPanel(null);
-    if (find) return s.pane.setFind(null);
+    // What was open beside the PR is still there, behind the page.
     if (isPage(s.rows.selected)) return s.moves.leavePage();
+    if (find) return s.pane.setFind(null);
     if (log) return s.pane.closeLog();
     return commit ? s.pane.closeCommit() : s.moves.leaveFocus();
   }
@@ -87,8 +98,9 @@ function press(e: KeyboardEvent, s: Sift, features: Features) {
     e.preventDefault();
     return s.snooze.snooze(until === 'untilPush');
   }
-  if (panel || !id || e.metaKey || e.ctrlKey || e.altKey) return;
-  if (on(e, 'input:not([type=checkbox]),textarea,select')) return;
+  const to = id ? undefined : panelAt(s.layout.mine, pressed(e, 'panel'));
+  if (panel || !(id || to) || e.metaKey || e.ctrlKey || e.altKey) return;
+  if (on(e, TYPES)) return;
   if (focus === 'asking') return;
   if (running && !running.set[running.at]) {
     if (id === 'go') s.moves.leaveFocus();
@@ -96,9 +108,14 @@ function press(e: KeyboardEvent, s: Sift, features: Features) {
     if (id === 'previousPr') s.moves.step(-1);
     return;
   }
+  if (to) {
+    e.preventDefault();
+    if (!held) goPanel(s, features, to);
+    return;
+  }
   // On a button reached with Tab, these two press it.
   if ((id === 'go' || id === 'scroll') && on(e, 'button,summary')) return;
-  const run = { ...keysOf(s), ...features.keys() }[id];
+  const run = id && { ...keysOf(s), ...features.keys() }[id];
   if (run) {
     e.preventDefault();
     if (!held) run(e);
@@ -136,7 +153,8 @@ export function useEsc() {
 export function useKeys(sift: Sift, features: Features) {
   const latest = useRef({ sift, features });
   latest.current = { sift, features };
-  useEffect(() => {
+  // Before the window shows. An effect of the usual kind comes after that, and a key in between would reach nobody.
+  useLayoutEffect(() => {
     const down = (e: KeyboardEvent) => press(e, latest.current.sift, latest.current.features);
     addEventListener('keydown', down);
     return () => removeEventListener('keydown', down);

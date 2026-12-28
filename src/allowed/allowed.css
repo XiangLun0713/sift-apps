@@ -1,0 +1,49 @@
+.repofind {
+  display: flex;
+  gap: var(--space-2);
+}
+.repos .repofind .field {
+  flex: 1;
+  width: auto;
+  margin: 0;
+}
+.repolist {
+  height: min(20rem, 40vh);
+  margin-top: var(--space-2);
+  padding: var(--space-1) var(--space-4);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-medium);
+}
+.repolist h4 {
+  margin: var(--space-3) 0 var(--space-1);
+  color: var(--mid);
+  font-size: var(--type-note-size);
+}
+.reposaid {
+  min-height: 2.8em;
+  margin: var(--space-2) 0 0;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+.allow .btn {
+  margin-top: var(--space-3);
+}
+.repos {
+  margin-top: var(--space-2);
+}
+.repos .repolist input[type='checkbox'] {
+  border-radius: var(--radius-small);
+  box-shadow: inset 0 0 0 1px var(--dim);
+}
+.reposave {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  align-items: center;
+}
+.reposave .mid {
+  flex: 1;
+}
+.repocount {
+  align-self: center;
+}

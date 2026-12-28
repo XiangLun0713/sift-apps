@@ -3,6 +3,7 @@ import { api } from './api';
 import { type Aids, File, NONE, type Spot } from './diff/File';
 import { Key } from './Key';
 import type { ChangedFile, Pr } from './model';
+import { useMarks } from './plugins/live';
 import type { Stop } from './reading';
 import type { LineAt } from './reading-aids/rows';
 import { kindOf } from './risk';
@@ -19,7 +20,7 @@ type Props = {
   spots: Spot[];
   folds: Record<string, boolean>;
   viewed: Record<string, boolean>;
-  position: string;
+  position: ReactNode;
   onFold(path: string): void;
   onViewed(path: string): void;
   onHop(by: 1 | -1): void;
@@ -80,6 +81,7 @@ export function Diff({
   // eslint-disable-next-line react-hooks/exhaustive-deps -- the text depends on the commit alone, and a new function draws every file again
   const read = useCallback((path: string) => api.fileText(raw, path), [raw.headRefOid]);
   const wanted = find.toLowerCase();
+  const marks = useMarks(pr);
   const spotsBy = useMemo(() => Map.groupBy(spots, (s) => s.path), [spots]);
   if (!pr.files)
     return (
@@ -151,6 +153,7 @@ export function Diff({
           unread={!!pr.reading?.unread.some((u) => u.path === f.path)}
           only={only && placesBy.has(f.path)}
           steps={stepsOf(since, f.path)}
+          marks={marks.get(f.path)}
           aids={aids}
           cursor={cursor?.path === f.path ? cursor : null}
           onFold={onFold}

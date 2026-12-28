@@ -1,0 +1,56 @@
+import { expect, test } from 'bun:test';
+import {
+  boxWords,
+  commonOf,
+  costWords,
+  hasRest,
+  minutesOf,
+  quickOf,
+  shortest,
+  START,
+  weekOf,
+  withMinutes,
+} from './times';
+
+const OFFICE = { on: true, days: 'weekdays', from: 9, to: 18, every: 10, rest: 60 } as const;
+
+test('a quick choice fills the week', () => {
+  expect(weekOf(START)).toEqual(Array(7).fill(Array(24).fill(5)));
+  const week = weekOf(OFFICE);
+  expect([week[0]![8], week[0]![9], week[4]![17], week[4]![18], week[5]![10]]).toEqual([60, 10, 10, 60, 60]);
+  expect([hasRest(START), hasRest(OFFICE), hasRest({ ...START, to: 23 })]).toEqual([false, true, true]);
+});
+test('a quick choice counts only while the week is what it says', () => {
+  const kept = { quick: OFFICE, week: weekOf(OFFICE), away: 15 };
+  expect(quickOf(kept)).toEqual(OFFICE);
+  expect(quickOf({ ...kept, week: weekOf(START) })).toEqual({ ...OFFICE, on: false });
+  expect(quickOf({ ...kept, quick: { ...OFFICE, on: false } }).on).toBe(false);
+  for (const quick of [null, 7, {}, { ...OFFICE, to: 9 }, { ...OFFICE, every: 0 }, { ...OFFICE, rest: 721 }]) {
+    expect(quickOf({ ...kept, quick })).toEqual({ ...START, on: false });
+    expect(quickOf({ ...kept, quick, week: weekOf(START) })).toEqual(START);
+  }
+});
+test('only whole minutes from 1 to 720 are taken', () => {
+  expect(['1', ' 45 ', '720'].map(minutesOf)).toEqual([1, 45, 720]);
+  expect(['', '0', '721', '-5', '1.5', '1e2', 'x', '99999'].map(minutesOf)).toEqual(Array(8).fill(null));
+});
+test('a box takes the hours between two corners, and an edge the whole line', () => {
+  const week = weekOf(START);
+  const box = { from: [18, 4], to: [9, 0] } as const;
+  expect(boxWords(box)).toBe('Mon to Fri, 09:00 to 19:00');
+  const next = withMinutes(week, box, 30);
+  expect(next.flat().filter((m) => m === 30)).toHaveLength(50);
+  expect([commonOf(next, box), commonOf(next, { from: [8, 0], to: [9, 0] })]).toEqual([30, null]);
+  expect(boxWords({ from: [-1, 5], to: [-1, 5] })).toBe('Sat, 00:00 to 24:00');
+  expect(boxWords({ from: [7, -1], to: [8, -1] })).toBe('Mon to Sun, 07:00 to 09:00');
+  expect(withMinutes(week, { from: [-1, -1], to: [-1, -1] }, 0).flat()).toEqual(Array(168).fill(0));
+});
+test('says what checking often costs', () => {
+  expect(costWords(1)).toContain('9,300 points an hour with 80 pull requests. GitHub gives most accounts 5,000');
+  expect(costWords(1)).toContain('will have to stop and wait');
+  expect(costWords(2)).toContain('4,700');
+  expect(costWords(2)).not.toContain('wait');
+  expect(costWords(5)).toBe('');
+  expect(shortest([[0, 30], [5]])).toBe(5);
+  expect(shortest([[0]])).toBe(0);
+});

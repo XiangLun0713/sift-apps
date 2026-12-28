@@ -20,6 +20,14 @@ export class Sift {
     await this.page.addInitScript({ content: fakeScript(world) });
     await this.page.goto('/#pet');
   }
+  /** Opens only the page of the terminal, which stands in a window of its own. */
+  async openTerminal(change: (w: World) => void = () => {}) {
+    const world = structuredClone(start);
+    change(world);
+    await this.page.addInitScript({ content: fakeScript(world) });
+    await this.page.goto('/terminal/');
+    await expect(this.page.locator('#top')).toBeVisible();
+  }
   /** Changes the world while the app runs, as if GitHub had news. */
   async news(change: (w: World) => void) {
     await this.page.evaluate(`(${change.toString()})(window.__fake.world); window.__fake.fire('changed')`);
@@ -33,7 +41,16 @@ export class Sift {
     await expect(this.brief.locator('h1')).toHaveText(title);
   }
   async yours() {
-    await this.page.keyboard.press('2');
+    await this.page.keyboard.press('Meta+2');
+  }
+  /** Opens a page of the settings, as you would. */
+  async settings(page: string) {
+    // After a restart, keys pressed before this would reach nobody.
+    await expect(this.page.locator('#app')).toBeVisible();
+    await this.press('Meta+,');
+    const name = this.page.locator('#rows').getByRole('button', { name: page, exact: true });
+    await name.click();
+    await expect(name).toHaveAttribute('aria-current', 'true');
   }
   press = (key: string) => this.page.keyboard.press(key);
   /** Holds a key for this long. */
@@ -57,6 +74,22 @@ export class Sift {
   }
   get actions(): Locator {
     return this.page.locator('#act');
+  }
+  /** A panel, by its id or by the place it stands in. */
+  panel = (id: string): Locator => this.page.locator(`.panel[data-panel="${id}"]`);
+  in = (place: string): Locator => this.page.locator(`.panel[data-place="${place}"]`);
+  /** Moves a panel with the menu beside its name, with the keyboard only. */
+  async choose(name: string, choice: string) {
+    await this.page.getByRole('button', { name: `Move ${name}`, exact: true }).focus();
+    await this.press('Enter');
+    const menu = this.page.getByRole('menu', { name: `Move ${name}` });
+    const at = (await menu.locator('.o .z').allTextContents()).indexOf(choice);
+    expect(at, choice).toBeGreaterThanOrEqual(0);
+    for (let i = 0; i < at; i++) await this.press('ArrowDown');
+    await this.press('Enter');
+    await expect(menu).toHaveCount(0);
+    // The cursor follows the panel a moment later, and would take the next key away from where you go in between.
+    if (choice !== 'Hide' && !choice.startsWith('Fold')) await expect(this.page.locator(':focus')).toContainText(name);
   }
   get toast(): Locator {
     return this.page.locator('#toast');

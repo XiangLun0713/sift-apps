@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { useKept } from '../settingParts';
 import { useTaste } from './useTaste';
 
 type LineProps = { name: string; value: string; onSave(line: string): void };
@@ -7,10 +8,10 @@ type LineProps = { name: string; value: string; onSave(line: string): void };
 function Line({ name, value, onSave }: LineProps) {
   const [text, setText] = useState(value);
   useEffect(() => setText(value), [value]);
-  const save = () => {
+  const { typed, left } = useKept(() => {
     if (text.trim() !== value) onSave(text);
     if (!value) setText('');
-  };
+  });
   return (
     <textarea
       rows={1}
@@ -18,14 +19,17 @@ function Line({ name, value, onSave }: LineProps) {
       maxLength={300}
       placeholder={value ? undefined : name}
       value={text}
-      onChange={(e) => setText(e.target.value)}
+      onChange={(e) => {
+        typed();
+        setText(e.target.value);
+      }}
       onKeyDown={(e) => {
         if (e.key !== 'Enter' || e.nativeEvent.isComposing) return;
         e.preventDefault();
         if (value) e.currentTarget.blur();
-        else save();
+        else left();
       }}
-      onBlur={save}
+      onBlur={left}
     />
   );
 }

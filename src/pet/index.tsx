@@ -16,12 +16,19 @@ export const pet = feature<PetState>({
   use: usePet,
   keys: (_, own) => ({ pet: own.flip }),
   actions: (_, own) => [
-    { name: own.shown ? 'Hide the pet' : 'Show the pet', key: 'pet', also: 'animal avatar', run: own.flip },
+    {
+      name: own.shown ? 'Hide the pet' : 'Show the pet',
+      group: 'act',
+      key: 'pet',
+      also: 'animal avatar',
+      run: own.flip,
+    },
     own.shown && {
       name: own.out ? 'Bring the pet back into Sift' : 'Let the pet out on the desktop',
+      group: 'act',
       run: () => own.goOut(!own.out),
     },
-    own.shown && { name: 'Ask the pet what to do first', run: own.askFirst },
+    own.shown && { name: 'Ask the pet what to do first', group: 'act', run: own.askFirst },
   ],
   strip: ({ moves }) => (
     <button
@@ -34,8 +41,22 @@ export const pet = feature<PetState>({
       <PetIcon />
     </button>
   ),
-  pages: (_, own) => [
-    { id: 'pet', name: 'Pet', brief: () => <PetPage own={own} />, code: () => <PetMaker own={own.pets} /> },
+  pages: (sift, own) => [
+    {
+      id: 'pet',
+      name: 'Pet',
+      group: 'Experience',
+      at: 2,
+      finds: [
+        ['On the desktop', 'pet'],
+        ['Where it shows', 'pet screen'],
+        ['Its window', 'pet place'],
+        ['Movement', 'pet walks stays'],
+        ['More pets', 'pet bring another several'],
+      ],
+      brief: () => <PetPage sift={sift} own={own} />,
+      code: () => <PetMaker own={own.pets} />,
+    },
   ],
   over: (_, own) => own.shown && !own.out && <PetWindow own={own} />,
 });

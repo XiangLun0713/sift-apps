@@ -1,79 +1,148 @@
 import { listen } from '@tauri-apps/api/event';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { api, type PetAsk, type PetNow } from '../api';
+import { company } from './company';
 import { cleanDesign } from './design';
 import type { Watch } from './gaze';
-import { cleanLook, STARTERS } from './look';
 import { PetBody } from './PetBody';
-import { LET_GO, look, type Point } from './take';
+import { FAR, hasMoved, LET_GO, look, LOOKS, nextLook, type Point } from './take';
+import { type Land, useGround } from './useGround';
 import './pet.css';
 import './pose.css';
 import './moves.css';
 import './classic.css';
 import './desk.css';
 
-/** How often it looks where the pointer is. Often enough to be ready before you press. */
-const LOOKS = 80;
+/** The pets and the words of the first. */
+const PARTS = '.pet > button, .petbubble';
+/** Pixels from the pointer to what is nearest of it. */
+const farFrom = ([x, y]: Point) =>
+  Math.min(
+    ...[...document.querySelectorAll(PARTS)].map((e) => {
+      const b = e.getBoundingClientRect();
+      return Math.max(b.left - x, x - b.right, b.top - y, y - b.bottom, 0);
+    }),
+  );
 const ask = (what: PetAsk) => void api.askPet(what).catch(() => {});
 
 /**
- * Takes the mouse while you are at the pet, and lets it through otherwise. `takes` is true while it takes it, and
- * `watch` tells where the pointer is, also when it is over another app.
+ * Takes the mouse while you are at the pet, and lets it through otherwise. There is a window like this on each screen,
+ * and only the one with the pointer keeps looking. The others wait until they are told to look again.
+ * `watch` tells the eyes of the pet what each look found.
  */
-function useMouse() {
-  const [takes, setTakes] = useState(false);
-  const seers = useRef(new Set<(at: Point) => void>());
+function useMouse(land: Land) {
+  const [mouse, setMouse] = useState<{ here: boolean; takes: boolean; at?: string }>({ here: false, takes: false });
+  const eyes = useRef(new Set<(at: Point) => void>());
   const watch = useCallback<Watch>((see) => {
-    seers.current.add(see);
-    return () => void seers.current.delete(see);
+    eyes.current.add(see);
+    return () => void eyes.current.delete(see);
   }, []);
   useEffect(() => {
     let was = LET_GO;
     let pressed = false;
-    let busy = false;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    /** The look that counts now. An answer to an older one comes too late. */
+    let turn = 0;
+    let state: 'idle' | 'asks' | 'waits' = 'idle';
+    /** Goes up each time it is told to look, so an answer from before that does not stop it. */
+    let told = 0;
+    let gone = false;
     const down = () => {
       pressed = true;
     };
     const up = () => {
       pressed = false;
     };
-    const see = async () => {
-      if (busy) return;
-      busy = true;
+    /** The pet under the pointer, also when that is on its words. */
+    const petAt = ([x, y]: Point) =>
+      document.elementFromPoint(x, y)?.closest(PARTS)?.closest<HTMLElement>('.pet')?.dataset.id;
+    let last: string | undefined;
+    /** With `waits` it hears nothing until you use the mouse. */
+    const see = async (waits = false) => {
+      if (state === 'asks') return;
+      state = waits ? 'waits' : 'asks';
+      clearTimeout(timer);
+      const mine = ++turn;
+      const asked = told;
+      let next: number | null = LOOKS;
+      let calm = false;
       try {
-        const at = await api.petPointer();
-        for (const see of seers.current) see(at);
-        const over = !!document.elementFromPoint(...at)?.closest('.pet button, .petbubble');
-        const now = look(was, at, over, pressed);
-        if (now.takes !== was.takes) {
-          await api.petTakes(now.takes);
-          setTakes(now.takes);
+        const at = await api.petPointer(waits);
+        if (mine !== turn || gone) return;
+        state = 'asks';
+        const speaks = !!document.querySelector('.petbubble');
+        // The pet may have walked under the pointer while that lay still, and then you did not go to it.
+        if (waits) {
+          last = petAt(was.at);
+          was = look(was, { at: was.at, over: last !== undefined, pressed, speaks });
         }
+        const to: Point = at ? [at[0], at[1]] : was.at;
+        const on = at ? petAt(to) : undefined;
+        // From one pet straight to another is going to it too.
+        if (on !== last) was = { ...was, over: false };
+        last = on;
+        const now = look(was, { at: to, over: on !== undefined, pressed, speaks });
+        const moves = hasMoved(was.at, to);
+        if (at) next = nextLook(farFrom(to), moves, !!at[2] || now.takes);
+        for (const see of at ? eyes.current : []) see(to);
+        calm = !!at && !moves && !at[2] && !now.takes && !now.back;
+        if (now.takes !== was.takes) await api.petTakes(now.takes);
         was = now;
+        land.points(at && to, !!at?.[2]);
+        // Something you carry over the edge stays in your hand until you let go.
+        const here = !!at || now.takes;
+        const { takes } = now;
+        setMouse((m) => {
+          // One that you carry can be a little behind the pointer.
+          const whose = takes ? (on ?? m.at) : undefined;
+          return m.here === here && m.takes === takes && m.at === whose ? m : { here, takes, at: whose };
+        });
+        if (!here && asked === told) next = null;
       } catch {
         // It looks again in a moment.
       } finally {
-        busy = false;
+        if (mine === turn) {
+          state = 'idle';
+          if (!gone && next !== null) timer = setTimeout(() => void see(calm), next);
+        }
       }
     };
-    const t = setInterval(() => void see(), LOOKS);
+    // Eyes that walk past a pointer keep looking at it while that lies still. macOS need not be asked for that.
+    const passes = setInterval(() => {
+      if (state !== 'waits' || !eyes.current.size || !document.querySelector(".pet[data-does='walk']")) return;
+      for (const see of eyes.current) see(was.at);
+    }, FAR);
+    const start = () => {
+      if (gone) return;
+      told++;
+      void see();
+    };
+    const off = listen('pet-look', start);
+    // Not before it can be told, or it could miss that the pointer came.
+    void off.then(start, start);
     addEventListener('pointerdown', down);
     addEventListener('pointerup', up);
     addEventListener('pointercancel', up);
     return () => {
-      clearInterval(t);
+      gone = true;
+      clearTimeout(timer);
+      clearInterval(passes);
+      void off.then((f) => f());
       removeEventListener('pointerdown', down);
       removeEventListener('pointerup', up);
       removeEventListener('pointercancel', up);
     };
-  }, []);
-  return { takes, watch };
+  }, [land]);
+  return { ...mouse, watch };
 }
 
-/** All that is in the see-through window over your desktop. */
+/** All that is in the see-through window over one of your screens. */
 export function DeskPet() {
   const [now, setNow] = useState<PetNow | null>(null);
-  const { takes, watch } = useMouse();
+  const land = useGround(!!now?.windows && !now.stays);
+  const { here, at, watch } = useMouse(land);
+  /** What it said last on this screen. It hops once for that, and not again when the pointer comes back. */
+  const heard = useRef(0);
   const told = useRef(false);
   useEffect(() => {
     const off = listen<PetNow | null>('pet', (e) => {
@@ -96,18 +165,21 @@ export function DeskPet() {
     document.documentElement.style.setProperty('--t', `${now?.size ?? 13}px`);
   }, [now?.theme, now?.size]);
   if (!now) return null;
-  const { text } = now;
+  const text = here ? now.text : '';
+  const same = { design: cleanDesign(now.design), stays: now.stays, watch, land };
+  const [first, ...more] = company(now.look, now.others);
+  if (text) heard.current = now.says;
   return (
     <main className="desk">
       <PetBody
-        look={cleanLook(now.look) ?? STARTERS[0]!}
-        design={cleanDesign(now.design)}
-        stays={now.stays}
-        waits={takes || !!text}
+        {...same}
+        key={first.id}
+        id={first.id}
+        look={first.look}
+        waits={at === first.id || !!text}
         count={now.count}
-        says={now.says}
+        says={heard.current}
         onPress={() => ask('tell')}
-        watch={watch}
       >
         {text && (
           <div className="petbubble">
@@ -128,6 +200,9 @@ export function DeskPet() {
           </div>
         )}
       </PetBody>
+      {more.map(({ id, look }) => (
+        <PetBody {...same} key={id} id={id} look={look} waits={at === id} count={0} says={0} />
+      ))}
     </main>
   );
 }

@@ -4,13 +4,15 @@ import { expect, type Sift, test } from './sift';
 test.use({ baseURL: 'http://localhost:4187' });
 const row = (sift: Sift, title: string) => sift.page.locator('#rows .row', { hasText: title });
 const code = (sift: Sift) => sift.page.locator('#diff');
-const under = (sift: Sift) => sift.page.locator('#under');
+const under = (sift: Sift) => sift.in('bottom');
 
 test('a group stands under the PRs, and up and down go through both', async ({ sift, page }) => {
   await sift.open();
   await expect(page.locator('#rows .row')).toHaveCount(6);
   await expect(page.locator('#rows')).not.toContainText('Empty group');
   await expect(page.locator('#rows')).not.toContainText('Branches');
+  // Before Sift has chosen the first PR, a press only goes to that one.
+  await expect(row(sift, 'Tidy the docs')).toHaveAttribute('aria-current', 'true');
   for (let i = 0; i < 4; i++) await sift.press('ArrowDown');
   await expect(row(sift, 'Move the table')).toHaveAttribute('aria-current', 'true');
   await expect(sift.brief).toHaveText('Why the table should move');
@@ -48,15 +50,13 @@ test('nothing can be decided about the PR you left for a row or a page', async (
   await row(sift, 'Move the table').click();
   await decide();
   await sift.pick('Tidy the docs');
-  await sift.press('Meta+,');
-  await sift.dialog('Settings').getByRole('button', { name: 'Keyboard', exact: true }).click();
+  await sift.settings('Keyboard');
   await expect(sift.brief).toHaveText('Every key');
   await decide();
 });
 
 test('a section opens with the keyboard, moves under the code and back, and is there for the next PR', async ({
   sift,
-  page,
 }) => {
   await sift.open();
   await sift.pick('Change sign-in');
@@ -64,18 +64,16 @@ test('a section opens with the keyboard, moves under the code and back, and is t
   await callers.focus();
   await sift.press('Enter');
   await expect(sift.brief).toContainText('Who calls #13');
-  await sift.press('Tab');
-  await sift.press('Enter');
+  await sift.choose('Callers', 'Bottom');
   await expect(under(sift)).toContainText('Who calls #13');
   await expect(callers).toHaveCount(0);
-  await expect(page.getByRole('button', { name: 'Back to the brief' })).toBeFocused();
+  await expect(under(sift).getByRole('button', { name: 'Callers 4', exact: true })).toBeFocused();
   await sift.pick('Tidy the docs');
   await expect(under(sift)).toContainText('Who calls #11');
   await row(sift, 'Move the table').click();
-  await expect(under(sift)).toHaveCount(0);
+  await expect(under(sift)).toHaveText(/Select a PR to see Callers/);
   await sift.pick('Tidy the docs');
-  await page.getByRole('button', { name: 'Back to the brief' }).focus();
-  await sift.press('Enter');
+  await sift.choose('Callers', 'Back to the brief');
   await expect(under(sift)).toHaveCount(0);
   await expect(callers).toBeFocused();
 });
@@ -86,8 +84,7 @@ test('a long section under the code scrolls by itself, and the way through the c
 }) => {
   await sift.open();
   await sift.pick('Add a long table');
-  await sift.brief.locator('.sec', { hasText: 'Check log' }).hover();
-  await page.getByRole('button', { name: 'Put Check log under the code' }).click();
+  await sift.choose('Check log', 'Bottom');
   const [above, below] = [(await code(sift).boundingBox())!, (await under(sift).boundingBox())!];
   expect(Math.abs(above.y + above.height - below.y)).toBeLessThanOrEqual(1);
   expect(below.y + below.height).toBeLessThanOrEqual(page.viewportSize()!.height);

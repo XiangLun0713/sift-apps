@@ -55,8 +55,18 @@ export const after = feature({
     own.all.flatMap((m) => {
       const name = called(keyOfMerged(m));
       return [
-        { name: `After the merge of ${name}: ${shortOf(m)}`, also: 'main broken red green', run: () => own.go(m) },
-        own.canRevert(m) && { name: `Write a revert of ${name}`, also: 'undo merge', run: () => own.write(m) },
+        {
+          name: `After the merge of ${name}: ${shortOf(m)}`,
+          group: 'go',
+          also: 'main broken red green',
+          run: () => own.go(m),
+        },
+        own.canRevert(m) && {
+          name: `Write a revert of ${name}`,
+          group: 'act',
+          also: 'undo merge',
+          run: () => own.write(m),
+        },
       ];
     }),
   Sheet: RevertSheet,

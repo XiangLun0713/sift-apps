@@ -1,24 +1,32 @@
 import { blockers, merging } from '../groups';
 import { Key } from '../Key';
 import type { Pr } from '../model';
+import type { Arranged } from '../panels/arrange';
 import { VERDICTS } from '../ReviewPanel';
+import { nameOf, reviewedNow } from '../service/said';
 import { HoldButton } from '../shell/HoldButton';
 import { type Verdict, written } from '../talk';
 import type { Features } from './useFeatures';
 import type { Sift } from './useSift';
 
-/** What you can do now, always in the same place under the brief. */
-export function ActionBar({ sift, features }: { sift: Sift; features: Features }) {
+type Props = { sift: Sift; features: Features; start: Arranged['bar'] };
+/** What you can do now, always in the same place at the foot of the window, whatever the layout. */
+export function ActionBar({ sift, features, start }: Props) {
+  const style = { marginLeft: start.margin, paddingLeft: start.pad };
   const { queue, rows, own, review, drafting, moves } = sift;
   const { pr, stack } = rows;
   const { draft, writes, stale } = review;
   const extra = features.at(rows.selected);
   if (extra) {
     const actions = 'actions' in extra && extra.actions?.();
-    return actions ? <div id="act">{actions}</div> : null;
+    return actions ? (
+      <div id="act" style={style}>
+        {actions}
+      </div>
+    ) : null;
   }
   return (
-    <div id="act">
+    <div id="act" style={style}>
       {pr && queue.doneNow[pr.key] && <span className="mid">{queue.doneNow[pr.key]}.</span>}
       {pr && own.acted[pr.key] && <span className="mid">{own.acted[pr.key]}.</span>}
       {pr && own.acts && <OwnActions sift={sift} pr={pr} />}
@@ -98,10 +106,14 @@ function OwnActions({ sift: { own }, pr }: { sift: Sift; pr: Pr }) {
 }
 
 function Decide({ sift }: { sift: Sift }) {
-  const { claude, review, answers, drafting, layout } = sift;
+  const { claude, config, review, answers, drafting, layout, rows } = sift;
   const open = answers.left.length;
+  const asks = claude.ai && !drafting.step;
   return (
     <>
+      {asks && rows.pr && reviewedNow(rows.pr.raw, config.service) && (
+        <span className="mid already">{nameOf(config.service)} already reviewed this version.</span>
+      )}
       {open ? (
         <button type="button" className="btn main" onClick={answers.next}>
           {open} {open === 1 ? 'question' : 'questions'} left <Key id="questions" />
@@ -115,7 +127,7 @@ function Decide({ sift }: { sift: Sift }) {
           Approve <Key id="approve" />
         </HoldButton>
       )}
-      {claude.ai && !drafting.step && (
+      {asks && (
         <button
           type="button"
           className="btn"

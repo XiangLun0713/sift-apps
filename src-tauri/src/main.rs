@@ -1,10 +1,14 @@
+mod about;
 mod after;
+mod ai;
 mod alerts;
+mod allowed;
 mod app;
 mod browser;
 mod checks;
 mod clash;
 mod claude;
+mod closing;
 mod code;
 mod commands;
 mod config;
@@ -15,36 +19,43 @@ mod github;
 mod given;
 mod guess;
 mod handoff;
+mod leftovers;
 mod links;
 #[cfg(test)]
 mod live;
+mod market;
 mod mcp;
 mod menu;
 mod notify;
 mod open;
 mod own;
 mod pet;
-mod phone;
 mod plans;
 mod plugins;
 mod poll;
 mod pr;
 mod questions;
 mod read;
+mod repos;
+mod said;
 mod same;
 mod scars;
 mod setup;
 mod since;
+mod solid;
 mod stacks;
 mod store;
 mod taste;
+mod terminal;
 mod threads;
 mod tone;
 mod update;
 mod uses;
+mod weigh;
+mod who;
 mod write;
 
-use app::{Shared, config, follow_link, log, open_pr, reveal, test_alert_now};
+use app::{Shared, config, config_file, follow_link, from_alert, log, reveal, test_alert_now};
 use claude::Reader;
 use std::{thread, time::Duration};
 use store::Store;
@@ -70,15 +81,16 @@ fn main() {
         ))
         .manage(Shared::default())
         .manage(Reader::default())
+        .manage(closing::Closing::default())
         .manage(code::Trees::default())
-        .manage(phone::Phones::default())
         .manage(pet::Now::default())
+        .manage(terminal::Terminal::default())
+        .register_uri_scheme_protocol(terminal::WINDOW, terminal::serve::page)
         .invoke_handler(commands::run)
         .on_window_event(|window, event| {
-            // Closing the window keeps the menu bar count running.
             if let tauri::WindowEvent::CloseRequested { api, .. } = event {
                 api.prevent_close();
-                let _ = window.hide();
+                closing::close(window);
             }
         })
         .setup(|app| {
@@ -86,11 +98,20 @@ fn main() {
             std::fs::create_dir_all(&dir)?;
             let store = Store::open(&dir.join("sift.db"))?;
             store.forget_older_than(30);
+            match leftovers::clear(&store, &dir) {
+                Ok(None) => {}
+                Ok(Some(done)) => log(app.handle(), &done),
+                Err(e) => log(app.handle(), &format!("phone: not all is removed, {e}")),
+            }
             app.manage(store);
+            if let Ok(file) = config_file(app.handle()) {
+                ai::settings_in(file);
+            }
             if let Ok(c) = config(app.handle()) {
                 config::speak_as(&c);
             }
             menu::setup(app)?;
+            closing::watch(app.handle())?;
 
             let handle = app.handle().clone();
             app.deep_link().on_open_url(move |event| {
@@ -99,12 +120,8 @@ fn main() {
                 }
             });
             let handle = app.handle().clone();
-            notify::setup(move |pr, later| match later {
-                Some(done) => log(&handle, &format!("remind later of {pr}: {done:?}")),
-                None => open_pr(&handle, pr, "alert"),
-            });
+            notify::setup(move |pr, later| from_alert(&handle, pr, later));
             poll::start(app.handle().clone());
-            phone::settle(app.handle());
             mcp::watch(app.handle().clone());
             let has = |arg: &str| std::env::args().any(|a| a == arg);
             log(
@@ -135,6 +152,10 @@ fn main() {
         .run(|app, event| {
             if let tauri::RunEvent::Reopen { .. } = event {
                 reveal(app);
+            }
+            // Nothing that was started in the terminal outlives Sift.
+            if let tauri::RunEvent::Exit = event {
+                terminal::end_all(app);
             }
         });
 }

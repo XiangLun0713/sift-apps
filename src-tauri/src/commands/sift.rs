@@ -6,9 +6,10 @@ use crate::{
     claude::Reader,
     config::{self, Config},
     feature, notify,
-    poll::{SYNCED, poll},
+    poll::{self, Later, SYNCED, poll},
     setup,
     store::Store,
+    terminal,
 };
 use serde::Serialize;
 use std::thread;
@@ -32,6 +33,8 @@ struct Status {
     shell: Shell,
     /// When GitHub last answered, in seconds.
     synced_at: Option<u64>,
+    /// The next check, when it is not simply a few minutes away.
+    later: Option<Later>,
     version: String,
     alerts: &'static str,
     reading: usize,
@@ -44,6 +47,7 @@ fn status(app: AppHandle, shell: State<'_, Shared>, store: State<'_, Store>) -> 
     Status {
         shell,
         synced_at: store.get(SYNCED).and_then(|s| s.parse().ok()),
+        later: poll::later(&app),
         version: app.package_info().version.to_string(),
         alerts: notify::permission(),
         reading: app
@@ -62,13 +66,22 @@ fn settings(app: AppHandle) -> Result<Config, String> {
 #[tauri::command(async)]
 fn save_settings(app: AppHandle, next: Config) -> Result<(), String> {
     let before = config(&app).unwrap_or_default();
+    let next = next.after(&before);
     next.save(&config_file(&app)?)?;
     config::speak_as(&next);
     log(&app, "settings saved");
+    let other_list = before.owners != next.owners || before.repos != next.repos;
+    if other_list {
+        app.state::<Shared>().lock().unwrap().missing = None;
+    }
     let _ = app.emit("changed", ());
-    if before.owners != next.owners || before.reading != next.reading {
+    if !next.terminal {
+        terminal::shut(&app)?;
+    }
+    if other_list || before.reading != next.reading {
         thread::spawn(move || poll(&app));
     }
+    poll::look();
     Ok(())
 }
 

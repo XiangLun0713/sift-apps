@@ -37,8 +37,8 @@ const parsed = (text: string): Record<string, Draft> | null => {
  * Every draft you have. The window used to keep them, so those go into the database first. They leave the window only
  * when they are in, and until then each start tries again.
  */
-export async function loadDrafts(owner: string): Promise<StoredDrafts> {
-  const old = parsed(withOwner(localStorage.getItem(OLD) ?? 'null', owner));
+export async function loadDrafts(owner = ''): Promise<StoredDrafts> {
+  const old = owner && parsed(withOwner(localStorage.getItem(OLD) ?? 'null', owner));
   if (old) {
     await api.bringDrafts(old);
     localStorage.removeItem(OLD);

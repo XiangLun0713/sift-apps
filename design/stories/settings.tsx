@@ -1,0 +1,113 @@
+import { RepoPicker } from '../../src/allowed/RepoPicker';
+import { api } from '../../src/api';
+import type { Sift } from '../../src/app/useSift';
+import { SettingPage } from '../../src/pages/SettingPage';
+import { Field, Row, Switch } from '../../src/settingParts';
+import { Kept } from '../Kept';
+import { LONG, LONG_WORD } from '../made-up';
+import { type Part, type } from '../story';
+
+const nothing = () => {};
+/** The two parts of Sift that a page reads. */
+const sift = { onConfig: () => Promise.resolve(), notices: { say: nothing } } as unknown as Sift;
+const WRONG = 'Your settings could not be saved. The disk is full.';
+
+const REPOS = ['acme/app', 'acme/web', 'globex/payments'];
+/** What GitHub would answer, because the book has no Rust side to ask. */
+const asked = (answer: () => ReturnType<typeof api.yourRepos>, chosen: string[]) => () => {
+  api.yourRepos = answer;
+  return <Kept start={chosen}>{(now, set) => <RepoPicker chosen={now} onChange={set} />}</Kept>;
+};
+const listed =
+  (repos: string[], more = false) =>
+  () =>
+    Promise.resolve({ repos, more });
+const write = (text: string) => (stage: HTMLElement) => type(stage.querySelector('input')!, text);
+
+export const SETTINGS: Part[] = [
+  {
+    id: 'setting-page',
+    name: 'Page of settings',
+    group: 'Controls',
+    use: 'Every page of settings. It holds the name, the rows, and at its foot what went wrong with a change.',
+    not: 'For something you do once, such as opening a pull request. That is a sheet.',
+    stories: [
+      {
+        id: 'filled',
+        name: 'Filled',
+        show: () => (
+          <SettingPage sift={sift} name="Sync and alerts">
+            {() => (
+              <>
+                <Row name="Start at login">
+                  <Switch name="Start at login" on onChange={nothing} />
+                </Row>
+                <Row wide name="About you" note="Helps Claude judge what matters to you">
+                  <Field name="About you" value="A mobile engineer" placeholder="" onSave={nothing} />
+                </Row>
+              </>
+            )}
+          </SettingPage>
+        ),
+      },
+      {
+        id: 'error',
+        name: 'A change that failed',
+        begin: (stage) => stage.querySelector('input')!.click(),
+        show: () => (
+          <SettingPage sift={sift} name="Sync and alerts">
+            {({ tell }) => (
+              <Row name="Start at login">
+                <Switch name="Start at login" on={false} onChange={() => tell(WRONG)} />
+              </Row>
+            )}
+          </SettingPage>
+        ),
+      },
+      {
+        id: 'long',
+        name: 'Very long text',
+        begin: (stage) => stage.querySelector('input')!.click(),
+        show: () => (
+          <SettingPage sift={sift} name={LONG}>
+            {({ tell }) => (
+              <Row name={LONG} note={LONG}>
+                <Switch name="Example" on={false} onChange={() => tell(`${LONG}. ${LONG_WORD}`)} />
+              </Row>
+            )}
+          </SettingPage>
+        ),
+      },
+    ],
+  },
+  {
+    id: 'repo-picker',
+    name: 'Choice of repositories',
+    group: 'Controls',
+    use: 'To choose which repositories Sift may touch, in the first run, in a sheet and in settings.',
+    not: 'For one repository out of a few. That is a choice.',
+    stories: [
+      { id: 'some', name: 'Some chosen', show: asked(listed(REPOS), ['acme/web']) },
+      { id: 'more', name: 'More than GitHub names', show: asked(listed(REPOS, true), []) },
+      { id: 'add', name: 'A name that is not listed', begin: write('acme/tools'), show: asked(listed(REPOS), []) },
+      { id: 'none', name: 'Nothing found', begin: write('zebra'), show: asked(listed(REPOS), []) },
+      { id: 'waiting', name: 'On its way', show: asked(() => new Promise(nothing), []) },
+      {
+        id: 'error',
+        name: 'No answer',
+        // eslint-disable-next-line @typescript-eslint/prefer-promise-reject-errors -- the Rust side answers with a text
+        show: asked(() => Promise.reject('GitHub did not answer in time'), ['acme/web']),
+      },
+      {
+        id: 'signed-out',
+        name: 'Before you sign in',
+        show: () => <RepoPicker ready={false} chosen={[]} onChange={nothing} />,
+      },
+      {
+        id: 'long',
+        name: 'Very long names',
+        show: asked(listed([`acme/${LONG_WORD.replaceAll('/', '-')}`]), []),
+      },
+    ],
+  },
+];

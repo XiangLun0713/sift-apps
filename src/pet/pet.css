@@ -19,8 +19,7 @@
 #code > .petw {
   order: 1;
 }
-#list > #strip,
-#mid > #act {
+#list > #strip {
   order: 2;
 }
 .peth {
@@ -114,6 +113,20 @@
   white-space: nowrap;
 }
 
+.along {
+  padding: 0;
+  list-style: none;
+}
+.along .setrow > .petpic {
+  flex: none;
+}
+.along .petname {
+  flex: 1;
+}
+.bring + .pets {
+  margin-top: var(--space-2);
+}
+
 /* the pet itself. Its colours are its own, so they mean nothing about risk. */
 .pet {
   position: absolute;
@@ -121,6 +134,8 @@
   top: 0;
   width: 80px;
   height: 63px;
+  /* A layer of its own, so moving it draws nothing again. */
+  will-change: transform;
 }
 .pet > button {
   position: relative;

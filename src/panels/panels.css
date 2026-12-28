@@ -1,0 +1,424 @@
+/* The window under the title bar. `arrange.ts` says where each panel stands, inside one of these areas. */
+#app {
+  position: relative;
+  display: grid;
+  grid-template: minmax(0, 1fr) auto / var(--left) minmax(0, 1fr);
+  min-height: 0;
+}
+[data-area] {
+  position: absolute;
+}
+[data-area='tall'] {
+  grid-area: 1 / 1 / 3 / 2;
+}
+[data-area='left'] {
+  grid-area: 1 / 1 / 2 / 2;
+}
+[data-area='rest'] {
+  grid-area: 1 / 2 / 2 / 3;
+}
+[data-area='over'],
+.aside {
+  grid-area: 1 / 1 / 3 / 3;
+}
+/* the list of a narrow window, over the rest */
+[data-area='over'] {
+  z-index: 25;
+  box-shadow: var(--shadow);
+}
+.aside {
+  position: absolute;
+  inset: 0;
+  z-index: 24;
+  background: var(--veil);
+}
+#act {
+  grid-area: 2 / 1 / 3 / 3;
+}
+#act .prog {
+  max-width: 40rem;
+}
+
+.panel {
+  overflow: hidden;
+}
+.panel[data-right]:not([data-panel='list']),
+.panel[data-right] > #list {
+  border-right: 1px solid var(--line);
+}
+.panel[data-below] {
+  border-bottom: 1px solid var(--line);
+}
+.panel[data-place='bottom'] {
+  border-top: 1px solid var(--line);
+}
+/* Hidden but still laid out, so each part keeps its place. */
+.panel[data-away] {
+  visibility: hidden;
+}
+.panel[data-wide] #brief > * {
+  max-width: 46rem;
+}
+/* In a narrow brief the count goes under its title. */
+#brief h2 {
+  flex-wrap: wrap;
+}
+#list,
+.placed {
+  height: 100%;
+}
+.placed {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+}
+.placed .sh {
+  gap: var(--space-2);
+  min-height: 2.9rem;
+  padding: 0 var(--space-2) 0 var(--space-2);
+  border-bottom: 1px solid var(--line);
+  white-space: nowrap;
+}
+.placed .sh > .dim {
+  order: 1;
+  flex: 1 1 0;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.placed .sh > .pmenu,
+.placed .sh > .btn {
+  order: 2;
+}
+.placed .sb {
+  padding: var(--space-2) var(--space-4) var(--space-4);
+}
+.placed .sb.fill {
+  padding: 0;
+  background: var(--src);
+}
+.panel[data-place='bottom'] .placed {
+  background: var(--src);
+}
+#tabs {
+  display: flex;
+  align-items: center;
+  padding: 0 var(--space-4);
+  border-bottom: 1px solid var(--line);
+  overflow: hidden;
+}
+
+/* a name to drag a panel by, and the menu beside it */
+.pname {
+  flex: 0 1 auto;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-1) var(--space-2);
+  border-radius: var(--radius-medium);
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.pname > span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.pname > kbd {
+  flex: none;
+}
+/* the part of a panel that its number goes to */
+:is(#rows, #brief, #diff, .placed .sb):focus-visible {
+  outline-offset: -2px;
+  border-radius: 0;
+}
+.pname:hover,
+.more:hover {
+  background: var(--hover);
+}
+.pmenu {
+  flex: none;
+}
+.more {
+  width: 1.9rem;
+  height: 1.9rem;
+  display: grid;
+  place-items: center;
+  border-radius: var(--radius-medium);
+  color: var(--dim);
+}
+.more:hover,
+.more[aria-expanded='true'] {
+  color: var(--ink);
+}
+.sec .more {
+  opacity: 0;
+}
+.sec:hover .more,
+.sec .more:is(:focus-visible, [aria-expanded='true']) {
+  opacity: 1;
+}
+.pmenu .pop {
+  z-index: 45;
+  width: 220px;
+  font-weight: 400;
+}
+/* The list, the brief and the code. A small mark at the top edge while the pointer is in the panel, and the name once it is on the mark. */
+.hand {
+  position: absolute;
+  z-index: 8;
+  top: 0;
+  left: calc(50% - 2.5rem);
+  width: 5rem;
+  height: 8px;
+  display: flex;
+  justify-content: center;
+}
+.hand:has([aria-expanded='true']) {
+  z-index: 45;
+}
+.hand::before {
+  content: '';
+  position: absolute;
+  top: var(--space-half);
+  width: 2rem;
+  height: var(--space-half);
+  border-radius: var(--radius-round);
+  background: var(--dim);
+  opacity: 0;
+  transition: opacity var(--motion-fast);
+}
+.panel:hover > .hand::before {
+  opacity: 0.6;
+}
+.hand > div {
+  flex: none;
+  align-self: start;
+  display: flex;
+  align-items: center;
+  padding: var(--space-half);
+  border-radius: var(--radius-medium);
+  background: var(--raise);
+  box-shadow: var(--shadow);
+  opacity: 0;
+  pointer-events: none;
+}
+.hand > div:is(:hover, :has(:focus-visible), :has([aria-expanded='true'])),
+.hand:hover > div {
+  opacity: 1;
+  pointer-events: auto;
+}
+.dragging .hand > div {
+  opacity: 0;
+  pointer-events: none;
+}
+
+/* where a panel would land */
+.panel.held > * {
+  opacity: 0.5;
+}
+.panel.drop::after,
+.panel.before::after,
+.panel.after::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 10;
+  border: 2px solid var(--ink);
+  pointer-events: none;
+}
+.panel.before::after {
+  right: 50%;
+}
+.panel.after::after {
+  left: 50%;
+}
+.panel[data-stack].before::after {
+  right: 0;
+  bottom: 50%;
+}
+.panel[data-stack].after::after {
+  left: 0;
+  top: 50%;
+}
+#drops > div {
+  position: absolute;
+  z-index: 11;
+  display: grid;
+  place-items: center;
+  border: 1px dashed var(--mid);
+  border-radius: var(--radius-medium);
+  background: var(--raise);
+  color: var(--mid);
+  opacity: 0.9;
+}
+#drops > .drop {
+  border: 2px solid var(--ink);
+  color: var(--ink);
+}
+#drops > :not([data-drop='bottom']) {
+  top: 0;
+  bottom: 0;
+  width: 6rem;
+}
+#drops > [data-drop='left'] {
+  left: 0;
+}
+#drops > [data-drop='middle'] {
+  left: 0;
+}
+#drops > [data-drop='right'] {
+  right: 0;
+}
+
+/* a folded place */
+.rail {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-3) 0;
+  background: var(--side);
+  border-right: 1px solid var(--line);
+  color: var(--mid);
+  overflow: hidden;
+  white-space: nowrap;
+  writing-mode: vertical-rl;
+  cursor: pointer;
+}
+.rail[data-place='bottom'] {
+  padding: 0 var(--space-3);
+  border-right: 0;
+  border-top: 1px solid var(--line);
+  writing-mode: horizontal-tb;
+}
+.rail:hover {
+  color: var(--ink);
+}
+.rail:focus-visible {
+  outline-offset: -2px;
+}
+.grip[data-grip='bottom'] {
+  bottom: auto;
+  height: 9px;
+  margin: 0;
+  translate: 0 -5px;
+  cursor: row-resize;
+}
+.grip[data-grip='bottom']::after {
+  inset: 4px 0;
+}
+
+/* the sheet with the layouts */
+.lays {
+  width: min(760px, 92vw);
+  max-height: 82vh;
+  overflow-y: auto;
+}
+.lays .tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(9rem, 1fr));
+  gap: var(--space-2);
+  margin-top: var(--space-3);
+}
+.lays .tiles button {
+  display: grid;
+  align-content: start;
+  gap: var(--space-1);
+  padding: var(--space-2);
+  border-radius: var(--radius-medium);
+  background: var(--hover);
+  cursor: pointer;
+}
+.lays .tiles button:is(:hover, [aria-pressed='true']) {
+  background: var(--sel);
+  --dim: var(--mid);
+}
+.lays .tiles [aria-pressed='true'] {
+  box-shadow: inset 0 0 0 1.5px var(--ink);
+}
+.lays .n {
+  display: flex;
+  justify-content: space-between;
+}
+.lays .n b {
+  font-weight: 600;
+}
+.lays .own {
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.lays .ask1 {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  margin-top: var(--space-2);
+}
+.lays .ask1 .field {
+  flex: 1;
+}
+.lays .came {
+  display: grid;
+  grid-template-columns: 9rem minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--space-3);
+  margin-top: var(--space-3);
+  overflow-wrap: anywhere;
+}
+.lays .came p {
+  margin: 0;
+}
+.lays .also {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  margin-top: var(--space-3);
+}
+/* what each repository keeps */
+.byrepo {
+  margin-top: var(--space-4);
+}
+.byrepo .setrow > span:first-child {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.byrepo .starts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+.byrepo .setrow .starts .field {
+  flex: 1 1 12rem;
+  width: auto;
+  min-width: 0;
+}
+.mini,
+.mini span {
+  display: flex;
+  gap: var(--space-half);
+}
+.mini {
+  height: 54px;
+  margin-bottom: var(--space-1);
+}
+.mini .down {
+  flex-direction: column;
+}
+.mini i {
+  flex: 1;
+  border-radius: var(--space-half);
+  background: var(--dim);
+  opacity: 0.45;
+}
+.mini .code {
+  opacity: 0.85;
+}
+.mini .extra {
+  opacity: 1;
+  background: var(--ink);
+}

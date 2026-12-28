@@ -111,3 +111,15 @@ test('a found line shows also in Small corner, and a removed one is found on its
   await expect(row).toBeInViewport();
   await expect(sift.toast).not.toContainText('no longer');
 });
+
+test('the back button of a menu stands in the middle of its row, and not at the very edge', async ({ sift }) => {
+  await sift.open();
+  await sift.press('Meta+k');
+  const box = sift.dialog('Search').getByRole('textbox');
+  await sift.type('Sort the list');
+  await sift.press('Enter');
+  const back = (await sift.dialog('Search').getByRole('button', { name: 'Back' }).boundingBox())!;
+  const [field, sheet] = [(await box.boundingBox())!, (await sift.dialog('Search').boundingBox())!];
+  expect(Math.abs(back.y + back.height / 2 - (field.y + field.height / 2))).toBeLessThanOrEqual(1);
+  expect(back.x - sheet.x).toBeGreaterThanOrEqual(10);
+});

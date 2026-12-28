@@ -195,7 +195,7 @@ test('it walks inside its room, and can be picked up and thrown', async ({ sift,
   await show(sift);
   const room = (await pet(sift).locator('.petroom').boundingBox())!;
   const seen = new Set<number>();
-  for (let i = 0; i < 40; i++) {
+  for (let i = 0; i < 80; i++) {
     await page.clock.runFor(500);
     const b = (await pet(sift).locator('.pet').boundingBox())!;
     expect(b.x).toBeGreaterThanOrEqual(room.x - 1);
@@ -203,6 +203,8 @@ test('it walks inside its room, and can be picked up and thrown', async ({ sift,
     seen.add(Math.round(b.x));
   }
   expect(seen.size).toBeGreaterThan(3);
+  // WebKit moves it, and that goes on while the clock of the test stands still. So it is picked up while it rests.
+  while (!/sit|sleep/.test((await pet(sift).locator('.pet').getAttribute('data-does'))!)) await page.clock.runFor(200);
   const b = (await pet(sift).locator('.pet').boundingBox())!;
   await page.mouse.move(b.x + 40, b.y + 30);
   await page.mouse.down();
@@ -260,7 +262,7 @@ test('nothing in its window or on its page is cut off, at every text size, in li
   }
 });
 
-const art = (sift: Sift) => pet(sift).locator('.pet svg');
+const art = (sift: Sift) => pet(sift).locator('.pet .petart');
 async function chooseNew(sift: Sift) {
   await openPage(sift);
   await sift.brief.getByLabel('New design').check();

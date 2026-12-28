@@ -38,7 +38,7 @@ struct Clash {
 fn clashes(app: AppHandle, store: State<'_, Store>) -> Result<Vec<Clash>, String> {
     let config = config(&app)?;
     let mut all = known(&store);
-    all.retain(|c| config.has(&c.a.owner));
+    all.retain(|c| [&c.a, &c.b].iter().all(|p| config.has(&p.owner, &p.repo)));
     Ok(all)
 }
 

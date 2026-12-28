@@ -1,3 +1,4 @@
+import { PAGE } from '../allowed/useAllowed';
 import { api } from '../api';
 import type { Sift } from '../app/useSift';
 import { called, keyOf, nameOf } from '../model';
@@ -16,7 +17,7 @@ const SPOT = {
 
 type Props = { sift: Sift; own: ReturnType<typeof usePile>; onClose(): void };
 /** The PRs that came in together, to go through one by one. One that Sift may not show opens on GitHub instead. */
-export function Several({ sift: { config, queue, notices }, own: { pile, open, drop }, onClose }: Props) {
+export function Several({ sift: { config, queue, moves, notices }, own: { pile, open, drop }, onClose }: Props) {
   const go = (at: Address) => {
     onClose();
     drop(at);
@@ -38,21 +39,28 @@ export function Several({ sift: { config, queue, notices }, own: { pile, open, d
             ? at.spot
               ? SPOT[at.spot.kind]
               : undefined
-            : `${at.owner} is not in Settings. Opens on GitHub.`,
+            : 'You have not allowed this repository. Opens on GitHub.',
           run: () => go(at),
         };
       })}
       more={
-        <button
-          type="button"
-          className="btn bare"
-          onClick={() => {
-            onClose();
-            drop();
-          }}
-        >
-          Forget {pile.length === 1 ? 'it' : 'them all'}
-        </button>
+        <>
+          {pile.some((at) => !owned(config, at)) && (
+            <button type="button" className="btn bare" onClick={() => moves.openPage(PAGE)}>
+              Choose repositories
+            </button>
+          )}
+          <button
+            type="button"
+            className="btn bare"
+            onClick={() => {
+              onClose();
+              drop();
+            }}
+          >
+            Forget {pile.length === 1 ? 'it' : 'them all'}
+          </button>
+        </>
       }
       onClose={onClose}
     />

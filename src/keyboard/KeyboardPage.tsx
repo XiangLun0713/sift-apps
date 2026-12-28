@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react';
 import { Grain } from '../bits';
+import { Key } from '../Key';
 import { KEYS, PLAIN, written } from '../keys';
 import type { Risk } from '../risk';
 import { holdFor } from '../shell/hold';
@@ -15,13 +16,18 @@ const RISKS: [Risk, string][] = [
 ];
 
 /** Every action and its key. */
-export function KeyActions({ keys: { map, picked, pick, start } }: { keys: Keyboard }) {
+export function KeyActions({ keys: { map, picked, pick, start }, onAll }: { keys: Keyboard; onAll(): void }) {
   const from = presetOf(map);
   return (
     <>
       <h1>Keyboard</h1>
       <p className="mid">
         Pick an action, then press its new key. If the key is taken, the two swap. Arrows and keys with ⌘ always work.
+      </p>
+      <p className="go1">
+        <button type="button" className="btn sm" onClick={onAll}>
+          Show all keys <Key id="help" />
+        </button>
       </p>
       <h2 id="from">Start from</h2>
       <fieldset className="seg" aria-labelledby="from">
@@ -88,13 +94,14 @@ export function KeyBoard({ keys, busy }: { keys: Keyboard; busy: boolean }) {
           <div key={row} style={{ '--in': i % ROWS.length } as React.CSSProperties}>
             {[...row].map((k) => {
               const id = holderOf(map, k);
+              const free = k >= '1' && k <= '9' ? 'Go to a panel' : 'Free';
               return (
                 <button
                   type="button"
                   key={k}
                   className={id ? 'has' : ''}
-                  title={id ? nameOf(id) : 'Free'}
-                  aria-label={`${written(k)}, ${id ? nameOf(id) : 'free'}`}
+                  title={id ? nameOf(id) : free}
+                  aria-label={`${written(k)}, ${id ? nameOf(id) : free.toLowerCase()}`}
                   aria-pressed={!!picked && id === picked}
                   onClick={() => (picked ? set(picked, k) : id && pick(id))}
                 >

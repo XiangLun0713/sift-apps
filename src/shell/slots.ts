@@ -17,19 +17,46 @@ export type ListRow = {
 };
 /** A group under the PRs. One without rows is not shown. It stands with the PRs to review unless `view` says otherwise. */
 export type ListGroup = { id: string; name: string; view?: View; rows: ListRow[] };
-/** A folded part of the brief of a PR or a stack, which can also stand under the code. `body` runs only while it shows. */
+/** How a section stands on this PR. Nothing means that it has something to show, or that nobody knows. */
+export type SectionState = 'empty' | 'loading' | 'failed';
+/** A folded part of the brief of a PR or a stack, which can also be a panel in a place of its own. `body` runs only while it shows. */
 export type Section = {
   id: string;
   title: string;
   count?: ReactNode;
-  /** Why it has nothing to show under the code now. Until it has, it stays in the brief. */
-  idle?: string;
+  state?: SectionState;
+  /** What its panel is called, when the title is about one PR. */
+  name?: string;
+  /** Where it leads. It is then one line, with nothing to unfold or to move. */
+  go?(): void;
+  /** It keeps its place in the brief, with nothing to move or to turn off. */
+  fixed?: boolean;
   /** Its body scrolls by itself, up to its own edges. */
   fill?: boolean;
-  body(): ReactNode;
+  /** You are writing in it, so it shows also when you turned it off. */
+  keep?: boolean;
+  /** Puts the keyboard in it, when that takes more than a focus on this page. */
+  enter?(): void;
+  body?(): ReactNode;
 };
+export const PAGE_GROUPS = ['Experience', 'Work', 'Connections'] as const;
 /** A page of settings, in the same three columns: the names in the list, then `brief` and `code`. */
-export type Page = { id: string; name: string; brief(): ReactNode; code?(): ReactNode };
+export type Page = {
+  id: string;
+  name: string;
+  group: (typeof PAGE_GROUPS)[number];
+  /** Its place in the group. Without one it comes last. */
+  at?: number;
+  /** The settings on it that ⌘K finds by name, each with other words for it. The name is that of its `Row`. */
+  finds?: [name: string, also?: string][];
+  brief(): ReactNode;
+  code?(): ReactNode;
+};
+/** In the order they stand in the list. */
+export const inOrder = <P extends Pick<Page, 'group' | 'at'>>(pages: P[]) =>
+  PAGE_GROUPS.flatMap((g) =>
+    pages.filter((p) => p.group === g).sort((a, b) => (a.at ?? Infinity) - (b.at ?? Infinity) || 0),
+  );
 
 /** What is selected when it is not a PR or a stack. Two features may use the same name, so theirs is in front. */
 export const rowOf = (feature: string, id: string) => `row:${feature}/${id}`;

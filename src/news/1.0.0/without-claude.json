@@ -1,0 +1,5 @@
+{
+  "kind": "new",
+  "what": "Use Sift with Claude off. Then nothing goes to Claude.",
+  "where": "Settings, Claude"
+}

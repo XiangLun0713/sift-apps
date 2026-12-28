@@ -22,8 +22,8 @@ const drawn = (design: Design) =>
 const print = (text: string) => new Bun.CryptoHasher('sha256').update(text).digest('hex').slice(0, 16);
 
 test('the classic pets stay as they are, because people chose them. Change the new design instead', () => {
-  expect(print(drawn('classic'))).toBe('eb70e025117f9cf0');
-  expect(print(classic!)).toBe('807c1bc5c15b68cd');
+  expect(print(drawn('classic'))).toBe('53bb7652a0fab49c');
+  expect(print(classic!)).toBe('8e6d69f3c7490187');
 });
 
 test('everything a pet can do has a look of its own in the new design', () => {

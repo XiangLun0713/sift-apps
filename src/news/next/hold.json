@@ -1,0 +1,6 @@
+{
+  "kind": "better",
+  "what": "Approve a low risk with a tap. A higher risk asks for a longer hold.",
+  "where": "On a pull request",
+  "key": "approve"
+}

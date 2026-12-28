@@ -1,7 +1,10 @@
 //! What you choose in the first-run setup and in Settings, kept in `config.json`.
 
-use crate::pr::is_name;
-use serde::{Deserialize, Serialize};
+use crate::{
+    poll::Times,
+    pr::{is_name, is_repository},
+};
+use serde::{Deserialize, Deserializer, Serialize};
 use serde_json::Value;
 use std::{fs, path::Path, sync::RwLock};
 
@@ -31,8 +34,13 @@ pub enum Tags {
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(default)]
 pub struct Config {
-    /// Organisations and accounts whose PRs Sift shows. Everything else is refused.
+    /// Organisations and accounts. Once you have chosen repositories, only the owners of those, so that an older Sift
+    /// can still read this file.
     pub owners: Vec<String>,
+    /// The repositories Sift may touch, as `owner/name`. Everything else is refused. Null means that you were not asked
+    /// yet, and then every repository of `owners` counts. An empty list means none.
+    #[serde(deserialize_with = "listed")]
+    pub repos: Option<Vec<String>>,
     pub reading: Reading,
     pub tags: Tags,
     /// Who Claude writes for, such as "a mobile engineer who likes small changes".
@@ -40,22 +48,64 @@ pub struct Config {
     pub language: String,
     /// The folder that holds your checkouts, such as `~/code`.
     pub code: String,
+    /// Whether there is a terminal. It is off until you turn it on.
+    pub terminal: bool,
     /// Path patterns for the risk rules. Null uses the ones that come with Sift.
     pub risk: Value,
+    /// The GitHub account of a service of your own that reviews PRs. Empty when you have none. Nothing is sent to it.
+    pub service: String,
+    /// When Sift checks GitHub by itself.
+    pub sync: Times,
+    /// Whether you may send things of your own in to the marketplace, where everyone can read them.
+    pub send: bool,
 }
 
 impl Default for Config {
     fn default() -> Self {
         Self {
             owners: Vec::new(),
+            repos: None,
             reading: Reading::default(),
             tags: Tags::default(),
             about: String::new(),
             language: "English".into(),
             code: String::new(),
+            terminal: false,
             risk: Value::Null,
+            service: String::new(),
+            sync: Times::default(),
+            send: false,
         }
     }
+}
+
+/// GitHub counts up to 256 characters of a search without its filters, and names no limit for those. One of 4,000 in an
+/// address still worked in December 2026, so this leaves room for what else stands in it.
+const LONGEST_SCOPE: usize = 2_000;
+
+/// The name of a person or of an app, which GitHub also writes with `[bot]` behind it.
+fn is_account(name: &str) -> bool {
+    is_name(name.strip_suffix("[bot]").unwrap_or(name))
+}
+
+/// The two halves of `owner/name`.
+fn halves(repo: &str) -> Option<(&str, &str)> {
+    repo.split_once('/')
+        .filter(|(owner, name)| is_name(owner) && is_repository(name))
+}
+
+/// What cannot be read is not allowed. It must never look like a question that was not asked yet.
+fn listed<'de, D: Deserializer<'de>>(from: D) -> Result<Option<Vec<String>>, D::Error> {
+    Ok(match Value::deserialize(from)? {
+        Value::Null => None,
+        Value::Array(all) => Some(
+            (all.iter().filter_map(Value::as_str))
+                .filter(|r| halves(r).is_some())
+                .map(str::to_string)
+                .collect(),
+        ),
+        _ => Some(Vec::new()),
+    })
 }
 
 impl Config {
@@ -71,6 +121,9 @@ impl Config {
         if let Some(bad) = self.owners.iter().find(|o| !is_name(o)) {
             return Err(format!("“{bad}” is not a GitHub name"));
         }
+        if !self.service.is_empty() && !is_account(&self.service) {
+            return Err(format!("“{}” is not a GitHub name", self.service));
+        }
         let text = serde_json::to_string_pretty(self).map_err(|e| e.to_string())?;
         // A crash halfway must not leave half a file.
         let next = file.with_extension("json.next");
@@ -78,14 +131,73 @@ impl Config {
         fs::rename(&next, file).map_err(|e| e.to_string())
     }
 
-    pub fn has(&self, owner: &str) -> bool {
-        self.owners.iter().any(|o| o.eq_ignore_ascii_case(owner))
+    /// The one question that opens a repository. Everything that shows, reads or sends something asks it.
+    pub fn has(&self, owner: &str, name: &str) -> bool {
+        match &self.repos {
+            Some(all) => (all.iter().filter_map(|r| halves(r)))
+                .any(|(o, n)| o.eq_ignore_ascii_case(owner) && n.eq_ignore_ascii_case(name)),
+            None => !name.is_empty() && self.owners.iter().any(|o| o.eq_ignore_ascii_case(owner)),
+        }
     }
 
-    /// Limits a search to your owners. Several `user:` filters mean any of them, and it fits organisations too.
-    pub fn scope(&self) -> String {
-        let all: Vec<String> = self.owners.iter().map(|o| format!("user:{o}")).collect();
-        all.join(" ")
+    /// Whose people can be searched for, and whom an AI session can be given. This opens no repository.
+    pub fn owners_by_name(&self) -> Vec<String> {
+        let Some(repos) = &self.repos else {
+            return self.owners.clone();
+        };
+        let mut all: Vec<String> = Vec::new();
+        for (owner, _) in repos.iter().filter_map(|r| halves(r)) {
+            if !all.iter().any(|o| o.eq_ignore_ascii_case(owner)) {
+                all.push(owner.into());
+            }
+        }
+        all
+    }
+
+    /// Whether an owner is among those. This opens no repository either.
+    pub fn names_owner(&self, owner: &str) -> bool {
+        (self.owners_by_name().iter()).any(|o| o.eq_ignore_ascii_case(owner))
+    }
+
+    /// Names in here, beside owners and repositories, that must not leave this Mac, each with what it is. It is only for
+    /// holding a text back that names one.
+    pub fn private_names(&self) -> [(&str, &'static str); 2] {
+        [
+            (self.service.trim_end_matches("[bot]"), "your own service"),
+            (&self.code, "a folder on your Mac"),
+        ]
+    }
+
+    /// What limits a search to your repositories. Several filters of one kind mean any of them. A long list takes
+    /// several searches, and without a scope nothing may be asked, because the search would cover all of GitHub.
+    pub fn scopes(&self) -> Vec<String> {
+        let filters: Vec<String> = match &self.repos {
+            Some(all) => all.iter().map(|r| format!("repo:{r}")).collect(),
+            None => self.owners.iter().map(|o| format!("user:{o}")).collect(),
+        };
+        let mut all: Vec<String> = Vec::new();
+        for f in filters {
+            match all.last_mut() {
+                Some(last) if last.len() + 1 + f.len() <= LONGEST_SCOPE => {
+                    last.push(' ');
+                    last.push_str(&f);
+                }
+                _ => all.push(f),
+            }
+        }
+        all
+    }
+
+    /// These settings as they are saved. Nothing takes back the answer about repositories, or every repository of
+    /// their owners would be open again.
+    pub fn after(mut self, before: &Self) -> Self {
+        self.repos = self.repos.or_else(|| before.repos.clone());
+        if let Some(repos) = &mut self.repos {
+            let mut seen = std::collections::HashSet::new();
+            repos.retain(|r| seen.insert(r.to_ascii_lowercase()));
+            self.owners = self.owners_by_name();
+        }
+        self
     }
 }
 
@@ -160,7 +272,12 @@ mod tests {
         assert_eq!(Config::load(&file).unwrap(), c);
         assert!(with(&["a b"]).save(&file).is_err());
         assert_eq!(Config::load(&file).unwrap(), c);
+        // From before there was a terminal, which is then off.
         fs::write(&file, r#"{"owners":["acme"]}"#).unwrap();
+        assert_eq!(Config::load(&file).unwrap(), with(&["acme"]));
+        assert!(!Config::load(&file).unwrap().terminal);
+        // Broken times never cost you the other settings.
+        fs::write(&file, r#"{"owners":["acme"],"sync":{"week":[[0]]}}"#).unwrap();
         assert_eq!(Config::load(&file).unwrap(), with(&["acme"]));
         fs::write(&file, "{").unwrap();
         assert!(Config::load(&file).is_err());
@@ -168,11 +285,117 @@ mod tests {
     }
 
     #[test]
+    fn your_own_service_is_a_github_name_or_nothing() {
+        let file = std::env::temp_dir().join(format!("sift-service-{}.json", std::process::id()));
+        let named = |service: &str| Config {
+            service: service.into(),
+            ..with(&["acme"])
+        };
+        for good in ["", "helper-bot", "helper-bot[bot]"] {
+            named(good).save(&file).unwrap();
+            assert_eq!(Config::load(&file).unwrap(), named(good));
+        }
+        for bad in [
+            "helper bot",
+            "[bot]",
+            "a[bot][bot]",
+            "https://x",
+            "<b>",
+            " ",
+        ] {
+            let said = named(bad).save(&file).unwrap_err();
+            assert!(said.contains("is not a GitHub name"), "{bad}");
+        }
+        assert_eq!(Config::load(&file).unwrap(), named("helper-bot[bot]"));
+        // Settings from before have none.
+        assert_eq!(read(r#"{"owners":["acme"]}"#).service, "");
+        fs::remove_file(&file).unwrap();
+    }
+
+    #[test]
     fn only_your_owners_are_in() {
         let c = with(&["acme", "lee"]);
-        assert_eq!(c.scope(), "user:acme user:lee");
-        assert!(c.has("ACME") && !c.has("other"));
-        assert!(!with(&[]).has(""));
+        assert_eq!(c.scopes(), ["user:acme user:lee"]);
+        assert!(c.has("ACME", "web") && !c.has("other", "web"));
+        assert!(!with(&[]).has("", "") && !c.has("acme", ""));
+        assert!(with(&[]).scopes().is_empty());
+    }
+
+    fn read(text: &str) -> Config {
+        serde_json::from_str(text).unwrap()
+    }
+
+    #[test]
+    fn without_an_answer_the_owners_count_and_with_one_only_the_list() {
+        let before = read(r#"{"owners":["acme"]}"#);
+        assert_eq!(before.repos, None);
+        assert!(before.has("acme", "app") && before.has("acme", "secret"));
+
+        let after = read(r#"{"owners":["acme"],"repos":["Acme/App","globex/web"]}"#);
+        assert!(after.has("acme", "APP") && !after.has("acme", "secret"));
+        // The same name at another owner is another repository.
+        assert!(after.has("globex", "web") && !after.has("acme", "web"));
+        assert!(!after.has("acme", "") && !after.has("", "app") && !after.has("acme", "app/x"));
+        assert_eq!(after.scopes(), ["repo:Acme/App repo:globex/web"]);
+        assert!(after.names_owner("ACME") && after.names_owner("globex"));
+        assert!(!after.names_owner("initech"));
+    }
+
+    #[test]
+    fn none_chosen_or_an_unreadable_list_opens_nothing() {
+        for repos in [
+            "[]",
+            "{}",
+            "7",
+            "\"acme/app\"",
+            "[7,\"acme\",\"acme/a b\",\"/x\"]",
+        ] {
+            let c = read(&format!(r#"{{"owners":["acme"],"repos":{repos}}}"#));
+            assert_eq!(c.repos, Some(vec![]), "{repos}");
+            assert!(!c.has("acme", "app") && !c.names_owner("acme"), "{repos}");
+            assert!(c.scopes().is_empty(), "{repos}");
+        }
+        // One bad line does not take the good ones with it.
+        assert!(read(r#"{"repos":[null,"acme/.github"]}"#).has("acme", ".github"));
+    }
+
+    #[test]
+    fn two_hundred_repositories_are_asked_about_in_several_searches() {
+        let names: Vec<String> = (0..200).map(|i| format!("acme/service-{i:03}")).collect();
+        let c = Config {
+            repos: Some(names.clone()),
+            ..Config::default()
+        };
+        let scopes = c.scopes();
+        assert!(scopes.len() > 1 && scopes.iter().all(|s| s.len() <= LONGEST_SCOPE));
+        let asked: Vec<&str> = scopes.iter().flat_map(|s| s.split(' ')).collect();
+        let want: Vec<String> = names.iter().map(|n| format!("repo:{n}")).collect();
+        assert_eq!(asked, want);
+        assert!(c.has("acme", "service-199") && !c.has("acme", "service-200"));
+    }
+
+    #[test]
+    fn an_answer_stays_and_an_older_sift_still_finds_its_owners() {
+        let chosen = Config {
+            repos: Some(
+                ["acme/app", "ACME/App", "acme/web", "globex/web"]
+                    .map(String::from)
+                    .into(),
+            ),
+            ..with(&["acme", "initech"])
+        }
+        .after(&with(&["acme", "initech"]));
+        assert_eq!(chosen.owners, ["acme", "globex"]);
+        assert_eq!(chosen.repos.as_ref().unwrap().len(), 3);
+        // A window that still has the old settings.
+        let late = with(&["acme"]).after(&chosen);
+        assert_eq!((&late.repos, &late.owners), (&chosen.repos, &chosen.owners));
+        let none = Config {
+            repos: Some(vec![]),
+            ..chosen.clone()
+        };
+        assert!(none.after(&chosen).owners.is_empty());
+        assert_eq!(with(&["acme"]).after(&with(&[])), with(&["acme"]));
     }
 
     #[test]

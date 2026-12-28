@@ -5,6 +5,7 @@ import { Key } from './Key';
 import { keyed } from './keyed';
 import { keyOf, type Pr, type RawPr } from './model';
 import { PopFact } from './PopFact';
+import { keep } from './same';
 
 const known = new Map<string, Checks>();
 const idOf = (raw: RawPr) => `${keyOf(raw)}@${raw.headRefOid}`;
@@ -22,7 +23,8 @@ export function prefetchChecks(raw: RawPr) {
 
 /** Shows what is known at once, asks again whenever Sift has checked GitHub, and more often while something runs. */
 export function useChecks(pr: Pr | undefined, stamp: unknown): { checks: Checks | undefined; error: string } {
-  const [, draw] = useState(0);
+  // What was drawn last. An answer that was asked ahead is known before anything shows it.
+  const [, show] = useState<{ key: string; checks: Checks }>();
   const [error, setError] = useState('');
   const key = pr && id(pr);
   const running = !!key && !!known.get(key)?.all.some((c) => c.state === 'running');
@@ -33,11 +35,11 @@ export function useChecks(pr: Pr | undefined, stamp: unknown): { checks: Checks 
     const load = () =>
       ask().then(
         (c) => {
-          known.set(key, c);
-          if (live) {
-            setError('');
-            draw((n) => n + 1);
-          }
+          const checks = keep(known.get(key), c)!;
+          known.set(key, checks);
+          if (!live) return;
+          setError('');
+          show((old) => (old?.key === key && old.checks === checks ? old : { key, checks }));
         },
         (e) => {
           if (live) setError(String(e));

@@ -20,6 +20,7 @@ export const own = feature({
       !!pr &&
         !!first && {
           id: 'nudge',
+          name: 'Nudge',
           title: `Nudge ${names([first, ...rest].map((w) => w.who))}`,
           count: daysOf(first.since, sift.queue.now),
           body: () => <Nudge sift={sift} pr={pr} />,
@@ -29,10 +30,11 @@ export const own = feature({
   actions: ({ sheet, rows }) => [
     rows.view === 'mine' && {
       name: 'Write a digest of what waits for review',
+      group: 'act',
       also: 'nudge remind reviewers standup copy',
       run: () => sheet.setPanel(sheetOf('own')),
     },
   ],
-  pages: () => [{ id: 'given', name: 'Asked and given', brief: () => <Given /> }],
+  pages: () => [{ id: 'given', name: 'Asked and given', group: 'Work', at: 6, brief: () => <Given /> }],
   Sheet: Digest,
 });

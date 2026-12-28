@@ -1,37 +1,80 @@
 //! The check with GitHub every few minutes, and what follows from it: alerts, and Claude reading what is new.
 
 use crate::{
-    after, alerts,
-    app::{Shared, config, log, update},
+    after, alerts, allowed,
+    app::{Shared, config, log, may_read, update},
     clash,
     claude::Reader,
     config::{Config, Reading},
-    find, github, notify, scars,
+    find, github, notify, repos, scars,
     store::Store,
 };
 use serde_json::Value;
 use std::{
-    sync::Mutex,
+    sync::{
+        Condvar, Mutex,
+        atomic::{AtomicBool, Ordering::SeqCst},
+    },
     thread,
     time::{Duration, Instant, SystemTime, UNIX_EPOCH},
 };
 use tauri::{AppHandle, Emitter, Manager};
+use times::Last;
 
-const POLL: Duration = Duration::from_secs(5 * 60);
-/// After a check that failed, such as when the network is not back yet.
-const RETRY: Duration = Duration::from_secs(30);
+pub use times::{Later, Times};
+
+pub mod limit;
+mod mac;
+mod times;
+
 const TICK: Duration = Duration::from_secs(10);
 
-/// Goes by the clock, because a plain wait stands still while the Mac sleeps.
-fn is_due(last: SystemTime, now: SystemTime, failed: bool) -> bool {
-    let wait = if failed { RETRY } else { POLL };
-    // A clock that was set back counts as due.
-    now.duration_since(last).map_or(true, |gone| gone >= wait)
+static LAST: Mutex<Option<Last>> = Mutex::new(None);
+/// Whether any part of the main window can be seen.
+static SEEN: AtomicBool = AtomicBool::new(false);
+static NUDGED: (Mutex<bool>, Condvar) = (Mutex::new(false), Condvar::new());
+
+fn seconds() -> u64 {
+    SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .map_or(0, |d| d.as_secs())
+}
+
+fn last() -> Option<Last> {
+    *LAST.lock().unwrap_or_else(|e| e.into_inner())
+}
+
+fn times(app: &AppHandle) -> Times {
+    config(app).map(|c| c.sync).unwrap_or_default()
+}
+
+/// An hour that is off: no alert, and Claude reads nothing by itself. Both follow with the next check of an hour that is on.
+pub fn quiet(app: &AppHandle) -> bool {
+    times(app).quiet(seconds(), mac::zone())
+}
+
+/// The next check, when it is not simply a few minutes away.
+pub fn later(app: &AppHandle) -> Option<Later> {
+    times(app).later(last(), limit::until(), seconds(), mac::zone())
+}
+
+/// Looks at once whether a check is due, instead of at the next tick.
+pub fn look() {
+    *NUDGED.0.lock().unwrap_or_else(|e| e.into_inner()) = true;
+    NUDGED.1.notify_all();
+}
+
+fn wait() {
+    let nudged = NUDGED.0.lock().unwrap_or_else(|e| e.into_inner());
+    let (mut nudged, _) = (NUDGED.1)
+        .wait_timeout_while(nudged, TICK, |n| !*n)
+        .unwrap_or_else(|e| e.into_inner());
+    *nudged = false;
 }
 
 /// Tells you which of your own PRs need you. The log keeps the reason, never what was said.
 fn alert(app: &AppHandle) {
-    match config(app).and_then(|c| alerts::check(&app.state::<Store>(), &c.scope())) {
+    match config(app).and_then(|c| alerts::check(&app.state::<Store>(), &c)) {
         Ok(alerts) => {
             for a in alerts {
                 let shown = notify::show(&a.pr, &a.title, &a.subtitle, &a.body);
@@ -44,53 +87,82 @@ fn alert(app: &AppHandle) {
 
 pub const SYNCED: &str = "synced";
 
+fn done(app: &AppHandle, problem: Option<String>) {
+    let at = seconds();
+    let failed = problem.is_some();
+    *LAST.lock().unwrap_or_else(|e| e.into_inner()) = Some(Last { at, failed });
+    update(app, |s| (s.problem, s.syncing) = (problem, false));
+}
+
+/// Checks now, whatever the hour.
 pub fn poll(app: &AppHandle) {
     // One at a time. A second one still runs, because it may follow something you just sent.
     static TURN: Mutex<()> = Mutex::new(());
     let _turn = TURN.lock().unwrap_or_else(|e| e.into_inner());
     let config = match config(app) {
-        // Without owners the search would cover all of GitHub.
-        Ok(c) if c.owners.is_empty() => return,
+        // Without a scope the search would cover all of GitHub.
+        Ok(c) if c.scopes().is_empty() => return done(app, None),
         Ok(c) => c,
-        Err(e) => return update(app, |s| s.problem = Some(e)),
+        Err(e) => return done(app, Some(e)),
     };
     app.state::<Shared>().lock().unwrap().syncing = true;
     let _ = app.emit("status", ());
     let started = Instant::now();
-    let done = github::sync(&app.state::<Store>(), &config.scope());
+    limit::forget();
+    let found = github::sync(&app.state::<Store>(), &config, seconds());
     log(
         app,
         &format!(
             "checked GitHub in {:.1}s: {:?}",
             started.elapsed().as_secs_f32(),
-            done.as_ref().map(String::len)
+            found.as_ref().map(String::len)
         ),
     );
-    let queue = done
+    let queue = found
         .as_ref()
         .ok()
         .and_then(|q| serde_json::from_str(q).ok());
     app.state::<Store>().keep_what_is_used();
-    let reached = done.is_ok();
-    if let (true, Ok(now)) = (reached, SystemTime::now().duration_since(UNIX_EPOCH)) {
-        let _ = app.state::<Store>().put(SYNCED, &now.as_secs().to_string());
-    }
-    update(app, |s| (s.problem, s.syncing) = (done.err(), false));
+    let reached = found.is_ok();
     if reached {
+        let _ = app.state::<Store>().put(SYNCED, &seconds().to_string());
+    }
+    if limit::until() == 0 {
+        limit::over();
+    }
+    done(app, found.err());
+    let quiet = quiet(app);
+    if reached && !quiet {
         alert(app);
     }
-    if let Some(queue) = queue {
+    if reached {
+        count_missing(app, &config);
+    }
+    // Asking took a while, and you may have changed your list meanwhile.
+    if let (Some(queue), Ok(config)) = (queue, crate::app::config(app)) {
+        let queue = allowed::only(&config, queue);
         let app = app.clone();
         thread::spawn(move || {
-            after::follow(&app, &config.scope());
+            after::follow(&app, &config, quiet);
             // Has the list of people ready, so the first search of the day is as quick as the others.
-            find::people(&app.state::<Store>(), &config.owners);
+            find::people(&app.state::<Store>(), &config.owners_by_name());
             look_back(&app, &config);
             clash::follow(&app, &queue);
-            if config.reading == Reading::All {
+            if config.reading == Reading::All && !quiet {
                 read_all(&app, &queue);
             }
         });
+    }
+}
+
+/// What waits for you elsewhere, as a number. A list you changed meanwhile gets its own check, right after this one.
+fn count_missing(app: &AppHandle, asked: &Config) {
+    let missing = repos::missing(asked).unwrap_or_else(|e| {
+        log(app, &format!("PRs elsewhere not counted: {e}"));
+        None
+    });
+    if config(app).is_ok_and(|now| now.repos == asked.repos) {
+        update(app, |s| s.missing = missing);
     }
 }
 
@@ -98,7 +170,7 @@ pub fn poll(app: &AppHandle) {
 fn look_back(app: &AppHandle, config: &Config) {
     match scars::round(
         &app.state::<Store>(),
-        |owner| config.has(owner),
+        |pr| config.has(&pr.owner, &pr.repo),
         scars::now(),
         scars::ask,
     ) {
@@ -129,11 +201,17 @@ fn read_all(app: &AppHandle, queue: &Value) {
         .filter_map(|(pr, own)| github::files(&store, &pr).ok().map(|f| (pr, f, own)))
         .collect();
     let usd = Mutex::new(0.0);
-    app.state::<Reader>().round(&store, &prs, |name, done| {
-        log(app, &format!("Claude read {name}: {done:?}"));
-        *usd.lock().unwrap() += done.unwrap_or(0.0);
-        let _ = app.emit("changed", ());
-    });
+    app.state::<Reader>().round(
+        &store,
+        &prs,
+        // A round can last into an hour that is off.
+        |pr| !quiet(app) && may_read(app, pr).is_ok(),
+        |name, done| {
+            log(app, &format!("Claude read {name}: {done:?}"));
+            *usd.lock().unwrap() += done.unwrap_or(0.0);
+            let _ = app.emit("changed", ());
+        },
+    );
     let usd = usd.into_inner().unwrap();
     if usd > 0.0 {
         log(
@@ -144,32 +222,34 @@ fn read_all(app: &AppHandle, queue: &Value) {
     let _ = app.emit("changed", ());
 }
 
-/// Checks now, and then for as long as Sift runs.
+/// Checks for as long as Sift runs, at the times you chose. Goes by the clock, because a plain wait stands still while the
+/// Mac sleeps. Call it on the main thread.
 pub fn start(app: AppHandle) {
+    let watched = app.get_webview_window("main").map(|w| {
+        mac::watch(&w, |seen| {
+            SEEN.store(seen, SeqCst);
+            look();
+        })
+    });
+    if let Some(Err(e)) = watched {
+        SEEN.store(true, SeqCst);
+        log(&app, &format!("not known when the window is in sight: {e}"));
+    }
     thread::spawn(move || {
+        let mut told = None;
         loop {
-            poll(&app);
-            let last = SystemTime::now();
-            let failed = app.state::<Shared>().lock().unwrap().problem.is_some();
-            while !is_due(last, SystemTime::now(), failed) {
-                thread::sleep(TICK);
+            let (now, seen) = (seconds(), SEEN.load(SeqCst));
+            let next = times(&app).next(last(), seen, limit::until(), now, mac::zone());
+            if next.is_some_and(|due| due <= now) {
+                poll(&app);
             }
+            // An hour, a zone or a setting can change it without a check.
+            let later = later(&app);
+            if later != told {
+                let _ = app.emit("status", ());
+                told = later;
+            }
+            wait();
         }
     });
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn checks_again_after_sleep_and_soon_after_a_failure() {
-        let at = |s| UNIX_EPOCH + Duration::from_secs(s);
-        assert!(!is_due(at(1000), at(1299), false));
-        assert!(is_due(at(1000), at(1300), false));
-        assert!(is_due(at(1000), at(9000), false));
-        assert!(!is_due(at(1000), at(1029), true));
-        assert!(is_due(at(1000), at(1030), true));
-        assert!(is_due(at(1000), at(900), false));
-    }
 }

@@ -27,7 +27,19 @@ body:has(.desk) {
   right: 90px;
   border-radius: var(--radius-large) var(--radius-large) 3px;
 }
+.pet[data-words='below'] .petbubble {
+  top: 6px;
+  bottom: auto;
+}
+/* In front of the other pets. */
+.pet:has(.petbubble) {
+  z-index: 1;
+}
 .petbubble > div {
   display: flex;
   gap: 6px;
+}
+/* In front of your work it lets you read what is behind it, until you go to it or it speaks. */
+.pet[data-over='work'][data-waits='false'] > button {
+  opacity: 0.5;
 }

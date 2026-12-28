@@ -37,6 +37,7 @@ export const day = feature({
     rows.view === 'queue' &&
       !rows.running && {
         name: 'Fit the list into your time',
+        group: 'act',
         also: 'minutes 10 20 day',
         note: rows.fitted ? `${rows.fitted.time} min` : 'all',
         menu: [0, ...TIMES].map((t) => ({

@@ -1,6 +1,7 @@
 import { invoke } from '@tauri-apps/api/core';
 import type { Config, SetupState } from '../config';
 import type { Address, Spot } from '../links/address';
+import type { Later } from '../when';
 import type { PrRef } from './ref';
 
 export type Status = {
@@ -14,10 +15,14 @@ export type Status = {
   piles: number;
   syncing: boolean;
   synced_at: number | null;
+  /** The next check, when it is not simply a few minutes away. */
+  later: Later | null;
   version: string;
   alerts: string;
   at_login: boolean;
   reading: number;
+  /** PRs that ask for your review in repositories you did not allow. Null when it is not known. */
+  missing: number | null;
 };
 
 /** Sift itself. */

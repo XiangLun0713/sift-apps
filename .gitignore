@@ -7,10 +7,9 @@ data/
 mockup/data.local.js
 target/
 src-tauri/gen/
+dist-design/
 dist-extension*/
 test-results/
 release/
 .private-names.local
-phone/ios/*.xcodeproj/
-phone/ios/Made/
 .build/

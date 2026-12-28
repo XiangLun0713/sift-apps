@@ -1,16 +1,28 @@
 import { type RiskRules, RULES } from './risk';
+import type { Times } from './times/times';
 
 export type Reading = 'all' | 'opened' | 'off';
 export type TagStyle = 'letters' | 'words' | 'none';
 /** The same fields as `Config` in Rust. */
 export type Config = {
+  /** Once you have chosen repositories, only the owners of those. */
   owners: string[];
+  /** The repositories Sift may touch, as `owner/name`. Null until you were asked, and then all of `owners` count. */
+  repos: string[] | null;
   reading: Reading;
   tags: TagStyle;
   about: string;
   language: string;
   code: string;
   risk: RiskRules | null;
+  /** A terminal in Sift. Off until you turn it on. */
+  terminal: boolean;
+  /** The GitHub account of a service of your own that reviews PRs. Empty when you have none. */
+  service: string;
+  /** When Sift checks GitHub by itself. */
+  sync: Times;
+  /** Whether you may send things of your own in to the marketplace, where everyone can read them. */
+  send: boolean;
 };
 export type Tool = 'ready' | 'missing' | 'out';
 /** `owners` holds your organisations first, then your own account. */

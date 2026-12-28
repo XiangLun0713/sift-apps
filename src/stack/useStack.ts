@@ -29,7 +29,11 @@ export function useStack(sift: Sift) {
   const [asked, setAsked] = useState<Record<string, Asked>>({});
   const [files, setFiles] = useState<Record<string, Layer | string>>({});
   /** The stack in the row under the list, by a PR in it. */
-  const [open, setOpen] = useState<{ raw: RawPr; view: typeof rows.view }>();
+  const [open, setOpen] = useState<{ raw: RawPr; view: typeof rows.view; known: RawPr[] }>();
+  /** The PR whose stack was opened last. */
+  const opened = useRef<RawPr>(undefined);
+  /** The questions GitHub has not answered yet, so that none is asked twice. */
+  const waits = useRef(new Map<string, Promise<Stack>>());
   const [going, setGoing] = useState<Place>();
   const reads = rows.selected === WHOLE;
   const at = useRef(rows.selected);
@@ -38,18 +42,27 @@ export function useStack(sift: Sift) {
   const raw = reads ? open?.raw : (rows.pr?.raw ?? rows.stack?.prs.at(-1)?.raw);
   const shows = !!raw && (reads || !!rows.stack || stacked(raw, queue.wanted));
   const key = raw && keyOf(raw);
-  const ask = (r: RawPr) =>
-    api.stackLayers(refOf(r)).then(
-      (stack) => {
-        setAsked((o) => ({ ...o, [keyOf(r)]: { stack } }));
-        return stack;
-      },
-      (e) => {
-        // What was known stays on screen.
-        setAsked((o) => ({ ...o, [keyOf(r)]: { ...o[keyOf(r)], error: String(e) } }));
-        throw e;
-      },
-    );
+  const ask = (r: RawPr) => {
+    const k = keyOf(r);
+    const answer =
+      waits.current.get(k) ??
+      api
+        .stackLayers(refOf(r))
+        .finally(() => waits.current.delete(k))
+        .then(
+          (stack) => {
+            setAsked((o) => ({ ...o, [k]: { stack } }));
+            return stack;
+          },
+          (e) => {
+            // What was known stays on screen.
+            setAsked((o) => ({ ...o, [k]: { ...o[k], error: String(e) } }));
+            throw e;
+          },
+        );
+    waits.current.set(k, answer);
+    return answer;
+  };
   useEffect(() => {
     if (!raw || !shows) return;
     // eslint-disable-next-line react-hooks/exhaustive-effect-dependencies -- every news from GitHub can bring a new layer
@@ -58,18 +71,48 @@ export function useStack(sift: Sift) {
     // eslint-disable-next-line react-hooks/exhaustive-deps -- the same
   }, [key, shows, queue.queue]);
 
+  /** The PRs of its stack that are in your lists. */
+  const knownWith = (r: RawPr) => {
+    const item = [...queue.items, ...queue.mine].find((i) => i.prs.some((p) => p.key === keyOf(r)));
+    return item?.prs.map((p) => p.raw) ?? [r];
+  };
   const read = (r: RawPr) => {
     const from = at.current;
     const go = () => {
-      setOpen({ raw: r, view: rows.view });
+      setOpen({ raw: r, view: rows.view, known: knownWith(r) });
+      opened.current = r;
+      at.current = WHOLE;
       moves.select(WHOLE);
     };
-    if (asked[keyOf(r)]?.stack && shows) return go();
-    ask(r).then((s) => {
-      if (at.current !== from) return;
-      if (s.layers.length > 1) go();
-      else say('No other open PR is stacked with this one');
-    }, say);
+    const alone = (s: Stack) =>
+      s.layers.length > 1
+        ? ''
+        : s.forks
+          ? 'More than one PR stands on this one, so there is no one stack to read'
+          : `No other open PR is stacked with this one. It goes into ${s.base}.`;
+    const known = asked[keyOf(r)]?.stack;
+    if (known && shows) return alone(known) ? say(alone(known)) : go();
+    if (!shows || !from) {
+      // It most likely stands alone, so it is not opened before that is known.
+      ask(r).then((s) => {
+        if (at.current === from) alone(s) ? say(alone(s)) : go();
+      }, say);
+      return;
+    }
+    const before = open;
+    const back = (why: string) => {
+      if (opened.current !== r) return;
+      opened.current = before?.raw;
+      setOpen(before);
+      if (at.current !== WHOLE) return;
+      moves.select(from);
+      say(why);
+    };
+    go();
+    ask(r).then(
+      (s) => alone(s) && back(alone(s)),
+      (e) => back(String(e)),
+    );
   };
 
   const whole = open && asked[keyOf(open.raw)]?.stack;
@@ -108,10 +151,12 @@ export function useStack(sift: Sift) {
     // eslint-disable-next-line react-hooks/exhaustive-deps -- only a new change on screen brings new places
   }, [reads, change]);
 
+  const goLayer = (k: string) =>
+    moves.openRef(refFrom(k), null, (key ? asked[key]?.stack : undefined)?.layers.find((l) => keyOf(l.pr) === k)?.pr);
   /** To a line in the PR that wrote it, where you can comment on it. */
   const goLine = (place: Place) => {
     setGoing(place);
-    moves.openRef(refFrom(place.key));
+    goLayer(place.key);
   };
   useEffect(() => {
     if (!going || reads) return;
@@ -127,8 +172,10 @@ export function useStack(sift: Sift) {
   return {
     raw: shows ? raw : undefined,
     asked: key ? asked[key] : undefined,
+    known: shows ? knownWith(raw) : [],
     reads,
-    open: open && whole ? { ...open, whole } : undefined,
+    /** `whole` is there once GitHub has named every layer. */
+    open: open && { ...open, whole },
     layers,
     change,
     error: failed,
@@ -138,6 +185,6 @@ export function useStack(sift: Sift) {
     },
     canRead: !!raw && !reads,
     goLine,
-    goLayer: (k: string) => moves.openRef(refFrom(k)),
+    goLayer,
   };
 }

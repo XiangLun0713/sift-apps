@@ -1,5 +1,5 @@
-import type { Page } from '@playwright/test';
 import { story } from '../scripts/pictures/story';
+import { faults } from './faults';
 import { expect, type Sift, test } from './sift';
 import { file, HEAD, type World } from './world';
 
@@ -46,33 +46,6 @@ const everything = (w: World) => {
   w.taste = ['Ask what happens when a date is missing.'];
 };
 
-/** Words and buttons in the second and third column that are cut off, or that lie over each other. */
-const faults = (page: Page) =>
-  page.evaluate(() => {
-    const out: string[] = [];
-    const named = (e: Element) =>
-      `${e.tagName} ${(e.textContent || e.getAttribute('aria-label') || '').trim().slice(0, 40)}`;
-    for (const column of document.querySelectorAll('#mid, #code')) {
-      const edge = column.getBoundingClientRect().right + 1;
-      for (const e of column.querySelectorAll('button, input, select, h1, h2, h3, p, li'))
-        if (e.getBoundingClientRect().right > edge) out.push(`cut off: ${named(e)}`);
-      for (const e of column.querySelectorAll('.btn, .seg button'))
-        if (e.scrollWidth > e.clientWidth + 1) out.push(`too narrow: ${named(e)}`);
-      for (const head of column.querySelectorAll('.dh')) {
-        const parts = [...head.children].map((e) => {
-          const words = document.createRange();
-          words.selectNodeContents(e);
-          const seen = getComputedStyle(e).overflowX === 'visible' ? words : e;
-          return [e, seen.getBoundingClientRect()] as const;
-        });
-        for (const [i, [e, box]] of parts.entries()) {
-          const next = parts.slice(i + 1).find(([, b]) => b.width);
-          if (box.width && next && box.right > next[1].left + 1) out.push(`over the next part: ${named(e)}`);
-        }
-      }
-    }
-    return out;
-  });
 const rows = (sift: Sift) => sift.page.locator('#rows .row');
 
 for (const [text, theme] of [
@@ -98,8 +71,10 @@ for (const [text, theme] of [
       const all = await faults(page);
       if (all.length) found[at] = all;
     };
-    for (const view of ['1', '2']) {
+    for (const view of ['Meta+1', 'Meta+2']) {
       await sift.press(view);
+      // The window shows a moment before its list, and counting does not wait.
+      await expect(rows(sift).first()).toBeVisible();
       const count = await rows(sift).count();
       expect(count).toBeGreaterThan(3);
       for (let i = 0; i < count; i++) {
@@ -108,11 +83,10 @@ for (const [text, theme] of [
         await look((await row.locator('.t').textContent())!);
       }
     }
-    await sift.press('Meta+,');
-    await sift.dialog('Settings').getByRole('button', { name: 'Keyboard', exact: true }).click();
+    await sift.settings('Keyboard');
     const names = await page.locator('#list .row').allTextContents();
     expect(names).toContain('Plugins');
-    for (const name of names.filter((n) => n !== 'General')) {
+    for (const name of names) {
       await page.locator('#rows').getByRole('button', { name, exact: true }).click();
       await expect(sift.brief.locator('h1')).toHaveText(name);
       await look(name);

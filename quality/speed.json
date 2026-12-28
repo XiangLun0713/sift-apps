@@ -1,0 +1,110 @@
+{
+  "Opening Sift: time up to the code, against the fixed work": {
+    "measured": 3.12,
+    "limit": 5
+  },
+  "Opening the large PR: elements drawn": {
+    "measured": 1805,
+    "limit": 1990
+  },
+  "Opening the large PR: files drawn": {
+    "measured": 51,
+    "limit": 51
+  },
+  "Opening the large PR: lines drawn": {
+    "measured": 43,
+    "limit": 43
+  },
+  "Opening the large PR: rows of the list drawn": {
+    "measured": 2,
+    "limit": 2
+  },
+  "Opening the large PR: time, against the fixed work": {
+    "measured": 0.69,
+    "limit": 1.5
+  },
+  "Opening the large PR: longest pause, against the fixed work": {
+    "measured": 0.69,
+    "limit": 1.4
+  },
+  "The large PR: elements on the page": {
+    "measured": 3449,
+    "limit": 3800
+  },
+  "The large PR: lines on the page": {
+    "measured": 43,
+    "limit": 43
+  },
+  "Next place in the large PR: elements drawn": {
+    "measured": 511,
+    "limit": 570
+  },
+  "Next place in the large PR: files drawn": {
+    "measured": 0,
+    "limit": 0
+  },
+  "Next place in the large PR: lines drawn": {
+    "measured": 0,
+    "limit": 0
+  },
+  "Next place in the large PR: rows of the list drawn": {
+    "measured": 0,
+    "limit": 0
+  },
+  "Next place in the large PR: time, against the fixed work": {
+    "measured": 0.82,
+    "limit": 2.2
+  },
+  "Next place in the large PR: longest pause, against the fixed work": {
+    "measured": 0.23,
+    "limit": 0.4
+  },
+  "Refresh without news: elements drawn": {
+    "measured": 461,
+    "limit": 510
+  },
+  "Refresh without news: files drawn": {
+    "measured": 0,
+    "limit": 0
+  },
+  "Refresh without news: lines drawn": {
+    "measured": 0,
+    "limit": 0
+  },
+  "Refresh without news: rows of the list drawn": {
+    "measured": 0,
+    "limit": 0
+  },
+  "Refresh without news: time, against the fixed work": {
+    "measured": 0.1,
+    "limit": 0.35
+  },
+  "Refresh without news: longest pause, against the fixed work": {
+    "measured": 0.05,
+    "limit": 0.2
+  },
+  "Next PR: elements drawn": {
+    "measured": 1394,
+    "limit": 1540
+  },
+  "Next PR: files drawn": {
+    "measured": 7,
+    "limit": 7
+  },
+  "Next PR: lines drawn": {
+    "measured": 39,
+    "limit": 39
+  },
+  "Next PR: rows of the list drawn": {
+    "measured": 2,
+    "limit": 2
+  },
+  "Next PR: time, against the fixed work": {
+    "measured": 0.52,
+    "limit": 1.2
+  },
+  "Next PR: longest pause, against the fixed work": {
+    "measured": 0.42,
+    "limit": 0.9
+  }
+}

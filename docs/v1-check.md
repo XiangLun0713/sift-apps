@@ -83,6 +83,8 @@ Of 53 ideas, 21 work, 29 are untried and 3 changed. None was dropped.
 
 ## Phone and watch
 
+Taken out again for now, on 28 December 2026.
+
 | Idea              | Now     | How                                                                               | Still to try                                                |
 | ----------------- | ------- | --------------------------------------------------------------------------------- | ----------------------------------------------------------- |
 | Scan to pair      | Untried | No GitHub login leaves the Mac.                                                   | The certificate, the camera, the firewall question, Android |

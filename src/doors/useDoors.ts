@@ -1,5 +1,5 @@
 import { listen } from '@tauri-apps/api/event';
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { api, type Door, type Permission, refFrom, type Suggestion } from '../api';
 import type { Sift } from '../app/useSift';
 import { type Batch, toBatches, toNote } from './batches';
@@ -14,11 +14,13 @@ export function useDoors({ config, queue, drafts, moves, notices }: Sift) {
   const [permissions, setPermissions] = useState<Permission[]>([]);
   /** Decided here, while the database is still told. */
   const [gone, setGone] = useState<number[]>([]);
+  /** What is still being saved. Until then the list on screen is newer than the stored one. */
+  const saving = useRef<Promise<unknown>>(undefined);
   const load = useCallback(
     () =>
       Promise.all([api.doors(), api.suggestions(), api.permissions()]).then(([d, s, q]) => {
         setProgram(d.program);
-        setDoors(d.all);
+        if (!saving.current) setDoors(d.all);
         setAll(s);
         setPermissions(q);
       }, say),
@@ -74,9 +76,19 @@ export function useDoors({ config, queue, drafts, moves, notices }: Sift) {
       return load();
     }, say);
 
+  /** Shown at once and saved one after another, so that a quick next choice never undoes this one. */
   const save = (d: Door, change: Partial<Door>) => {
-    const { name, owners, code } = { ...d, ...change };
-    return api.saveDoor(name, owners, code).then(load, say);
+    const next = { ...d, ...change };
+    setDoors((o) => (o.some((x) => x.name === d.name) ? o.map((x) => (x.name === d.name ? next : x)) : [...o, next]));
+    const mine = Promise.resolve(saving.current)
+      .then(() => api.saveDoor(next.name, next.owners, next.code))
+      .catch(say)
+      .then(() => {
+        if (saving.current !== mine) return;
+        saving.current = undefined;
+        return load();
+      });
+    saving.current = mine;
   };
   const add = (name: string) =>
     api.saveDoor(name, [], false).then(() => {

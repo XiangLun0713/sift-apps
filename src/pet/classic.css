@@ -7,30 +7,11 @@
 .c-paw {
   display: none;
 }
-.c-leg,
-.c-open {
-  transform-box: fill-box;
-}
-.c-leg {
-  transform-origin: 50% 0;
-}
-.c-open {
-  transform-origin: center;
-}
 .c-head {
-  transform-origin: 69px 48px;
-}
-.c-tail {
-  transform-origin: 20px 46px;
+  transform-origin: 72% 63%;
 }
 .c-all {
-  transform-origin: 48px 74px;
-}
-.c-trunk {
-  transform-origin: 45px 62px;
-}
-.c-paw {
-  transform-origin: 74px 58px;
+  transform-origin: 50% 97.5%;
 }
 [data-does='wave'] .c-paw,
 [data-does='sleep'] .c-shut,
@@ -44,19 +25,19 @@
   transform: rotate(-5deg);
 }
 [data-does='sleep'] .c-all {
-  transform: translateY(11px);
+  transform: translateY(14.5%);
 }
 [data-does='sleep'] .c-leg {
   transform: scaleY(0.35);
 }
 [data-does='sleep'] .c-head {
-  transform: translate(2px, 7px) rotate(5deg);
+  transform: translate(2.1%, 9.2%) rotate(5deg);
 }
 [data-does='sleep'] .c-open {
   display: none;
 }
 [data-does='held'] .c-all {
-  transform-origin: 69px 10px;
+  transform-origin: 72% 13%;
 }
 :is([data-does='air'], [data-does='held']) .c-leg.a {
   transform: rotate(-24deg);
@@ -132,7 +113,7 @@
 }
 @keyframes classic-bob {
   to {
-    transform: translateY(2.5px) rotate(1.5deg);
+    transform: translateY(3.3%) rotate(1.5deg);
   }
 }
 @keyframes classic-breathe {
@@ -159,14 +140,14 @@
 @keyframes classic-doze {
   from {
     opacity: 0;
-    transform: translate(-4px, 6px);
+    transform: translate(-4.2%, 7.9%);
   }
   50% {
     opacity: 1;
   }
   to {
     opacity: 0;
-    transform: translate(5px, -7px);
+    transform: translate(5.2%, -9.2%);
   }
 }
 @keyframes classic-swing {

@@ -1,25 +1,38 @@
 import type { CSSProperties, ReactNode } from 'react';
 import { Cells, legsOf } from './Cells';
 import { type Built, type Drawn, LEGS, type Look } from './look';
+import { Part } from './Part';
 
 const LINE = '#17171a';
 const DARKER = `color-mix(in srgb,var(--pet) 72%,${LINE})`;
 const RED = '#d9503f';
 
-const Asleep = () => <path className="c-zz" d="M88 4h7l-7 8h7" fill="none" strokeWidth="2.2" />;
+const LINES = {
+  stroke: LINE,
+  strokeWidth: 3,
+  strokeLinejoin: 'round',
+  strokeLinecap: 'round',
+  fill: 'var(--pet)',
+} as const;
+
+const Asleep = () => (
+  <Part className="c-zz">
+    <path d="M88 4h7l-7 8h7" fill="none" strokeWidth="2.2" />
+  </Part>
+);
 
 const TAILS: Record<Built['tail'], ReactNode> = {
   curl: <Tail d="M20 46C6 46 4 32 9 24" outer={10} inner={5} />,
   fluffy: <Tail d="M20 46C8 46 6 36 9 28" outer={19} inner={14} />,
   long: <Tail d="M20 44L4 30" outer={9} inner={4.5} />,
-  stub: <circle className="c-tail" cx="16" cy="42" r="6.5" fill="var(--pet)" />,
+  stub: <circle cx="16" cy="42" r="6.5" fill="var(--pet)" />,
   none: null,
 };
 function Tail({ d, outer, inner }: { d: string; outer: number; inner: number }) {
   return (
     <>
-      <path className="c-tail" d={d} fill="none" stroke={LINE} strokeWidth={outer} />
-      <path className="c-tail" d={d} fill="none" stroke="var(--pet)" strokeWidth={inner} />
+      <path d={d} fill="none" stroke={LINE} strokeWidth={outer} />
+      <path d={d} fill="none" stroke="var(--pet)" strokeWidth={inner} />
     </>
   );
 }
@@ -117,67 +130,75 @@ const WEAR: Record<Built['wear'], ReactNode> = {
   none: null,
 };
 
-const Leg = ({ side, x, y, sock }: { side: 'a' | 'b'; x: number; y: number; sock: boolean }) => (
-  <g className={`c-leg ${side}`}>
+const Leg = ({ side, x, y, sock, fill }: { side: 'a' | 'b'; x: number; y: number; sock: boolean; fill?: string }) => (
+  <Part className={`c-leg ${side}`} around={[x + 5, y]} {...LINES} {...(fill && { fill })}>
     <rect x={x} y={y} width="10" height="21" rx="4" />
     {sock && <path fill="var(--mark)" stroke="none" d={`M${x + 1.5} ${y + 12}h7v5q0 2.5-2.5 2.5h-2q-2.5 0-2.5-2.5z`} />}
-  </g>
+  </Part>
 );
 
 function FromParts({ look }: { look: Built }) {
   const sock = look.coat === 'socks';
   return (
-    <svg
-      className="classic"
-      style={{ '--pet': look.body, '--mark': look.mark } as CSSProperties}
-      viewBox="0 0 96 76"
-      aria-hidden="true"
-    >
-      <g className="c-all" stroke={LINE} strokeWidth="3" strokeLinejoin="round" strokeLinecap="round" fill="var(--pet)">
-        {TAILS[look.tail]}
-        <g fill={DARKER}>
-          <Leg side="a" x={27} y={52} sock={sock} />
-          <Leg side="b" x={57} y={52} sock={sock} />
-        </g>
-        <g className="c-trunk">
+    <span className="petart classic" style={{ '--pet': look.body, '--mark': look.mark } as CSSProperties}>
+      <span className="c-all">
+        {TAILS[look.tail] && (
+          <Part className="c-tail" around={[20, 46]} {...LINES}>
+            {TAILS[look.tail]}
+          </Part>
+        )}
+        <Leg side="a" x={27} y={52} sock={sock} fill={DARKER} />
+        <Leg side="b" x={57} y={52} sock={sock} fill={DARKER} />
+        <Part className="c-trunk" around={[45, 62]} {...LINES}>
           <rect x="17" y="34" width="56" height="28" rx="13" />
           {TRUNKS[look.coat]}
-        </g>
+        </Part>
         <Leg side="b" x={20} y={53} sock={sock} />
         <Leg side="a" x={49} y={53} sock={sock} />
-        <g className="c-head">
-          {EARS[look.ears]}
-          <rect x="48" y="12" width="42" height="38" rx="9" />
-          {FACES[look.coat]}
-          {look.ears === 'floppy' && FLOPPY}
-          <g className="c-open" fill={LINE} stroke="none">
+        <span className="c-head">
+          <Part {...LINES}>
+            {EARS[look.ears]}
+            <rect x="48" y="12" width="42" height="38" rx="9" />
+            {FACES[look.coat]}
+            {look.ears === 'floppy' && FLOPPY}
+          </Part>
+          <Part className="c-open" around={[70, 28]} {...LINES} fill={LINE} stroke="none">
             {EYES[look.eyes]}
-          </g>
-          <path className="c-shut" d="M58 29q4 3 8 0M75 29q4 3 8 0" fill="none" strokeWidth="2.5" />
-          <path d="M66 37q4.5 4 9 0" fill="none" strokeWidth="2.5" />
-          {WEAR[look.wear]}
-        </g>
-        <rect className="c-paw" x="69" y="40" width="10" height="20" rx="4" />
-      </g>
+          </Part>
+          <Part {...LINES}>
+            <path className="c-shut" d="M58 29q4 3 8 0M75 29q4 3 8 0" fill="none" strokeWidth="2.5" />
+            <path d="M66 37q4.5 4 9 0" fill="none" strokeWidth="2.5" />
+            {WEAR[look.wear]}
+          </Part>
+        </span>
+        <Part className="c-paw" around={[74, 58]} {...LINES}>
+          <rect x="69" y="40" width="10" height="20" rx="4" />
+        </Part>
+      </span>
       <Asleep />
-    </svg>
+    </span>
   );
 }
 
 const FromCells = ({ look: { cells } }: { look: Drawn }) => (
-  <svg className="classic c-cells" viewBox="0 0 96 76" shapeRendering="crispEdges" aria-hidden="true">
-    <g className="c-all">
+  <span className="petart classic c-cells">
+    <span className="c-all">
       {legsOf(cells).map(([from, to], i) => (
-        <g key={from} className={`c-leg ${i % 2 ? 'b' : 'a'}`}>
+        <Part
+          key={from}
+          className={`c-leg ${i % 2 ? 'b' : 'a'}`}
+          around={[(from + to + 1) * 2, LEGS * 4 + 3]}
+          shapeRendering="crispEdges"
+        >
           <Cells cells={cells} has={(x, y) => y >= LEGS && x >= from && x <= to} />
-        </g>
+        </Part>
       ))}
-      <g className="c-dbody">
+      <Part className="c-dbody" shapeRendering="crispEdges">
         <Cells cells={cells} has={(_, y) => y < LEGS} />
-      </g>
-    </g>
+      </Part>
+    </span>
     <Asleep />
-  </svg>
+  </span>
 );
 
 /** A pet as Sift 1.0 drew it, looking right. How it moves is up to the `data-does` of what it stands in. */

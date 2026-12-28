@@ -1,0 +1,5 @@
+{
+  "kind": "better",
+  "what": "Comments, moved code and removed lines no longer make a change high risk for its size.",
+  "where": "Point at the rating to see why"
+}

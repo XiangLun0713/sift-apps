@@ -1,7 +1,8 @@
 //! A review drafted by Claude: find, check against the code, then word it. Only when you ask for it.
 
 use crate::{
-    claude::{self, Place},
+    ai::{self, Place, Work},
+    claude,
     code::Trees,
     github,
     store::Store,
@@ -93,6 +94,105 @@ fn sift(findings: &[Value], verdicts: &Value) -> (Vec<Value>, Vec<Value>) {
     (kept, dropped)
 }
 
+fn key(pr: &Value, files: &str) -> String {
+    ai::shelf(format!(
+        "review:{VERSION}:#{}:{}",
+        pr["number"],
+        claude::hash(&[files])
+    ))
+}
+
+fn again_key(pr: &Value, files: &str, asked: &str) -> String {
+    ai::shelf(format!(
+        "again:{VERSION}:#{}:{}",
+        pr["number"],
+        claude::hash(&[files, asked])
+    ))
+}
+
+/// The PR with what others already said on it, and the files that are not in it.
+fn material(pr: &Value, files: &[Value], said: &str) -> (String, Vec<Value>) {
+    let (question, unread) = claude::question(pr, files, false);
+    let text = format!("{question}\n\n<already_said>\n{said}\n</already_said>");
+    (text, unread)
+}
+
+fn tone(desk: &Desk) -> String {
+    format!("<tone>\n{}\n</tone>", shorten(desk.tone))
+}
+
+fn cost(answer: &Value) -> f64 {
+    answer["usd"].as_f64().unwrap_or(0.0)
+}
+
+/// Looks for problems with the code at hand, then checks each one. Gives what held, what did not, and the cost.
+fn look(
+    desk: &Desk,
+    question: &str,
+    code: &Path,
+    step: &impl Fn(&str),
+) -> Result<(Vec<Value>, Vec<Value>, f64), String> {
+    step("Reading the code");
+    let found = ai::ask(
+        Work::Draft,
+        Place::Code(code),
+        &format!(
+            "{question}\n\n{}\n\n{}",
+            tone(desk),
+            taste::told(desk.taste)
+        ),
+        include_str!("../prompts/find.txt"),
+        include_str!("../prompts/find.json"),
+    )?;
+    let findings = list(&found["said"]["findings"]);
+    if findings.is_empty() {
+        return Ok((Vec::new(), Vec::new(), cost(&found)));
+    }
+    step("Checking each finding");
+    let checked = ai::ask(
+        Work::Verify,
+        Place::Code(code),
+        &format!(
+            "{question}\n\n<findings>\n{}\n</findings>",
+            numbered(&findings)
+        ),
+        include_str!("../prompts/verify.txt"),
+        include_str!("../prompts/verify.json"),
+    )?;
+    let (kept, dropped) = sift(&findings, &checked);
+    Ok((kept, dropped, cost(&found) + cost(&checked)))
+}
+
+/// Puts what held in your words. Gives the comments and the cost.
+fn word(desk: &Desk, kept: &[Value], step: &impl Fn(&str)) -> Result<(Vec<Value>, f64), String> {
+    if kept.is_empty() {
+        return Ok((Vec::new(), 0.0));
+    }
+    step("Writing in your tone");
+    let worded = ai::ask(
+        Work::Word,
+        Place::Nowhere,
+        &format!(
+            "{}\n\n<findings>\n{}\n</findings>",
+            tone(desk),
+            numbered(kept)
+        ),
+        include_str!("../prompts/word.txt"),
+        include_str!("../prompts/word.json"),
+    )?;
+    let texts = list(&worded["said"]["comments"]);
+    let comments = (kept.iter().enumerate())
+        .map(|(i, f)| {
+            let text = texts
+                .iter()
+                .find(|t| t["number"].as_u64() == Some(i as u64 + 1));
+            let text = text.map_or(s(&f["what"]), |t| s(&t["text"]));
+            json!({ "path": f["path"], "line": f["line"], "tag": f["tag"], "text": text, "why": f["why"] })
+        })
+        .collect();
+    Ok((comments, cost(&worded)))
+}
+
 /// Drafts the review of a PR, unless this very diff was drafted before. Says whether Claude was asked.
 pub fn draft(
     desk: &Desk,
@@ -100,11 +200,7 @@ pub fn draft(
     files: &str,
     step: impl Fn(&str),
 ) -> Result<(Value, bool), String> {
-    let key = format!(
-        "review:{VERSION}:#{}:{}",
-        pr["number"],
-        claude::hash(&[files])
-    );
+    let key = key(pr, files);
     if let Some(known) = desk
         .store
         .get(&key)
@@ -117,65 +213,25 @@ pub fn draft(
         return Err("This PR has no changed files".into());
     }
     step("Getting the code");
-    let said = github::talk(pr)?;
-    let (question, unread) = claude::question(pr, &list_of_files, false);
-    let question = format!("{question}\n\n<already_said>\n{said}\n</already_said>");
-    let tone = format!("<tone>\n{}\n</tone>", shorten(desk.tone));
-    let mut usd = 0.0;
-    let mut paid = |v: &Value| usd += v["usd"].as_f64().unwrap_or(0.0);
-
-    let (kept, dropped) = desk.trees.with(desk.root, pr, |code| {
-        step("Reading the code");
-        let found = claude::ask(
-            "opus",
-            Place::Code(code),
-            &format!("{question}\n\n{tone}\n\n{}", taste::told(desk.taste)),
-            include_str!("../prompts/find.txt"),
-            include_str!("../prompts/find.json"),
-        )?;
-        paid(&found);
-        let findings = list(&found["said"]["findings"]);
-        if findings.is_empty() {
-            return Ok((Vec::new(), Vec::new()));
-        }
-        step("Checking each finding");
-        let checked = claude::ask(
-            "opus",
-            Place::Code(code),
-            &format!(
-                "{question}\n\n<findings>\n{}\n</findings>",
-                numbered(&findings)
-            ),
-            include_str!("../prompts/verify.txt"),
-            include_str!("../prompts/verify.json"),
-        )?;
-        paid(&checked);
-        Ok(sift(&findings, &checked))
-    })?;
-
-    let mut comments = Vec::new();
-    if !kept.is_empty() {
-        step("Writing in your tone");
-        let worded = claude::ask(
-            "opus",
-            Place::Nowhere,
-            &format!("{tone}\n\n<findings>\n{}\n</findings>", numbered(&kept)),
-            include_str!("../prompts/word.txt"),
-            include_str!("../prompts/word.json"),
-        )?;
-        paid(&worded);
-        let texts = list(&worded["said"]["comments"]);
-        for (i, f) in kept.iter().enumerate() {
-            let text = texts
-                .iter()
-                .find(|t| t["number"].as_u64() == Some(i as u64 + 1));
-            let text = text.map_or(s(&f["what"]), |t| s(&t["text"]));
-            comments.push(json!({ "path": f["path"], "line": f["line"], "tag": f["tag"], "text": text, "why": f["why"] }));
-        }
-    }
-    let done = json!({ "comments": comments, "dropped": dropped, "unread": unread, "usd": usd });
+    let (question, unread) = material(pr, &list_of_files, &github::talk(pr)?);
+    let (kept, dropped, usd) =
+        (desk.trees).with(desk.root, pr, |code| look(desk, &question, code, &step))?;
+    let (comments, more) = word(desk, &kept, &step)?;
+    let done =
+        json!({ "comments": comments, "dropped": dropped, "unread": unread, "usd": usd + more });
     desk.store.put(&key, &done.to_string())?;
     Ok((done, true))
+}
+
+/// Whether each drafted comment still holds in the new code.
+fn still(question: &str, asked: &str, code: &Path) -> Result<Value, String> {
+    ai::ask(
+        Work::Verify,
+        Place::Code(code),
+        &format!("{question}\n\n<comments>\n{asked}\n</comments>"),
+        include_str!("../prompts/again.txt"),
+        include_str!("../prompts/again.json"),
+    )
 }
 
 /// After a push: which drafted comments still stand, and where they belong now.
@@ -190,11 +246,7 @@ pub fn again(
         .map(|c| json!({ "path": c.path, "line": c.line, "comment": c.text }))
         .collect();
     let asked = numbered(&items);
-    let key = format!(
-        "again:{VERSION}:#{}:{}",
-        pr["number"],
-        claude::hash(&[files, &asked])
-    );
+    let key = again_key(pr, files, &asked);
     if let Some(known) = desk
         .store
         .get(&key)
@@ -204,17 +256,10 @@ pub fn again(
     }
     step("Getting the new code");
     let list_of_files: Vec<Value> = serde_json::from_str(files).map_err(|e| e.to_string())?;
-    let (question, _) = claude::question(pr, &list_of_files, false);
-    let said = github::talk(pr)?;
+    let (question, _) = material(pr, &list_of_files, &github::talk(pr)?);
     let answer = desk.trees.with(desk.root, pr, |code| {
         step("Checking your draft again");
-        claude::ask(
-            "opus",
-            Place::Code(code),
-            &format!("{question}\n\n<already_said>\n{said}\n</already_said>\n\n<comments>\n{asked}\n</comments>"),
-            include_str!("../prompts/again.txt"),
-            include_str!("../prompts/again.json"),
-        )
+        still(&question, &asked, code)
     })?;
     // Without a verdict a comment stays, because only you may throw it away.
     let verdicts: Vec<Value> = (1..=comments.len())
@@ -231,6 +276,32 @@ pub fn again(
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::ai::testing;
+
+    #[test]
+    fn asks_as_it_always_did() {
+        let (pr, files) = (testing::pr(), testing::files());
+        let list: Vec<Value> = serde_json::from_str(&files).unwrap();
+        let (question, _) = material(&pr, &list, "robin: ok");
+        testing::unchanged("draft", |store, code| {
+            let desk = &Desk {
+                store,
+                trees: &Trees::default(),
+                root: Path::new("/nowhere"),
+                tone: "Short.",
+                taste: &["Tests".to_string()],
+            };
+            let (kept, dropped, usd) = look(desk, &question, code, &|_| {}).unwrap();
+            let (comments, more) = word(desk, &kept, &|_| {}).unwrap();
+            (key(&pr, &files), json!([comments, dropped, usd, more]))
+        });
+        testing::unchanged("again", |_, code| {
+            (
+                again_key(&pr, &files, "[]"),
+                still(&question, "[]", code).unwrap(),
+            )
+        });
+    }
 
     #[test]
     fn only_what_was_confirmed_is_kept() {
@@ -280,6 +351,7 @@ mod tests {
     #[test]
     #[ignore]
     fn a_real_draft() {
+        testing::for_real();
         let env = |k: &str| std::env::var(k).unwrap();
         let store = Store::open(Path::new(&env("SIFT_DB"))).unwrap();
         let queue: Value = serde_json::from_str(&store.get("queue").unwrap()).unwrap();

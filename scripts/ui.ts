@@ -1,10 +1,24 @@
 /** The interface, with Bun alone. `dev` serves it while you work, `build` fills dist/, `show <port>` serves dist/ to the tests, and `slots <port>` serves Sift with a made-up feature in every slot. */
-import { rmSync } from 'node:fs';
-import { join } from 'node:path';
+import { cpSync, rmSync } from 'node:fs';
+import { basename, join } from 'node:path';
 import type { BunPlugin } from 'bun';
 
 const root = join(import.meta.dir, '..');
 const dist = join(root, 'dist');
+/** The pictures of the release notes. They are read from Sift itself, because the interface never uses the network. */
+const PICTURES = join(root, 'docs/notes');
+
+/** The type checker of the plugin page. Large, so it is a file of its own that nothing loads until that page is open. */
+const TYPED = 'typed.js';
+async function buildTyped(outdir?: string) {
+  const { outputs } = await Bun.build({
+    entrypoints: [join(root, 'src/typed/worker.ts')],
+    ...(outdir ? { outdir } : {}),
+    naming: TYPED,
+    minify: true,
+  });
+  return outputs;
+}
 
 /** Each save reaches the window without a reload. A port that is taken is an error, because Tauri looks at this one. */
 async function dev() {
@@ -13,7 +27,11 @@ async function dev() {
     hostname: 'localhost',
     port: 5199,
     development: { hmr: true, console: true },
-    routes: { '/': page },
+    routes: {
+      '/': page,
+      '/notes/:name': (req) => new Response(Bun.file(join(PICTURES, basename(req.params.name)))),
+      [`/${TYPED}`]: async () => new Response((await buildTyped())[0]),
+    },
   });
   console.log(`The interface is at ${url}`);
 }
@@ -36,25 +54,20 @@ export async function build(outdir = dist, plugins: BunPlugin[] = []) {
     publicPath: '/',
     cssTarget: 'safari26',
   });
-  return [...outputs, ...(await buildPhone(join(outdir, 'phone')))];
+  cpSync(PICTURES, join(outdir, 'notes'), { recursive: true });
+  return [...outputs, ...(await buildTyped(outdir)), ...(await buildTerminal(join(outdir, 'terminal')))];
 }
 
-/** The page a phone gets from the Mac. The Rust side serves these five files by name, so the names are fixed. */
-async function buildPhone(outdir: string) {
-  const from = join(root, 'phone');
+/** The terminal is a page of its own, so Sift does not carry it along. The Rust side serves these three files by name. */
+async function buildTerminal(outdir: string) {
   const { outputs } = await Bun.build({
-    entrypoints: [join(from, 'index.html'), join(from, 'sw.ts')],
+    entrypoints: [join(root, 'terminal/index.html')],
     outdir,
     naming: { entry: '[name].[ext]', chunk: '[name].[ext]', asset: '[name].[ext]' },
     minify: true,
     publicPath: './',
-    cssTarget: 'safari17',
+    cssTarget: 'safari26',
   });
-  await Bun.write(join(outdir, 'icon.png'), Bun.file(join(root, 'src-tauri/icons/128x128@2x.png')));
-  // Added here, or the build would give the icon a name of its own.
-  const page = Bun.file(join(outdir, 'index.html'));
-  const icon = '<link rel="icon" href="icon.png"><link rel="apple-touch-icon" href="icon.png">';
-  await Bun.write(page, (await page.text()).replace('</head>', `${icon}</head>`));
   return outputs;
 }
 

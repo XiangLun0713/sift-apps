@@ -74,7 +74,7 @@ fn each<T: Sync, R: Send>(
     done.into_iter().map(|(_, r)| r).collect()
 }
 
-/// Where you can push at your owners, the one with the latest push first.
+/// Where you can push, of the repositories you allow, the one with the latest push first.
 pub fn repos(config: &Config) -> Result<Vec<Repo>, String> {
     let said = github::gh(&[
         "api",
@@ -83,7 +83,7 @@ pub fn repos(config: &Config) -> Result<Vec<Repo>, String> {
         "[.[]|select((.archived|not) and .permissions.push)|{owner:.owner.login,repo:.name,base:.default_branch,issues:.has_issues,at:.pushed_at}]",
     ])?;
     let mut all: Vec<Repo> = serde_json::from_str(&said).map_err(|e| e.to_string())?;
-    all.retain(|r| config.has(&r.owner));
+    all.retain(|r| config.has(&r.owner, &r.repo));
     all.truncate(REPOS);
     Ok(all)
 }

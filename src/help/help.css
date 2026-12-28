@@ -1,0 +1,44 @@
+/* Only the list scrolls, so the box to search in stays in sight. */
+.sheet.keyhelp {
+  display: flex;
+  flex-direction: column;
+  max-height: 78vh;
+}
+.keyhelp > .scroll {
+  min-height: 0;
+}
+.keyset {
+  columns: 24rem 2;
+  column-gap: var(--space-8);
+}
+.keyset section {
+  break-inside: avoid;
+  padding-bottom: var(--space-1);
+}
+.keyset h4 {
+  margin: 0;
+  padding: var(--space-4) 0 var(--space-half);
+  color: var(--dim);
+  font-size: var(--type-note-size);
+  font-weight: 600;
+}
+.keyset li {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-half) 0;
+}
+.keyset .k {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: var(--space-1);
+}
+.keyset small {
+  color: var(--dim);
+  font-size: var(--type-small-size);
+}
+.keyset .how {
+  text-align: end;
+}

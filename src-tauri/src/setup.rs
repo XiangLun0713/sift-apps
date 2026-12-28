@@ -1,7 +1,7 @@
 //! What the first-run setup needs to know: whether `gh` and Claude Code are there, and whose PRs you can see.
 //! It also signs in to GitHub, through `gh`, so Sift itself never holds the token.
 
-use crate::{browser, claude, feature, github};
+use crate::{ai, browser, feature, github};
 use serde::Serialize;
 use serde_json::Value;
 use std::{
@@ -56,7 +56,7 @@ fn signed_in(answer: &[u8]) -> Tool {
 }
 
 fn claude() -> Tool {
-    let Ok(program) = claude::program() else {
+    let Ok(program) = ai::claude::program() else {
         return Tool::Missing;
     };
     match Command::new(program).args(["auth", "status"]).output() {

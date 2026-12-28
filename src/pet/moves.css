@@ -3,7 +3,7 @@
   .pet :is(.look, .face) {
     transition: transform var(--motion-fast) ease-out;
   }
-  .pet svg:not(.classic) {
+  .pet .petart:not(.classic) {
     transition: transform var(--motion-base) ease-out;
   }
   [data-does] :is(.head, .trunk, .neck, .arm, .leg, .cells) {
@@ -54,13 +54,13 @@
   [data-does='sleep'] .bubble {
     animation: pet-bubble 4.8s ease-in-out 0.7s infinite both;
   }
-  [data-does='sleep'] .zz path {
+  [data-does='sleep'] .zz span {
     animation: pet-doze 3.6s ease-out 0.9s infinite both;
   }
-  [data-does='sleep'] .zz path:nth-child(2) {
+  [data-does='sleep'] .zz span:nth-child(2) {
     animation-delay: 1.5s;
   }
-  [data-does='sleep'] .zz path:nth-child(3) {
+  [data-does='sleep'] .zz span:nth-child(3) {
     animation-delay: 2.1s;
   }
   [data-does='walk'] .all {
@@ -90,13 +90,13 @@
   [data-does='happy'] .all {
     animation: pet-joy 0.42s cubic-bezier(0.3, 0, 0.4, 1) infinite;
   }
-  [data-does='happy'] .hearts path {
+  [data-does='happy'] .hearts .floats {
     animation: pet-float 1.1s ease-out infinite;
   }
-  [data-does] :is(.hearts, .stars) g:nth-child(2) path {
+  [data-does] :is(.hearts, .stars) > :nth-child(2) .floats {
     animation-delay: 0.25s;
   }
-  [data-does] :is(.hearts, .stars) g:nth-child(3) path {
+  [data-does] :is(.hearts, .stars) > :nth-child(3) .floats {
     animation-delay: 0.5s;
   }
   [data-does='air'] .all {
@@ -117,7 +117,7 @@
   [data-does='dizzy'] .all {
     animation: pet-reel 0.9s ease-in-out infinite;
   }
-  [data-does='dizzy'] .stars path {
+  [data-does='dizzy'] .stars .floats {
     animation: pet-twinkle 0.75s ease-in-out infinite alternate;
   }
 }
@@ -211,7 +211,7 @@
 @keyframes pet-doze {
   from {
     opacity: 0;
-    transform: translate(-7px, 9px);
+    transform: translate(-7.29%, 11.84%);
   }
   35%,
   60% {
@@ -219,7 +219,7 @@
   }
   to {
     opacity: 0;
-    transform: translate(4px, -6px);
+    transform: translate(4.17%, -7.89%);
   }
 }
 @keyframes pet-waddle {
@@ -229,7 +229,7 @@
   }
   25%,
   75% {
-    transform: translateY(-4px) scale(0.98, 1.03);
+    transform: translateY(-5.26%) scale(0.98, 1.03);
   }
   50% {
     transform: rotate(5deg);
@@ -242,7 +242,7 @@
     transform: none;
   }
   25% {
-    transform: translate(3px, -6px) rotate(-18deg);
+    transform: translate(3.12%, -7.89%) rotate(-18deg);
   }
 }
 @keyframes pet-swing-near {
@@ -291,13 +291,13 @@
     transform: scale(1.09, 0.9);
   }
   50% {
-    transform: translateY(-6px) scale(0.96, 1.06);
+    transform: translateY(-7.89%) scale(0.96, 1.06);
   }
 }
 @keyframes pet-float {
   from {
     opacity: 0;
-    transform: translateY(10px) scale(0.4);
+    transform: translateY(13.16%) scale(0.4);
   }
   35% {
     opacity: 1;
@@ -305,7 +305,7 @@
   }
   to {
     opacity: 0;
-    transform: translateY(-12px) scale(0.9);
+    transform: translateY(-15.79%) scale(0.9);
   }
 }
 @keyframes pet-stretch {
@@ -340,10 +340,10 @@
 }
 @keyframes pet-kick {
   from {
-    transform: translate(-1px, 3px) rotate(22deg);
+    transform: translate(-1.04%, 3.95%) rotate(22deg);
   }
   to {
-    transform: translate(1px, 3px) rotate(-22deg);
+    transform: translate(1.04%, 3.95%) rotate(-22deg);
   }
 }
 @keyframes pet-reel {

@@ -1,43 +1,95 @@
 //! Your plugins: files in a folder on this Mac, and what one of them says about a PR.
 
 mod engine;
+mod folder;
+mod kept;
+mod shape;
+mod wall;
 
 use crate::{
     app::{config_file, log, ours},
     feature,
-    pr::PrRef,
+    store::Store,
 };
-use engine::Part;
+use engine::myself;
 pub use engine::ran_as_child;
+use folder::{Found, State as Checked};
+use kept::{Asked, ROUND, Said};
 use serde::Serialize;
-use serde_json::Value;
-use std::{fs, io::Write, path::Path, path::PathBuf, process::Command};
-use tauri::AppHandle;
+use shape::{Adds, Place};
+use std::{fs, path::PathBuf, process::Command};
+use tauri::{AppHandle, State};
 
 feature![
     plugins,
     save_plugin,
+    bring_back_plugin,
     remove_plugin,
     run_plugin,
+    run_plugin_on_all,
     open_plugins
 ];
 
-const MOST: u64 = 64 << 10;
-/// To start from. They come with Sift and never run by themselves.
-const EXAMPLES: [(&str, &str); 3] = [
-    ("Missing tests", include_str!("../plugins/missing-tests.js")),
-    ("Clock watch", include_str!("../plugins/clock-watch.js")),
+/// To start from, one for each place and a few more, with the places it fills. They come with Sift and never run by themselves.
+const EXAMPLES: [(&str, &str, &[Place]); 9] = [
+    (
+        "Missing tests",
+        include_str!("../plugins/missing-tests.js"),
+        &[Place::Panel],
+    ),
+    (
+        "Clock watch",
+        include_str!("../plugins/clock-watch.js"),
+        &[Place::Panel],
+    ),
     (
         "Where the lines are",
         include_str!("../plugins/where-the-lines-are.js"),
+        &[Place::Panel],
+    ),
+    (
+        "No tests in the list",
+        include_str!("../plugins/no-tests.js"),
+        &[Place::List],
+    ),
+    (
+        "Left behind",
+        include_str!("../plugins/left-behind.js"),
+        &[Place::Code],
+    ),
+    (
+        "Largest file",
+        include_str!("../plugins/largest-file.js"),
+        &[Place::Brief],
+    ),
+    (
+        "Worth asking",
+        include_str!("../plugins/worth-asking.js"),
+        &[Place::Comments],
+    ),
+    (
+        "What the checks run on",
+        include_str!("../plugins/what-the-checks-run-on.js"),
+        &[Place::Log],
+    ),
+    (
+        "Tagging",
+        include_str!("../plugins/tagging.js"),
+        &[Place::List, Place::Panel],
     ),
 ];
 
 #[derive(Debug, PartialEq, Serialize)]
 struct Plugin {
     name: String,
+    /// What you write, with its types.
+    source: String,
+    /// The plain JavaScript that runs. Empty for a source that Sift has never checked.
     code: String,
-    /// Why its file cannot be used.
+    state: Checked,
+    /// Where it adds something.
+    fills: Vec<Place>,
+    /// Why its files cannot be used.
     problem: Option<String>,
 }
 
@@ -53,103 +105,91 @@ fn folder(app: &AppHandle) -> Result<PathBuf, String> {
     Ok(dir)
 }
 
-/// The name is also that of the file, so nothing in it may lead to another folder.
-fn file(dir: &Path, name: &str) -> Result<PathBuf, String> {
-    let fits = !name.is_empty()
-        && name.trim() == name
-        && name.chars().count() <= 40
-        && (name.chars()).all(|c| c.is_alphanumeric() || " -_".contains(c));
-    fits.then(|| dir.join(format!("{name}.js")))
-        .ok_or_else(|| "A name has at most 40 letters, numbers, spaces and dashes".into())
-}
-
-fn read(file: &Path) -> Result<String, String> {
-    let size = fs::metadata(file).map_err(|e| e.to_string())?.len();
-    if size > MOST {
-        return Err("The file is over 64 KB".into());
-    }
-    fs::read_to_string(file).map_err(|e| e.to_string())
-}
-
-fn all(dir: &Path) -> Result<Vec<Plugin>, String> {
-    let mut found: Vec<Plugin> = fs::read_dir(dir)
-        .map_err(|e| e.to_string())?
-        .filter_map(|e| Some(e.ok()?.path()))
-        .filter(|p| p.is_file() && p.extension().is_some_and(|x| x == "js"))
-        .filter_map(|p| {
-            let name = p.file_stem()?.to_string_lossy().into_owned();
-            let code = file(dir, &name).and_then(|_| read(&p));
-            Some(Plugin {
-                name,
-                problem: code.as_ref().err().cloned(),
-                code: code.unwrap_or_default(),
-            })
-        })
-        .collect();
-    found.sort_by_key(|p| p.name.to_lowercase());
-    Ok(found)
-}
-
-/// `was` is the code you started from, or nothing for a new plugin. So a file that another program made or changed
-/// meanwhile is never written over.
-fn save(dir: &Path, name: &str, code: &str, was: Option<&str>) -> Result<(), String> {
-    let file = file(dir, name)?;
-    if code.len() as u64 > MOST {
-        return Err("A plugin can be at most 64 KB".into());
-    }
-    let Some(was) = was else {
-        let mut new = fs::File::create_new(&file).map_err(|e| match e.kind() {
-            std::io::ErrorKind::AlreadyExists => {
-                format!("There is already a plugin called “{name}”. Choose another name.")
-            }
-            _ => e.to_string(),
-        })?;
-        return new.write_all(code.as_bytes()).map_err(|e| e.to_string());
-    };
-    if read(&file)? != was {
-        return Err(format!(
-            "The file of “{name}” has changed since you opened it. Copy your code, then open the plugin again."
-        ));
-    }
-    // A crash halfway must not leave half a file.
-    let next = file.with_extension("js.next");
-    fs::write(&next, code).map_err(|e| e.to_string())?;
-    fs::rename(&next, &file).map_err(|e| e.to_string())
-}
-
 #[tauri::command(async)]
-fn plugins(app: AppHandle) -> Result<Plugins, String> {
-    let example = |(name, code): (&str, &str)| Plugin {
+fn plugins(app: AppHandle, store: State<'_, Store>) -> Result<Plugins, String> {
+    let example = |(name, source, fills): (&str, &str, &[Place])| Plugin {
         name: name.into(),
-        code: code.into(),
+        source: source.trim_end().into(),
+        // Written without types, so it runs as it is.
+        code: source.trim_end().into(),
+        state: Checked::Checked,
+        fills: fills.into(),
         problem: None,
     };
+    let mine = |f: Found| Plugin {
+        fills: if f.code.is_empty() {
+            vec![]
+        } else {
+            kept::fills_of(&store, &f.code, myself)
+        },
+        name: f.name,
+        source: f.source,
+        code: f.code,
+        state: f.state,
+        problem: f.problem,
+    };
+    let yours = folder::all(&folder(&app)?)?.into_iter().map(mine).collect();
     Ok(Plugins {
-        yours: all(&folder(&app)?)?,
+        yours,
         examples: EXAMPLES.map(example).into(),
     })
 }
 
+/// `source` was checked in the window, which also made `code` of it. What `code` can do has the same limits as ever.
 #[tauri::command(async)]
 fn save_plugin(
     app: AppHandle,
     name: String,
+    source: String,
     code: String,
     was: Option<String>,
 ) -> Result<(), String> {
-    save(&folder(&app)?, &name, &code, was.as_deref())
+    folder::save(&folder(&app)?, &name, &source, &code, was.as_deref())
+}
+
+/// Undoes a removal. The files are as they were, so one that was not checked is not checked now either.
+#[tauri::command(async)]
+fn bring_back_plugin(
+    app: AppHandle,
+    name: String,
+    source: String,
+    code: String,
+    state: Checked,
+) -> Result<(), String> {
+    folder::bring_back(&folder(&app)?, &name, &source, &code, state)
 }
 
 #[tauri::command(async)]
 fn remove_plugin(app: AppHandle, name: String) -> Result<(), String> {
-    fs::remove_file(file(&folder(&app)?, &name)?).map_err(|e| e.to_string())
+    folder::remove(&folder(&app)?, &name)
 }
 
-/// `seen` is all the plugin gets to know about the PR.
+/// Runs it now, unless it has already spoken about this PR as it is. `keep` is false for code you are still writing.
 #[tauri::command(async)]
-fn run_plugin(app: AppHandle, pr: PrRef, code: String, seen: Value) -> Result<Vec<Part>, String> {
-    ours(&app, &pr)?;
-    engine::run(code, seen)
+fn run_plugin(
+    app: AppHandle,
+    store: State<'_, Store>,
+    pr: Asked,
+    code: String,
+    keep: bool,
+) -> Result<Adds, String> {
+    ours(&app, &pr.pr)?;
+    kept::one(&store, &code, &pr, keep, myself)
+}
+
+/// Runs one plugin on many PRs, one after another. Null stands for a PR whose turn did not come, so ask again for those.
+#[tauri::command(async)]
+fn run_plugin_on_all(
+    app: AppHandle,
+    store: State<'_, Store>,
+    prs: Vec<Asked>,
+    code: String,
+) -> Result<Vec<Option<Said>>, String> {
+    for asked in &prs {
+        ours(&app, &asked.pr)?;
+    }
+    let may = |asked: &Asked| ours(&app, &asked.pr);
+    Ok(kept::all(&store, &code, &prs, may, myself, ROUND))
 }
 
 #[tauri::command(async)]
@@ -160,52 +200,4 @@ fn open_plugins(app: AppHandle) -> Result<(), String> {
         .status()
         .map(|_| ())
         .map_err(|e| e.to_string())
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn a_folder_of_files_is_a_list_of_plugins() {
-        let dir = std::env::temp_dir().join(format!("sift-plugins-{}", std::process::id()));
-        let _ = fs::remove_dir_all(&dir);
-        fs::create_dir_all(dir.join("old.js")).unwrap();
-        save(&dir, "Missing tests", "pr => []", None).unwrap();
-        // A new one never replaces another, and a changed file is never written over.
-        assert!(save(&dir, "Missing tests", "x", None).is_err());
-        save(&dir, "Missing tests", "pr => [1]", Some("pr => []")).unwrap();
-        assert!(save(&dir, "Missing tests", "x", Some("pr => []")).is_err());
-        fs::write(dir.join("clock.js"), "pr => 1").unwrap();
-        fs::write(dir.join("notes.txt"), "no").unwrap();
-        fs::write(dir.join("big.js"), "x".repeat(MOST as usize + 1)).unwrap();
-        fs::write(dir.join("a.b.js"), "x").unwrap();
-        let found = all(&dir).unwrap();
-        let seen: Vec<_> = (found.iter())
-            .map(|p| (&*p.name, &*p.code, p.problem.is_some()))
-            .collect();
-        assert_eq!(
-            seen,
-            [
-                ("a.b", "", true),
-                ("big", "", true),
-                ("clock", "pr => 1", false),
-                ("Missing tests", "pr => [1]", false),
-            ]
-        );
-        fs::remove_dir_all(&dir).unwrap();
-    }
-
-    #[test]
-    fn a_name_stays_inside_the_folder() {
-        let dir = Path::new("/plugins");
-        assert_eq!(
-            file(dir, "Clock watch-2").unwrap(),
-            dir.join("Clock watch-2.js")
-        );
-        for bad in ["", " a", "../a", "a/b", "a\\b", ".a", "a.b", "a\nb", "a\0"] {
-            assert!(file(dir, bad).is_err(), "{bad:?}");
-        }
-        assert!(file(dir, &"a".repeat(41)).is_err());
-    }
 }

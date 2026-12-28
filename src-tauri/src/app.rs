@@ -2,6 +2,7 @@
 
 use crate::{
     browser,
+    closing::Closing,
     config::{Config, Reading},
     links::{self, Link, Spot},
     notify,
@@ -26,10 +27,12 @@ pub struct Shell {
     pub spot: Option<Spot>,
     /// Goes up each time, so the same PR can be opened twice in a row.
     pub opens: u64,
-    /// PRs to choose from: all the tabs you sent, or one whose owner is not in Settings. `piles` goes up each time.
+    /// PRs to choose from: all the tabs you sent, or one whose repository you did not allow. `piles` goes up each time.
     pub pile: Vec<Link>,
     pub piles: u64,
     pub syncing: bool,
+    /// How many PRs ask for your review in repositories you did not allow. GitHub gives only the number.
+    pub missing: Option<u64>,
 }
 
 pub type Shared = Mutex<Shell>;
@@ -59,6 +62,7 @@ pub fn update(app: &AppHandle, change: impl FnOnce(&mut Shell)) {
 
 pub fn reveal(app: &AppHandle) {
     if let Some(w) = app.get_webview_window("main") {
+        app.state::<Closing>().stay();
         let _ = w.show();
         let _ = w.unminimize();
         let _ = w.set_focus();
@@ -84,13 +88,13 @@ pub fn config(app: &AppHandle) -> Result<Config, String> {
     Config::load(&config_file(app)?)
 }
 
-/// Any page can open a `sift://` link, so only PRs of your owners are opened at once. You decide about the rest.
+/// Any page can open a `sift://` link, so only PRs of repositories you allow are opened at once. You decide about the rest.
 pub fn follow_link(app: &AppHandle, link: &str) {
     if link.starts_with("http") {
         return follow_web(app, link);
     }
     match Link::from_sift(link) {
-        Some(link) if config(app).is_ok_and(|c| c.has(&link.pr.owner)) => {
+        Some(link) if config(app).is_ok_and(|c| c.has(&link.pr.owner, &link.pr.repo)) => {
             open_pr(app, link, "link");
         }
         Some(link) => offer(app, vec![link]),
@@ -121,7 +125,9 @@ pub fn code_folder(app: &AppHandle) -> Result<PathBuf, String> {
 /// Only comes in once you let Sift take over links. All that it does not show goes on to your browser, unread.
 fn follow_web(app: &AppHandle, link: &str) {
     match Link::from_web(link) {
-        Some(at) if config(app).is_ok_and(|c| c.has(&at.pr.owner)) => open_pr(app, at, "web link"),
+        Some(at) if config(app).is_ok_and(|c| c.has(&at.pr.owner, &at.pr.repo)) => {
+            open_pr(app, at, "web link")
+        }
         _ => {
             let (app, link) = (app.clone(), link.to_owned());
             // macOS hands links over on the main thread, which must not wait for another app.
@@ -140,22 +146,35 @@ fn offer(app: &AppHandle, pile: Vec<Link>) {
     reveal(app);
 }
 
+/// Says no without a name, because this can end up in the log.
+pub const NOT_ALLOWED: &str = "This repository is not one you allow in Settings";
+
 pub fn ours(app: &AppHandle, pr: &PrRef) -> Result<(), String> {
-    (config(app)?.has(&pr.owner))
+    (config(app)?.has(&pr.owner, &pr.repo))
         .then_some(())
-        .ok_or_else(|| "This PR is outside the organisations you chose".into())
+        .ok_or_else(|| NOT_ALLOWED.into())
 }
 
-/// Nothing goes to Claude for other owners, or when you turned Claude off.
+/// Nothing goes to Claude for other repositories, or when you turned Claude off.
 pub fn may_read(app: &AppHandle, pr: &Value) -> Result<(), String> {
     let c = config(app)?;
     if c.reading == Reading::Off {
         return Err("Claude is off in Settings".into());
     }
-    let owner = pr["repository"]["owner"]["login"].as_str();
-    (c.has(owner.unwrap_or_default()))
+    let pr = PrRef::of(pr);
+    (c.has(&pr.owner, &pr.repo))
         .then_some(())
-        .ok_or_else(|| "This PR is outside the organisations you chose".into())
+        .ok_or_else(|| NOT_ALLOWED.into())
+}
+
+/// An alert can be older than your list, so what it names is looked at again before it is opened or logged.
+pub fn from_alert(app: &AppHandle, pr: PrRef, later: Option<Result<(), String>>) {
+    match (ours(app, &pr), later) {
+        (Ok(()), None) => open_pr(app, pr, "alert"),
+        (Ok(()), Some(done)) => log(app, &format!("remind later of {pr}: {done:?}")),
+        (Err(_), None) => reveal(app),
+        (Err(_), Some(_)) => {}
+    }
 }
 
 /// Logs what was sent, never the text itself.

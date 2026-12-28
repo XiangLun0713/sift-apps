@@ -7,20 +7,24 @@ import { drafting } from './api/drafting';
 import { guess } from './api/guess';
 import { judgement } from './api/judgement';
 import { links } from './api/links';
+import { market } from './api/market';
 import { open } from './api/open';
 import { own } from './api/own';
 import { pet } from './api/pet';
-import { phone } from './api/phone';
 import { plans } from './api/plans';
 import { plugins } from './api/plugins';
 import { questions } from './api/questions';
 import { queue } from './api/queue';
 import { reading } from './api/reading';
+import { repos } from './api/repos';
 import { search } from './api/search';
 import { sift } from './api/sift';
+import { solid } from './api/solid';
 import { stack } from './api/stack';
 import { talking } from './api/talking';
+import { terminal } from './api/terminal';
 import { uses } from './api/uses';
+import { weigh } from './api/weigh';
 import { work } from './api/work';
 
 export type { AfterState, By, FailedCheck, Merged } from './api/after';
@@ -29,12 +33,12 @@ export type { Door, Permission, Suggestion } from './api/doors';
 export type { Decision, Opened, Score, Sealed, ToGuess } from './api/guess';
 export type { KnownPr, Later, ScarsPage, Suggested, TastePage } from './api/judgement';
 export type { LinkPlace } from './api/links';
+export type { Finding, Market } from './api/market';
 export type { Branch, BranchLook, NewPr, Pushed } from './api/open';
 export type { Behind, EditNow, Given, Label, Plan, Reviewer, Way } from './api/own';
-export type { PetAsk, PetNow } from './api/pet';
-export type { PhoneAnswer, PhoneState, PhoneYes } from './api/phone';
+export type { PetAsk, PetGround, PetNow } from './api/pet';
 export type { Issue, Place } from './api/plans';
-export type { Part, Plugin, Seen } from './api/plugins';
+export type { Adds, Asked, At, Part, Plugin, PluginPlace, Round, Said } from './api/plugins';
 export type { Question, Questions, Unsure } from './api/questions';
 export type { FoundPr, Queue } from './api/queue';
 export type { Commit, Left } from './api/reading';
@@ -43,6 +47,7 @@ export type { Status } from './api/sift';
 export type { Stack, StackLayer } from './api/stack';
 export type { Extra, Reaction, Remark } from './api/talking';
 export type { Found, Use } from './api/uses';
+export type { Answer, Answers, Rating, Truer, Weighed } from './api/weigh';
 export type { Mark, StoredDrafts } from './api/work';
 
 export const api = {
@@ -54,19 +59,23 @@ export const api = {
   ...guess,
   ...judgement,
   ...links,
+  ...market,
   ...open,
   ...own,
   ...pet,
-  ...phone,
   ...plans,
   ...plugins,
   ...questions,
   ...queue,
   ...reading,
+  ...repos,
   ...search,
   ...sift,
+  ...solid,
   ...stack,
   ...talking,
+  ...terminal,
   ...uses,
+  ...weigh,
   ...work,
 };

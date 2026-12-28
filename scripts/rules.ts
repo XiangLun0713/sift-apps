@@ -1,7 +1,9 @@
 /** Rules of this repository that no linter knows. Each says what is wrong and what to do instead. */
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { untold } from './design';
 import type { Counts } from './lint';
+import { news } from './news';
 import { COUNTS, css, MADE, named, pale, themes } from './tokens';
 
 export type Source = { path: string; text: string };
@@ -35,20 +37,30 @@ export function commands(api: Source[], rust: Source[], fake: Source[]): string[
   ];
 }
 
-/** A command that names a PR, or a branch that can become one, must refuse owners you did not choose. */
+/** A command that names a PR, a repository, or a branch that can become a PR must refuse what you did not allow. */
 export function guarded(rust: Source[]): string[] {
-  const free = ['known_description', 'files', 'files_at', 'file_text'];
   const command =
     /#\[tauri::command[^\]]*\]\s*(?:#\[[^\]]*\]\s*)*(?:pub(?:\([^)]*\))? )?(?:async )?fn (\w+)([\s\S]*?)\n\}/g;
   return rust.flatMap(({ path, text }) =>
     [...text.matchAll(command)]
-      .filter(([, name, body]) => {
-        const takes = /\bPrRef\b|\bBranch\b|\bprs?: (?:Vec<)?Value/.test(body!.split('{')[0]!);
-        return takes && !free.includes(name!) && !/\bours\(|\bmay_read\(|\bat_desk\(/.test(body!);
+      .filter(([, , body]) => {
+        const takes = /\bPrRef\b|\bBranch\b|\bprs?: |\b(?:owner|repo): /.test(body!.split('{')[0]!);
+        return takes && !/\bours\(|\bmay_read\(|\bat_desk\(/.test(body!);
       })
       .map(([, name]) => `${path}: ${name} takes a PR without calling ours() or may_read()`),
   );
 }
+
+/**
+ * Only the Claude service knows its models. `today.json` is the proof of how each question is asked, and the last one is
+ * a sentence on screen.
+ */
+const MODELS = ['src-tauri/src/ai/claude.rs', 'src-tauri/src/ai/today.json', 'src/brief/Take.tsx'];
+export const models = (files: Source[]) =>
+  files
+    .filter(({ path }) => /^(?:src|src-tauri\/src)\//.test(path) && !MODELS.includes(path))
+    .filter(({ text }) => /\b(?:sonnet|opus|haiku|fable)\b/i.test(text))
+    .map(({ path }) => `${path} names a model. Say what kind of work it is, with ai::Work, and let the service choose`);
 
 const PRIVATE: [RegExp, string][] = [
   [/\b(?:gh[pousr]_|github_pat_|sk-ant-)[A-Za-z0-9_-]{16,}/, 'a token'],
@@ -86,9 +98,13 @@ export function doubles({ path, text }: Source): string[] {
 }
 
 const RISKY: [RegExp, RegExp, string][] = [
-  [/^src\/.*\.tsx?$/, /\beval\(|new Function\(|\.innerHTML\s*=/, 'runs or inserts text as code'],
-  [/^src\/.*\.tsx?$/, /\bfetch\(|XMLHttpRequest|WebSocket\(/, 'talks to the network. Only the Rust side does'],
-  [/^src\/(?!api\/).*\.tsx?$/, /@tauri-apps\/api\/core/, 'calls Rust itself. Only src/api/ does'],
+  [/^(?:src|terminal)\/.*\.tsx?$/, /\beval\(|new Function\(|\.innerHTML\s*=/, 'runs or inserts text as code'],
+  [
+    /^(?:src|terminal)\/.*\.tsx?$/,
+    /\bfetch\(|XMLHttpRequest|WebSocket\(/,
+    'talks to the network. Only the Rust side does',
+  ],
+  [/^(?:src\/(?!api\/)|terminal\/).*\.tsx?$/, /@tauri-apps\/api\/core/, 'calls Rust itself. Only src/api/ does'],
   [
     /\.(ts|tsx|js)$/,
     /(?<!['"`])\/[/*]\s*(?:eslint |(?:eslint|oxlint)-(?:disable|enable)(?!-next-line \S+(?:, \S+)* -- \S))/,
@@ -130,11 +146,14 @@ if (import.meta.main) {
   const wrong = [
     ...commands(within('src/api'), rust, within('e2e/fake/')),
     ...guarded(rust),
+    ...models(files),
     ...leaks(files, names),
     ...risky(files),
     ...files.filter((f) => f.path.endsWith('.json')).flatMap(doubles),
     ...named(files, JSON.parse(read(COUNTS)) as Counts, read(MADE)),
     ...pale(files),
+    ...news(files, (JSON.parse(read('package.json')) as { version: string }).version),
+    ...untold(files),
     ...(read(MADE) === css(await themes()) ? [] : [`${MADE} is not what its files say. Run: bun run tokens`]),
   ];
   if (wrong.length) {

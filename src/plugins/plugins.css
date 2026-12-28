@@ -1,28 +1,88 @@
 .plugs {
-  margin: 0 -10px var(--space-2);
+  margin: var(--space-3) -10px;
 }
-.plugs li {
+.plugs > li {
+  border-top: 1px solid var(--hair);
+}
+.plugs .line {
   display: flex;
   align-items: center;
-  gap: 10px;
-  padding-right: 10px;
+  gap: var(--space-2);
+  padding: 0 10px 0 var(--space-6);
 }
-.plugs button {
+.plugs .line:has(> .handle) {
+  padding-left: 0;
+}
+.plugs .line > :last-child {
+  flex: none;
+}
+.plugs .what {
   flex: 1;
   min-width: 0;
-  padding: var(--space-1) 10px;
+  padding: var(--space-1) var(--space-2);
   border-radius: var(--radius-medium);
   overflow-wrap: anywhere;
 }
-.plugs button:hover {
+.plugs button.what:hover {
   background: var(--hover);
 }
-.plugs button[aria-pressed='true'] {
+.plugs .what[aria-pressed='true'] {
   background: var(--sel);
   --dim: var(--mid);
 }
-.plugs small {
+.plugs .what b {
+  font-weight: 600;
+}
+.plugs .what small {
   display: block;
+}
+.plugs .what .kind {
+  display: inline;
+  color: var(--mid);
+  white-space: nowrap;
+}
+.plugs .handle {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: var(--space-6);
+  height: 2.4rem;
+  margin-right: calc(-1 * var(--space-2));
+  color: var(--dim);
+  cursor: grab;
+  touch-action: none;
+}
+.plugs .handle:hover {
+  color: var(--ink);
+}
+.plugs .moving {
+  opacity: 0.5;
+}
+.plugs .drop {
+  box-shadow: 0 -2px var(--ink);
+}
+.plugs .drop.below {
+  box-shadow: 0 2px var(--ink);
+}
+.plugs .pset {
+  display: grid;
+  gap: var(--space-2);
+  padding: var(--space-1) 10px var(--space-3) calc(var(--space-6) + var(--space-2));
+}
+.plugs .pset > .btn {
+  justify-self: start;
+}
+.plugs .where-in {
+  margin: var(--space-1) 10px 0;
+}
+.plugs .where-in input {
+  border-radius: var(--radius-small);
+  box-shadow: inset 0 0 0 1px var(--dim);
+}
+.plugmore {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
 }
 .wrong {
   color: var(--high);
@@ -88,7 +148,8 @@
 }
 .plugcode {
   display: grid;
-  grid-template-rows: auto minmax(14rem, 1fr) auto;
+  grid-template-rows: auto minmax(16rem, 1fr) auto auto;
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--space-3);
   height: 100%;
   padding: 14px var(--space-6) var(--space-5);
@@ -107,17 +168,8 @@
   margin: 0;
   overflow-wrap: anywhere;
 }
-.plugcode textarea {
-  width: 100%;
-  resize: none;
-  padding: 10px var(--space-3);
-  border: 1px solid var(--line);
-  border-radius: var(--radius-medium);
-  background: var(--src);
-  font: var(--code) / 1.6 var(--mono);
-  tab-size: 2;
-  white-space: pre;
-  overflow: auto;
+.plugstand {
+  min-height: 1.5em;
 }
 .plugcode p {
   margin: 0 0 var(--space-1);
@@ -125,4 +177,149 @@
 .plugcode code {
   font: 0.92em var(--mono);
   color: var(--ink);
+}
+.tried h3,
+.added h3 {
+  margin: 0 0 var(--space-1);
+  font-size: var(--type-note-size);
+  font-weight: 600;
+  color: var(--mid);
+}
+.tried + .tried {
+  margin-top: var(--space-3);
+}
+.tried .drawn {
+  min-height: 0;
+}
+.where {
+  font: var(--type-note-size) var(--mono);
+  color: var(--mid);
+  overflow-wrap: anywhere;
+}
+button.where {
+  justify-self: start;
+  text-align: left;
+}
+button.where:hover {
+  color: var(--ink);
+  text-decoration: underline;
+}
+/* The sign that all additions of plugins carry. */
+.psign {
+  display: inline-block;
+  flex: none;
+  width: 0.5em;
+  height: 0.5em;
+  margin-right: var(--space-2);
+  border: 1px solid currentColor;
+  transform: rotate(45deg);
+}
+/* On the row of a PR, inside the line that is there already. */
+.pwords {
+  flex: 0 1 auto;
+  max-width: 75%;
+  min-width: 0;
+  display: flex;
+  gap: var(--space-2);
+}
+.pwords > small {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  font-size: inherit;
+  color: var(--mid);
+}
+.pwords > small:last-child:not(:has(bdi)) {
+  flex: none;
+}
+.pwords bdi {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.kids .row:has(.pwords) {
+  grid-template-columns: 1.05rem minmax(0, 1fr) auto;
+}
+.kids .pwords {
+  max-width: 10rem;
+  font-size: var(--type-note-size);
+  white-space: nowrap;
+}
+/* At the end of a line, in the room between its text and the edge. */
+.l2:has(> .pmark) {
+  position: relative;
+}
+.pmark {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  width: var(--space-3);
+  height: 1.6em;
+  display: grid;
+  place-items: center;
+  color: var(--mid);
+  user-select: none;
+  -webkit-user-select: none;
+}
+.pmark > .psign {
+  margin: 0;
+}
+.pmark:hover > .psign,
+.l2[data-on] > .pmark > .psign {
+  background: currentColor;
+}
+.pmark > div {
+  display: none;
+  position: absolute;
+  z-index: 2;
+  top: 100%;
+  right: var(--space-2);
+  width: max-content;
+  max-width: min(26rem, 100cqw - var(--space-5));
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-medium);
+  background: var(--raise);
+  box-shadow: var(--shadow);
+  font: var(--type-note-size) / 1.45 var(--sans);
+  color: var(--ink);
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.pmark:hover > div,
+.l2[data-on] > .pmark > div {
+  display: block;
+}
+.pmark p {
+  margin: 0;
+}
+.pmark b {
+  font-weight: 600;
+  color: var(--mid);
+}
+/* At the end of the brief, the comments and the log. */
+.added {
+  display: grid;
+  gap: var(--space-3);
+  margin-top: var(--space-4);
+}
+.added > section {
+  padding-top: var(--space-2);
+  border-top: 1px solid var(--line);
+}
+.added .drawn {
+  min-height: 0;
+}
+.added > .late {
+  height: 6.5rem;
+  overflow: auto;
+}
+.logadd {
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto;
+  min-height: 0;
+}
+.logadd > .added {
+  max-height: 9rem;
+  margin: 0;
+  padding: 0 var(--space-3) var(--space-2);
+  overflow: auto;
 }

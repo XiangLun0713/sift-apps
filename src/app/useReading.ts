@@ -1,10 +1,13 @@
-import { useCallback, useLayoutEffect, useMemo, useState } from 'react';
+import { createElement, useCallback, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { isShut } from '../Diff';
+import { placeOf, stopIds } from '../diff/held';
 import type { LayoutState } from '../panels/useLayout';
 import type { QuestionState } from '../questions/useQuestions';
+import { rowFrom } from '../reading-aids/rows';
 import type { Trail } from '../reading-aids/useTrail';
 import { reviewedAt, toSince } from '../since';
 import { undecided } from '../talk';
+import { makePlaces, Position } from './position';
 import type { Drafts } from './useDrafts';
 import type { Notices } from './useNotices';
 import type { Pane } from './usePane';
@@ -18,7 +21,7 @@ export type Reading = ReturnType<typeof useReading>;
 export function useReading(
   { me, pasts }: QueueState,
   { pr, focus, running }: Rows,
-  { turn }: LayoutState,
+  { turn, enter }: LayoutState,
   { drafts }: Drafts,
   { stops, all: questions }: QuestionState,
   pane: Pane,
@@ -30,11 +33,11 @@ export function useReading(
   const draft = pr && drafts[pr.key];
   /** Goes to a place, and to the part it is in where only one part shows. */
   const goTo = (id: string) => {
-    turn(document.getElementById(id)?.closest('#diff') ? 'code' : 'brief');
+    turn(placeOf(id)?.closest('#diff') ? 'code' : 'brief');
     return scrollTo(id);
   };
   const [folds, setFolds] = useState<Record<string, boolean>>({});
-  const [places, setPlaces] = useState<string[]>([]);
+  const [places] = useState(makePlaces);
   const [whole, setWhole] = useState(false);
   const [take, setTake] = useState(false);
   const { viewed, onViewed } = useViewed(pr, say, setFolds);
@@ -72,34 +75,27 @@ export function useReading(
     ].map(({ id, path }) => ({ id, path }));
   }, [pr, me, commit, claudes, draft, stops]);
   useLayoutEffect(() => {
-    if (guide.length) return setPlaces(guide.map((g) => g.id));
+    if (guide.length) return places.set(guide.map((g) => g.id));
     // Without a list every change is a stop, in the order they are on screen.
-    setPlaces([...document.querySelectorAll('#brief .card, #diff [data-stop], #diff .hs')].map((e) => e.id));
+    places.set(stopIds());
     // eslint-disable-next-line react-hooks/exhaustive-effect-dependencies -- the places are read from the page, so everything that redraws it counts
-  }, [guide, pr, folds, viewed, noteCount, claudes, focus, whole, since, commit, arrived]);
+  }, [places, guide, pr, folds, viewed, noteCount, claudes, focus, whole, since, commit, arrived]);
 
   const unfold = (path: string | null | undefined) => {
     if (pr && path) setFolds((old) => ({ ...old, [`${pr.key}|${path}`]: false }));
   };
-  const onFold = useCallback(
-    (path: string) => {
-      const f = pr?.files?.find((x) => x.path === path);
-      if (pr && f)
-        setFolds((old) => ({
-          ...old,
-          [`${pr.key}|${path}`]: !isShut(
-            pr,
-            f,
-            stops,
-            old,
-            viewed,
-            !!since,
-            !!draft?.notes.some((n) => n.path === path),
-          ),
-        }));
-    },
-    [pr, stops, viewed, since, draft],
-  );
+  const fold = (path: string) => {
+    const f = pr?.files?.find((x) => x.path === path);
+    if (pr && f)
+      setFolds((old) => ({
+        ...old,
+        [`${pr.key}|${path}`]: !isShut(pr, f, stops, old, viewed, !!since, !!draft?.notes.some((n) => n.path === path)),
+      }));
+  };
+  const latest = useRef(fold);
+  latest.current = fold;
+  // Never changes, because every file draws again for a new one.
+  const onFold = useCallback((path: string) => latest.current(path), []);
   /** Shows the whole diff when the shorter one leaves this place out. */
   const reveal = (id: string, then: (found: boolean) => void = () => {}) => {
     showDiff();
@@ -117,7 +113,8 @@ export function useReading(
     reveal(id);
   };
   const hop = (by: 1 | -1) => {
-    const all = places;
+    enter();
+    const all = places.now();
     if (!all.length) return say('Every file here is folded');
     const i = all.indexOf(here);
     const next = (i < 0 ? (by > 0 ? 0 : all.length - 1) : i + by + all.length) % all.length;
@@ -149,9 +146,7 @@ export function useReading(
     if (pr.files[i]!.patch) unfold(path);
     onceDrawn(() => {
       const f = document.getElementById(`f${i}`);
-      const row = at
-        ? [...(f?.querySelectorAll<HTMLElement>('.l2') ?? [])].find((e) => Number(e.dataset.at) >= at)
-        : null;
+      const row = f && at ? rowFrom(f, at) : null;
       if (row) row.id ||= `row${i}-${row.dataset.at}`;
       goTo(row?.id ?? `f${i}`);
     });
@@ -190,7 +185,7 @@ export function useReading(
     take,
     setTake,
     showTake,
-    position: `${places.indexOf(here) + 1} of ${places.length}`,
+    position: createElement(Position, { places, here }),
     reveal,
     goPlace,
     hop,

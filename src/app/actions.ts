@@ -2,9 +2,20 @@ import { merging, mineGroupOf, SORTS, sortsOf } from '../groups';
 import type { KeyId } from '../keys';
 import { opening } from '../List';
 import type { Command } from '../Palette';
+import { placeOf } from '../panels/layouts';
 import type { Here } from '../search/results';
+import { reviewedNow } from '../service/said';
 import { onceDrawn } from './useScroll';
 import type { Sift } from './useSift';
+
+/** Hides the list, or shows it, also when its place is folded. */
+function flipList({ look, layout }: Sift) {
+  if (layout.form === 'one') return layout.lay(!layout.over);
+  const place = placeOf(layout.now, 'list')!;
+  if (!layout.now.folded.includes(place)) return look.setList((x) => !x);
+  layout.fold(place);
+  look.setList(true);
+}
 
 /** What each key does to the PR you are on. A key that has nothing to do here says so, or stays quiet. */
 export function keysOf(s: Sift): Partial<Record<KeyId, (e: KeyboardEvent) => void>> {
@@ -59,7 +70,7 @@ export function keysOf(s: Sift): Partial<Record<KeyId, (e: KeyboardEvent) => voi
     handOff: own.handOff,
     github: s.github,
     undo: s.notices.outbox.undo,
-    list: () => look.setList((x) => !x),
+    list: () => flipList(s),
     help: () => sheet.setPanel('help'),
     // Only with a key of their own. Their keys with ⌘ also work in a text box.
     search: () => sheet.setPanel('search'),
@@ -74,27 +85,45 @@ export function commandsOf(s: Sift): Command[] {
   const { acts, behind, canUpdate, canReopen } = own;
   const { draft, writes, stale } = review;
   const all: (Command | false | undefined)[] = [
-    writes && !draft && { name: 'Approve', key: 'approve', run: s.hold.ask },
-    review.canPost && { name: 'Post the review', key: 'confirm', also: 'approve send', run: s.hold.ask },
+    writes && !draft && { name: 'Approve', group: 'act', often: true, key: 'approve', run: s.hold.ask },
+    review.canPost && {
+      name: 'Post the review',
+      group: 'act',
+      often: true,
+      key: 'confirm',
+      also: 'approve send',
+      run: s.hold.ask,
+    },
     writes &&
       claude.ai &&
       (stale || !draft?.claude) && {
         name: stale ? 'Check the draft against the new code' : 'Draft a review with Claude',
+        group: 'act',
+        often: true,
         key: 'draft',
         also: 'comments',
         run: s.drafting.startDraft,
       },
-    writes && { name: 'Comment on the whole PR', key: 'comment', run: () => review.add(null, 0, 'RIGHT') },
+    writes && {
+      name: 'Comment on the whole PR',
+      group: 'act',
+      often: true,
+      key: 'comment',
+      run: () => review.add(null, 0, 'RIGHT'),
+    },
     acts &&
       pr && {
         name: pr.raw.isDraft ? 'Mark ready for review' : merging(pr.raw) ? 'Stop merging' : 'Merge',
+        group: 'act',
+        often: true,
         key: 'merge',
         run: own.openOwn,
       },
-    acts && { name: 'Fix in Claude Code', key: 'handOff', also: 'rex terminal hand', run: own.handOff },
+    acts && { name: 'Fix in Claude Code', group: 'act', key: 'handOff', also: 'rex terminal hand', run: own.handOff },
     canUpdate &&
       behind && {
         name: `Update the branch from ${behind.base}`,
+        group: 'act',
         key: 'update',
         also: 'merge main sync behind',
         run: own.update,
@@ -103,20 +132,24 @@ export function commandsOf(s: Sift): Command[] {
       !writes &&
       pr.raw.state === 'OPEN' && {
         name: 'Comment on the whole PR',
+        group: 'act',
+        often: true,
         key: 'comment',
         run: () => s.remarks.openSay(),
       },
     acts && {
       name: 'Edit the title, description, labels or reviewers',
+      group: 'act',
       key: 'edit',
       also: 'rename request review',
       run: own.openEdit,
     },
-    acts && !pr?.raw.isDraft && { name: 'Turn back into a draft', run: own.toDraft },
-    acts && { name: 'Close without merging', also: 'abandon', run: own.close },
-    canReopen && { name: 'Reopen', key: 'merge', run: own.reopen },
+    acts && !pr?.raw.isDraft && { name: 'Turn back into a draft', group: 'act', run: own.toDraft },
+    acts && { name: 'Close without merging', group: 'act', also: 'abandon', run: own.close },
+    canReopen && { name: 'Reopen', group: 'act', key: 'merge', run: own.reopen },
     !!(pr?.reading || (stack && claude.stacks[stack.id])) && {
       name: "Claude's take",
+      group: 'go',
       key: 'take',
       also: 'opinion think',
       run: () => {
@@ -125,6 +158,7 @@ export function commandsOf(s: Sift): Command[] {
     },
     pr && {
       name: 'Show the commits',
+      group: 'go',
       also: 'history',
       run: () => {
         pane.setCommitsOpen(true);
@@ -132,35 +166,46 @@ export function commandsOf(s: Sift): Command[] {
         onceDrawn(() => document.querySelector('.commits')?.closest('details')?.scrollIntoView({ block: 'start' }));
       },
     },
-    pr && { name: 'Open on GitHub', key: 'github', run: s.github },
-    pr && { name: 'Mark the file viewed', key: 'viewed', run: reading.viewFile },
+    pr && { name: 'Open on GitHub', group: 'go', key: 'github', run: s.github },
+    pr && { name: 'Mark the file viewed', group: 'act', key: 'viewed', run: reading.viewFile },
     checked.failing.length > 0 && {
       name: pane.log ? 'Close the log' : 'Log of the first failed check',
+      group: 'go',
       key: 'log',
       also: 'ci checks error',
       run: checked.firstLog,
     },
-    checked.canRerun && { name: 'Run failed checks again', key: 'rerun', also: 'ci rerun retry', run: checked.rerun },
+    checked.canRerun && {
+      name: 'Run failed checks again',
+      group: 'act',
+      key: 'rerun',
+      also: 'ci rerun retry',
+      run: checked.rerun,
+    },
     reading.canShorten &&
       !pane.commit && {
         name: reading.whole ? 'Show less of the diff' : 'Show the whole diff',
+        group: 'act',
         key: 'whole',
         run: reading.flipWhole,
       },
-    pr && { name: 'Find in the diff', key: 'find', also: 'search text', run: pane.openFind },
+    pr && { name: 'Find in the diff', group: 'go', often: true, key: 'find', also: 'search text', run: pane.openFind },
     view === 'queue' &&
       !!rows.selected && {
         name: 'Snooze, or wake',
+        group: 'act',
+        often: true,
         key: 'snooze',
         also: 'later tomorrow hide',
         run: s.snooze.askSnooze,
       },
-    { name: 'Next place to read', key: 'nextPlace', run: () => reading.hop(1) },
-    { name: 'Previous place to read', key: 'previousPlace', run: () => reading.hop(-1) },
-    { name: 'Next PR', key: 'nextPr', run: () => moves.step(1) },
-    { name: 'Previous PR', key: 'previousPr', run: () => moves.step(-1) },
+    { name: 'Next place to read', group: 'go', often: true, key: 'nextPlace', run: () => reading.hop(1) },
+    { name: 'Previous place to read', group: 'go', key: 'previousPlace', run: () => reading.hop(-1) },
+    { name: 'Next PR', group: 'go', often: true, key: 'nextPr', run: () => moves.step(1) },
+    { name: 'Previous PR', group: 'go', key: 'previousPr', run: () => moves.step(-1) },
     {
       name: 'Sort the list',
+      group: 'act',
       note: SORTS[sorts[view]].toLowerCase(),
       also: 'order risk unblocks guess updated newest oldest smallest largest groups',
       menu: [
@@ -179,32 +224,34 @@ export function commandsOf(s: Sift): Command[] {
     },
     {
       name: running ? 'Leave focus mode' : 'Start focus mode',
+      group: 'act',
       key: 'focus',
       run: running ? moves.leaveFocus : moves.startFocus,
     },
-    { name: 'Sync with GitHub', key: 'sync', also: 'check now refresh reload', run: s.queue.sync },
-    { name: 'Show PRs to review', key: 'queue', run: () => moves.show('queue') },
-    { name: 'Show your PRs', key: 'mine', run: () => moves.show('mine') },
-    { name: 'Hide or show descriptions', key: 'description', run: () => look.setDescription((x) => !x) },
-    { name: 'Hide or show the list', key: 'list', run: () => look.setList((x) => !x) },
-    { name: 'Switch light and dark', also: 'theme', run: look.flip },
+    { name: 'Sync with GitHub', group: 'act', key: 'sync', also: 'check now refresh reload', run: s.queue.sync },
+    { name: 'Show PRs to review', group: 'go', key: 'queue', run: () => moves.show('queue') },
+    { name: 'Show your PRs', group: 'go', often: true, key: 'mine', run: () => moves.show('mine') },
     {
-      name: 'Settings',
-      key: 'settings',
-      also: 'text size theme login alerts',
-      run: () => sheet.setPanel('settings'),
+      name: 'Hide or show descriptions',
+      group: 'panel',
+      key: 'description',
+      run: () => look.setDescription((x) => !x),
     },
-    { name: 'Show all keys', key: 'help', run: () => sheet.setPanel('help') },
+    { name: 'Hide or show the list', group: 'panel', key: 'list', run: () => flipList(s) },
+    { name: 'Switch light and dark', group: 'setting', also: 'theme', run: look.flip },
+    { name: 'Settings', group: 'setting', key: 'settings', also: 'preferences', run: moves.openSettings },
+    { name: 'Show all keys', group: 'go', often: true, key: 'help', run: () => sheet.setPanel('help') },
   ];
   return all.filter((c) => !!c);
 }
 
 /** Every PR in your lists, for ⌘K. */
-export const everyPr = ({ queue, rows, moves, goTo }: Sift): Here[] =>
+export const everyPr = ({ config, queue, rows, moves, goTo }: Sift): Here[] =>
   ([['queue', queue.items] as const, ['mine', queue.mine] as const] as const).flatMap(([v, all]) =>
     all.flatMap((i) =>
       i.prs.map((pr) => ({
         pr,
+        said: reviewedNow(pr.raw, config.service),
         go: (spot) => {
           rows.setFocus(null);
           rows.fit(null);

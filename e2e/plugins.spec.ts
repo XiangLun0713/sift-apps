@@ -1,20 +1,20 @@
+import type { Asked } from '../src/api';
 import { expect, type Sift, test } from './sift';
+import { HEAD } from './world';
 
 const section = (sift: Sift, name: string) => sift.brief.locator('.sec', { hasText: name });
 const code = (sift: Sift) => sift.diff.getByLabel('Code of the plugin');
 const drawn = (sift: Sift) => sift.brief.locator('.drawn');
 async function openPlugins(sift: Sift) {
-  await sift.press('Meta+,');
-  await sift.dialog('Settings').getByRole('button', { name: 'Plugins', exact: true }).click();
-  await expect(sift.brief.locator('h1')).toHaveText('Plugins');
+  await sift.settings('Plugins');
 }
-async function add(sift: Sift, name: string) {
-  await sift.brief.getByRole('button', { name, exact: true }).click();
-  await sift.diff.getByRole('button', { name: 'Add to the brief' }).click();
-  await expect(sift.toast).toContainText(`${name} is now a section in the brief`);
-}
+/** Turns on one that comes with Sift. */
+const add = (sift: Sift, name: string) => sift.brief.getByLabel(`Turn on ${name}`).check();
 
-test('an example becomes a folded section, which runs only once it is open', async ({ sift, page }) => {
+test('a plugin that comes with Sift becomes a folded section, which runs only once it is open', async ({
+  sift,
+  page,
+}) => {
   await sift.open();
   await openPlugins(sift);
   await add(sift, 'Count files');
@@ -28,16 +28,17 @@ test('an example becomes a folded section, which runs only once it is open', asy
   const calls = await sift.calls('run_plugin');
   expect(calls.length).toBe(before + 1);
   expect(calls.at(-1)).toEqual({
-    pr: { owner: 'acme', repo: 'web', number: 13 },
-    code: 'pr => [{ big: pr.files.length }]',
-    seen: {
-      id: 13,
-      repo: 'acme/web',
+    pr: {
+      owner: 'acme',
+      repo: 'web',
+      number: 13,
+      commit: HEAD,
       title: 'Change sign-in',
       by: 'lee',
       risk: 'high',
-      files: [{ path: 'src/auth/token.ts', added: ['const t0 = 0;', 'const t1 = 1;', 'const t2 = 2;'], removed: [] }],
     },
+    code: '(pr) => [{ big: pr.files.length }]',
+    keep: true,
   });
   // The same code on the same version of a PR is not run again.
   await mine.locator('.st').click();
@@ -47,15 +48,103 @@ test('an example becomes a folded section, which runs only once it is open', asy
   await page.reload();
   await sift.pick('Change sign-in');
   await expect(mine).toContainText('1 files');
-  await mine.hover();
-  await mine.getByRole('button', { name: 'Put Count files under the code' }).click();
-  await expect(page.locator('#under')).toContainText('1 files');
+  await sift.choose('Count files', 'Bottom');
+  await expect(sift.in('bottom')).toContainText('1 files');
+});
+
+/** The PRs of each round, by number. */
+const rounds = async (sift: Sift) =>
+  (await sift.calls('run_plugin_on_all')).map((a) => (a.prs as Asked[]).map((p) => `${p.owner} ${p.number}`));
+
+test('an open plugin has its answer ready for the next PR, and runs again only on one that changed', async ({
+  sift,
+  page,
+}) => {
+  await sift.open();
+  await openPlugins(sift);
+  await add(sift, 'Count files');
+  await expect(drawn(sift)).toContainText('files');
+  await sift.press('Escape');
+  await sift.pick('Change sign-in');
+  // Folded, it is of no use to anyone.
+  await page.clock.runFor(2_000);
+  expect(await rounds(sift)).toEqual([]);
+  await section(sift, 'Count files').locator('.st').click();
+  await expect(drawn(sift)).toContainText('1 files');
+  await page.clock.runFor(1_000);
+  // The page of plugins tried it on #11 already.
+  const others = ['acme 12', 'acme 21', 'acme 22', 'globex 12'];
+  await expect.poll(async () => (await rounds(sift)).map((r) => r.toSorted())).toEqual([others]);
+  const alone = (await sift.calls('run_plugin')).length;
+  await sift.pick('Add a long table');
+  await expect(drawn(sift)).toContainText('3 files');
+  expect((await sift.calls('run_plugin')).length).toBe(alone);
+  await sift.news((w) => {
+    w.queue.queue.asked[0]!.headRefOid = 'b'.repeat(40);
+  });
+  await page.clock.runFor(1_000);
+  await expect.poll(async () => (await rounds(sift)).slice(1)).toEqual([['acme 11']]);
+});
+
+test('a plugin on the right is ready for the next PR too, and not while the right is folded', async ({
+  sift,
+  page,
+}) => {
+  await sift.open();
+  await openPlugins(sift);
+  await add(sift, 'Count files');
+  await sift.press('Escape');
+  await sift.pick('Change sign-in');
+  await sift.choose('Count files', 'Right');
+  await expect(sift.in('right')).toContainText('1 files');
+  await page.clock.runFor(1_000);
+  await expect.poll(async () => (await rounds(sift)).length).toBe(1);
+  const alone = (await sift.calls('run_plugin')).length;
+  await sift.pick('Add a long table');
+  await expect(sift.in('right')).toContainText('3 files');
+  expect((await sift.calls('run_plugin')).length).toBe(alone);
+  await sift.choose('Count files', 'Fold the right side');
+  await sift.news((w) => {
+    w.queue.queue.asked[0]!.headRefOid = 'b'.repeat(40);
+  });
+  await page.clock.runFor(2_000);
+  expect((await rounds(sift)).length).toBe(1);
+});
+
+test('a round that runs out of time goes on with the rest, and one that never ends is not tried without end', async ({
+  sift,
+  page,
+}) => {
+  await page.addInitScript(() => {
+    const plugin = (name: string, code: string) => ({ name, code, problem: null });
+    const all = [plugin('Slow', 'pr => slow'), plugin('Stuck', 'pr => { while (true) {} }')];
+    sessionStorage.setItem('fake.plugins', JSON.stringify(all));
+    localStorage.setItem('sift.plugins', '["Slow","Stuck"]');
+    localStorage.setItem('sift.sections', '["plugins/Slow","plugins/Stuck"]');
+  });
+  await sift.open();
+  await page.clock.runFor(1_000);
+  await expect.poll(async () => (await rounds(sift)).length).toBe(4);
+  const sizes = (await rounds(sift)).map((r) => r.length);
+  // The PR that Sift opened on may have had its turn before the first round.
+  const most = sizes[0]!;
+  expect([5, 6]).toContain(most);
+  expect(sizes).toEqual([most, most - 2, most - 4, most]);
+  await sift.news(() => {});
+  await page.clock.runFor(2_000);
+  expect((await rounds(sift)).length).toBe(4);
+  // Opening the PR does try again.
+  await sift.pick('Change sign-in');
+  await expect(section(sift, 'Stuck')).toContainText('it took too long');
+  await expect(section(sift, 'Slow')).toContainText('1 files');
+  const alone = (await sift.calls('run_plugin')).filter((a) => (a.pr as Asked).number === 13);
+  expect(alone.map((a) => a.code)).toEqual(['pr => { while (true) {} }']);
 });
 
 test('what a plugin gives back is drawn as words, never as a page', async ({ sift }) => {
   await sift.open();
   await openPlugins(sift);
-  await sift.brief.getByLabel('On').selectOption({ label: 'web #13 Change sign-in' });
+  await sift.brief.locator('.tryon select').selectOption({ label: 'web #13 Change sign-in' });
   await expect(drawn(sift)).toContainText('<b>Change sign-in</b>');
   await expect(drawn(sift)).toContainText('And 3 more');
   await expect(drawn(sift).locator('.pbars li')).toHaveCount(2);
@@ -65,6 +154,8 @@ test('code you write is tried as you type, and one that never ends says so', asy
   await sift.open();
   await openPlugins(sift);
   await expect(drawn(sift)).toContainText('files');
+  // Half a plugin is not worth keeping.
+  expect((await sift.calls('run_plugin')).at(-1)!.keep).toBe(false);
   await code(sift).fill('pr => { while (true) {} }');
   await page.clock.runFor(400);
   await expect(drawn(sift)).toHaveText('Stopped, because it took too long. A plugin gets half a second.');
@@ -78,19 +169,27 @@ test('code you write is tried as you type, and one that never ends says so', asy
   await expect(code(sift)).toHaveValue('pr => []');
 });
 
-test('a plugin is changed, switched off and removed, and its code can be saved again', async ({ sift, page }) => {
+test('changing one that comes with Sift makes a copy, which is changed, switched off and removed', async ({
+  sift,
+  page,
+}) => {
   await sift.open();
   await openPlugins(sift);
-  await add(sift, 'Stay quiet');
-  await code(sift).fill('pr => [{ text: "hi" }]');
+  await sift.brief.getByRole('button', { name: 'Stay quiet Comes with Sift' }).click();
+  await expect(sift.diff.getByLabel('Name of the plugin')).toHaveValue('Stay quiet copy');
+  await sift.diff.getByRole('button', { name: 'Add', exact: true }).click();
+  await expect(sift.toast).toContainText('Stay quiet copy is on');
+  await code(sift).fill('() => [{ text: "hi" }]');
   await sift.diff.getByRole('button', { name: 'Save', exact: true }).click();
-  await expect(sift.diff.getByRole('button', { name: 'Saved' })).toBeDisabled();
+  await expect(sift.diff.getByRole('button', { name: 'Saved', exact: true })).toBeDisabled();
   expect((await sift.calls('save_plugin')).at(-1)).toEqual({
-    name: 'Stay quiet',
-    code: 'pr => [{ text: "hi" }]',
-    was: 'pr => []',
+    name: 'Stay quiet copy',
+    source: '() => [{ text: "hi" }]',
+    code: '() => [{ text: "hi" }]',
+    was: '() => []',
   });
-  const shown = sift.brief.getByLabel('Show Stay quiet in the brief');
+  const shown = sift.brief.getByLabel('Turn on Stay quiet copy');
+  await expect(sift.brief.getByLabel('Turn on Stay quiet, which comes with Sift')).not.toBeChecked();
   await shown.uncheck();
   await sift.press('Escape');
   await sift.pick('Change sign-in');
@@ -99,19 +198,20 @@ test('a plugin is changed, switched off and removed, and its code can be saved a
   await openPlugins(sift);
   await sift.diff.getByRole('button', { name: 'Remove' }).click();
   await expect(shown).toHaveCount(0);
-  await sift.diff.getByRole('button', { name: 'Add to the brief' }).click();
+  await sift.diff.getByRole('button', { name: 'Add', exact: true }).click();
   await expect(shown).toBeChecked();
-  // The file has another name than the one it would write over.
-  await sift.brief.getByRole('button', { name: 'Count files' }).click();
-  await sift.diff.getByLabel('Name of the plugin').fill('Stay quiet');
-  await sift.diff.getByRole('button', { name: 'Add to the brief' }).click();
-  await expect(sift.toast).toContainText('There is already a plugin called “Stay quiet”');
+  // A second copy gets a name of its own, and a name that is taken is refused.
+  await sift.brief.getByRole('button', { name: 'Stay quiet Comes with Sift' }).click();
+  await expect(sift.diff.getByLabel('Name of the plugin')).toHaveValue('Stay quiet copy 2');
+  await sift.diff.getByLabel('Name of the plugin').fill('Stay quiet copy');
+  await sift.diff.getByRole('button', { name: 'Add', exact: true }).click();
+  await expect(sift.toast).toContainText('There is already a plugin called “Stay quiet copy”');
   // A file added by another app is there once you come back, and is off.
   await page.evaluate(() => {
     sessionStorage.setItem('fake.plugins', '[{"name":"From disk","code":"pr => []","problem":null}]');
     dispatchEvent(new Event('focus'));
   });
-  await expect(sift.brief.getByLabel('Show From disk in the brief')).not.toBeChecked();
+  await expect(sift.brief.getByLabel('Turn on From disk')).not.toBeChecked();
 });
 
 test('a plugin can reach nothing that approves, posts or merges', async ({ sift }) => {

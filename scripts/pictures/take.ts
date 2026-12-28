@@ -1,10 +1,11 @@
-/** Makes the pictures in the README from made-up pull requests, in light and dark: `bun run pictures`. */
+/** Makes the pictures in the README and the release notes from made-up pull requests, in light and dark: `bun run pictures`. */
 import { mkdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { type Browser, type Page, webkit } from '@playwright/test';
 import { fakeScript } from '../../e2e/fake';
 import { show } from '../ui';
 import { closeUp, hero, type Theme, THEMES } from './art';
+import { notes } from './notes';
 import { story } from './story';
 
 const PORT = 4189;
@@ -63,12 +64,13 @@ async function take(browser: Browser, theme: Theme, icon: string) {
   await page.close();
 }
 
-mkdirSync(join(root, 'docs'), { recursive: true });
+mkdirSync(join(root, 'docs/notes'), { recursive: true });
 const icon = data(readFileSync(join(root, 'src-tauri/icons/128x128@2x.png')), 'image/png');
 const server = show(PORT);
 const browser = await webkit.launch();
 try {
   await Promise.all(THEMES.map((t) => take(browser, t, icon)));
+  await Promise.all(THEMES.map((t) => notes(browser, PORT, t)));
 } finally {
   await browser.close();
   await server.stop(true);

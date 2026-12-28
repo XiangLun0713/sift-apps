@@ -5,6 +5,7 @@ import { useGuess } from '../judgement/useGuess';
 import { useScripts } from '../judgement/useScripts';
 import { useScriptStop } from '../judgement/useScriptStop';
 import { useWhy } from '../links/useWhy';
+import { useNews } from '../news/useNews';
 import { useLayout } from '../panels/useLayout';
 import { useAnswers } from '../questions/useAnswers';
 import { useQuestions } from '../questions/useQuestions';
@@ -15,6 +16,8 @@ import { useUses } from '../reading-aids/useUses';
 import { useLine } from '../search/useLine';
 import { useHold } from '../shell/useHold';
 import { useShell } from '../shell/useShell';
+import { useSpaces } from '../spaces/useSpaces';
+import { TERMINAL } from '../terminal/place';
 import { useChecked } from './useChecked';
 import { useClaude } from './useClaude';
 import { useDrafting } from './useDrafting';
@@ -36,8 +39,10 @@ import { useSnooze } from './useSnooze';
 import { useThreads } from './useThreads';
 
 export type Sift = ReturnType<typeof useSift>;
+type Choices = { config: Config; chosen: Config; onConfig(next: Config): Promise<void> };
 /** All of Sift's state, one part for each job. A part may only use the ones above it. */
-export function useSift(config: Config, onConfig: (next: Config) => Promise<void>, stored: StoredDrafts) {
+export function useSift(choices: Choices, stored: StoredDrafts) {
+  const { config } = choices;
   const ai = config.reading !== 'off';
   const look = useLook();
   const shell = useShell();
@@ -49,7 +54,9 @@ export function useSift(config: Config, onConfig: (next: Config) => Promise<void
   const clashes = useClashes(queue, notices);
   const guess = useGuess(queue, notices);
   const rows = useRows(queue, guess);
-  const layout = useLayout(rows);
+  const news = useNews(rows.selected);
+  const remarks = useRemarks(queue, rows, notices);
+  const layout = useLayout(rows, shell, remarks, notices, look.text, config.terminal ? [] : [TERMINAL]);
   const claude = useClaude(ai, queue, rows);
   const drafts = useDrafts(stored, notices);
   const scroll = useScroll();
@@ -59,10 +66,9 @@ export function useSift(config: Config, onConfig: (next: Config) => Promise<void
   const own = useOwn(queue, rows, checked, sheet, notices);
   const questions = useQuestions(ai, queue, rows, drafts, scroll);
   const reading = useReading(queue, rows, layout, drafts, questions, pane, scroll, trail, notices);
-  const remarks = useRemarks(queue, rows, notices);
   const threads = useThreads(queue, rows, reading, own, remarks, notices);
-  const moves = useMoves(queue, rows, shell, pane, trail, reading, remarks, threads, sheet, notices);
-  const uses = useUses(rows, layout, shell, pane, trail, notices);
+  const moves = useMoves(queue, rows, shell, layout, scroll, pane, trail, reading, remarks, threads, sheet, notices);
+  const uses = useUses(shell, rows, layout, trail, notices);
   const review = useReview(
     config,
     queue,
@@ -87,9 +93,9 @@ export function useSift(config: Config, onConfig: (next: Config) => Promise<void
   const snooze = useSnooze(queue, rows, moves, sheet, notices);
   useLinks(config, moves, notices);
   const why = useWhy(rows, sheet, notices);
+  const spaces = useSpaces(choices, notices, sheet);
   return {
-    config,
-    onConfig,
+    ...choices,
     look,
     shell,
     notices,
@@ -100,6 +106,7 @@ export function useSift(config: Config, onConfig: (next: Config) => Promise<void
     clashes,
     guess,
     rows,
+    news,
     layout,
     claude,
     drafts,
@@ -122,5 +129,6 @@ export function useSift(config: Config, onConfig: (next: Config) => Promise<void
     snooze,
     github: why.github,
     why,
+    spaces,
   };
 }

@@ -86,3 +86,17 @@ test('nothing on screen moves when slow parts arrive', async ({ sift, page }) =>
   await expect(page.locator('#brief .st', { hasText: 'Comments' })).toContainText('None');
   expect(await where()).toEqual(before);
 });
+
+test('the checks of the next PR show when its answer was already on its way', async ({ sift, page }) => {
+  await sift.open((w) => {
+    w.checks.all = [check('unit', 'failed', 5), check('lint', 'passed', 6)];
+    w.slow.checks = 1_500;
+  });
+  await expect(sift.brief.locator('h1')).toBeVisible();
+  await page.keyboard.press('ArrowDown');
+  // By now Sift asks for the PR after this one.
+  await page.clock.runFor(1_100);
+  await page.keyboard.press('ArrowDown');
+  await page.clock.runFor(5_000);
+  await expect(page.locator('.cbar i')).toHaveCount(2);
+});

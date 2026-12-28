@@ -51,6 +51,8 @@ test('a pet you changed in Sift 1.0 is yours now, and what it kept is left alone
     },
   ]);
   await sift.open();
+  // Sift keeps its pets at the first start. That must not come after what follows.
+  await expect.poll(() => page.evaluate(() => JSON.stringify(localStorage))).toContain('pets.kept');
   await page.evaluate((pets) => {
     localStorage.clear();
     localStorage.setItem('sift.pets', pets);

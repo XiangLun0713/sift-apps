@@ -21,9 +21,7 @@ const row = (sift: Sift) => sift.page.locator('#rows .row', { hasText: 'Codex' }
 const group = (sift: Sift) => sift.page.getByRole('button', { name: /^Waiting for your yes/ });
 const ai = (sift: Sift, name: string) => sift.brief.getByRole('region', { name, exact: true });
 const page = async (sift: Sift) => {
-  await sift.press('Meta+,');
-  await sift.dialog('Settings').getByRole('button', { name: 'AI sessions', exact: true }).click();
-  await expect(sift.brief.locator('h1')).toHaveText('AI sessions');
+  await sift.settings('AI sessions');
 };
 
 test('what another AI suggests waits in the list, and only what you keep is posted', async ({ sift, page }) => {
