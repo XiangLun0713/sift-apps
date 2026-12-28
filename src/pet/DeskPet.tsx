@@ -3,12 +3,22 @@ import { useEffect, useRef, useState } from 'react';
 import { api, type PetAsk, type PetNow } from '../api';
 import { cleanLook, STARTERS } from './look';
 import { PetBody } from './PetBody';
-import { LET_GO, look } from './take';
+import { hasMoved, LET_GO, look, type Point } from './take';
 import './pet.css';
 import './desk.css';
 
 /** How often it looks where the pointer is. Often enough to be ready before you press. */
 const LOOKS = 80;
+/** The same while the pointer moves this near to it, in pixels, so that a quick press is not too early. */
+const SOON = 20;
+const NEAR = 120;
+/** The pet and its words. */
+const PARTS = '.pet > button, .petbubble';
+const isNear = ([x, y]: Point) =>
+  [...document.querySelectorAll(PARTS)].some((e) => {
+    const b = e.getBoundingClientRect();
+    return x > b.left - NEAR && x < b.right + NEAR && y > b.top - NEAR && y < b.bottom + NEAR;
+  });
 const ask = (what: PetAsk) => void api.askPet(what).catch(() => {});
 
 /**
@@ -22,6 +32,7 @@ function useMouse() {
     let pressed = false;
     let busy = false;
     let timer: ReturnType<typeof setInterval> | undefined;
+    let soon: ReturnType<typeof setTimeout> | undefined;
     /** Goes up each time it is told to look, so an answer from before that does not stop it. */
     let told = 0;
     const down = () => {
@@ -36,14 +47,17 @@ function useMouse() {
       const asked = told;
       try {
         const at = await api.petPointer();
-        const over = !!at && !!document.elementFromPoint(...at)?.closest('.pet button, .petbubble');
-        const now = look(was, at ?? was.at, over, pressed);
+        const over = !!at && !!document.elementFromPoint(...at)?.closest(PARTS);
+        const speaks = !!document.querySelector('.petbubble');
+        const now = look(was, { at: at ?? was.at, over, pressed, speaks });
+        const comes = !!at && hasMoved(was.at, at) && isNear(at);
         if (now.takes !== was.takes) await api.petTakes(now.takes);
         was = now;
         // Something you carry over the edge stays in your hand until you let go.
         const here = !!at || now.takes;
         setMouse((m) => (m.here === here && m.takes === now.takes ? m : { here, takes: now.takes }));
         if (!here && asked === told) stop();
+        else if (comes) soon = setTimeout(() => void see(), SOON);
       } catch {
         // It looks again in a moment.
       } finally {
@@ -52,6 +66,7 @@ function useMouse() {
     };
     const stop = () => {
       clearInterval(timer);
+      clearTimeout(soon);
       timer = undefined;
     };
     let gone = false;
