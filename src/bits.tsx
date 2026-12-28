@@ -49,4 +49,5 @@ export const Still = ({ name, children }: { name: string; children: ReactNode })
     </summary>
   </details>
 );
-export const num = (n: number) => n.toLocaleString('en-GB');
+// Made once, because making one takes longer than all that it writes.
+export const { format: num } = new Intl.NumberFormat('en-GB');

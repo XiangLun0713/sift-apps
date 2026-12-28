@@ -1,4 +1,4 @@
-/** Everything that must hold before a change goes in. `--fast` leaves out the slow half, for the commit hook. `--web` and `--rust` are the parts CI runs. `--push` is for the push hook. */
+/** Everything that must hold before a change goes in. `--fast` leaves out the slow half, for the commit hook. `--web`, `--screens 1/3` and `--rust` are the parts CI runs. `--push` is for the push hook. */
 import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 
@@ -25,9 +25,18 @@ const RUST: Job = [
 /** CI runs the parts on different machines. Without a name, everything runs. */
 const PARTS: Record<string, Job[]> = {
   '--fast': [...FAST, FORMAT],
-  '--web': [...FAST, SCREEN, SPEED],
+  '--web': [...FAST, SPEED],
   '--rust': [FORMAT, RUST],
 };
+
+/** One share of the screen tests, such as `1/3`. Playwright cuts them so that each test is in exactly one. */
+export function screens(share = ''): Job[] {
+  const [, n, all] = /^(\d+)\/(\d+)$/.exec(share) ?? [];
+  if (!Number(n) || Number(n) > Number(all))
+    throw new Error(`“${share}” is not a share of the screen tests, such as 1/3`);
+  const [name, build, tests] = SCREEN as [string, string[], string[]];
+  return [[`${name} ${share}`, build, [...tests, `--shard=${share}`]]];
+}
 
 /** A Mac runs everything before a push. Elsewhere the Rust side cannot be built, so what is left to GitHub is said out loud. */
 export function forPush(mac: boolean, webkit: boolean): { jobs: Job[]; left: string[] } {
@@ -66,10 +75,11 @@ async function run([name, ...steps]: Job) {
 
 if (import.meta.main) {
   const part = process.argv[2];
-  if (part && part !== '--push' && !(part in PARTS))
-    throw new Error(`There is no ${part}, only ${[...Object.keys(PARTS), '--push'].join(', ')}`);
+  if (part && !['--push', '--screens'].includes(part) && !(part in PARTS))
+    throw new Error(`There is no ${part}, only ${[...Object.keys(PARTS), '--screens', '--push'].join(', ')}`);
   let jobs = part && part in PARTS ? PARTS[part]! : [...FAST, FORMAT, RUST, SCREEN, SPEED];
   let left: string[] = [];
+  if (part === '--screens') jobs = screens(process.argv[3]);
   if (part === '--push') {
     // Loaded only here, because CI's Mac half runs without the packages.
     const { webkit } = await import('@playwright/test');

@@ -21,41 +21,16 @@ const ORDER =
 /** After one of these a new line ends the statement. */
 const ENDS = new Set(['return', 'throw', 'break', 'continue', 'yield', 'async']);
 const BEFORE_REGEX = /^(?:[([{,;:=!&|?+\-*%^~<>]|=>|return|typeof|case|in|of|&&|\|\||\?\?|[=!]==?)$/;
-const MARKS = [
-  '>>>=',
-  '...',
-  '===',
-  '!==',
-  '**=',
-  '<<=',
-  '>>=',
-  '>>>',
-  '&&=',
-  '||=',
-  '??=',
-  '=>',
-  '==',
-  '!=',
-  '<=',
-  '>=',
-  '&&',
-  '||',
-  '??',
-  '?.',
-  '++',
-  '--',
-  '+=',
-  '-=',
-  '*=',
-  '/=',
-  '%=',
-  '&=',
-  '|=',
-  '^=',
-  '**',
-  '<<',
-  '>>',
-];
+/** The marks of more than one letter. Of two that start alike, the first one here counts. These run for every word of every PR when Sift opens. */
+const MARK =
+  />>>=|\.\.\.|===|!==|\*\*=|<<=|>>=|>>>|&&=|\|\|=|\?\?=|=>|==|!=|<=|>=|&&|\|\||\?\?|\?\.|\+\+|--|\+=|-=|\*=|\/=|%=|&=|\|=|\^=|\*\*|<<|>>/y;
+const WORD = /[\p{L}\p{N}_$#@]{1,200}/uy;
+const SPACE = /\s/;
+/** What `by` finds exactly here. */
+function here(by: RegExp, src: string, at: number): string | undefined {
+  by.lastIndex = at;
+  return by.exec(src)?.[0];
+}
 
 /** Null when the piece starts or ends inside a string or a comment, so its words cannot be trusted. */
 export function read(code: string): Token[] | null {
@@ -81,7 +56,7 @@ export function read(code: string): Token[] | null {
       gap = false;
       first = true;
       i++;
-    } else if (/\s/.test(c)) {
+    } else if (c === ' ' || SPACE.test(c)) {
       gap = true;
       i++;
     } else if (c === '/' && src[i + 1] === '/' && src[i - 1] !== ':') {
@@ -121,8 +96,8 @@ export function read(code: string): Token[] | null {
       push(text, m ? 'text' : 'mark');
       i += text.length;
     } else {
-      const word = /^(?:[\p{L}\p{N}_$#@])+/u.exec(src.slice(i, i + 200))?.[0];
-      const text = word ?? MARKS.find((m) => src.startsWith(m, i)) ?? c;
+      const word = here(WORD, src, i);
+      const text = word ?? here(MARK, src, i) ?? c;
       push(text, word ? 'word' : 'mark');
       i += text.length;
     }

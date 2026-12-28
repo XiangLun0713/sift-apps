@@ -109,7 +109,7 @@ pub fn poll(app: &AppHandle) {
     let _ = app.emit("status", ());
     let started = Instant::now();
     limit::forget();
-    let found = github::sync(&app.state::<Store>(), &config);
+    let found = github::sync(&app.state::<Store>(), &config, seconds());
     log(
         app,
         &format!(

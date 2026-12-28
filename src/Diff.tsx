@@ -20,7 +20,7 @@ type Props = {
   spots: Spot[];
   folds: Record<string, boolean>;
   viewed: Record<string, boolean>;
-  position: string;
+  position: ReactNode;
   onFold(path: string): void;
   onViewed(path: string): void;
   onHop(by: 1 | -1): void;
