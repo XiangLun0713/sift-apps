@@ -37,8 +37,8 @@ export const stack = feature({
       rows: [
         {
           id: 'whole',
-          title: sift.queue.build([own.open.whole.layers[0]!.pr])[0]!.title,
-          note: `${own.layers.length} PRs as one change`,
+          title: sift.queue.build([own.open.whole?.layers[0]?.pr ?? own.open.known[0]!])[0]!.title,
+          note: own.open.whole ? `${own.layers.length} PRs as one change` : 'Reading the layers',
           brief: () => <WholeBrief sift={sift} own={own} />,
           actions: () => {
             const [first] = own.layers;

@@ -137,6 +137,54 @@ test('when GitHub does not answer, the stack says why', async ({ sift }) => {
   await expect(sift.toast).toContainText('Bad gateway');
 });
 
+test('the whole stack opens at once, and asks GitHub for its layers only once', async ({ sift, page }) => {
+  await sift.open((w) => {
+    tell(w);
+    w.slow.stack_layers = 60_000;
+  });
+  await sift.pick('Show the dates');
+  await section(sift).click();
+  await expect(sift.brief.locator('h1')).toHaveText('The whole stack');
+  await expect(sift.brief.locator('.layers button')).toHaveText([/Show the dates#32/]);
+  await expect(sift.brief).toContainText('Reading the other layers');
+  await page.clock.runFor(1000);
+  expect(await sift.calls('stack_layers')).toHaveLength(1);
+  await page.clock.runFor(60_000);
+  await expect(sift.brief.locator('.layers button')).toHaveCount(3);
+  await expect(sift.brief).not.toContainText('Reading the other layers');
+  await expect(sift.diff).toContainText('second try');
+});
+
+test('a stack that turns out to be one PR leads back to it', async ({ sift, page }) => {
+  await sift.open((w) => {
+    tell(w);
+    w.slow.stack_layers = 60_000;
+    w.answers.stack_layers = { base: 'dates', layers: [{ pr: layers[1]!.pr, behind: null }], forks: false };
+  });
+  await sift.pick('Show the dates');
+  await section(sift).click();
+  await expect(sift.brief.locator('h1')).toHaveText('The whole stack');
+  await page.clock.runFor(61_000);
+  await expect(sift.toast).toContainText('No other open PR is stacked');
+  await expect(sift.brief.locator('h1')).toHaveText('Show the dates');
+  await expect(page.locator('#rows')).not.toContainText('Whole stack');
+});
+
+test('a stack that fails after you went on leaves you where you are', async ({ sift, page }) => {
+  await sift.open((w) => {
+    tell(w);
+    w.slow.stack_layers = 60_000;
+    w.fails.stack_layers = 'gh: Bad gateway';
+  });
+  await sift.pick('Show the dates');
+  await section(sift).click();
+  await expect(sift.brief.locator('h1')).toHaveText('The whole stack');
+  await sift.pick('Tidy the docs');
+  await page.clock.runFor(61_000);
+  await expect(page.locator('#rows')).not.toContainText('Whole stack');
+  await expect(sift.brief.locator('h1')).toHaveText('Tidy the docs');
+});
+
 test('merging the top of a stack names the layers that go along, and sends their commits', async ({ sift }) => {
   const under = [{ number: 31, commit: 'c'.repeat(40) }];
   await sift.open((w) => {

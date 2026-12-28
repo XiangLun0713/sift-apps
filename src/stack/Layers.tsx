@@ -13,7 +13,8 @@ const word = (p: Pr, me: string) => {
   return p.byName ? 'Waits for you' : 'In review';
 };
 
-type Props = { sift: Sift; stack: Stack; current?: string; onGo(key: string): void };
+/** Without a base, GitHub has not named every layer yet. */
+type Props = { sift: Sift; stack: Omit<Stack, 'base'> & { base?: string }; current?: string; onGo(key: string): void };
 /** Every layer, the top one first, as they stand on each other. */
 export function Layers({ sift: { queue }, stack, current, onGo }: Props) {
   // One by one, because `build` ties the PRs it gets to each other.
@@ -39,7 +40,9 @@ export function Layers({ sift: { queue }, stack, current, onGo }: Props) {
           ))
           .reverse()}
       </div>
-      <p className="mid">Goes into {stack.base}, from the bottom up.</p>
+      <p className="mid">
+        {stack.base ? `Goes into ${stack.base}, from the bottom up.` : 'Reading the other layers from GitHub.'}
+      </p>
       {stack.forks && (
         <p className="mid">More than one PR stands on #{prs.at(-1)!.p.n}, so the stack is shown up to there.</p>
       )}
@@ -55,14 +58,14 @@ export function Layers({ sift: { queue }, stack, current, onGo }: Props) {
 /** The second column while the whole stack is read. */
 export function WholeBrief({ sift, own }: { sift: Sift; own: StackState }) {
   if (!own.open) return null;
-  const { whole } = own.open;
+  const { known, whole = { layers: known.map((pr) => ({ pr, behind: null })), forks: false } } = own.open;
   const apart = own.change?.files.filter((f) => f.pieces.length > 1).length ?? 0;
   const { skipped = 0 } = own.change ?? {};
   return (
     <>
       <div className="meta">
         <span>{own.open.raw.repository.name}</span>
-        <span>{own.layers.length} open PRs</span>
+        {own.open.whole && <span>{own.layers.length} open PRs</span>}
       </div>
       <h1>The whole stack</h1>
       <p className="mid">Read as one change. Press a PR above the code to comment on that line in its own PR.</p>
