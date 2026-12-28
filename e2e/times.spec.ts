@@ -27,11 +27,17 @@ test('quick choices fill the week, and are there after a restart', async ({ sift
   await page(sift);
   await expect(button(sift, 'Every day')).toHaveAttribute('aria-pressed', 'true');
   await expect(button(sift, '1 hour')).toBeDisabled();
+  // Each choice starts from the one that is saved, so each has to be there before the next.
   await button(sift, 'Weekdays').click();
+  await expect(button(sift, 'Weekdays')).toHaveAttribute('aria-pressed', 'true');
   await sift.brief.getByLabel('From').selectOption('09:00');
+  await expect(sift.brief.getByLabel('From')).toHaveValue('9');
   await sift.brief.getByLabel('To', { exact: true }).selectOption('18:00');
+  await expect(button(sift, '1 hour')).toBeEnabled();
+  await expect(sift.brief.getByLabel('To', { exact: true })).toHaveValue('18');
   await sift.brief.getByLabel('Minutes between checks').fill('10');
   await sift.press('Enter');
+  await expect.poll(() => saved(sift)).toMatchObject({ quick: { every: 10 } });
   await button(sift, '1 hour').click();
   const quick: Quick = { on: true, days: 'weekdays', from: 9, to: 18, every: 10, rest: 60 };
   await expect.poll(() => saved(sift)).toEqual({ quick, week: weekOf(quick), away: 15 });
