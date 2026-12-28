@@ -14,5 +14,5 @@ export const versionOf = (pr: Pr) => {
   const { owner, repo, number, ...rest } = askedOf(pr);
   return JSON.stringify([nameOf(owner, repo, number), ...Object.values(rest)]);
 };
-/** Files that changed, but whose lines GitHub left out. A plugin cannot know that it missed them. */
+/** Files that changed, but whose lines GitHub left out. A plugin is told the same, as `linesMissing`. */
 export const unseen = (pr: Pr) => (pr.files ?? []).filter((f) => !f.patch && f.add + f.del > 0).length;

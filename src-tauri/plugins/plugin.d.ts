@@ -3,7 +3,7 @@
  * room there is, and `kept.rs` makes what goes in. A plugin is one expression of the type `SiftPlugin`.
  */
 
-/** One changed file of the pull request. GitHub leaves out the lines of a very large one, and then it has none here. */
+/** One changed file of the pull request. */
 interface PluginFile {
   path: string;
   /** The added lines, without their +. */
@@ -11,6 +11,8 @@ interface PluginFile {
   /** The number of each added line in the new file, in the same order. */
   addedAt: number[];
   removed: string[];
+  /** True when lines of it changed, but GitHub left them out because there are too many. Then it has none here. */
+  linesMissing: boolean;
 }
 
 /** All that a plugin gets. Changing it changes nothing in Sift, nor for another plugin. */

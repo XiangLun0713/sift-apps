@@ -30,47 +30,52 @@ feature![
     open_plugins
 ];
 
-/// To start from, one for each place and a few more. They come with Sift and never run by themselves.
-const EXAMPLES: [(&str, &str, Place); 8] = [
+/// To start from, one for each place and a few more, with the places it fills. They come with Sift and never run by themselves.
+const EXAMPLES: [(&str, &str, &[Place]); 9] = [
     (
         "Missing tests",
         include_str!("../plugins/missing-tests.js"),
-        Place::Panel,
+        &[Place::Panel],
     ),
     (
         "Clock watch",
         include_str!("../plugins/clock-watch.js"),
-        Place::Panel,
+        &[Place::Panel],
     ),
     (
         "Where the lines are",
         include_str!("../plugins/where-the-lines-are.js"),
-        Place::Panel,
+        &[Place::Panel],
     ),
     (
         "No tests in the list",
         include_str!("../plugins/no-tests.js"),
-        Place::List,
+        &[Place::List],
     ),
     (
         "Left behind",
         include_str!("../plugins/left-behind.js"),
-        Place::Code,
+        &[Place::Code],
     ),
     (
         "Largest file",
         include_str!("../plugins/largest-file.js"),
-        Place::Brief,
+        &[Place::Brief],
     ),
     (
         "Worth asking",
         include_str!("../plugins/worth-asking.js"),
-        Place::Comments,
+        &[Place::Comments],
     ),
     (
         "What the checks run on",
         include_str!("../plugins/what-the-checks-run-on.js"),
-        Place::Log,
+        &[Place::Log],
+    ),
+    (
+        "Tagging",
+        include_str!("../plugins/tagging.js"),
+        &[Place::List, Place::Panel],
     ),
 ];
 
@@ -102,13 +107,13 @@ fn folder(app: &AppHandle) -> Result<PathBuf, String> {
 
 #[tauri::command(async)]
 fn plugins(app: AppHandle, store: State<'_, Store>) -> Result<Plugins, String> {
-    let example = |(name, source, place): (&str, &str, Place)| Plugin {
+    let example = |(name, source, fills): (&str, &str, &[Place])| Plugin {
         name: name.into(),
         source: source.trim_end().into(),
         // Written without types, so it runs as it is.
         code: source.trim_end().into(),
         state: Checked::Checked,
-        fills: vec![place],
+        fills: fills.into(),
         problem: None,
     };
     let mine = |f: Found| Plugin {

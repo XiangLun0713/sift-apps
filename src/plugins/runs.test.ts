@@ -37,3 +37,14 @@ test('the same version of a PR is asked about once, and it says when it starts a
   expect([asked.mock.calls.length, heard.mock.calls.length]).toEqual([1, 2]);
   expect(runs.saidOn('mine', pr('two'))).toBeUndefined();
 });
+
+test('a plugin that was given up stays so on every PR, until its code changes', async () => {
+  const runs = makeRuns(() => {});
+  api.runPluginOnAll = () => Promise.resolve([{ problem: 'Too long' }, { problem: 'Given up', gaveUp: true }]);
+  await runs.runAll('mine', [pr('one'), pr('two')]);
+  expect(runs.gaveUpOn('mine')).toBe('Given up');
+  // Opening one that it can do changes nothing about the others.
+  await runs.run('mine', pr('two'), true);
+  expect(runs.gaveUpOn('mine')).toBe('Given up');
+  expect(runs.gaveUpOn('mine, changed')).toBeUndefined();
+});

@@ -1,0 +1,5 @@
+{
+  "kind": "new",
+  "what": "Turn on the plugin Tagging for short tags in the list, and find them with a search such as tag:big.",
+  "where": "Settings, Plugins"
+}

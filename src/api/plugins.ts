@@ -31,7 +31,8 @@ export type Adds = { fills: PluginPlace[] } & Record<'panel' | 'brief' | 'commen
     code: (At & { text: string })[];
     problems: string[];
   };
-export type Said = { adds: Adds } | { problem: string };
+/** With `gaveUp`, Sift no longer runs it ahead of time, because it took too long on 3 PRs in a row. */
+export type Said = { adds: Adds } | { problem: string; gaveUp?: true };
 /** One answer for each PR. Null stands for one whose turn did not come, because the others took too long. */
 export type Round = (Said | null)[];
 /** A PR as the window shows it. Rust adds the changed lines, which it has already, and that is all a plugin gets. */

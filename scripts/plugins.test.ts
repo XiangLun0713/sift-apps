@@ -18,6 +18,7 @@ const file = (path: string, added: string[], removed: string[] = []) => ({
   added,
   addedAt: added.map((_, i) => 7 + i),
   removed,
+  linesMissing: !added.length && !removed.length,
 });
 /** Made up so that each example has something to say about one of them. */
 const PRS = [
@@ -118,5 +119,7 @@ test('plugin.d.ts names what kept.rs gives a plugin, and nothing else', () => {
     return all(kept.slice(at, kept.indexOf('})', at)), /"(\w+)":/g);
   };
   expect(given('json!({ "path"')).toEqual(keys('interface PluginFile', '/** All that a plugin gets'));
+  // The box offers these names too, so a plugin can ask why a file has no lines.
+  expect(checker.check('(pr) => [{ big: pr.files.filter((f) => f.linesMissing).length }]').faults).toEqual([]);
   expect([...given('json!({ "id"'), 'files'].toSorted()).toEqual(keys('interface PluginPr', '/** Longer than'));
 });
