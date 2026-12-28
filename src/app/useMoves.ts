@@ -1,5 +1,5 @@
 import { listen } from '@tauri-apps/api/event';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { api, type PrRef } from '../api';
 import { prefetchChecks } from '../ChecksList';
 import { fetchDescription } from '../description';
@@ -56,7 +56,8 @@ export function useMoves(
     },
     [leave, setSelected, setLast, toTop, setReply, resetReading, resetPane],
   );
-  useEffect(() => {
+  // Before the list shows. Any later, and it would take you away from what you pressed in between.
+  useLayoutEffect(() => {
     if (!selected && ids[0] && ready) select(ids.find((i) => !i.startsWith('stack:')) ?? ids[0]);
   }, [selected, ids, ready, select]);
   useEffect(() => {

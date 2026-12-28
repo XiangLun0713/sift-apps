@@ -74,7 +74,8 @@ function exportsGone(files: ChangedFile[]): string[] {
   const gone: string[] = [];
   const come = new Set<string>();
   for (const f of files) {
-    if (!f.patch || !JS.test(f.path) || CONFIG.test(f.path)) continue;
+    // Reading a piece takes long, and without this word none can hold an export.
+    if (!f.patch?.includes('export') || !JS.test(f.path) || CONFIG.test(f.path)) continue;
     const [was, is] = [new Set<string>(), new Set<string>()];
     let unsure = false;
     for (const [a, b] of pieces(f.patch)) {

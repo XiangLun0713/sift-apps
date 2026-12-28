@@ -5,6 +5,7 @@ import { Key } from './Key';
 import { keyed } from './keyed';
 import { keyOf, type Pr, type RawPr } from './model';
 import { PopFact } from './PopFact';
+import { keep } from './same';
 
 const known = new Map<string, Checks>();
 const idOf = (raw: RawPr) => `${keyOf(raw)}@${raw.headRefOid}`;
@@ -33,11 +34,11 @@ export function useChecks(pr: Pr | undefined, stamp: unknown): { checks: Checks 
     const load = () =>
       ask().then(
         (c) => {
-          known.set(key, c);
-          if (live) {
-            setError('');
-            draw((n) => n + 1);
-          }
+          const [old, now] = [known.get(key), keep(known.get(key), c)];
+          known.set(key, now!);
+          if (!live) return;
+          setError('');
+          if (now !== old) draw((n) => n + 1);
         },
         (e) => {
           if (live) setError(String(e));

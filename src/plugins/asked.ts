@@ -14,5 +14,7 @@ export const versionOf = (pr: Pr) => {
   const { owner, repo, number, ...rest } = askedOf(pr);
   return JSON.stringify([nameOf(owner, repo, number), ...Object.values(rest)]);
 };
+/** A refresh makes every PR anew, also when nothing in it changed. */
+export const sameVersion = (a: Pr, b: Pr) => a === b || versionOf(a) === versionOf(b);
 /** Files that changed, but whose lines GitHub left out. A plugin is told the same, as `linesMissing`. */
 export const unseen = (pr: Pr) => (pr.files ?? []).filter((f) => !f.patch && f.add + f.del > 0).length;
