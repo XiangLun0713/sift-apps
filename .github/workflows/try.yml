@@ -14,8 +14,6 @@ jobs:
       matrix:
         on: [xcode-27, macos-15]
         way: [child, window, moved]
-        exclude:
-          - { on: macos-15, way: moved }
     runs-on: ${{ matrix.on }}
     timeout-minutes: 45
     steps:
@@ -34,6 +32,12 @@ jobs:
         working-directory: .github/try/app
       - run: mkdir -p out && A="$PWD/.github/try/app/target/debug/bundle/macos/Trial.app" && WAYS=${{ matrix.way }} bash .github/try/try.sh "$PWD/out" "$A" "$A" 2>&1 | tee out/log.txt
         timeout-minutes: 15
+      # The same again, with the permissions of the main page given to the page and not to its window.
+      - if: matrix.way == 'child' && matrix.on == 'xcode-27'
+        run: |
+          sed -i '' 's/"windows": \["main"\]/"webviews": ["main"]/' .github/try/app/capabilities/main.json && cat .github/try/app/capabilities/main.json
+          (cd .github/try/app && bunx @tauri-apps/cli@2.13.1 build --debug --bundles app --features child) && A="$PWD/.github/try/app/target/debug/bundle/macos/Trial.app" && mkdir -p out/own && ONLY=who WAYS=child bash .github/try/try.sh "$PWD/out/own" "$A" "$A" 2>&1 | tee out/own/log.txt
+        timeout-minutes: 12
       - uses: actions/upload-artifact@v4
         if: always()
         with:
