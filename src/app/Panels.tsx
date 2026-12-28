@@ -1,10 +1,11 @@
 import { api, refOf } from '../api';
 import { EditPanel } from '../EditPanel';
 import { FocusEnd, FocusStart } from '../FocusBar';
+import { Help } from '../help/Help';
 import { Key } from '../Key';
 import { called } from '../model';
 import { OwnPanel } from '../OwnPanel';
-import { Help, Palette } from '../Palette';
+import { Palette } from '../Palette';
 import { Preview } from '../ReviewPanel';
 import { ApprovePanel } from '../shell/ApprovePanel';
 import { HoldButton } from '../shell/HoldButton';

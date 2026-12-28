@@ -25,6 +25,7 @@ export const panels = feature({
     return [
       {
         name: 'Layout',
+        group: 'panel',
         key: 'layouts',
         note: `${PRESETS[chosen].name}${layout.changed(chosen) ? ', changed' : ''}`,
         also: 'columns arrange preset',
@@ -35,9 +36,15 @@ export const panels = feature({
           run: () => layout.choose(id),
         })),
       },
-      layout.changed(chosen) && { name: 'Put the layout back', also: 'reset undo panels', run: layout.putBack },
+      layout.changed(chosen) && {
+        name: 'Put the layout back',
+        group: 'panel',
+        also: 'reset undo panels',
+        run: layout.putBack,
+      },
       {
         name: 'Stand the middle panels',
+        group: 'panel',
         note: WAYS[now.way].toLowerCase(),
         also: 'layout side by side over stack tabs one',
         menu: (Object.entries(WAYS) as [Way, string][]).map(([way, name]) => ({
@@ -48,16 +55,19 @@ export const panels = feature({
       },
       ...known.map(({ id, name }) => ({
         name: `Move ${name}`,
+        group: 'panel' as const,
         also: 'panel layout place',
         menu: choicesOf(sift, id, name),
       })),
       ...PLACES.filter((p) => now[p].length).map((p) => ({
         name: `${now.folded.includes(p) ? 'Unfold' : 'Fold'} ${SIDES[p]}`,
+        group: 'panel' as const,
         also: 'panel place hide show',
         run: () => layout.fold(p),
       })),
       ...hiddenIn(layout).map(([id, name]) => ({
         name: `Show ${name}`,
+        group: 'panel' as const,
         also: 'panel hidden',
         run: () => {
           layout.show(id);
@@ -66,7 +76,9 @@ export const panels = feature({
       })),
       ...(now.way === 'one' ? now.middle : []).map((id) => {
         const name = layout.nameOf(id);
-        return !!name && { name: `Show the ${name.toLowerCase()}`, run: () => layout.turn(id) };
+        return (
+          !!name && { name: `Show the ${name.toLowerCase()}`, group: 'panel' as const, run: () => layout.turn(id) }
+        );
       }),
     ];
   },

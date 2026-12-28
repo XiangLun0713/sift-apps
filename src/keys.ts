@@ -89,6 +89,9 @@ export function keyLabel(id: KeyId) {
   return own ? written(own) : KEYS[id].label;
 }
 
+/** Whether this key is not the one Sift comes with. */
+export const isYours = (id: KeyId) => !KEYS[id].in && chosen[id] !== PLAIN[id];
+
 /** The key that was pressed. The snooze question has keys of its own. */
 export function pressed(e: Pick<KeyboardEvent, 'key' | 'metaKey' | 'shiftKey'>, place?: Key['in']): KeyId | undefined {
   const press = `${e.metaKey ? '⌘' : ''}${e.key.toLowerCase()}`;
@@ -99,7 +102,10 @@ export function pressed(e: Pick<KeyboardEvent, 'key' | 'metaKey' | 'shiftKey'>, 
   return (e.shiftKey ? find(`⇧${press}`) : undefined) ?? find(press);
 }
 
-/** The sheet behind ?, by what you are doing. */
+/**
+ * The sheet behind ?, by what you are doing. Each key stands in it once. Add to it, but leave the order: when two
+ * actions want one key, the first here gets it, so another order would change keys that people have.
+ */
 export const HELP: [string, [string, ...KeyId[]][]][] = [
   [
     'Move',
@@ -113,6 +119,7 @@ export const HELP: [string, [string, ...KeyId[]][]][] = [
       ['Search for any PR, code or action', 'search'],
       ['Find in the diff', 'find'],
       ['Next or previous match', 'nextMatch', 'previousMatch'],
+      ['Take what is chosen, or go into a stack', 'go'],
     ],
   ],
   [
@@ -124,11 +131,12 @@ export const HELP: [string, [string, ...KeyId[]][]][] = [
       ['Comment, or ask the author about a question', 'comment'],
       ['Draft a review with Claude', 'draft'],
       ['Drop a drafted comment, or one to the author, or refuse an AI', 'drop'],
-      ['Edit a drafted comment', 'edit'],
+      ['Edit a drafted comment, or your own PR', 'edit'],
       ['Post, or confirm', 'confirm'],
       ['Viewed: mark the file', 'viewed'],
       ['Never say it again: a comment becomes a script', 'script'],
       ['Snooze, or wake', 'snooze'],
+      ['When it asks: until morning, or until the next push', 'untilMorning', 'untilPush'],
       ['Focus mode', 'focus'],
     ],
   ],
@@ -148,7 +156,6 @@ export const HELP: [string, [string, ...KeyId[]][]][] = [
     'Your own PR',
     [
       ['Mark ready, merge or reopen', 'merge'],
-      ['Edit text, labels and reviewers', 'edit'],
       ['Update from the target branch', 'update'],
       ['Hand over to Claude Code', 'handOff'],
     ],
@@ -163,9 +170,17 @@ export const HELP: [string, [string, ...KeyId[]][]][] = [
       ['Layout', 'layouts'],
       ['Hide or show the list', 'list'],
       ['Show or hide the pet', 'pet'],
-      ['Smaller or larger text', 'smaller', 'larger'],
+      ['Smaller, larger or normal text', 'smaller', 'larger', 'resetText'],
       ['All keys', 'help'],
       ['Close, or go back', 'close'],
     ],
   ],
+];
+
+/** What the mouse does without a button to show it. */
+export const MOUSE: [what: string, how: string][] = [
+  ['Comment on a line', 'Click its number'],
+  ['Resize a column', 'Drag its edge'],
+  ['Put a column back', 'Double-click its edge'],
+  ['Move a section of the brief', 'Drag its name, or ⌥↑ ⌥↓'],
 ];

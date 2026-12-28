@@ -4,7 +4,7 @@ import { HELP, type KeyId, type Keymap, PLAIN } from '../keys';
 const MORE: KeyId[] = ['previousPr', 'nextPr', 'previousPlace', 'nextPlace', 'search', 'find'];
 const canChange = (id: KeyId) => id in PLAIN || MORE.includes(id);
 
-/** Where the sheet behind ? has one line for two keys, or two lines for one. */
+/** Where the sheet behind ? has one line for two keys. */
 const NAMES: Partial<Record<KeyId, string>> = {
   previousPr: 'Previous PR',
   nextPr: 'Next PR',
@@ -12,7 +12,6 @@ const NAMES: Partial<Record<KeyId, string>> = {
   nextPlace: 'Next place to read',
   queue: 'PRs to review',
   mine: 'Your PRs',
-  edit: 'Edit a drafted comment, or your own PR',
 };
 /** Every action whose key can change, in the order of that sheet. */
 export const ACTIONS: { title: string; all: { id: KeyId; name: string }[] }[] = [];

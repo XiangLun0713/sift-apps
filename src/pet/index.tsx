@@ -13,12 +13,19 @@ export const pet = feature<PetState>({
   use: usePet,
   keys: (_, own) => ({ pet: own.flip }),
   actions: (_, own) => [
-    { name: own.shown ? 'Hide the pet' : 'Show the pet', key: 'pet', also: 'animal avatar', run: own.flip },
+    {
+      name: own.shown ? 'Hide the pet' : 'Show the pet',
+      group: 'act',
+      key: 'pet',
+      also: 'animal avatar',
+      run: own.flip,
+    },
     own.shown && {
       name: own.out ? 'Bring the pet back into Sift' : 'Let the pet out on the desktop',
+      group: 'act',
       run: () => own.goOut(!own.out),
     },
-    own.shown && { name: 'Ask the pet what to do first', run: own.askFirst },
+    own.shown && { name: 'Ask the pet what to do first', group: 'act', run: own.askFirst },
   ],
   strip: ({ moves }) => (
     <button

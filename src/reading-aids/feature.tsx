@@ -41,15 +41,17 @@ export const readingAids = feature({
     guard: () => guardRow(sift, sift.trail.row()),
   }),
   actions: (sift, { goBack }) => [
-    { name: 'Back to the line you left', key: 'goBack', also: 'return previous', run: goBack },
+    { name: 'Back to the line you left', group: 'go', key: 'goBack', also: 'return previous', run: goBack },
     !!sift.rows.pr && {
       name: 'Who else uses a name',
+      group: 'go',
       key: 'inspect',
       also: 'inspect peek callers references',
       run: () => sift.uses.inspect(),
     },
     !!sift.rows.pr && {
       name: 'Guard this line, or stop',
+      group: 'act',
       key: 'guard',
       also: 'watch breakpoint',
       run: () => guardRow(sift, sift.trail.row()),

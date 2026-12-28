@@ -19,12 +19,15 @@ export const questions = feature({
   actions: (sift) => [
     sift.answers.left.length > 0 && {
       name: 'Next question',
+      group: 'go',
+      often: true,
       key: 'questions',
       also: 'answer open',
       run: () => go(sift),
     },
     sift.questions.canAsk && {
       name: 'Have Claude write questions',
+      group: 'act',
       key: 'questions',
       also: 'ask check',
       run: () => go(sift),

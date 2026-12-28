@@ -21,7 +21,7 @@ export const links = feature({
       </button>
     ),
   actions: (_, { pile, show }) => [
-    pile.length > 0 && { name: 'Links to open', note: `${pile.length}`, also: 'tabs pile', run: show },
+    pile.length > 0 && { name: 'Links to open', group: 'go', note: `${pile.length}`, also: 'tabs pile', run: show },
   ],
   pages: (sift) => [
     {

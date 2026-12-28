@@ -46,15 +46,24 @@ export function useFeatures(sift: Sift, all = FEATURES) {
       >,
     actions: () => [
       ...live.flatMap((f) => f.actions?.(sift, f.own) ?? []).filter((c) => !!c),
-      ...sections.map((s) => ({ name: `Go to ${s.title}`, also: 'section', run: () => goSection(s) })),
-      ...pages.map((p) => ({ name: `Settings: ${p.name}`, run: () => sift.moves.openPage(p.id) })),
+      ...sections.map((s) => ({
+        name: `Go to ${s.title}`,
+        group: 'go' as const,
+        also: 'section',
+        run: () => goSection(s),
+      })),
+      ...pages.map((p) => ({
+        name: `Settings: ${p.name}`,
+        group: 'setting' as const,
+        run: () => sift.moves.openPage(p.id),
+      })),
       ...pages.flatMap((p) =>
         (p.finds ?? []).map(([name, also]) => ({
           id: `${p.id} ${name}`,
           name,
           note: p.name,
           also: `${also ?? ''} settings`,
-          quiet: true,
+          group: 'setting' as const,
           run: () => sift.moves.openPage(p.id, name),
         })),
       ),
