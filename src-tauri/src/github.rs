@@ -55,6 +55,11 @@ pub fn gh(args: &[&str]) -> Result<String, String> {
 
 /// Like `gh`, for what a check asks in large numbers. The headers alone say how long to wait once that was too much.
 fn asked(args: &[&str]) -> Result<String, String> {
+    asked_or(args, |_| false)
+}
+
+/// The same, but an answer that is `enough` counts also when `gh` calls it a failure.
+fn asked_or(args: &[&str], enough: impl Fn(&str) -> bool) -> Result<String, String> {
     let mut command = command(args)?;
     let out = command.arg("--include").output();
     let out = out.map_err(|e| e.to_string())?;
@@ -62,11 +67,20 @@ fn asked(args: &[&str]) -> Result<String, String> {
     let (head, body) = headed(&said);
     match read(out) {
         Ok(_) => Ok(body.into()),
+        Err(_) if enough(body) => Ok(body.into()),
         Err(e) => {
             limit::note(head, &e);
             Err(e)
         }
     }
+}
+
+/// Everything GitHub still has was answered, and the rest was deleted.
+fn only_gone(body: &str) -> bool {
+    let answer: Value = serde_json::from_str(body).unwrap_or_default();
+    answer["data"]["nodes"].is_array()
+        && (answer["errors"].as_array())
+            .is_some_and(|all| all.iter().all(|e| e["type"] == "NOT_FOUND"))
 }
 
 /// The headers and the answer. `gh` puts an empty line between them.
@@ -172,6 +186,14 @@ pub fn answer(args: &[&str], body: &Value) -> Result<String, String> {
 }
 
 pub fn graphql(query: &str, vars: &[(&str, &str)]) -> Result<Value, String> {
+    graphql_or(query, vars, |_| false)
+}
+
+fn graphql_or(
+    query: &str,
+    vars: &[(&str, &str)],
+    enough: impl Fn(&str) -> bool,
+) -> Result<Value, String> {
     let mut args = vec![
         "api".to_string(),
         "graphql".into(),
@@ -184,13 +206,15 @@ pub fn graphql(query: &str, vars: &[(&str, &str)]) -> Result<Value, String> {
             format!("{k}={v}"),
         ]);
     }
-    let out = asked(&args.iter().map(String::as_str).collect::<Vec<_>>())?;
+    let out = asked_or(&args.iter().map(String::as_str).collect::<Vec<_>>(), enough)?;
     serde_json::from_str(&out).map_err(|e| e.to_string())
 }
 
-/// A list of ids for a question that has `$ids`.
-pub fn ids(all: &[String]) -> Vec<(&str, &str)> {
-    all.iter().map(|id| ("ids[]", &**id)).collect()
+/// `fields` of each of these, in their order. One that was deleted since its id was read is null.
+pub fn by_id(ids: &[String], fields: &str) -> Result<Value, String> {
+    let query = format!("query($ids:[ID!]!){{nodes(ids:$ids){{{fields}}}}}");
+    let vars: Vec<(&str, &str)> = ids.iter().map(|id| ("ids[]", &**id)).collect();
+    Ok(graphql_or(&query, &vars, only_gone)?["data"]["nodes"].take())
 }
 
 /// Only the first page of a search.
@@ -614,6 +638,19 @@ mod tests {
         let (head, body) = headed(said);
         assert!(head.ends_with("X: 1") && body.starts_with("{\"a\"") && body.ends_with("\r\n\r\n"));
         assert_eq!(headed("[]"), ("", "[]"));
+    }
+
+    #[test]
+    fn a_deleted_comment_does_not_fail_a_check_but_every_other_error_does() {
+        let said = |nodes: Value, kind: &str| {
+            json!({ "data": { "nodes": nodes }, "errors": [{ "type": "NOT_FOUND" }, { "type": kind }] })
+                .to_string()
+        };
+        assert!(only_gone(&said(json!([{ "id": "T1" }, null]), "NOT_FOUND")));
+        assert!(!only_gone(&said(json!([null]), "RATE_LIMITED")));
+        assert!(!only_gone(&said(Value::Null, "NOT_FOUND")));
+        assert!(!only_gone(r#"{"data":{"nodes":[]}}"#));
+        assert!(!only_gone("offline"));
     }
 
     #[test]

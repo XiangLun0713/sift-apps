@@ -56,10 +56,10 @@ pub fn without() -> String {
 
 /// Asks what was said in these threads. Gives each by its id.
 pub fn ask(ids: &[String]) -> Result<Value, String> {
-    let query = format!(
-        "query($ids:[ID!]!){{nodes(ids:$ids){{... on PullRequestReviewThread{{id{COMMENTS}}}}}}}"
-    );
-    Ok(github::graphql(&query, &github::ids(ids))?["data"]["nodes"].take())
+    github::by_id(
+        ids,
+        &format!("... on PullRequestReviewThread{{id{COMMENTS}}}"),
+    )
 }
 
 /// Puts what was said back on its PRs, so that they look as if everything had been asked at once.

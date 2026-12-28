@@ -266,9 +266,7 @@ fn add_lines(
 }
 
 fn lines(ids: &[String]) -> Result<Value, String> {
-    let query =
-        format!("query($ids:[ID!]!){{nodes(ids:$ids){{... on PullRequest{{id {LINES}}}}}}}");
-    Ok(github::graphql(&query, &github::ids(ids))?["data"]["nodes"].take())
+    github::by_id(ids, &format!("... on PullRequest{{id {LINES}}}"))
 }
 
 /// Asks GitHub about your open PRs and says which of them need you since the last check.
