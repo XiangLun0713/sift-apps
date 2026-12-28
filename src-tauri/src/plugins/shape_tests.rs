@@ -53,6 +53,10 @@ fn the_list_has_room_for_two_short_words() {
         from(&[Place::List], json!({ "list": [exact] })).list,
         [exact]
     );
+    let words = |all| from(&[Place::List], json!({ "list": all })).list;
+    assert_eq!(words(json!(["old", " old", "new"])), ["old", "new"]);
+    let long = "a word that is much too long";
+    assert_eq!(words(json!([long, format!("{long} again")])).len(), 1);
 }
 
 #[test]

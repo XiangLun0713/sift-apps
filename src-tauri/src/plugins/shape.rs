@@ -332,6 +332,9 @@ impl Adds {
             .map(|w| w.split_whitespace().collect::<Vec<_>>().join(" "))
             .filter(|w| !w.is_empty())
             .collect();
+        // The row knows a word by what it says, so it can stand there once.
+        let mut seen = HashSet::new();
+        all.retain(|w| seen.insert(w.clone()));
         if all.len() > WORDS {
             self.wrong(format!(
                 "It gave {} words for the list, and Sift shows the first {WORDS}.",
@@ -347,6 +350,8 @@ impl Adds {
                 *w = cut(w, WORD_LETTERS - 1);
             }
         }
+        // Two long ones can start the same.
+        all.dedup();
         self.list = all;
     }
 }
