@@ -9,7 +9,9 @@ use sha2::{Digest, Sha256};
 use std::fmt;
 use tauri::AppHandle;
 
+mod early;
 mod web;
+pub use early::Early;
 
 feature![link_place];
 
@@ -255,6 +257,14 @@ mod tests {
 
     fn cases() -> Value {
         serde_json::from_str(include_str!("../../src/links/cases.json")).unwrap()
+    }
+
+    /// The build tells macOS about these. They have the name of a plugin that Sift no longer uses, so they look unused.
+    #[test]
+    fn macos_is_told_which_links_are_for_sift() {
+        let all: Value = serde_json::from_str(include_str!("../tauri.conf.json")).unwrap();
+        let schemes = &all["plugins"]["deep-link"]["desktop"]["schemes"];
+        assert_eq!(*schemes, json!(["sift", "http", "https"]));
     }
 
     #[test]

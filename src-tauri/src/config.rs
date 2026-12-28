@@ -61,6 +61,8 @@ pub struct Config {
     pub hear: Hear,
     /// Whether you may send things of your own in to the marketplace, where everyone can read them.
     pub send: bool,
+    /// Whether Sift may join PRs into one stack on GitHub. Off, because nobody tried it on a real repository yet.
+    pub stacks: bool,
 }
 
 impl Default for Config {
@@ -79,6 +81,7 @@ impl Default for Config {
             sync: Times::default(),
             hear: Hear::default(),
             send: false,
+            stacks: false,
         }
     }
 }

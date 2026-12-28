@@ -1,0 +1,113 @@
+.stacking .seg {
+  align-self: start;
+  margin-top: var(--space-2);
+}
+.stacking .scroll {
+  margin-top: var(--space-3);
+}
+.stacking > p {
+  margin-top: var(--space-2);
+}
+.stacking ol,
+.steps {
+  margin-bottom: 0;
+  padding: 0;
+  list-style: none;
+}
+.cuts p {
+  padding: var(--space-half) 0;
+  overflow-wrap: anywhere;
+}
+.cuts button {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  width: 100%;
+  min-height: 24px;
+  font-size: var(--type-note-size);
+  color: var(--dim);
+}
+.cuts button::before,
+.cuts button::after {
+  content: '';
+  flex: 1;
+  border-top: 1px dashed var(--line);
+}
+.cuts button:hover,
+.cuts [aria-pressed='true'] {
+  color: var(--ink);
+}
+.cuts [aria-pressed='true'] {
+  font-weight: 600;
+}
+.cuts [aria-pressed='true']::before,
+.cuts [aria-pressed='true']::after {
+  border-top: 2px solid var(--ink);
+}
+.cuts button:focus-visible,
+.picks button:focus-visible {
+  outline-offset: -2px;
+}
+.picks li {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  padding-right: var(--space-1);
+}
+.picks [data-at] {
+  display: flex;
+  flex: 1;
+  gap: var(--space-2);
+  min-width: 0;
+  padding: var(--space-2);
+  border-radius: var(--radius-medium);
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+.picks [data-at]:hover {
+  background: var(--hover);
+}
+.picks [data-at][aria-pressed='true'] {
+  background: var(--sel);
+  --dim: var(--mid);
+}
+.picks [data-at] > span {
+  min-width: 0;
+}
+.picks li > .btn {
+  flex: none;
+  width: auto;
+}
+.picks .mid {
+  display: block;
+  font-size: var(--type-note-size);
+}
+.picks .at2 {
+  flex: none;
+  width: 1.5em;
+  text-align: center;
+}
+.stacked {
+  min-width: 0;
+  margin: 0 0 var(--space-4);
+  padding: 0;
+  border: 0;
+}
+.stacked legend {
+  padding: 0;
+  font-weight: 600;
+}
+.stacked p {
+  margin-top: var(--space-1);
+  overflow-wrap: anywhere;
+}
+.stacked .mono {
+  overflow-wrap: anywhere;
+}
+.steps li {
+  display: grid;
+  grid-template-columns: 5em minmax(0, 1fr);
+  gap: var(--space-2);
+  padding: var(--space-1) 0;
+  overflow-wrap: anywhere;
+}
