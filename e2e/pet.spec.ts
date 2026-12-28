@@ -310,6 +310,8 @@ test('stroked it is happy, and that is no question', async ({ sift, page }) => {
   await expect(pet(sift).locator('.pet')).toHaveAttribute('data-does', 'happy');
   await expect(says(sift)).toHaveText('Ask me something, or just watch.');
   await page.clock.runFor(3_000);
+  // It may yawn first.
+  await page.clock.resume();
   await expect(pet(sift).locator('.pet')).toHaveAttribute('data-does', /sit|sleep/);
 });
 
