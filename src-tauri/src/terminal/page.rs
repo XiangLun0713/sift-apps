@@ -45,6 +45,7 @@ struct Started {
     folder: String,
     branch: String,
     author: Option<String>,
+    known: bool,
 }
 
 /// Runs only when you click or type in the terminal. `n` says which PR the page was showing then, and `own` that you
@@ -63,7 +64,7 @@ fn terminal_start(
     if !is_on(&app) {
         return Err(super::OFF.into());
     }
-    let (pr, place, author) = terminal.now().place(n, own)?;
+    let (pr, place, whose) = terminal.now().place(n, own)?;
     ours(&app, &pr)?;
     if !place.folder.is_dir() {
         return Err("The folder is gone".into());
@@ -88,7 +89,8 @@ fn terminal_start(
         repo,
         folder: super::short(&app, &place.folder),
         branch: folder::branch(&place.folder),
-        author,
+        author: whose.author,
+        known: whose.known,
     })
 }
 

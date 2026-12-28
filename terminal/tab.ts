@@ -59,9 +59,10 @@ export class Tab {
     });
   }
 
-  /** Who wrote the code in its folder, when that is not you. On another branch it is other code. */
-  get author() {
-    return this.started?.branch === this.began ? (this.started?.author ?? null) : null;
+  /** Whose code stands in its folder: a name, or whether Sift knows that it is yours. On another branch it is other code. */
+  get code() {
+    const { author, known } = (this.started?.branch === this.began && this.started) || { author: null, known: true };
+    return { author, known };
   }
 
   /** What you typed or pasted. Before the shell is there it waits, so that no first letter is lost. */

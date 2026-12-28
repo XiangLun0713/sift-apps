@@ -1,5 +1,6 @@
 use super::*;
 use crate::{links::Link, who::may_use};
+use now::Whose;
 use serde_json::json;
 use std::fs;
 use tauri::ipc::Channel;
@@ -45,18 +46,42 @@ fn a_shell_starts_only_in_the_folder_found_for_the_pr_on_screen() {
         on_it: false,
         own: Some(own.clone()),
     })));
-    assert_eq!(both.place(3, false), Ok((pr(7), yours.clone(), None)));
-    let kim = Some("kim".to_string());
+    let whose = |author: Option<&str>, known: bool| Whose {
+        author: author.map(Into::into),
+        known,
+    };
+    let (kim, you, nobody) = (
+        whose(Some("kim"), true),
+        whose(None, true),
+        whose(None, false),
+    );
+    assert_eq!(both.place(3, false), Ok((pr(7), yours.clone(), you)));
     assert_eq!(both.place(3, true), Ok((pr(7), own.clone(), kim.clone())));
+    // Without an answer of GitHub it is nobody's, also in your copy, which can be on any branch.
+    let mut silent = both;
+    silent.here.as_mut().unwrap().about = About::default();
+    for own in [false, true] {
+        assert_eq!(silent.place(3, own).unwrap().2, nobody);
+    }
     // Your copy is on the branch of the PR, so what runs there is the code of kim as well.
-    let same = now(Some(Ok(Found {
+    let mut same = now(Some(Ok(Found {
         yours: own.clone(),
         on_it: true,
         own: None,
     })));
-    assert_eq!(same.place(3, false), Ok((pr(7), own, kim)));
+    assert_eq!(same.place(3, false), Ok((pr(7), own.clone(), kim)));
+    same.here.as_mut().unwrap().about.author = None;
+    same.here.as_mut().unwrap().about.known = false;
+    assert_eq!(same.place(3, false).unwrap().2, nobody);
+    // The branch has the name of the PR, but not its newest commit.
+    let older = now(Some(Ok(Found {
+        yours: own,
+        on_it: false,
+        own: None,
+    })));
+    assert_eq!(older.place(3, false).unwrap().2, nobody);
     // The page showed another PR when you clicked.
-    assert!(both.place(2, false).is_err() && both.place(4, true).is_err());
+    assert!(silent.place(2, false).is_err() && silent.place(4, true).is_err());
     let one = now(Some(Ok(Found {
         yours,
         on_it: false,

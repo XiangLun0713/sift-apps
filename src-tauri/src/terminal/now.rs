@@ -69,6 +69,13 @@ pub struct Shown {
     pub(super) branch: String,
 }
 
+/// Who wrote the code in a folder. No name is you, but only when that is `known`.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Whose {
+    pub(super) author: Option<String>,
+    pub(super) known: bool,
+}
+
 /// The same for the page. It gets no path that it could give back, only how one is written.
 #[derive(Clone, Debug, PartialEq, Serialize)]
 pub struct Told {
@@ -130,12 +137,9 @@ impl Now {
             let _ = out.send(news);
         }
     }
-    /// Where a shell starts, and who wrote the code there when it is not yours. Refused when you have gone to another PR since the page showed this one.
-    pub(super) fn place(
-        &self,
-        n: u64,
-        own: bool,
-    ) -> Result<(PrRef, Place, Option<String>), String> {
+    /// Where a shell starts, and who wrote the code there. Refused when you have gone to another PR since the page showed
+    /// this one.
+    pub(super) fn place(&self, n: u64, own: bool) -> Result<(PrRef, Place, Whose), String> {
         let here = self.here.as_ref().filter(|h| h.n == n);
         let here = here.ok_or("You are on another PR now")?;
         let found = match &here.found {
@@ -150,8 +154,20 @@ impl Now {
         };
         let place = place.ok_or("This PR has no folder of its own")?;
         // Your copy can be on the branch of the PR as well.
-        let author = here.about.author.clone().filter(|_| own || found.on_it);
-        Ok((here.pr.clone(), place.clone(), author))
+        let about = &here.about;
+        let whose = if own || found.on_it {
+            Whose {
+                author: about.author.clone(),
+                known: about.known,
+            }
+        } else {
+            Whose {
+                author: None,
+                // It can have an older version of the PR under the same name, or GitHub did not say the name.
+                known: !about.branch.is_empty() && place.branch != about.branch,
+            }
+        };
+        Ok((here.pr.clone(), place.clone(), whose))
     }
     /// Only where you can see it. The main page cannot hold your keyboard in a terminal without a size, or beside the
     /// window.

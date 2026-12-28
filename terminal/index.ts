@@ -55,7 +55,9 @@ function drawTabs() {
 
 /** Whose code you run, unless it is your own. That goes by the folder the shell stands in first. */
 function whose(tab: Tab | undefined, mine: Here | null) {
-  if (tab?.author) return `${tab.author} wrote the code in this folder. It runs with your rights.`;
+  const { author: name, known } = tab?.code ?? { author: null, known: true };
+  if (name) return `${name} wrote the code in this folder. It runs with your rights.`;
+  if (!known) return 'Sift does not know who wrote the code in this folder. It runs with your rights.';
   if (mine?.author) return `${mine.author} wrote this PR. Its code runs with your rights.`;
   return mine?.yours && !mine.known ? 'Sift does not know who wrote this PR. Its code runs with your rights.' : '';
 }

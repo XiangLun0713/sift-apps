@@ -46,7 +46,13 @@ export const terminal: Part = (world, { send }) => {
       shells.set(++last, shell);
       t.says = (text) => say(shell, text);
       ask(shell);
-      return { id: last, repo: t.here!.repo, author: a.own ? t.here!.author : null, ...place };
+      return {
+        id: last,
+        repo: t.here!.repo,
+        author: a.own ? t.here!.author : null,
+        known: !a.own || t.here!.known,
+        ...place,
+      };
     },
     terminal_write: (a) => {
       const id = a.id as number;

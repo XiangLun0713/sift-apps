@@ -265,6 +265,21 @@ test('when Sift does not know who wrote the code, it says so', async ({ sift, pa
   );
 });
 
+test('that nobody knows who wrote the code stays with the shell in its folder', async ({ sift, page }) => {
+  const own = { folder: '~/code/web-login', branch: 'login' };
+  await sift.openTerminal((w) => Object.assign(w.terminal.here!, { author: null, known: false, own }));
+  await page.getByRole('button', { name: "Go to this PR's folder" }).click();
+  await expect(page.locator('#where')).toHaveText('~/code/web-login on login');
+  const said = 'Sift does not know who wrote the code in this folder. It runs with your rights.';
+  await expect(page.locator('#author')).toHaveText(said);
+  // Your own PR in the same repository, while the shell still stands there.
+  const mine = { ...API, n: 4, repo: 'acme/web', number: 8 };
+  await change(page, { here: mine });
+  await expect(page.locator('#where')).toContainText('login');
+  await page.clock.runFor(300);
+  await expect(page.locator('#author')).toHaveText(said);
+});
+
 test('one press goes to the folder of the PR, and the branch follows what you do', async ({ sift, page }) => {
   await sift.openTerminal((w) => {
     w.terminal.here!.own = { folder: '~/code/web-login', branch: 'login' };
