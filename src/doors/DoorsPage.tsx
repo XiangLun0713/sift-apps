@@ -67,7 +67,7 @@ export function DoorsPage({ own, owners }: { own: Doors; owners: string[] }) {
     void own.add(text.trim()).then((done) => done && setText(''));
   };
   return (
-    <>
+    <div className="setpage">
       <h1>AI sessions</h1>
       <p className="mid">Let another AI into Sift, for the organisations you choose. This is all it gets.</p>
       <ul className="can">
@@ -101,6 +101,6 @@ export function DoorsPage({ own, owners }: { own: Doors; owners: string[] }) {
           Add
         </button>
       </form>
-    </>
+    </div>
   );
 }
