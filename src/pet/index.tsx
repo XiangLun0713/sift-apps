@@ -6,6 +6,9 @@ import { PetPage } from './PetPage';
 import { PetWindow } from './PetWindow';
 import { type PetState, usePet } from './usePet';
 import './pet.css';
+import './pose.css';
+import './moves.css';
+import './classic.css';
 
 /** A pet that lives in Sift, for who wants one. It says what is worth your attention, and decides nothing. */
 export const pet = feature<PetState>({

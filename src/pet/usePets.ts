@@ -1,11 +1,11 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useSetting } from '../settings';
+import { cleanDesign, type Design } from './design';
 import {
   type Built,
   cleanKept,
   cleanName,
   DUCK,
-  fromOldPets,
   INKS,
   isBuiltIn,
   type Kept,
@@ -16,6 +16,7 @@ import {
   type Pet,
   STARTERS,
 } from './look';
+import { fromOldPets, OLD_DUCK, OLD_STARTERS } from './old';
 
 /** Main colours to choose from. Any other can be picked too. */
 export const COATS = {
@@ -50,16 +51,18 @@ export const TOOLS = { ...Object.fromEntries(Object.entries(INKS).map(([k, i]) =
 /** The pets that come with Sift, then your own, and which of them you have now. */
 export function usePets() {
   // Where Sift 1.0 kept them. Only read, so going back to it still shows them.
-  const [old] = useSetting<unknown>('pets', STARTERS);
+  const [old] = useSetting<unknown>('pets', OLD_STARTERS);
   const [oldId] = useSetting<unknown>('pet.id', STARTERS[0]!.id);
   const carried = useMemo(() => fromOldPets(old, oldId), [old, oldId]);
   const [stored, setKept] = useSetting<Kept>('pets.kept', carried);
   // Kept from the first start, so a later look of a built-in pet is not taken for a change you made.
   useEffect(() => setKept((k) => k), [setKept]);
 
+  const [chosen, setDesign] = useSetting<Design>('pet.design', 'classic');
+  const design = cleanDesign(chosen);
   const kept = useMemo(() => cleanKept(stored), [stored]);
   const { own } = kept;
-  const pets = [...STARTERS, ...own];
+  const pets = [...(design === 'new' ? STARTERS : OLD_STARTERS), ...own];
   const pet = pets.find((p) => p.id === kept.id)!;
   const builtIn = isBuiltIn(pet.id);
   const [removed, setRemoved] = useState<{ at: number; pet: Pet } | null>(null);
@@ -74,6 +77,8 @@ export function usePets() {
     update((k) => ({ own: [...k.own, { ...look, id }], id }));
   };
   return {
+    design,
+    setDesign,
     pets,
     pet,
     /** It comes with Sift, so it can only be copied. */
@@ -89,7 +94,8 @@ export function usePets() {
       other.current.set(pet.id, pet);
       const { name } = pet;
       if (before?.kind === kind) change({ ...before, name });
-      else change(kind === 'drawn' ? { name, kind, cells: DUCK } : { name, kind, ...PLAIN });
+      else
+        change(kind === 'drawn' ? { name, kind, cells: design === 'new' ? DUCK : OLD_DUCK } : { name, kind, ...PLAIN });
     },
     removed: removed?.pet,
     remove: () => {

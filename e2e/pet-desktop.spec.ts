@@ -6,6 +6,7 @@ const MADE_UP: PetNow = {
     ...{ name: 'Kopi', kind: 'parts', body: '#f0b445', mark: '#fff1cf' },
     ...{ ears: 'cat', tail: 'curl', coat: 'plain', eyes: 'dot', wear: 'none' },
   },
+  design: 'classic',
   stays: false,
   count: 0,
   says: 1,
@@ -130,6 +131,14 @@ test('it takes the mouse only while you are at it', async ({ sift }) => {
   await expect.poll(() => sift.calls('pet_takes')).toEqual([{ takes: true }]);
   await point(sift, 700, 100);
   await expect.poll(() => sift.calls('pet_takes')).toEqual([{ takes: true }, { takes: false }]);
+});
+
+test('its eyes follow the pointer over other apps', async ({ sift }) => {
+  await openDesk(sift, { ...MADE_UP, design: 'new', text: '', stays: true });
+  const looks = () => pet(sift).evaluate((e) => Number((e as HTMLElement).style.getPropertyValue('--look-x')));
+  await point(sift, 1400, 100);
+  await expect.poll(looks).toBeGreaterThan(0.5);
+  expect(await sift.calls('pet_takes')).toEqual([]);
 });
 
 test('its words stay on the screen on both sides', async ({ sift, page }) => {

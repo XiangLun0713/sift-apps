@@ -5,6 +5,7 @@ export type PetAsk = 'tell' | 'open' | 'hush' | 'home';
 /** All that a pet on the desktop is told. `look` is checked again there. */
 export type PetNow = {
   look: unknown;
+  design: 'classic' | 'new';
   stays: boolean;
   count: number;
   says: number;

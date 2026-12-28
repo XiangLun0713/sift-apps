@@ -1,0 +1,179 @@
+/* how the classic pets stand and move */
+.c-zz {
+  display: none;
+  stroke: var(--ink);
+}
+.c-shut,
+.c-paw {
+  display: none;
+}
+.c-leg,
+.c-open {
+  transform-box: fill-box;
+}
+.c-leg {
+  transform-origin: 50% 0;
+}
+.c-open {
+  transform-origin: center;
+}
+.c-head {
+  transform-origin: 69px 48px;
+}
+.c-tail {
+  transform-origin: 20px 46px;
+}
+.c-all {
+  transform-origin: 48px 74px;
+}
+.c-trunk {
+  transform-origin: 45px 62px;
+}
+.c-paw {
+  transform-origin: 74px 58px;
+}
+[data-does='wave'] .c-paw,
+[data-does='sleep'] .c-shut,
+[data-does='sleep'][data-way='right'] .c-zz {
+  display: block;
+}
+[data-does='wave'] .c-paw {
+  transform: rotate(120deg);
+}
+[data-does='wave'] .c-head {
+  transform: rotate(-5deg);
+}
+[data-does='sleep'] .c-all {
+  transform: translateY(11px);
+}
+[data-does='sleep'] .c-leg {
+  transform: scaleY(0.35);
+}
+[data-does='sleep'] .c-head {
+  transform: translate(2px, 7px) rotate(5deg);
+}
+[data-does='sleep'] .c-open {
+  display: none;
+}
+[data-does='held'] .c-all {
+  transform-origin: 69px 10px;
+}
+:is([data-does='air'], [data-does='held']) .c-leg.a {
+  transform: rotate(-24deg);
+}
+:is([data-does='air'], [data-does='held']) .c-leg.b {
+  transform: rotate(26deg);
+}
+
+/* All that moves is in here, so with less motion the pet stands still. */
+@media (prefers-reduced-motion: no-preference) {
+  [data-does] .c-tail {
+    animation: classic-tail 1.6s ease-in-out infinite alternate;
+  }
+  [data-does] .c-open {
+    animation: classic-blink 4.5s infinite;
+  }
+  :is([data-does='sit'], [data-does='land'], [data-does='dizzy']) .c-all {
+    animation: classic-breathe 2.4s ease-in-out infinite alternate;
+  }
+  [data-does='sleep'] .c-trunk {
+    animation: classic-breathe 2s ease-in-out infinite alternate;
+  }
+  [data-does='sleep'] .c-zz {
+    animation: classic-doze 2.2s infinite;
+  }
+  [data-does='held'] .c-all {
+    animation: classic-swing 0.5s ease-in-out infinite alternate;
+  }
+  [data-does='held'] .c-leg {
+    animation: classic-leg 0.24s infinite alternate;
+  }
+  [data-does='walk'] :is(.c-head, .c-dbody) {
+    animation: classic-bob 0.46s ease-in-out infinite alternate;
+  }
+  [data-does='wave'] .c-paw {
+    animation: classic-wave 0.3s ease-in-out infinite alternate;
+  }
+  [data-does='wave'] .c-cells .c-all {
+    animation: classic-rock 0.4s ease-in-out infinite alternate;
+  }
+  [data-does='walk'] .c-leg.a {
+    animation: classic-leg 0.46s ease-in-out infinite alternate;
+  }
+  [data-does='walk'] .c-leg.b {
+    animation: classic-leg 0.46s ease-in-out infinite alternate-reverse;
+  }
+}
+@keyframes classic-tail {
+  from {
+    transform: rotate(-9deg);
+  }
+  to {
+    transform: rotate(11deg);
+  }
+}
+@keyframes classic-blink {
+  0%,
+  94%,
+  100% {
+    transform: none;
+  }
+  97% {
+    transform: scaleY(0.1);
+  }
+}
+@keyframes classic-leg {
+  from {
+    transform: rotate(26deg);
+  }
+  to {
+    transform: rotate(-26deg);
+  }
+}
+@keyframes classic-bob {
+  to {
+    transform: translateY(2.5px) rotate(1.5deg);
+  }
+}
+@keyframes classic-breathe {
+  to {
+    transform: scaleY(0.965);
+  }
+}
+@keyframes classic-wave {
+  from {
+    transform: rotate(95deg);
+  }
+  to {
+    transform: rotate(145deg);
+  }
+}
+@keyframes classic-rock {
+  from {
+    transform: rotate(-7deg);
+  }
+  to {
+    transform: rotate(5deg);
+  }
+}
+@keyframes classic-doze {
+  from {
+    opacity: 0;
+    transform: translate(-4px, 6px);
+  }
+  50% {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+    transform: translate(5px, -7px);
+  }
+}
+@keyframes classic-swing {
+  from {
+    transform: rotate(9deg);
+  }
+  to {
+    transform: rotate(-9deg);
+  }
+}

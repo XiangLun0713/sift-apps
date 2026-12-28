@@ -1,5 +1,5 @@
-/** What a pet is doing. `air` is a hop or a fall, `held` is in your hand. */
-export type Does = 'walk' | 'sit' | 'sleep' | 'wave' | 'air' | 'held';
+/** What a pet is doing. `air` is a hop or a fall, `held` is in your hand, `happy` is after you stroked it. */
+export type Does = 'walk' | 'sit' | 'sleep' | 'wave' | 'happy' | 'air' | 'land' | 'dizzy' | 'held';
 /** `x` is its left side and `y` its feet, from the top left of the room. */
 export type Body = { x: number; y: number; vx: number; vy: number; way: 1 | -1; does: Does; until: number };
 /** The floor is the lower edge. */
@@ -9,10 +9,12 @@ export const PET = { width: 80, height: 63 };
 const FALL = 1500;
 const PACE = 46;
 const THROW = 500;
+/** A landing faster than this makes it dizzy. In pixels a second, about 130 pixels of falling. */
+const HARD = 620;
 
 export const born = (room: Room): Body => ({ x: 20, y: room.height, vx: 0, vy: 0, way: 1, does: 'sit', until: 0 });
 /** These stand still, so nothing has to be drawn until their time is over. */
-export const isStill = ({ does }: Body) => does === 'sit' || does === 'sleep' || does === 'wave';
+export const isStill = ({ does }: Body) => does !== 'walk' && does !== 'air' && does !== 'held';
 
 const inside = (b: Body, room: Room) => Math.max(0, Math.min(room.width - PET.width, b.x));
 const doing = (b: Body, does: Does, now: number, seconds: number): Body => ({
@@ -24,6 +26,7 @@ const doing = (b: Body, does: Does, now: number, seconds: number): Body => ({
 /** What to do next. One that stays put only sits and sleeps. */
 function next(b: Body, now: number, stays: boolean, random: () => number): Body {
   const [r, more] = [random(), random()];
+  if (b.does === 'land') return doing(b, 'sit', now, 0.7);
   if (stays) return doing(b, r < 0.6 ? 'sit' : 'sleep', now, 5 + more * 5);
   if (r < 0.6) return doing({ ...b, way: random() < 0.45 ? (-b.way as 1 | -1) : b.way }, 'walk', now, 3 + more * 5);
   if (r < 0.8) return doing(b, 'sit', now, 2 + more * 3);
@@ -37,9 +40,9 @@ export function step(b: Body, dt: number, now: number, room: Room, stays = false
     const vy = b.vy + FALL * dt;
     const fell = { ...b, vy, y: b.y + vy * dt, vx: b.vx * 0.98 };
     const x = inside({ ...fell, x: b.x + b.vx * dt }, room);
-    return vy > 0 && fell.y >= room.height
-      ? doing({ ...fell, x, y: room.height, vx: 0, vy: 0 }, 'sit', now, 0.7)
-      : { ...fell, x };
+    if (vy <= 0 || fell.y < room.height) return { ...fell, x };
+    const down = { ...fell, x, y: room.height, vx: 0, vy: 0 };
+    return vy > HARD ? doing(down, 'dizzy', now, 2.2) : doing(down, 'land', now, 0.42);
   }
   const there = { ...b, y: room.height, x: inside(b, room) };
   if (now >= b.until || (stays && b.does === 'walk')) return next(there, now, stays, random);
@@ -51,6 +54,8 @@ export function step(b: Body, dt: number, now: number, room: Room, stays = false
 
 export const hop = (b: Body): Body => (b.does === 'held' ? b : { ...b, does: 'air', vy: -300, vx: 0 });
 export const wave = (b: Body, now: number): Body => (b.does === 'held' ? b : doing(b, 'wave', now, 3));
+export const please = (b: Body, now: number): Body =>
+  b.does === 'held' || b.does === 'air' ? b : doing(b, 'happy', now, 2.4);
 /** In your hand: the middle of its back is at the pointer. */
 export function hold(b: Body, x: number, y: number): Body {
   const left = x - PET.width / 2;
