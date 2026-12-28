@@ -27,8 +27,8 @@ const heard = new Set<() => void>();
 const shelves = new Map<Kind, Shelf>();
 let items: Item[] = [];
 /** What the page shows. Kept here, so that other pages can open it where they like. */
-export type View = { kind: Kind | 'all'; words: string; picked: string | null };
-let view: View = { kind: 'all', words: '', picked: null };
+export type View = { kind: Kind | 'all'; words: string; picked: string | null; send: boolean };
+let view: View = { kind: 'all', words: '', picked: null, send: false };
 let count = 0;
 const tell = () => {
   count++;

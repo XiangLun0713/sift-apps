@@ -19,3 +19,17 @@ Each item is a folder: `marketplace/<kind>/<name>/`. The kinds are `plugins`, `l
 `bun test src/market` checks every item here.
 
 To try a branch before it is in `main`, build Sift with `SIFT_MARKET_BRANCH=<branch>`.
+
+## Send in your own
+
+In Sift: Settings, Marketplace, **Let me send in my own**. It becomes an issue here. A script answers in it with what is wrong, or that it is ready. It checks form, size, names, icon and types, and never runs a plugin.
+
+## Take one in
+
+For a maintainer:
+
+1. Read all of the issue. The script knows names and forms, and not whether something is good.
+2. Set the label `accepted`. The script checks the same text again and opens a pull request with it. When the text changed since the last check, or whoever set the label cannot write here, it takes the label off.
+3. On the pull request press **Approve workflows to run**, and merge it once the checks pass. From then on everyone can add it.
+
+This needs the label `accepted`, and in Settings, Actions, General the choice **Allow GitHub Actions to create and approve pull requests**.
