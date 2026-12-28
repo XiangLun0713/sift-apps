@@ -40,13 +40,16 @@ export function usePlugins(sift: Sift) {
     return () => removeEventListener('focus', back);
   }, [load]);
 
-  /** Whatever was known under this name was about another file. */
+  /**
+   * Whatever was known under this name was about another file. Called before a new one is there, or it could run
+   * before you turned it on.
+   */
   const fresh = (name: string) => {
     parts.turnPlugin(name, false);
     parts.setOnly(name, undefined);
     setGone((o) => o.filter((g) => g.plugin.id !== name));
   };
-  useMarketed({ files, fresh, load, go: () => sift.moves.openPage(pageOf('plugins', 'plugins')) });
+  useMarketed({ files, fresh, isNew: box.isNew, load, go: () => sift.moves.openPage(pageOf('plugins', 'plugins')) });
 
   // One that you removed keeps its line, so what you see does not move and its place is known.
   const mine = files.yours.map(yours);

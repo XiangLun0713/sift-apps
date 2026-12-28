@@ -18,13 +18,15 @@ async function make(text: string): Promise<Made> {
 
 type Props = {
   files: { yours: Plugin[]; examples: Plugin[] };
-  /** Forgets whatever was known under this name, so that a new one starts off. */
+  /** Forgets whatever was known under this name, so that a new one starts off. Comes before its file. */
   fresh(name: string): void;
+  /** Takes what you once wrote under this name out of the box. Comes after its file, so a refusal costs nothing. */
+  isNew(name: string): void;
   load(): Promise<void>;
   go(): void;
 };
 /** Lets the marketplace add plugins. Only their source comes from it. */
-export function useMarketed({ files, fresh, load, go }: Props) {
+export function useMarketed({ files, fresh, isNew, load, go }: Props) {
   const yours = useMemo(
     () => files.yours.filter((p) => !p.problem).map((p): Mine => ({ id: p.name, name: p.name, text: p.source })),
     [files.yours],
@@ -35,8 +37,9 @@ export function useMarketed({ files, fresh, load, go }: Props) {
     go,
     add: async (name, text) => {
       const { source, code } = await make(text);
-      await api.savePlugin(name, source, code!, null);
       fresh(name);
+      await api.savePlugin(name, source, code!, null);
+      isNew(name);
       await load();
       return { id: name, name, text: source };
     },
@@ -45,8 +48,9 @@ export function useMarketed({ files, fresh, load, go }: Props) {
       if (copy) {
         const now = (await api.plugins()).yours.find((p) => p.name === id);
         if (now?.source !== was) throw new Error(`The file of “${name}” has changed. Look at what differs again.`);
-        await api.bringBackPlugin(copy, now.source, now.code, now.state);
         fresh(copy);
+        await api.bringBackPlugin(copy, now.source, now.code, now.state);
+        isNew(copy);
       }
       await api.savePlugin(id, source, code!, was);
       await load();

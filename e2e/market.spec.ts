@@ -134,6 +134,45 @@ test('a plugin shows all of its code first, and starts off', async ({ sift, page
   await expect(sift.brief.locator('[data-plugin="How many"]')).toContainText('From the marketplace');
 });
 
+/** Your own from before, or none, and what was on and written then. */
+const before = (page: Page, name: string, writing: object | null = null) =>
+  page.addInitScript(
+    ([on, box]) => {
+      if (localStorage.getItem('sift.plugins')) return;
+      localStorage.setItem('sift.plugins', on!);
+      localStorage.setItem('sift.writing', box!);
+    },
+    [JSON.stringify([name]), JSON.stringify(writing)],
+  );
+
+test('a plugin is off before its file is there, also when that name was on', async ({ sift, page }) => {
+  await before(page, 'How many');
+  await open(sift, (w) => {
+    // Its save takes three seconds.
+    w.market.items[0]!.files['plugin.ts'] = "(pr) => [{ text: 'late' + pr.files.length }]";
+  });
+  expect(await kept(page, 'plugins')).toContain('How many');
+  await sift.brief.getByRole('button', { name: 'Add How many' }).click();
+  await expect.poll(() => sift.calls('save_plugin')).toHaveLength(1);
+  expect(await kept(page, 'plugins')).not.toContain('How many');
+  await page.clock.runFor(3_100);
+  await expect(sift.toast).toContainText('How many is added, and off');
+  await sift.settings('Plugins');
+  await expect(sift.brief.getByLabel('Turn on How many')).not.toBeChecked();
+});
+
+test('what you wrote under a name before does not stand in for what you add', async ({ sift, page }) => {
+  // One that was removed while it stood in the box.
+  const draft = { name: 'How many', source: '() => []', was: null };
+  await before(page, 'Other', { at: 'mine How many', drafts: { 'mine How many': draft } });
+  await open(sift);
+  await sift.brief.getByRole('button', { name: 'Add How many' }).click();
+  await expect(sift.toast).toContainText('How many is added, and off');
+  await sift.settings('Plugins');
+  await sift.brief.locator('[data-plugin="How many"] .what').click();
+  await expect(sift.diff.getByLabel('Code of the plugin')).toHaveValue(PLUGIN);
+});
+
 test('a layout and a pet are added, and the ones you have stay chosen', async ({ sift }) => {
   await open(sift);
   await sift.brief.getByRole('button', { name: 'Add Brief right' }).click();
