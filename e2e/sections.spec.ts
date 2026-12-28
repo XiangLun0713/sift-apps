@@ -86,13 +86,16 @@ test('the log of a failed check stands under the code, and a PR that passed keep
   sift,
   page,
 }) => {
-  await sift.open(broken);
+  // Sift reads the checks of the first PR as soon as it opens, so they are right from the start.
+  await sift.open((w) => {
+    broken(w);
+    w.checks.all = [];
+  });
   /** The made-up GitHub has one list of checks for every PR. */
   const checks = (all: Check[]) =>
     page.evaluate((x) => {
       window.__fake.world.checks.all = x;
     }, all);
-  await checks([]);
   await sift.pick('Tidy the docs');
   await sift.choose('Check log', 'Bottom');
   await expect(under(sift)).toContainText('No checks');
@@ -101,6 +104,7 @@ test('the log of a failed check stands under the code, and a PR that passed keep
   await sift.page.clock.runFor(1_000);
   await expect(under(sift)).toContainText('It broke here');
   await expect(sift.diff).toContainText('src/auth/token.ts');
+  await checks([]);
   await sift.pick('Tidy the docs');
   await expect(under(sift)).toContainText('Check log');
   await expect(under(sift)).not.toContainText('It broke here');

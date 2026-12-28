@@ -295,7 +295,7 @@ for (const size of [10, 13, 18])
       for (const column of ['#rows', '#brief', '#diff'])
         expect(
           await page.locator(column).evaluate((e) => e.scrollWidth - e.clientWidth),
-          `${name} in ${column} at ${size}`,
+          `${name} in ${column}`,
         ).toBeLessThanOrEqual(0);
     }
   });

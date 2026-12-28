@@ -91,7 +91,9 @@ function press(e: KeyboardEvent, s: Sift, features: Features) {
     if (find) return s.pane.setFind(null);
     if (log) return s.pane.closeLog();
     if (commit) return s.pane.closeCommit();
-    return focus ? s.moves.leaveFocus() : s.moves.goHome();
+    if (focus) return s.moves.leaveFocus();
+    // A review you are writing is open too, and Esc does not close it.
+    return s.review.draft ? undefined : s.moves.goHome();
   }
   if (panel === 'snooze') {
     const until = pressed(e, 'snooze');
