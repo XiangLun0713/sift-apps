@@ -19,6 +19,7 @@ import { plugins } from './plugins';
 import { questions } from './questions/feature';
 import { readingAids } from './reading-aids/feature';
 import { service } from './service';
+import { spaces } from './spaces';
 import { stack } from './stack';
 import { terminal } from './terminal';
 
@@ -45,6 +46,7 @@ export const FEATURES: Feature[] = [
   pet,
   plugins,
   market,
+  spaces,
   doors,
   allowed,
   pages,

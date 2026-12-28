@@ -4,6 +4,8 @@ import { fromCode as toLayout } from '../panels/code';
 import { Holds } from '../panels/OwnLayouts';
 import { fromCode as toPet } from '../pet/code';
 import { PetArt } from '../pet/PetArt';
+import { fromCode as toSpace } from '../spaces/code';
+import { SpaceHolds } from '../spaces/SpaceHolds';
 import { differs } from './differs';
 import type { Item } from './item';
 import type { Kind } from './kinds';
@@ -15,6 +17,11 @@ const Pet = ({ code }: { code: string }) => {
 const Layout = ({ code }: { code: string }) => {
   const layout = toLayout(code);
   return layout && <Holds layout={layout} />;
+};
+
+const Workspace = ({ code }: { code: string }) => {
+  const space = toSpace(code);
+  return space && <SpaceHolds space={space} />;
 };
 
 /** The thing itself, before it is yours. A plugin is all of its code, and it does not run. */
@@ -38,6 +45,11 @@ const LOOKS: Record<Kind, (text: string) => ReactNode> = {
       <span className="petpic">
         <Pet code={text} />
       </span>
+    </div>
+  ),
+  workspaces: (text) => (
+    <div className="itemlook lays">
+      <Workspace code={text} />
     </div>
   ),
 };
