@@ -24,6 +24,7 @@ export const stack = feature({
         id: 'layers',
         title: 'Stack',
         count: placeOf(own),
+        state: own.asked?.stack ? undefined : own.asked?.error ? 'failed' : 'loading',
         go: own.readWhole,
       },
   ],

@@ -3,12 +3,18 @@ import type { Sift } from '../app/useSift';
 import { tally } from '../checks';
 import { LogView } from '../LogView';
 import type { Pr } from '../model';
+import type { SectionState } from '../shell/slots';
 
 const WORDS = { failing: 'Failed', passing: 'Passed', running: 'Running', none: 'None' } as const;
 /** What the list already knows shows at once. The number follows. */
 export function countOf({ checked }: Sift, pr: Pr) {
   const failed = checked.failing.filter((c) => c.state === 'failed').length;
   return failed ? `${failed} failed` : WORDS[pr.ci];
+}
+export function stateOf({ checked: { checks, error }, pane }: Sift): SectionState | undefined {
+  if (pane.log) return undefined;
+  if (!checks) return error ? 'failed' : 'loading';
+  return checks.all.length ? undefined : 'empty';
 }
 
 /** The log you opened, or that of the first check that failed. */

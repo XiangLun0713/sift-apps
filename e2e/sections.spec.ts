@@ -215,3 +215,23 @@ test('the pictures of a description are one section, and a PR without them has n
   await sift.pick('Tidy the docs');
   await expect(title(sift, 'Pictures')).toHaveCount(0);
 });
+
+test('a section knows whether it is empty or failed, in the brief and in a place of its own', async ({ sift }) => {
+  await sift.open((w) => {
+    w.fails.checks = 'GitHub did not answer';
+  });
+  await sift.pick('Change sign-in');
+  await expect(section(sift, 'Check log')).toHaveAttribute('data-state', 'failed');
+  await expect(section(sift, 'Comments')).toHaveAttribute('data-state', 'empty');
+  await sift.choose('Comments', 'Bottom');
+  await expect(under(sift).locator('.placed')).toHaveAttribute('data-state', 'empty');
+  // It has names to show, so there is nothing to say about it.
+  await expect(section(sift, USES)).not.toHaveAttribute('data-state');
+  await sift.news((w) => {
+    delete w.fails.checks;
+    w.checks.all = [{ name: 'unit', state: 'passed' }];
+    w.talk.remarks = [{ id: 'R1', who: 'kim', html: 'Fine', at: '2026-01-06T08:00:00Z', reactions: [] }];
+  });
+  await expect(section(sift, 'Check log')).not.toHaveAttribute('data-state');
+  await expect(under(sift).locator('.placed')).not.toHaveAttribute('data-state');
+});
