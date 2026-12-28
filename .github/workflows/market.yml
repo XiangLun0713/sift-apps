@@ -1,0 +1,41 @@
+name: marketplace
+# Someone sent something in from Sift. It is text by a stranger, and nothing here runs it.
+on:
+  issues:
+    types: [opened, edited, labeled]
+permissions: {}
+# One after the other for each issue. When a check is pushed out of the queue, the label finds no match and is refused.
+concurrency:
+  group: marketplace-${{ github.event.issue.number }}
+  cancel-in-progress: false
+jobs:
+  # Says what is wrong, or that it is ready. It can write a comment and take the label off, and nothing more.
+  check:
+    if: >-
+      github.event.action != 'labeled' && (startsWith(github.event.issue.title, 'Marketplace: ')
+      || startsWith(github.event.changes.title.from, 'Marketplace: '))
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      issues: write
+    steps: &steps
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          persist-credentials: false
+      - uses: oven-sh/setup-bun@v2
+      - run: bun install --frozen-lockfile --ignore-scripts
+      # The script reads the text from the file of the event, so none of it stands in a command.
+      - run: bun scripts/market.ts
+        env:
+          GH_TOKEN: ${{ github.token }}
+  # Opens a pull request with exactly the text that was checked, when the one who set the label can write here.
+  accept:
+    if: github.event.action == 'labeled' && github.event.label.name == 'accepted'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+      issues: write
+      pull-requests: write
+    steps: *steps
