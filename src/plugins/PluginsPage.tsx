@@ -88,14 +88,11 @@ function Try({ plugins: { box }, pr }: { plugins: Plugins; pr: Pr }) {
     const t = setTimeout(() => setStill(code), 300);
     return () => clearTimeout(t);
   }, [code]);
-  const shown = !writing.source.trim() ? (
-    <p className="mid">Write a function first.</p>
-  ) : still === undefined ? (
-    <p className="mid">Getting it ready</p>
-  ) : still === null ? (
-    <p className="mid">This cannot be read yet. The errors stand under the code.</p>
-  ) : (
-    <Tried key={pr.key} code={still} pr={pr} />
-  );
-  return <div ref={keepRoom}>{shown}</div>;
+  const answer = () => {
+    if (!writing.source.trim()) return <p className="mid">Write a function first.</p>;
+    if (still === undefined) return <p className="mid">Getting it ready</p>;
+    if (still === null) return <p className="mid">This cannot be read yet. The errors stand under the code.</p>;
+    return <Tried key={pr.key} code={still} pr={pr} />;
+  };
+  return <div ref={keepRoom}>{answer()}</div>;
 }
