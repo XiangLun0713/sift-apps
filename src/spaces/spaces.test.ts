@@ -179,7 +179,7 @@ const space: Shared = {
   name: 'Night',
   layout: { name: 'Mine', line: deep, names: {} },
   plugins: { on: ['One', 'sift/Tagging'], off: ['panels/pictures'], order: ['plugins/One', 'panels/log'] },
-  sync: { quick, week: weekOf(quick), away: 60 },
+  sync: { by: 'schedule', quick, week: weekOf(quick), away: 60 },
   density: 'compact',
   looks: {
     light: { name: 'Sift light', for: 'light', colours: {} },
@@ -192,7 +192,16 @@ const code = (x: unknown) => START + Buffer.from(JSON.stringify(x)).toString('ba
 test('a code gives back the same workspace, also without some parts', () => {
   expect(fromCode(toCode(space))).toEqual(space);
   expect(fromCode(toCode({ name: 'Dim', density: 'compact' }))).toEqual({ name: 'Dim', density: 'compact' });
-  const table = { quick: null, week: weekOf(QUICK).map((d) => d.map((_, h) => h)), away: null };
+  for (const by of ['back', 'off'] as const) {
+    const sync = { ...space.sync!, by };
+    expect(fromCode(toCode({ ...space, sync }))!.sync).toEqual(sync);
+  }
+  const table = {
+    by: 'schedule' as const,
+    quick: null,
+    week: weekOf(QUICK).map((d) => d.map((_, h) => h)),
+    away: null,
+  };
   expect(fromCode(toCode({ name: 'T', sync: table }))?.sync).toEqual(table);
   expect(toCode(space).length).toBeLessThan(LONGEST_CODE / 4);
   expect(pluginsIn(space)).toEqual(['One', 'sift/Tagging']);

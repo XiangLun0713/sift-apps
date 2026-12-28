@@ -33,6 +33,8 @@ const TICK: Duration = Duration::from_secs(10);
 static LAST: Mutex<Option<Last>> = Mutex::new(None);
 /// Whether any part of the main window can be seen.
 static SEEN: AtomicBool = AtomicBool::new(false);
+/// You came back to the window since the last look.
+static BACK: AtomicBool = AtomicBool::new(false);
 static NUDGED: (Mutex<bool>, Condvar) = (Mutex::new(false), Condvar::new());
 
 fn seconds() -> u64 {
@@ -63,6 +65,20 @@ pub fn later(app: &AppHandle) -> Option<Later> {
 pub fn look() {
     *NUDGED.0.lock().unwrap_or_else(|e| e.into_inner()) = true;
     NUDGED.1.notify_all();
+}
+
+/// Its window came to the front.
+pub fn came_back() {
+    BACK.store(true, SeqCst);
+    look();
+}
+
+/// The last check, also one from before Sift was started again.
+fn last_ever(app: &AppHandle) -> Option<Last> {
+    last().or_else(|| {
+        let at = app.state::<Store>().get(SYNCED)?.parse().ok()?;
+        Some(Last { at, failed: false })
+    })
 }
 
 fn wait() {
@@ -236,12 +252,14 @@ fn read_all(app: &AppHandle, queue: &Value) {
     let _ = app.emit("changed", ());
 }
 
-/// Checks for as long as Sift runs, at the times you chose. Goes by the clock, because a plain wait stands still while the
+/// Checks for as long as Sift runs, when you chose. Goes by the clock, because a plain wait stands still while the
 /// Mac sleeps. Call it on the main thread.
 pub fn start(app: AppHandle) {
     let watched = app.get_webview_window("main").map(|w| {
         mac::watch(&w, |seen| {
-            SEEN.store(seen, SeqCst);
+            if !SEEN.swap(seen, SeqCst) && seen {
+                BACK.store(true, SeqCst);
+            }
             look();
         })
     });
@@ -253,8 +271,13 @@ pub fn start(app: AppHandle) {
         let mut told = None;
         loop {
             let (now, seen) = (seconds(), SEEN.load(SeqCst));
-            let next = times(&app).next(last(), seen, limit::until(), now, mac::zone());
-            if next.is_some_and(|due| due <= now) {
+            let (times, back) = (times(&app), BACK.swap(false, SeqCst));
+            let next = times.next(last(), seen, limit::until(), now, mac::zone());
+            // A check that is still under way is the one you would get.
+            let back = back
+                && !app.state::<Shared>().lock().unwrap().syncing
+                && times.back(last_ever(&app), limit::until(), now);
+            if back || next.is_some_and(|due| due <= now) {
                 poll(&app);
             }
             // An hour, a zone or a setting can change it without a check.

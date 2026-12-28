@@ -143,7 +143,7 @@ export const config: Config = {
   risk: null,
   terminal: false,
   service: '',
-  sync: { quick: START, week: weekOf(START), away: 15 },
+  sync: { by: 'schedule', quick: START, week: weekOf(START), away: 15 },
   send: false,
   stacks: false,
 };

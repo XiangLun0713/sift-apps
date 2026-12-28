@@ -1,13 +1,17 @@
 import { expect, test } from 'bun:test';
 import {
   boxWords,
+  byOf,
   commonOf,
   costWords,
+  goneBy,
   hasRest,
   minutesOf,
   quickOf,
   shortest,
   START,
+  timesWords,
+  toTimes,
   weekOf,
   withMinutes,
 } from './times';
@@ -21,7 +25,7 @@ test('a quick choice fills the week', () => {
   expect([hasRest(START), hasRest(OFFICE), hasRest({ ...START, to: 23 })]).toEqual([false, true, true]);
 });
 test('a quick choice counts only while the week is what it says', () => {
-  const kept = { quick: OFFICE, week: weekOf(OFFICE), away: 15 };
+  const kept = { by: 'schedule' as const, quick: OFFICE, week: weekOf(OFFICE), away: 15 };
   expect(quickOf(kept)).toEqual(OFFICE);
   expect(quickOf({ ...kept, week: weekOf(START) })).toEqual({ ...OFFICE, on: false });
   expect(quickOf({ ...kept, quick: { ...OFFICE, on: false } }).on).toBe(false);
@@ -29,6 +33,32 @@ test('a quick choice counts only while the week is what it says', () => {
     expect(quickOf({ ...kept, quick })).toEqual({ ...START, on: false });
     expect(quickOf({ ...kept, quick, week: weekOf(START) })).toEqual(START);
   }
+});
+test('times from Sift 1.1 go by their week, and one with every hour off is off', () => {
+  const old = { quick: OFFICE, week: weekOf(OFFICE), away: 60 };
+  expect(toTimes(old)).toEqual({ ...old, by: 'schedule' });
+  expect(toTimes({ ...old, by: 'never' })).toEqual({ ...old, by: 'schedule' });
+  const none = weekOf({ ...START, every: 0 });
+  expect(byOf(toTimes(old)!)).toBe('schedule');
+  expect(byOf(toTimes({ ...old, week: none })!)).toBe('off');
+  expect(byOf(toTimes({ ...old, week: none, by: 'back' })!)).toBe('back');
+});
+test('the way back to a schedule brings the times along', () => {
+  const mine = { by: 'schedule' as const, quick: { ...OFFICE, on: false }, week: [[0, 45]], away: 60 };
+  for (const by of ['back', 'off'] as const) {
+    const gone = goneBy(mine, by);
+    expect(gone).toEqual({ ...mine, by });
+    expect(goneBy(gone, 'schedule')).toEqual(mine);
+  }
+  // With every hour off there is nothing to bring back but the quick choice.
+  const again = goneBy({ ...mine, week: [[0, 0]] }, 'schedule');
+  expect(again).toEqual({ ...mine, quick: OFFICE, week: weekOf(OFFICE) });
+});
+test('says in a few words what Sift goes by', () => {
+  const times = { by: 'schedule' as const, quick: START, week: weekOf(START), away: 15 };
+  expect(timesWords(times)).toBe('GitHub is checked every 5 minutes');
+  expect(timesWords(goneBy(times, 'back'))).toBe('GitHub is checked when you come back to Sift');
+  expect(timesWords(goneBy(times, 'off'))).toBe('GitHub is checked only when you ask');
 });
 test('only whole minutes from 1 to 720 are taken', () => {
   expect(['1', ' 45 ', '720'].map(minutesOf)).toEqual([1, 45, 720]);

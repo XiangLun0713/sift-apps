@@ -53,7 +53,12 @@ export function toCode({ name, layout, plugins, tools, sync, density, looks, pet
     p: plugins,
     k: tools,
     // The week is most of the code, and a quick choice says it in a few words.
-    t: sync && { quick: sync.quick, week: quick?.on && sync.quick ? undefined : sync.week, away: sync.away },
+    t: sync && {
+      by: sync.by,
+      quick: sync.quick,
+      week: quick?.on && sync.quick ? undefined : sync.week,
+      away: sync.away,
+    },
     d: density,
     c: looks && [fromTheme(looks.light), fromTheme(looks.dark)],
     a: pets && { shown: pets.shown, out: pets.out, looks: pets.looks.map(fromPet) },
@@ -79,8 +84,8 @@ export function cleanShared(raw: unknown): Shared | null {
   const tools = cleanPins(k);
   if (tools) space.tools = tools;
   if (isRecord(t)) {
-    const quick = quickOf({ quick: t.quick, week: [], away: null });
-    const sync = toTimes({ quick: t.quick, week: t.week ?? weekOf(quick), away: t.away });
+    const quick = quickOf({ quick: t.quick, week: [] });
+    const sync = toTimes({ by: t.by, quick: t.quick, week: t.week ?? weekOf(quick), away: t.away });
     if (sync && (sync.quick || t.week)) space.sync = sync;
   }
   if (d === 'comfortable' || d === 'compact') space.density = d;
