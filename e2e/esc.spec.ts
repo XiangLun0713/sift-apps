@@ -192,3 +192,24 @@ test('esc is kept on the first page too', async ({ sift, page }) => {
   await expect(page.getByRole('heading', { name: 'Welcome to Sift' })).toBeVisible();
   await esc(sift);
 });
+
+test('esc closes a pop-up from the moment it is on screen', async ({ sift, page }) => {
+  await sift.open();
+  await sift.pick('Change sign-in');
+  const risk = page.locator('[data-fact=Risk]');
+  await page.evaluate(() => {
+    const press = () => document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    new MutationObserver((all) => {
+      const nodes = all.flatMap((m) => [...m.addedNodes]);
+      if (nodes.some((n) => n instanceof Element && n.matches('.pop'))) press();
+    }).observe(document.body, { childList: true, subtree: true });
+  });
+  // More than once, because the moment in between was not always there.
+  for (let i = 1; i <= 8; i++) {
+    await sift.brief.locator('h1').hover();
+    await risk.hover();
+    await page.clock.runFor(300);
+    await expect.poll(() => page.evaluate(() => window.__esc.length)).toBe(i);
+    await expect(risk.getByRole('group')).toHaveCount(0);
+  }
+});
