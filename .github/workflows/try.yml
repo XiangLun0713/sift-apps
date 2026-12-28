@@ -12,8 +12,11 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        on: [xcode-27, macos-15]
+        on: [macos-26, xcode-27, macos-15]
         way: [child, window, moved]
+        exclude:
+          - { on: macos-15, way: child }
+          - { on: macos-15, way: window }
     runs-on: ${{ matrix.on }}
     timeout-minutes: 45
     steps:
