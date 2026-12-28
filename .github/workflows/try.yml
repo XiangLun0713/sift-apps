@@ -20,10 +20,7 @@ jobs:
         with:
           persist-credentials: false
       - run: sw_vers; uname -m; cp rust-toolchain.toml .github/try/
-      - run: cargo test -- --nocapture --test-threads=1
-        working-directory: .github/try
-      - if: always()
-        working-directory: .github/try
+      - working-directory: .github/try
         run: |
           cat >> ../../src-tauri/src/plugins/wall.rs <<'R'
           #[cfg(target_os = "macos")]
@@ -36,6 +33,10 @@ jobs:
               println!("STAGES zone {:?} close {:?} sandbox {:?} limits {:?}", a, b - a, c - b, d - c);
           }
           R
+          cargo test -- --nocapture --test-threads=1
+      - if: always()
+        working-directory: .github/try
+        run: |
           cargo build --release 2>/dev/null; cp target/release/try with
           sed -i '' 's/if !wall::up()/if false/' ../../src-tauri/src/plugins/engine.rs
           cargo build --release 2>/dev/null; cp target/release/try without
