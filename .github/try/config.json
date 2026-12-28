@@ -1,0 +1,5 @@
+{
+  "build": { "beforeBuildCommand": "" },
+  "app": { "windows": [{ "label": "main", "title": "Sift", "x": 60, "y": 60, "width": 1512, "height": 900, "visible": false, "minWidth": 1100, "minHeight": 640, "titleBarStyle": "Overlay", "hiddenTitle": true, "trafficLightPosition": { "x": 18, "y": 22 } }] },
+  "bundle": { "createUpdaterArtifacts": false }
+}

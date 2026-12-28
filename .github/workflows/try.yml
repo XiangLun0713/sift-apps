@@ -1,0 +1,35 @@
+name: try
+on:
+  push:
+    branches: [claude/project-thread-fronpy]
+concurrency:
+  group: try-${{ github.sha }}
+  cancel-in-progress: true
+permissions:
+  contents: read
+jobs:
+  terminal:
+    strategy:
+      fail-fast: false
+      matrix:
+        on: [macos-26-intel, macos-15-intel]
+    runs-on: ${{ matrix.on }}
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: oven-sh/setup-bun@v2
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri
+      - run: bun install --frozen-lockfile
+      - run: bun scripts/ui.ts build && bun .github/try/made-up.ts && ls -l dist dist/terminal
+      - run: bunx tauri build --debug --bundles app --config .github/try/config.json
+      - run: mkdir -p out && bash .github/try/try.sh "$PWD/out" "$PWD/src-tauri/target/debug/bundle/macos/Sift.app" 2>&1 | tee out/log.txt
+        timeout-minutes: 25
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: try-${{ matrix.on }}
+          path: out
