@@ -115,6 +115,7 @@ export function useLayout({ selected }: Rows, { openSection }: Shell, text: numb
     return mine.folded.filter((p) => !need.includes(p));
   };
   const toFront = (id: string) => {
+    lay(false);
     const front = frontOf(shown, id);
     // Without tabs now, it is still the one in front in a layout that has them.
     if (shown.tabs.length ? shown.tabs.includes(front) : placeOf(shown, front) === 'middle') pick(front);
@@ -199,6 +200,6 @@ export function useLayout({ selected }: Rows, { openSection }: Shell, text: numb
       openSection(id);
     },
     /** Nothing can be approved while its code is out of sight. */
-    hidesCode: !page && isHidden(shown, tab, 'code'),
+    hidesCode: !page && ((over && form === 'one') || isHidden(shown, tab, 'code')),
   };
 }

@@ -221,7 +221,7 @@ test('every key that goes somewhere brings it to the front', async ({ sift, page
   await expect(list(page)).toBeHidden();
 });
 
-test('nothing is approved while the code is behind a tab', async ({ sift, page }) => {
+test('nothing is approved while the code is behind a tab, or behind the list', async ({ sift, page }) => {
   await size(page, 720);
   await sift.open();
   await sift.press('1');
@@ -230,6 +230,11 @@ test('nothing is approved while the code is behind a tab', async ({ sift, page }
   await sift.wait();
   expect(await sift.calls('review')).toEqual([]);
   await expect(sift.diff).toBeVisible();
+  await strip(page).click();
+  await sift.press('a');
+  await sift.wait();
+  expect(await sift.calls('review')).toEqual([]);
+  await expect(list(page)).toBeHidden();
   await sift.press('a');
   await sift.wait();
   await expect.poll(() => sift.calls('review')).toHaveLength(1);
