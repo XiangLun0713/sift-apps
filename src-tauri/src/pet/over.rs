@@ -3,13 +3,13 @@
 
 use block2::RcBlock;
 use objc2::{
-    ClassType, MainThreadMarker, define_class, ffi, msg_send,
+    ClassType, MainThreadMarker, Message, define_class, ffi, msg_send,
     rc::Retained,
     runtime::{AnyClass, NSObjectProtocol, ProtocolObject},
     sel,
 };
 use objc2_app_kit::{
-    NSApplicationDidChangeScreenParametersNotification, NSPanel, NSWindow,
+    NSApplicationDidChangeScreenParametersNotification, NSEvent, NSEventType, NSPanel, NSWindow,
     NSWindowCollectionBehavior, NSWindowStyleMask, NSWorkspace,
     NSWorkspaceActiveSpaceDidChangeNotification, NSWorkspaceDidActivateApplicationNotification,
     NSWorkspaceDidWakeNotification,
@@ -35,14 +35,83 @@ define_class!(
         fn can_become_main_window(&self) -> bool {
             false
         }
+
+        #[unsafe(method(sendEvent:))]
+        fn send_event(&self, event: &NSEvent) {
+            let kind = event.r#type();
+            let kept = PUSH.with_borrow_mut(|push| match kind {
+                NSEventType::LeftMouseDown => push.down(),
+                NSEventType::LeftMouseUp => push.up(event.retain()),
+                NSEventType::Pressure => push.pressed(event.stage()),
+                _ => Next::Pass(None),
+            });
+            let Next::Pass(due) = kept else { return };
+            if let Some(up) = due.map(|up| moved_to(&up, event).unwrap_or(up)) {
+                // SAFETY: a panel has this method, and it takes one event and gives nothing back.
+                let _: () = unsafe { msg_send![super(self), sendEvent: &*up] };
+            }
+            // SAFETY: the same.
+            let _: () = unsafe { msg_send![super(self), sendEvent: event] };
+        }
     }
 );
+
+/// Another program that looks at every press can let macOS say "released" while the trackpad is still pushed down. How
+/// hard it is pushed still arrives then, so the release is kept until that ends. A mouse and a tap have no pressure.
+struct Push<Up> {
+    stage: isize,
+    kept: Option<Up>,
+}
+#[derive(Debug, PartialEq)]
+enum Next<Up> {
+    Keep,
+    /// Goes on as it came, after a release that was kept.
+    Pass(Option<Up>),
+}
+impl<Up> Push<Up> {
+    const fn new() -> Self {
+        Self {
+            stage: 0,
+            kept: None,
+        }
+    }
+    fn down(&mut self) -> Next<Up> {
+        Next::Pass(self.kept.take())
+    }
+    fn up(&mut self, up: Up) -> Next<Up> {
+        if self.stage == 0 {
+            return Next::Pass(None);
+        }
+        self.kept = Some(up);
+        Next::Keep
+    }
+    fn pressed(&mut self, stage: isize) -> Next<Up> {
+        self.stage = stage;
+        Next::Pass(if stage > 0 { None } else { self.kept.take() })
+    }
+}
+
+/// The same release, where the pointer is now. Otherwise a press that left a button would still press it.
+fn moved_to(up: &NSEvent, now: &NSEvent) -> Option<Retained<NSEvent>> {
+    NSEvent::mouseEventWithType_location_modifierFlags_timestamp_windowNumber_context_eventNumber_clickCount_pressure(
+        NSEventType::LeftMouseUp,
+        now.locationInWindow(),
+        now.modifierFlags(),
+        now.timestamp(),
+        up.windowNumber(),
+        None,
+        up.eventNumber(),
+        up.clickCount(),
+        0.0,
+    )
+}
 
 type Watch = (
     Retained<NSNotificationCenter>,
     Retained<ProtocolObject<dyn NSObjectProtocol>>,
 );
 thread_local! {
+    static PUSH: RefCell<Push<Retained<NSEvent>>> = const { RefCell::new(Push::new()) };
     static WATCHES: RefCell<Vec<Watch>> = const { RefCell::new(vec![]) };
     /// What Tauri's windows were before they became panels. They are all of one class.
     static BEFORE: Cell<Option<&'static AnyClass>> = const { Cell::new(None) };
@@ -153,5 +222,45 @@ pub fn give_back(window: &WebviewWindow) {
         w.orderOut(None);
         // SAFETY: this is the class that it was made with.
         unsafe { set_class(&w, before) };
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_release_waits_until_the_trackpad_is_let_go() {
+        let mut push = Push::new();
+        push.pressed(1);
+        assert_eq!(push.down(), Next::Pass(None));
+        assert_eq!(push.up("up"), Next::Keep);
+        // Harder and softer, but still down.
+        assert_eq!(push.pressed(2), Next::Pass(None));
+        assert_eq!(push.pressed(1), Next::Pass(None));
+        assert_eq!(push.pressed(0), Next::Pass(Some("up")));
+        assert_eq!(push.pressed(0), Next::Pass(None));
+    }
+
+    #[test]
+    fn any_other_release_goes_on_at_once() {
+        let mut push = Push::new();
+        // A mouse or a tap.
+        push.down();
+        assert_eq!(push.up("tap"), Next::Pass(None));
+        // A push that nobody cut short.
+        push.pressed(1);
+        push.down();
+        push.pressed(0);
+        assert_eq!(push.up("push"), Next::Pass(None));
+    }
+
+    #[test]
+    fn a_kept_release_comes_before_the_next_press() {
+        let mut push = Push::new();
+        push.pressed(1);
+        push.down();
+        push.up("first");
+        assert_eq!(push.down(), Next::Pass(Some("first")));
     }
 }

@@ -71,21 +71,22 @@ function useMouse(land: Land) {
         if (mine !== turn || gone) return;
         state = 'asks';
         const speaks = !!document.querySelector('.petbubble');
+        const falls = !!document.querySelector(".pet[data-does='air']");
         // The pet may have walked under the pointer while that lay still, and then you did not go to it.
         if (waits) {
           last = petAt(was.at);
-          was = look(was, { at: was.at, over: last !== undefined, pressed, speaks });
+          was = look(was, { at: was.at, over: last !== undefined, pressed, speaks, falls });
         }
         const to: Point = at ? [at[0], at[1]] : was.at;
         const on = at ? petAt(to) : undefined;
         // From one pet straight to another is going to it too.
         if (on !== last) was = { ...was, over: false };
         last = on;
-        const now = look(was, { at: to, over: on !== undefined, pressed, speaks });
+        const now = look(was, { at: to, over: on !== undefined, pressed, speaks, falls });
         const moves = hasMoved(was.at, to);
         if (at) next = nextLook(farFrom(to), moves, !!at[2] || now.takes);
         for (const see of at ? eyes.current : []) see(to);
-        calm = !!at && !moves && !at[2] && !now.takes && !now.back;
+        calm = !!at && !moves && !at[2] && !now.takes && !now.back && !now.carried;
         if (now.takes !== was.takes) await api.petTakes(now.takes);
         was = now;
         land.points(at && to, !!at?.[2]);
