@@ -6,8 +6,16 @@ import { type World, world as start } from './world';
 
 export class Sift {
   constructor(readonly page: Page) {}
-  /** Opens the app. `change` tells another story before it starts. */
+  /** Opens the app with every tool pinned and no last look, so each part is there to test. `change` tells another story before it starts. */
   async open(change: (w: World) => void = () => {}) {
+    await this.page.addInitScript(() => {
+      if (!localStorage.getItem('sift.pins')) localStorage.setItem('sift.pins', '"all"');
+      localStorage.removeItem('sift.looked');
+    });
+    await this.start(change);
+  }
+  /** Opens the app as someone new sees it. */
+  async start(change: (w: World) => void = () => {}) {
     const world = structuredClone(start);
     change(world);
     await this.page.addInitScript({ content: fakeScript(world) });

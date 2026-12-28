@@ -72,8 +72,9 @@ test('a layout is saved, kept after a restart, shared as a code, removed and add
 test('a broken code says so and changes nothing, and Esc closes one thing at a time', async ({ sift, page }) => {
   await sift.open();
   const kept = () => page.evaluate(() => JSON.stringify(localStorage));
-  // Sift keeps the pets once, right after it starts.
+  // Sift keeps the pets and the time of your last look, right after it starts.
   await expect.poll(kept).toContain('sift.pets.kept');
+  await expect.poll(kept).toContain('sift.looked');
   await sift.press('l');
   await button(sift, 'Add one from a code').click();
   // That you used the layouts is noted by now, for the tips of the help.

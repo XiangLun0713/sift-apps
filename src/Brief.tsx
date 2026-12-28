@@ -50,6 +50,8 @@ export function Brief({
   onUpdate,
   onThread,
   onGithub,
+  has,
+  more,
 }: {
   pr: Pr;
   ai: boolean;
@@ -65,7 +67,12 @@ export function Brief({
   behind: BehindState | undefined;
   onUpdate: (() => void) | null;
   onThread(id: string): void;
-  onGithub(): void;
+  /** Null where only the name of the PR stands there. */
+  onGithub: (() => void) | null;
+  /** Whether these tools stand here. */
+  has(tool: 'take' | 'risk'): boolean;
+  /** More facts, under the first row. */
+  more: ReactNode;
 }) {
   const reading = pr.reading;
   const back = pr.risk === 'low' ? heldBack(pr) : null;
@@ -78,9 +85,13 @@ export function Brief({
     <>
       <div className="meta">
         <span>
-          <button type="button" title="Open on GitHub (G)" onClick={onGithub}>
-            {called(pr.key)}
-          </button>
+          {onGithub ? (
+            <button type="button" title="Open on GitHub (G)" onClick={onGithub}>
+              {called(pr.key)}
+            </button>
+          ) : (
+            called(pr.key)
+          )}
         </span>
         <span>{pr.author}</span>
         <span>{age(pr.raw.createdAt)}</span>
@@ -105,6 +116,7 @@ export function Brief({
             }
             says={cap(pr.risk)}
             className="reasons"
+            still={pr.why.length < 2 && !has('risk')}
           >
             {() => (
               <>
@@ -143,6 +155,7 @@ export function Brief({
           {pr.approvals || 'None'}
         </Fact>
       </dl>
+      {more}
       {/* What it is, what needs you, where to look, why it exists, what Claude thinks, then what others said. */}
       {reading && (
         <p className="say">
@@ -193,7 +206,7 @@ export function Brief({
         </summary>
         {guide.description && <Description key={pr.key} pr={pr} />}
       </details>
-      {reading && (
+      {reading && (guide.take || has('take')) && (
         <Take
           text={reading.think}
           open={guide.take}
@@ -205,7 +218,9 @@ export function Brief({
           }
         />
       )}
-      {!reading && ai && pr.raw.state === 'OPEN' && <Still name="Claude's take">Once it has read the PR</Still>}
+      {!reading && ai && has('take') && pr.raw.state === 'OPEN' && (
+        <Still name="Claude's take">Once it has read the PR</Still>
+      )}
       {mine && pr.raw.state === 'OPEN' && <Behind pr={pr} behind={behind} onUpdate={onUpdate} />}
       {sections}
       <div className="refs">

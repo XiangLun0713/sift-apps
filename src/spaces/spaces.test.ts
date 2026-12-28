@@ -42,6 +42,7 @@ test('only these settings belong to a workspace, and none of them lets Sift do m
       'pet.out',
       'pets.along',
       'pets.kept',
+      'pins',
       'plugins',
       'repo-layouts',
     ],

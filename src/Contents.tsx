@@ -32,7 +32,7 @@ export function Files({
   const seen = pr.files.filter((f) => viewed[`${pr.key}|${f.path}`]).length;
   const unread = new Set(pr.reading?.unread.map((u) => u.path));
   return (
-    <details open={open} onToggle={(e) => setOpen(e.currentTarget.open)}>
+    <details data-part="files" open={open} onToggle={(e) => setOpen(e.currentTarget.open)}>
       <summary>
         Files<span>{seen ? `${seen} of ${pr.files.length} viewed` : pr.files.length}</span>
       </summary>

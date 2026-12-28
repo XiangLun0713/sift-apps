@@ -2,6 +2,7 @@ import { commandsOf } from '../app/actions';
 import type { Features } from '../app/useFeatures';
 import { onceDrawn } from '../app/useScroll';
 import type { Sift } from '../app/useSift';
+import { withTools } from '../home/withTools';
 import type { Command } from '../Palette';
 import { enter, panelOf } from '../panels/follow';
 import { isCore } from '../panels/layouts';
@@ -71,7 +72,7 @@ export function wayTo(sift: Sift, features: Features, { id, place, keys, needs, 
     const what = place.slice('find:'.length);
     // Words for the search itself.
     if (what.includes(':')) return go(() => sheet.search(what));
-    const all: Command[] = [...commandsOf(sift), ...features.actions()];
+    const all: Command[] = withTools([...commandsOf(sift), ...features.actions()], sift.pins);
     const found = all.find((c) => c.key === what || c.name === what);
     if (found) return go(() => sheet.search(found.name));
     if (needs.includes('claude') && config.reading === 'off')

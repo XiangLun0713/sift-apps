@@ -1,4 +1,4 @@
-import { type Card, GROUPS } from '../src/help/card';
+import type { Card } from '../src/help/card';
 import cards from '../src/help/cards.json' with { type: 'json' };
 import { keyLabel, KEYS } from '../src/keys';
 import { expect, type Sift, test } from './sift';
@@ -31,45 +31,36 @@ const FIRST: Record<string, string> = {
   merge: 'Pick one of yours first',
 };
 
-for (const group of GROUPS)
-  test(`every card of “${group}” takes you to its place, or says what comes first`, async ({ sift }) => {
-    await sift.open();
-    for (const { id, place } of ALL.filter((c) => c.group === group)) {
-      // Each from the same start, as if you had just come from the list.
-      await sift.press('Meta+1');
-      await sift.pick('Change sign-in');
-      await look(sift, id);
-      if (place === 'none') {
-        await expect(way(sift), id).toHaveCount(0);
-        await sift.press('Escape');
-        continue;
-      }
-      await expect(way(sift), id).toHaveText(FIRST[id] ?? 'Take me there');
-      await sift.press('Enter');
-      await expect(help(sift), id).toHaveCount(0);
-      if (place.startsWith('find:')) {
-        if (!FIRST[id]) {
-          const what = place.slice('find:'.length);
-          const search = sift.dialog('Search');
-          if (what.includes(':')) await expect(search.getByRole('textbox'), id).toHaveValue(what);
-          else if (what in KEYS) {
-            const label = keyLabel(what as keyof typeof KEYS);
-            await expect(search.locator('.o.on kbd').or(search.locator('.o.on .chev')).first(), id).toBeVisible();
-            await expect(search.getByRole('textbox'), id).not.toHaveValue('');
-            if (what !== 'layouts') await expect(search.locator('.o.on kbd'), id).toHaveText(label);
-          } else await expect(search.locator('.o.on .z'), id).toHaveText(what);
-          // Long enough for a search on GitHub, had it asked for one.
-          await sift.page.clock.runFor(1_000);
-          await sift.press('Escape');
-          continue;
-        }
-      }
-      await expect(marked(sift), id).toBeVisible();
-      if (place.startsWith('page:')) await expect(page(sift), id).toBeFocused();
+// A test for each, because all in one take longer than a slow machine gives a test.
+for (const { id, title, place } of ALL)
+  test(`“${title}” takes you to its place, or says what comes first`, async ({ sift }) => {
+    // Without any pin, as someone new has it.
+    await sift.start();
+    await sift.pick('Change sign-in');
+    await look(sift, id);
+    if (place === 'none') return expect(way(sift)).toHaveCount(0);
+    await expect(way(sift)).toHaveText(FIRST[id] ?? 'Take me there');
+    await sift.press('Enter');
+    await expect(help(sift)).toHaveCount(0);
+    if (place.startsWith('find:') && !FIRST[id]) {
+      const what = place.slice('find:'.length);
+      const search = sift.dialog('Search');
+      const chosen = search.locator('.o.on');
+      if (what.includes(':')) await expect(search.getByRole('textbox')).toHaveValue(what);
+      else if (what in KEYS) {
+        await expect(chosen.locator('kbd').or(chosen.locator('.chev')).first()).toBeVisible();
+        await expect(search.getByRole('textbox')).not.toHaveValue('');
+        if (what !== 'layouts') await expect(chosen.locator('kbd')).toHaveText(keyLabel(what as keyof typeof KEYS));
+      } else await expect(chosen.locator('.z')).toHaveText(what);
+      // Long enough for a search on GitHub, had it asked for one.
+      await sift.page.clock.runFor(1_000);
+    } else {
+      await expect(marked(sift)).toBeVisible();
+      if (place.startsWith('page:')) await expect(page(sift)).toBeFocused();
       await sift.page.clock.runFor(2_500);
-      await expect(marked(sift), id).toHaveCount(0);
+      await expect(marked(sift)).toHaveCount(0);
     }
-    // Going to all of them has sent and changed nothing.
+    // Going there has sent and changed nothing.
     for (const command of ['review', 'draft_review', 'save_settings', 'merge', 'find_prs', 'find_filters'])
       expect(await sift.calls(command)).toEqual([]);
   });
@@ -261,4 +252,32 @@ test('for who is new, what is left of the first start stands on top until all of
   await sift.press('?');
   await expect(card(sift)).toBeVisible();
   await expect(left).toHaveCount(0);
+});
+
+test('Home names one thing you have not tried, another each time, and opens its card', async ({ sift, page }) => {
+  await sift.start();
+  await sift.pick('Change sign-in');
+  // All but two are used, so the tip can only be one of these.
+  await page.evaluate(
+    (ids) => localStorage.setItem('sift.tried', JSON.stringify(ids.map((id) => `card:${id}`))),
+    ALL.map((c) => c.id).filter((id) => id !== 'plans' && id !== 'clashes'),
+  );
+  const tip = sift.brief.getByRole('button', { name: /^Not tried yet: / });
+  const said: string[] = [];
+  for (let i = 0; i < 3; i++) {
+    await sift.press('Escape');
+    said.push((await tip.textContent())!.replace('Not tried yet: ', ''));
+    if (i < 2) await sift.press('Enter');
+    if (i < 2) await expect(sift.brief.locator('h1')).toHaveText('Change sign-in');
+  }
+  const titles = ['plans', 'clashes'].map((id) => ALL.find((c) => c.id === id)!.title);
+  expect(said[0]).not.toBe(said[1]);
+  expect(said[2]).toBe(said[0]);
+  expect(said.slice(0, 2).toSorted()).toEqual(titles.toSorted());
+  await tip.click();
+  await expect(card(sift).locator('h4')).toHaveText(said[2]!);
+  await sift.press('Escape');
+  // The help opens where it always does when you ask for it yourself.
+  await sift.press('?');
+  await expect(card(sift).locator('h4')).not.toHaveText(said[2]!);
 });

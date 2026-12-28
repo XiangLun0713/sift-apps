@@ -20,7 +20,7 @@ type Props = { sift: Sift; features: Features; keys: boolean; onClose(): void };
 /** What you can do in Sift, and how. The keys are its second part, and both are searched by words or by a key. */
 export function Help({ sift, features, keys, onClose }: Props) {
   const [query, setQuery] = useState('');
-  const [chosen, setChosen] = useState(FIRST);
+  const [chosen, setChosen] = useState(sift.sheet.typed || FIRST);
   const input = useRef<HTMLInputElement>(null);
   const body = useRef<HTMLDivElement>(null);
   useEffect(() => input.current?.focus(), []);
