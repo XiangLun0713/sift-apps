@@ -207,8 +207,7 @@ pub fn questions(
 
 #[cfg(test)]
 mod tests {
-    use super::*;
-    use crate::ai::testing;
+    use super::{ai::testing, *};
 
     const PATCH: &str = "@@ -5,3 +9,4 @@ export\n const a = 1;\n-gone();\n+const b = 2;\n+  return a;\n }\n@@ -40 +50,2 @@\n+  return a;\n+end();\n\\ No newline at end of file";
 
@@ -251,15 +250,8 @@ mod tests {
         let unsure: Vec<Unsure> = serde_json::from_str(testing::DOUBTS).unwrap();
         testing::unchanged("questions", |store, _| {
             store.put(&claude::key(&pr, &files), testing::READ).unwrap();
-            let said = questions(
-                store,
-                &pr,
-                &files,
-                false,
-                &unsure,
-                &["Tests".into()],
-                Ask::Once,
-            );
+            let taste = ["Tests".to_string()];
+            let said = questions(store, &pr, &files, false, &unsure, &taste, Ask::Once);
             (key(&pr, &files), said.unwrap().0)
         });
     }
