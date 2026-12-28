@@ -27,14 +27,12 @@ export const panels = feature({
         name: 'Layout',
         group: 'panel',
         key: 'layouts',
-        note: `${PRESETS[chosen].name}${layout.changed(chosen) ? ', changed' : ''}`,
+        note: `${layout.title}${layout.changed(chosen) ? ', changed' : ''}`,
         also: 'columns arrange preset',
-        menu: LAYOUT_IDS.map((id) => ({
-          name: PRESETS[id].name,
-          note: PRESETS[id].about,
-          on: chosen === id,
-          run: () => layout.choose(id),
-        })),
+        menu: [
+          ...LAYOUT_IDS.map((id) => ({ id, name: PRESETS[id].name, note: PRESETS[id].about })),
+          ...layout.saved.map(({ id, name }) => ({ id, name, note: 'Your own' })),
+        ].map((l) => ({ ...l, on: chosen === l.id, run: () => layout.choose(l.id) })),
       },
       layout.changed(chosen) && {
         name: 'Put the layout back',
