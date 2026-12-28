@@ -2,6 +2,7 @@
 
 mod engine;
 mod kept;
+mod wall;
 
 use crate::{
     app::{config_file, log, ours},

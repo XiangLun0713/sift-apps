@@ -1,6 +1,7 @@
 use super::*;
 use rquickjs::Promise;
 use serde_json::json;
+use std::ffi::OsStr;
 
 const CHILD: &str = "SIFT_TEST_PLUGIN";
 
@@ -196,6 +197,47 @@ fn the_process_of_a_plugin_answers_and_can_be_stopped() {
     assert!(start.elapsed() < LAST + Duration::from_secs(2));
 }
 
+/// Dates need the time zone, which macOS keeps in a file that the plugin's process may not read.
+#[test]
+fn a_date_is_in_your_own_time_zone() {
+    let in_kolkata = || {
+        let mut program = as_child()?;
+        // `env_clear` leaves the arguments of `env` alone.
+        let args: Vec<_> = program.get_args().map(OsStr::to_owned).collect();
+        program = Command::new(program.get_program());
+        program.arg("TZ=Asia/Kolkata").args(args);
+        Ok(program)
+    };
+    let code = "() => [{ big: new Date(0).getHours() }]";
+    let said = Runner::new(code, in_kolkata).run(&json!({}));
+    let label = String::new();
+    assert_eq!(
+        said,
+        Ok(vec![Part::Big {
+            big: "5".into(),
+            label
+        }])
+    );
+}
+
+/// macOS puts only one wall around a process, so here Sift's own cannot go up.
+#[cfg(target_os = "macos")]
+#[test]
+fn without_a_wall_no_plugin_runs() {
+    let walled_already = || {
+        let program = as_child()?;
+        let mut outer = Command::new("/usr/bin/sandbox-exec");
+        (outer.args(["-p", "(version 1)(allow default)"]))
+            .arg(program.get_program())
+            .args(program.get_args());
+        Ok(outer)
+    };
+    let mut plugin = Runner::new("() => []", walled_already);
+    for _ in 0..2 {
+        assert_eq!(plugin.run(&json!({})), Err(NO_WALL.into()));
+    }
+}
+
 #[test]
 fn nothing_gets_from_one_pr_to_the_next() {
     let code = "pr => {
@@ -236,6 +278,7 @@ fn what_a_limit_stopped_is_not_final() {
         TOO_LONG,
         TOO_BIG,
         NO_ANSWER,
+        NO_WALL,
         "Sift could not start the plugin: busy",
     ] {
         assert!(!is_final(&Err(why.into())), "{why}");
