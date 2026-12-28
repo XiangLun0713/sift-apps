@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test';
-import { LET_GO, look, type Point, type Taking } from './take';
+import { LET_GO, look, nextLook, type Point, type Taking } from './take';
 
 type Look = [at: Point, over: boolean, pressed?: boolean, speaks?: boolean];
 const after = (...looks: Look[]) =>
@@ -54,4 +54,18 @@ test('once it speaks it stands still, so moving on it or on its words is going t
   // News that comes while the pointer lies still takes nothing.
   expect(after(...under)).toBe(false);
   expect(after(...under, [[70, 50], true, false, true])).toBe(true);
+});
+
+test('it looks less often while the pointer is far away, and always before it can be there', () => {
+  for (let far = 0; far < 3_000; far += 50) {
+    const wait = nextLook(far, false, false);
+    expect(wait).toBeLessThanOrEqual(Math.max(80, far / 5));
+    expect(wait).toBeGreaterThanOrEqual(80);
+    expect(wait).toBeLessThanOrEqual(250);
+  }
+  expect(nextLook(3_000, true, false)).toBe(250);
+  // Near it and on the move, it looks at once.
+  expect(nextLook(100, true, false)).toBe(20);
+  // A window that you drag moves with your hand, wherever that is.
+  expect(nextLook(3_000, true, true)).toBe(80);
 });

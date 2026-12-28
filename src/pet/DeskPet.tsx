@@ -3,23 +3,21 @@ import { useEffect, useRef, useState } from 'react';
 import { api, type PetAsk, type PetNow } from '../api';
 import { cleanLook, STARTERS } from './look';
 import { PetBody } from './PetBody';
-import { hasMoved, LET_GO, look, type Point } from './take';
+import { hasMoved, LET_GO, look, LOOKS, nextLook, type Point } from './take';
 import { type Land, useGround } from './useGround';
 import './pet.css';
 import './desk.css';
 
-/** How often it looks where the pointer is. Often enough to be ready before you press. */
-const LOOKS = 80;
-/** The same while the pointer moves this near to it, in pixels, so that a quick press is not too early. */
-const SOON = 20;
-const NEAR = 120;
 /** The pet and its words. */
 const PARTS = '.pet > button, .petbubble';
-const isNear = ([x, y]: Point) =>
-  [...document.querySelectorAll(PARTS)].some((e) => {
-    const b = e.getBoundingClientRect();
-    return x > b.left - NEAR && x < b.right + NEAR && y > b.top - NEAR && y < b.bottom + NEAR;
-  });
+/** Pixels from the pointer to what is nearest of it. */
+const farFrom = ([x, y]: Point) =>
+  Math.min(
+    ...[...document.querySelectorAll(PARTS)].map((e) => {
+      const b = e.getBoundingClientRect();
+      return Math.max(b.left - x, x - b.right, b.top - y, y - b.bottom, 0);
+    }),
+  );
 const ask = (what: PetAsk) => void api.askPet(what).catch(() => {});
 
 /**
@@ -32,10 +30,10 @@ function useMouse(land: Land) {
     let was = LET_GO;
     let pressed = false;
     let busy = false;
-    let timer: ReturnType<typeof setInterval> | undefined;
-    let soon: ReturnType<typeof setTimeout> | undefined;
+    let timer: ReturnType<typeof setTimeout> | undefined;
     /** Goes up each time it is told to look, so an answer from before that does not stop it. */
     let told = 0;
+    let gone = false;
     const down = () => {
       pressed = true;
     };
@@ -45,37 +43,32 @@ function useMouse(land: Land) {
     const see = async () => {
       if (busy) return;
       busy = true;
+      clearTimeout(timer);
       const asked = told;
+      let next: number | null = LOOKS;
       try {
         const at = await api.petPointer();
         const over = !!at && !!document.elementFromPoint(at[0], at[1])?.closest(PARTS);
         const speaks = !!document.querySelector('.petbubble');
         const now = look(was, { at: at ? [at[0], at[1]] : was.at, over, pressed, speaks });
-        const comes = !!at && hasMoved(was.at, [at[0], at[1]]) && isNear([at[0], at[1]]);
+        if (at) next = nextLook(farFrom([at[0], at[1]]), hasMoved(was.at, [at[0], at[1]]), !!at[2] || now.takes);
         if (now.takes !== was.takes) await api.petTakes(now.takes);
         was = now;
         land.points(at && [at[0], at[1]], !!at?.[2]);
         // Something you carry over the edge stays in your hand until you let go.
         const here = !!at || now.takes;
         setMouse((m) => (m.here === here && m.takes === now.takes ? m : { here, takes: now.takes }));
-        if (!here && asked === told) stop();
-        else if (comes) soon = setTimeout(() => void see(), SOON);
+        if (!here && asked === told) next = null;
       } catch {
         // It looks again in a moment.
       } finally {
         busy = false;
+        if (!gone && next !== null) timer = setTimeout(() => void see(), next);
       }
     };
-    const stop = () => {
-      clearInterval(timer);
-      clearTimeout(soon);
-      timer = undefined;
-    };
-    let gone = false;
     const start = () => {
       if (gone) return;
       told++;
-      timer ??= setInterval(() => void see(), LOOKS);
       void see();
     };
     const off = listen('pet-look', start);
@@ -86,7 +79,7 @@ function useMouse(land: Land) {
     addEventListener('pointercancel', up);
     return () => {
       gone = true;
-      stop();
+      clearTimeout(timer);
       void off.then((f) => f());
       removeEventListener('pointerdown', down);
       removeEventListener('pointerup', up);

@@ -9,6 +9,7 @@ use objc2::{
 use objc2_app_kit::NSEvent;
 use objc2_foundation::{NSArray, NSDictionary, NSNumber, NSString, ns_string};
 use serde::Serialize;
+use std::sync::atomic::{AtomicU32, Ordering};
 
 type Record = NSDictionary<NSString, AnyObject>;
 
@@ -16,6 +17,8 @@ type Record = NSDictionary<NSString, AnyObject>;
 unsafe extern "C-unwind" {
     /// Needs no permission. Without the one for recording the screen, macOS leaves out the titles.
     fn CGWindowListCopyWindowInfo(option: u32, relative: u32) -> *mut NSArray<Record>;
+    /// How often something happened since you signed in. Only a number, and it needs no permission either.
+    fn CGEventSourceCounterForEventType(state: i32, event: u32) -> u32;
 }
 /// Only what shows on a screen now, and not the desktop with its icons.
 const SHOWN: u32 = 1 | 16;
@@ -123,9 +126,14 @@ pub fn seen() -> Vec<Win> {
     })
 }
 
-/// Whether a button of the mouse is down, in any app.
+/// Whether a button of the mouse is down in any app, or the left one was since the last time anyone asked. The pet
+/// looks so seldom while you are far away that it would miss a short press.
 pub fn pressed() -> bool {
-    NSEvent::pressedMouseButtons() != 0
+    static LAST: AtomicU32 = AtomicU32::new(0);
+    // SAFETY: it takes two numbers and gives one. These stand for all of this session, and for the left button.
+    let presses = unsafe { CGEventSourceCounterForEventType(0, 1) };
+    let new = LAST.swap(presses, Ordering::Relaxed) != presses;
+    new || NSEvent::pressedMouseButtons() != 0
 }
 
 #[cfg(test)]
