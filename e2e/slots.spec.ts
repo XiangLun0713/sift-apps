@@ -11,6 +11,8 @@ test('a group stands under the PRs, and up and down go through both', async ({ s
   await expect(page.locator('#rows .row')).toHaveCount(6);
   await expect(page.locator('#rows')).not.toContainText('Empty group');
   await expect(page.locator('#rows')).not.toContainText('Branches');
+  // Before Sift has chosen the first PR, a press only goes to that one.
+  await expect(row(sift, 'Tidy the docs')).toHaveAttribute('aria-current', 'true');
   for (let i = 0; i < 4; i++) await sift.press('ArrowDown');
   await expect(row(sift, 'Move the table')).toHaveAttribute('aria-current', 'true');
   await expect(sift.brief).toHaveText('Why the table should move');
