@@ -4,6 +4,7 @@ import { opening } from '../List';
 import type { Command } from '../Palette';
 import { placeOf } from '../panels/layouts';
 import type { Here } from '../search/results';
+import { reviewedNow } from '../service/said';
 import { onceDrawn } from './useScroll';
 import type { Sift } from './useSift';
 
@@ -244,11 +245,12 @@ export function commandsOf(s: Sift): Command[] {
 }
 
 /** Every PR in your lists, for ⌘K. */
-export const everyPr = ({ queue, rows, moves, goTo }: Sift): Here[] =>
+export const everyPr = ({ config, queue, rows, moves, goTo }: Sift): Here[] =>
   ([['queue', queue.items] as const, ['mine', queue.mine] as const] as const).flatMap(([v, all]) =>
     all.flatMap((i) =>
       i.prs.map((pr) => ({
         pr,
+        said: reviewedNow(pr.raw, config.service),
         go: (spot) => {
           rows.setFocus(null);
           rows.fit(null);

@@ -33,7 +33,14 @@ export type RawPr = {
   changedSince?: boolean;
   viewerLatestReview: { state: string; submittedAt: string; commit: { oid: string } | null } | null;
   reviewRequests: { nodes: { requestedReviewer: { login?: string; slug?: string } | null }[] };
-  latestReviews: { nodes: { author: { login: string; __typename?: string } | null; state: string }[] };
+  /** `commit` is the code a review was written on. A queue from before Sift asked for it has none. */
+  latestReviews: {
+    nodes: {
+      author: { login: string; __typename?: string } | null;
+      state: string;
+      commit?: { oid: string } | null;
+    }[];
+  };
   /** When a review was asked for, and when the PR left draft. A queue from before Sift asked for it has none. */
   timelineItems?: {
     nodes: {

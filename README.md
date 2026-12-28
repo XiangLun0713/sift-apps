@@ -67,7 +67,7 @@ Then it asks which repositories to show, and when Claude may read them. You can 
 - A fast lane for low-risk changes with green checks and no bugs found by a second read.
 - Sort by who it unblocks, or fit the list into 10 or 20 minutes. In focus mode, Sift takes you through them one at a time.
 - Snooze until tomorrow or the next push. The menu bar shows how many are waiting.
-- `⌘K` finds any pull request in your repositories, every action, and any line in the diffs of your lists. Narrow it with `risk:high`, `from:kim`, `checks:failing` or `file:auth`, or ask in plain words and Claude writes the filters.
+- `⌘K` finds any pull request in your repositories, every action, and any line in the diffs of your lists. Narrow it with `risk:high`, `from:kim`, `checks:failing`, `file:auth` or `said:service`, or ask in plain words and Claude writes the filters.
 
 **Reviewing**
 
@@ -129,9 +129,10 @@ Then it asks which repositories to show, and when Claude may read them. You can 
 | `B` `T`   | Description, Claude's take     | `C`         | Comment                              |
 | `⌘K` `⌘F` | Search PRs, find in the diff   | `⌘⏎`        | Post                                 |
 | `Q`       | Next question                  | `Y` `C`     | It's fine, or ask the author         |
-| `1` `2`   | To review, yours               | `Z`         | Undo                                 |
+| `⌘1` `⌘2` | To review, yours               | `Z`         | Undo                                 |
 | `I` `⇧G`  | Who uses a name, guard a line  | `K`         | Turn a comment into a script         |
 | `L`       | Layout                         | `P`         | The pet                              |
+| `1` … `9` | Go to a panel by its number     | `⌘B` `⌘J`   | Fold the left side, the bottom       |
 
 `?` shows all of them.
 

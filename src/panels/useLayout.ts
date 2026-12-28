@@ -295,6 +295,8 @@ export function useLayout({ selected, pr, stack, running }: Rows, { openSection 
     },
     at: page ? 'today' : seen.at,
     now,
+    /** Your layout, also while a settings page stands in front of it. */
+    mine,
     /** The built-in layouts in which you moved something. */
     changed: (id: string) => isLayout(id) && isChanged(id, id === seen.at ? base : layoutOf({ ...seen, at: id })),
     putBack: () => {
