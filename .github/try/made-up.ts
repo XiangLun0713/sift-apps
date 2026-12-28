@@ -1,0 +1,35 @@
+/** Temporary: Sift's own page with made-up pull requests, but the real terminal behind it. Taken out before the pull request. */
+import { fakeScript } from '../../e2e/fake';
+import { world as start } from '../../e2e/world';
+
+const world = structuredClone(start);
+world.settings.terminal = true;
+const away = (s: string) => s.replaceAll('__TAURI_', '__MADE_');
+const own = `
+const made = window.__MADE_INTERNALS__, real = window.__TAURI_INTERNALS__, invoke = made.invoke, said = [];
+const REAL = ['stand_terminal', 'go_to_terminal', 'save_settings'];
+made.invoke = (c, a) => {
+  if (!REAL.includes(c)) return invoke(c, a);
+  if (c === 'save_settings') invoke(c, a);
+  return real.invoke(c, a).catch((e) => { said.push(c + ' failed: ' + e); throw e; });
+};
+real.invoke('plugin:event|listen', { event: 'terminal', target: { kind: 'Any' }, handler: real.transformCallback((e) => { said.push('from the terminal: ' + e.payload); window.__fake.fire('terminal', e.payload); }) }).catch((e) => said.push('listen: ' + e));
+addEventListener('error', (e) => said.push('error: ' + e.message));
+const SHELL = { terminal_hear: { out: '__CHANNEL__:1' }, terminal_look: {}, terminal_start: { n: 1, own: false, size: { cols: 80, rows: 24 }, out: '__CHANNEL__:2' }, terminal_write: { id: 0, text: 'touch /tmp/broken-in\\r' }, terminal_size: { id: 0, size: { cols: 1, rows: 1 } }, terminal_took: { id: 0, bytes: 1 }, terminal_branch: { id: 0 }, terminal_end: { id: 0, sure: true }, terminal_pass: { what: 'back' } };
+let tried = [];
+const attack = async () => { tried = []; for (const [c, a] of Object.entries(SHELL)) tried.push(c + ': ' + (await real.invoke(c, a).then((r) => 'WORKED ' + JSON.stringify(r), (e) => 'refused, ' + e))); };
+setTimeout(attack, 2000);
+const copy = (text) => { const t = document.createElement('textarea'); t.value = text; document.body.append(t); const back = document.activeElement; t.select(); document.execCommand('copy'); t.remove(); back && back.focus && back.focus(); };
+addEventListener('keydown', (e) => {
+  if (e.key === 'F6') { copy(tried.join('\\n')); attack(); }
+  if (e.key === 'F7') { const b = document.getElementById('terminal'); const r = b && b.getBoundingClientRect(); copy(JSON.stringify({ window: [innerWidth, innerHeight], box: r && [r.x, r.y, r.width, r.height], focus: document.activeElement.tagName + '.' + document.activeElement.className, pr: (document.querySelector('#brief h1') || {}).textContent, dialogs: document.querySelectorAll('dialog[open]').length, approvals: window.__fake.calls.filter((c) => /approve|post/.test(c.command)).length, said })); }
+}, true);
+`;
+const dist = `${import.meta.dir}/../../dist`;
+for (const path of new Bun.Glob('*.js').scanSync(dist)) {
+  const file = Bun.file(`${dist}/${path}`);
+  await Bun.write(file, away(await file.text()));
+}
+await Bun.write(`${dist}/made-up.js`, `${away(fakeScript(world))};(() => {${own}})();`);
+const page = Bun.file(`${dist}/index.html`);
+await Bun.write(page, (await page.text()).replace('<head>', '<head><script src="/made-up.js"></script>'));
