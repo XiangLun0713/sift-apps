@@ -1,10 +1,12 @@
 /** The interface, with Bun alone. `dev` serves it while you work, `build` fills dist/, `show <port>` serves dist/ to the tests, and `slots <port>` serves Sift with a made-up feature in every slot. */
-import { rmSync } from 'node:fs';
-import { join } from 'node:path';
+import { cpSync, rmSync } from 'node:fs';
+import { basename, join } from 'node:path';
 import type { BunPlugin } from 'bun';
 
 const root = join(import.meta.dir, '..');
 const dist = join(root, 'dist');
+/** The pictures of the release notes. They are read from Sift itself, because the interface never uses the network. */
+const PICTURES = join(root, 'docs/notes');
 
 /** The type checker of the plugin page. Large, so it is a file of its own that nothing loads until that page is open. */
 const TYPED = 'typed.js';
@@ -25,7 +27,11 @@ async function dev() {
     hostname: 'localhost',
     port: 5199,
     development: { hmr: true, console: true },
-    routes: { '/': page, [`/${TYPED}`]: async () => new Response((await buildTyped())[0]) },
+    routes: {
+      '/': page,
+      '/notes/:name': (req) => new Response(Bun.file(join(PICTURES, basename(req.params.name)))),
+      [`/${TYPED}`]: async () => new Response((await buildTyped())[0]),
+    },
   });
   console.log(`The interface is at ${url}`);
 }
@@ -48,6 +54,7 @@ export async function build(outdir = dist, plugins: BunPlugin[] = []) {
     publicPath: '/',
     cssTarget: 'safari26',
   });
+  cpSync(PICTURES, join(outdir, 'notes'), { recursive: true });
   return [...outputs, ...(await buildTyped(outdir)), ...(await buildTerminal(join(outdir, 'terminal')))];
 }
 
