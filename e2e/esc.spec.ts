@@ -187,6 +187,7 @@ test('esc while a word is composed belongs to the text', async ({ sift, page }) 
 test('esc is kept on the first page too', async ({ sift, page }) => {
   await sift.open((w) => {
     w.settings.owners = [];
+    w.settings.repos = null;
   });
   await expect(page.getByRole('heading', { name: 'Welcome to Sift' })).toBeVisible();
   await esc(sift);
