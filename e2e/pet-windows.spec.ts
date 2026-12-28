@@ -282,11 +282,18 @@ test('one that walked under a still pointer leaves the next press to the app bel
 });
 
 test('one that you drop on a pointer that waits for it can be picked up again at once', async ({ sift, page }) => {
+  /** After its next look. */
+  const takes = async () => {
+    await page.clock.runFor(100);
+    return (await sift.calls('pet_takes')).at(-1);
+  };
   await openDesk(sift, {});
   await arrives(sift, FLOOR);
   const { x } = await feet(sift);
   await point(sift, x + 40, FLOOR - 200);
   await point(sift, x + 40, FLOOR - 30);
+  // It gets no press before it has seen your pointer.
+  await expect.poll(takes).toEqual({ takes: true });
   await page.mouse.move(x + 40, FLOOR - 30);
   await page.mouse.down();
   await page.mouse.move(x + 40, FLOOR - 500);
@@ -296,5 +303,5 @@ test('one that you drop on a pointer that waits for it can be picked up again at
   await point(sift, x + 40, FLOOR - 30);
   expect((await sift.calls('pet_takes')).at(-1)).toEqual({ takes: false });
   await arrives(sift, FLOOR);
-  expect((await sift.calls('pet_takes')).at(-1)).toEqual({ takes: true });
+  await expect.poll(takes).toEqual({ takes: true });
 });
