@@ -28,10 +28,9 @@ function Learn({ tell }: { tell: Tools['tell'] }) {
 
 /** How the comments you post are written. */
 export const Comments = ({ sift }: { sift: Sift }) => {
-  const { config } = sift;
   return (
     <SettingPage sift={sift} name="Comments">
-      {({ save, tell }) => (
+      {({ config, save, tell }) => (
         <>
           <Row wide name="Put in front of a comment" note="Says what kind it is, such as a suggestion or a question">
             <Pick value={config.tags} names={TAGS} onPick={(tags) => save({ ...config, tags })} />

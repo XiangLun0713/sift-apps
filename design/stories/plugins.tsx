@@ -16,7 +16,7 @@ const says = (brief: Adds['brief']): Promise<Adds> =>
 /** Each story is a plugin of its own, because the same one is not asked twice. */
 const added = (name: string, answer: () => Promise<Adds>) => () => {
   api.runPlugin = answer;
-  turnOn([{ name, code: name, fills: ['brief'] }]);
+  turnOn([{ id: name, name, code: name, fills: ['brief'] }]);
   return <Added sift={sift} pr={PR} place="brief" />;
 };
 

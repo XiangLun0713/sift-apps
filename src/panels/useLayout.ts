@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { Notices } from '../app/useNotices';
+import type { RemarkState } from '../app/useRemarks';
 import type { Rows } from '../app/useRows';
 import { read } from '../settings';
 import { isPage } from '../shell/slots';
@@ -30,29 +31,32 @@ import {
   type Way,
 } from './layouts';
 import { drawn, type Form, frontOf, isHidden } from './narrow';
-import { LOG, PLUGIN, SECTIONS } from './places';
+import { canTurnOff } from './parts';
+import { COMMENTS, LOG, PLUGIN, pluginName, SECTIONS } from './places';
 import { pressIn } from './press';
 import { useForm } from './useForm';
 import { useKept } from './useKept';
 
 const NAMES = new Map(Object.entries({ ...CORE, ...SECTIONS }));
-const isOn = (plugin: string) => {
-  const on = read<unknown>('plugins', []);
-  return Array.isArray(on) && on.includes(plugin);
+const isIn = (setting: 'plugins' | 'off', id: string) => {
+  const all = read<unknown>(setting, []);
+  return Array.isArray(all) && all.includes(id);
 };
-/** Whether this Sift can fill a panel: it is one of its own, or a plugin that you turned on. */
-export const hasPanel = (id: string) => NAMES.has(id) || (id.startsWith(PLUGIN) && isOn(id.slice(PLUGIN.length)));
+/** Whether this Sift can fill a panel: one of its own that you did not turn off, or a plugin that you turned on. */
+export const hasPanel = (id: string) =>
+  id.startsWith(PLUGIN)
+    ? isIn('plugins', id.slice(PLUGIN.length))
+    : NAMES.has(id) && !(canTurnOff(id) && isIn('off', id));
+/** Whether you turned a panel off, or never turned its plugin on. */
+export const isOff = (id: string) => (id.startsWith(PLUGIN) || NAMES.has(id)) && !hasPanel(id);
 const newId = () => `own-${crypto.getRandomValues(new Uint32Array(2)).join('-')}`;
-
-/** What the window has room for. A panel of a plugin that is off takes none. */
-const fits = (l: Layout): Layout => ({ ...l, right: l.right.filter((id) => !id.startsWith(PLUGIN) || hasPanel(id)) });
 
 export type LayoutState = ReturnType<typeof useLayout>;
 /**
  * Which panel stands where. Only you change it: a repository gets back what you left there, and only once you are in one
  * of its PRs. `text` is the text size.
  */
-export function useLayout(rows: Rows, { openSection }: Shell, notices: Notices, text: number) {
+export function useLayout(rows: Rows, { openSection }: Shell, { saying }: RemarkState, notices: Notices, text: number) {
   const { selected, running } = rows;
   /** The panel in front where the middle shows one at a time. */
   const [last, setTab] = useState('brief');
@@ -62,6 +66,11 @@ export function useLayout(rows: Rows, { openSection }: Shell, notices: Notices, 
   const page = isPage(selected);
   const tab = !page ? last : beside === selected ? 'code' : 'brief';
   const { form, over: asked, setOver } = useForm(text, selected, (next) => reform(next));
+  /** What the window has room for. A panel that is off takes none, but a comment you are writing is never out of sight. */
+  const fits = (l: Layout): Layout => ({
+    ...l,
+    right: l.right.filter((id) => !isOff(id) || (id === COMMENTS && !!saying)),
+  });
   const draw = (l: Layout) => drawn(form === 'wide' ? l : fits(l), form);
   const all = useKept(rows, notices, draw);
   const { kept, seen, base, mine, inside, edit, editPanel } = all;
@@ -80,9 +89,10 @@ export function useLayout(rows: Rows, { openSection }: Shell, notices: Notices, 
     else if (reads && tabs.includes('code')) pick('code');
   };
   const nameOf = (id: string): string | undefined => {
-    // A panel of a plugin that is off keeps its place, but does not stand there empty.
-    if (id.startsWith(PLUGIN)) return hasPanel(id) ? id.slice(PLUGIN.length) : undefined;
-    return NAMES.get(id) ?? (Object.hasOwn(kept.names, id) ? kept.names[id] : undefined);
+    // A panel that is off keeps its place, but does not stand there empty.
+    if (id.startsWith(PLUGIN)) return hasPanel(id) ? pluginName(id) : undefined;
+    if (NAMES.has(id)) return hasPanel(id) ? NAMES.get(id) : undefined;
+    return Object.hasOwn(kept.names, id) ? kept.names[id] : undefined;
   };
   const shared: Shared = {
     name: own?.name ?? PRESETS[isLayout(seen.at) ? seen.at : 'today'].name,

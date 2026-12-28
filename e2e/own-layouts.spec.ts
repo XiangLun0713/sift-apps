@@ -8,10 +8,12 @@ const button = (sift: Sift, name: string | RegExp) => sheet(sift).getByRole('but
 const tile = (sift: Sift, name: string) => sheet(sift).locator('.tiles button', { hasText: name });
 const nameBox = (sift: Sift) => sheet(sift).getByLabel('Name of the layout');
 const codeBox = (sift: Sift) => sheet(sift).getByLabel('Code of a layout');
+/** Comes with Sift. */
+const COUNT = 'plugins/sift/Count files';
 const count = toCode({
   name: 'With numbers',
-  line: toLine(move(preset('today'), 'plugins/Count files', 'right')),
-  names: { 'plugins/Count files': 'Count files' },
+  line: toLine(move(preset('today'), COUNT, 'right')),
+  names: { [COUNT]: 'Count files' },
 });
 
 test('a layout is saved, kept after a restart, shared as a code, removed and added again', async ({ sift, page }) => {
@@ -94,15 +96,14 @@ test('a panel you do not have is named first, and stands in its place once you a
   await button(sift, 'Add').click();
   await sift.press('Escape');
   await sift.pick('Change sign-in');
-  await expect(sift.panel('plugins/Count files')).toHaveCount(0);
+  await expect(sift.panel(COUNT)).toHaveCount(0);
   expect((await sift.panel('code').boundingBox())!.width).toBe(1512 - 750);
 
   await sift.settings('Plugins');
-  await sift.brief.getByRole('button', { name: 'Count files' }).click();
-  await sift.diff.getByRole('button', { name: 'Add', exact: true }).click();
+  await sift.brief.getByLabel('Turn on Count files').check();
   await sift.press('Escape');
-  await expect(sift.panel('plugins/Count files')).toHaveAttribute('data-place', 'right');
-  await expect(sift.panel('plugins/Count files')).toContainText('1 files');
+  await expect(sift.panel(COUNT)).toHaveAttribute('data-place', 'right');
+  await expect(sift.panel(COUNT)).toContainText('1 files');
   await sift.press('l');
   await button(sift, 'Copy its code').click();
   const code = await sheet(sift).getByLabel('Code of this layout').inputValue();

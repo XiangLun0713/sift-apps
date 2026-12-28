@@ -245,6 +245,27 @@ test('a layout of your own that you remove gives Today, also where another repos
   await expect(app(sift)).toHaveAttribute('data-layout', 'today');
 });
 
+test('a part you turn off keeps its place in the layout of each repository', async ({ sift }) => {
+  await sift.open();
+  await leaveRight(sift);
+  await goIn(sift, GLOBEX);
+  await sift.choose('Comments', 'Bottom');
+  const turn = async (on: boolean) => {
+    await sift.settings('Plugins');
+    await sift.brief.locator('[data-part="panels/comments"]').getByLabel('Turn on Comments').setChecked(on);
+    await sift.press('Escape');
+  };
+  await turn(false);
+  for (const title of [ACME, GLOBEX]) {
+    await goIn(sift, title);
+    await expect(comments(sift)).toHaveCount(0);
+  }
+  await turn(true);
+  await expect(comments(sift)).toHaveAttribute('data-place', 'bottom');
+  await goIn(sift, ACME);
+  await expect(comments(sift)).toHaveAttribute('data-place', 'right');
+});
+
 test('all of an owner can start with one layout', async ({ sift }) => {
   await sift.open();
   await sift.press('l');

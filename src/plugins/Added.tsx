@@ -13,12 +13,12 @@ type Props = { sift: Sift; pr: Pr; place: Place };
 
 /** What plugins add at the end of a panel, all of it in one block and each under its name. */
 export function Added({ sift, pr, place }: Props) {
-  const plugins = useFillers(place);
+  const plugins = useFillers(place, pr);
   if (!plugins.length) return null;
   return (
     <div className={`added ${place}`}>
-      {plugins.map(({ name, code }) => (
-        <One key={`${name} ${code}`} name={name} code={code} sift={sift} pr={pr} place={place} />
+      {plugins.map(({ id, name, code }) => (
+        <One key={`${id} ${code}`} name={name} code={code} sift={sift} pr={pr} place={place} />
       ))}
     </div>
   );

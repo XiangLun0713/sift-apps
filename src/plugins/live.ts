@@ -3,6 +3,7 @@ import type { Adds, Plugin, PluginPlace, Said } from '../api';
 import type { Pr } from '../model';
 import type { SectionState } from '../shell/slots';
 import { makeRuns } from './runs';
+import { worksOn } from './where';
 
 /**
  * The plugins that are on, and what they have said. Rows, lines and panels each listen for themselves, so an answer
@@ -18,9 +19,10 @@ export const subscribe = (f: () => void) => {
 };
 export const runs = makeRuns(tell);
 
-type On = Pick<Plugin, 'name' | 'code' | 'fills'>;
+/** `only` are the repositories it works in. Without it, that is all of them. */
+export type On = Pick<Plugin, 'name' | 'code' | 'fills'> & { id: string; only?: string[] };
 let on: On[] = [];
-/** From here on only these are drawn anywhere. */
+/** From here on only these are drawn anywhere, in this order. */
 export function turnOn(all: On[]) {
   on = all;
   runs.keepAll(all.map((p) => p.code));
@@ -33,10 +35,10 @@ function useSaying<T>(what: () => T): T {
   return useMemo(() => JSON.parse(said) as T, [said]);
 }
 
-const fillers = (place: PluginPlace) => on.filter((p) => p.fills.includes(place));
-/** The plugins that add something to this place. Known before any of them has spoken, so their room can be kept. */
-export const useFillers = (place: PluginPlace) =>
-  useSaying(() => fillers(place).map(({ name, code }) => ({ name, code })));
+const fillers = (place: PluginPlace, pr: Pr) => on.filter((p) => p.fills.includes(place) && worksOn(p, pr));
+/** The plugins that add something to this place of a PR. Known before any of them has spoken, so their room can be kept. */
+export const useFillers = (place: PluginPlace, pr: Pr) =>
+  useSaying(() => fillers(place, pr).map(({ id, name, code }) => ({ id, name, code })));
 
 /** Words of a plugin, always together with its name. */
 export type Word = { by: string; text: string };
@@ -46,19 +48,19 @@ const addsOf = (code: string, pr: Pr): Adds | null => {
 };
 export const useWords = (pr: Pr): Word[] =>
   useSaying(() =>
-    fillers('list').flatMap((p) => (addsOf(p.code, pr)?.list ?? []).map((text) => ({ by: p.name, text }))),
+    fillers('list', pr).flatMap((p) => (addsOf(p.code, pr)?.list ?? []).map((text) => ({ by: p.name, text }))),
   );
 
 /** By the number of the line in the new file. */
 export type LineMarks = Map<number, Word[]>;
 /** What plugins say about the lines of this PR, by file. */
 export function useMarks(pr: Pr): Map<string, LineMarks> {
-  const plugins = useFillers('code');
+  const plugins = useFillers('code', pr);
   useEffect(() => {
     if (pr.files) for (const p of plugins) void runs.run(p.code, pr, true);
   }, [plugins, pr]);
   const all = useSaying(() =>
-    fillers('code').flatMap((p) => (addsOf(p.code, pr)?.code ?? []).map((m) => ({ ...m, by: p.name }))),
+    fillers('code', pr).flatMap((p) => (addsOf(p.code, pr)?.code ?? []).map((m) => ({ ...m, by: p.name }))),
   );
   return useMemo(() => {
     const files = new Map<string, LineMarks>();

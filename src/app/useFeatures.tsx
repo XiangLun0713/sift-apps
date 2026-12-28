@@ -25,7 +25,10 @@ export function useFeatures(sift: Sift, all = FEATURES) {
       })),
   );
   const sections = live.flatMap((f) =>
-    (f.sections?.(sift, f.own) ?? []).filter((s) => !!s).map((s) => ({ ...s, id: `${f.id}/${s.id}` })),
+    (f.sections?.(sift, f.own) ?? [])
+      .filter((s) => !!s)
+      .map((s) => ({ ...s, id: `${f.id}/${s.id}` }))
+      .filter((s) => s.keep || !sift.shell.parts.isOff(s.id)),
   );
   const pages = inOrder(
     live.flatMap((f) =>

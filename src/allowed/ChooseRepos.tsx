@@ -12,7 +12,7 @@ export const aboutRepos = ({ repos, owners }: Config) =>
     : `Until now this was everything of ${and(owners)}. The repositories of the PRs in your lists are ticked.`;
 
 /** Asks which repositories Sift may touch, once. Later they are a page of settings. */
-export function ChooseRepos({ sift: { config, onConfig, queue }, onClose }: { sift: Sift; onClose(): void }) {
+export function ChooseRepos({ sift: { chosen: config, onConfig, queue }, onClose }: { sift: Sift; onClose(): void }) {
   const [chosen, setChosen] = useState(() => config.repos ?? (queue.queue ? inUse(queue.queue) : []));
   const [error, setError] = useState('');
   const save = () => {

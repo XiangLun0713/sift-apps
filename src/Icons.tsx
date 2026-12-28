@@ -70,6 +70,11 @@ export const SearchIcon = () => (
     <path d="M10.4 10.4 14 14" />
   </Icon>
 );
+export const GripIcon = () => (
+  <Icon>
+    <path d="M6 4h.01M10 4h.01M6 8h.01M10 8h.01M6 12h.01M10 12h.01" strokeWidth="2" />
+  </Icon>
+);
 export const MoreIcon = () => (
   <Icon>
     <path d="M3.5 8h.01M8 8h.01M12.5 8h.01" strokeWidth="2" />
