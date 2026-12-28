@@ -112,9 +112,10 @@ test('a test that failed while it was recorded always runs, and a second try tha
   expect(Object.keys(table(lines, all).specs)).toEqual(['e2e/list.spec.ts']);
 });
 
-test('the short ones run first, and one that you changed always runs', () => {
+test('the closest run first, then the shortest, and one that you changed always runs', () => {
   const some = ['e2e/list.spec.ts', 'e2e/open.spec.ts', 'e2e/tall.spec.ts'];
   expect(soon(some, ran, [], 5)).toEqual({ now: some.slice(0, 2), later: some.slice(2) });
+  expect(soon(some, ran, ['src/list/tall.ts'], 9).now).toEqual(['e2e/tall.spec.ts']);
   expect(soon(some, ran, ['e2e/tall.spec.ts'], 5).now).toEqual(['e2e/tall.spec.ts']);
   expect(shares(some, ran)).toEqual(['1/1']);
   expect(shares([], ran)).toEqual([]);

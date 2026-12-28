@@ -102,7 +102,7 @@ export function pick(changes: Change[], ran: Ran, all: Record<string, string>): 
   return { rust, web: true, specs: specs.filter((s) => chosen.has(s)).sort() };
 }
 
-/** The shortest first, for as long as there is time. A spec you changed always runs. */
+/** Those you changed always run. Then come those that ran most of the files you changed, for as long as there is time. */
 export function soon(
   specs: string[],
   ran: Ran,
@@ -111,14 +111,20 @@ export function soon(
 ): { now: string[]; later: string[] } {
   let left = seconds;
   const takes = (s: string) => ran.specs[s]?.[1] ?? 5;
-  const order = [...specs].sort(
-    (a, b) => Number(changed.includes(b)) - Number(changed.includes(a)) || takes(a) - takes(b),
-  );
-  const now = order.filter((s) => {
+  const known = Object.keys(ran.specs);
+  const near = new Map<string, number>();
+  for (const path of changed)
+    for (const who of parse(ran.files[path] ?? '', known).values())
+      // What nearly every test runs says nothing about which is close.
+      if (who.length < known.length) for (const s of who) near.set(s, (near.get(s) ?? 0) + 1);
+  const rank = (s: string) => (changed.includes(s) ? Infinity : (near.get(s) ?? 0));
+  const now: string[] = [];
+  for (const s of specs.toSorted((x, y) => (rank(x) === rank(y) ? takes(x) - takes(y) : rank(y) - rank(x)))) {
+    if (takes(s) > left && now.length && !changed.includes(s)) continue;
     left -= takes(s);
-    return left >= 0 || changed.includes(s);
-  });
-  return { now, later: specs.filter((s) => !now.includes(s)) };
+    now.push(s);
+  }
+  return { now: now.toSorted(), later: specs.filter((s) => !now.includes(s)) };
 }
 
 const git = (...args: string[]) => Bun.spawnSync(['git', ...args], { cwd: root });
