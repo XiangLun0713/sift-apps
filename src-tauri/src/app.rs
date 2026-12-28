@@ -2,6 +2,7 @@
 
 use crate::{
     browser,
+    closing::Closing,
     config::{Config, Reading},
     links::{self, Link, Spot},
     notify,
@@ -61,6 +62,7 @@ pub fn update(app: &AppHandle, change: impl FnOnce(&mut Shell)) {
 
 pub fn reveal(app: &AppHandle) {
     if let Some(w) = app.get_webview_window("main") {
+        app.state::<Closing>().stay();
         let _ = w.show();
         let _ = w.unminimize();
         let _ = w.set_focus();
