@@ -106,6 +106,12 @@ export function useLayout(rows: Rows, { openSection }: Shell, { saying }: Remark
     const id = newId();
     all.choose(id, fromLine(layout.line)!, { saved: [...saved, { ...layout, id }] });
   };
+  /** Adds one, and the layout you are in stays. */
+  const keep = (layout: Shared) => {
+    const id = newId();
+    all.change({ ...kept, saved: [...saved, { ...layout, id }] });
+    return id;
+  };
   const pick = (id: string) => (page ? setBeside(id === 'code' ? selected : null) : setTab(id));
   // Focus mode has no list to lay over the rest.
   const small = form === 'one' && !running;
@@ -168,6 +174,17 @@ export function useLayout(rows: Rows, { openSection }: Shell, { saying }: Remark
     /** The one you are in, to give away or to keep under a name. */
     shared,
     add,
+    /** Your own as they are kept, and not as you left them in a repository. */
+    yours: saved,
+    keep,
+    /** Puts another one in place of one of yours. With `copy`, the one before stays under that name. */
+    swap: (id: string, layout: Shared, copy: string | null) =>
+      all.change({
+        ...kept,
+        saved: saved.flatMap((s) =>
+          s.id === id ? [{ ...layout, id }, ...(copy ? [{ ...s, name: cleanName(copy), id: newId() }] : [])] : [s],
+        ),
+      }),
     saveAs: (name: string) => add({ ...shared, name: cleanName(name) || shared.name }),
     rename: (name: string) =>
       all.change({

@@ -7,6 +7,7 @@ import { drafting } from './api/drafting';
 import { guess } from './api/guess';
 import { judgement } from './api/judgement';
 import { links } from './api/links';
+import { market } from './api/market';
 import { open } from './api/open';
 import { own } from './api/own';
 import { pet } from './api/pet';
@@ -30,6 +31,7 @@ export type { Door, Permission, Suggestion } from './api/doors';
 export type { Decision, Opened, Score, Sealed, ToGuess } from './api/guess';
 export type { KnownPr, Later, ScarsPage, Suggested, TastePage } from './api/judgement';
 export type { LinkPlace } from './api/links';
+export type { Market } from './api/market';
 export type { Branch, BranchLook, NewPr, Pushed } from './api/open';
 export type { Behind, EditNow, Given, Label, Plan, Reviewer, Way } from './api/own';
 export type { PetAsk, PetGround, PetNow } from './api/pet';
@@ -55,6 +57,7 @@ export const api = {
   ...guess,
   ...judgement,
   ...links,
+  ...market,
   ...open,
   ...own,
   ...pet,

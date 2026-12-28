@@ -159,6 +159,7 @@ mod tests {
         "plan_repos",
         "set_waiting",
         "clashes",
+        "market",
         "plugins",
         "save_plugin",
         "bring_back_plugin",

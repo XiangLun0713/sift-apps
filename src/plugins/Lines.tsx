@@ -4,6 +4,8 @@ import type { Plugin } from '../api';
 import { onceDrawn } from '../app/useScroll';
 import type { Sift } from '../app/useSift';
 import { GripIcon } from '../Icons';
+import { Newer } from '../market/open';
+import { useOrigin } from '../market/store';
 import { called, type Pr } from '../model';
 import { CORE } from '../panels/layouts';
 import { canTurnOff, PARTS } from '../panels/parts';
@@ -55,6 +57,7 @@ export function PluginLine({ plugin, plugins, sift, prs, sort }: Props) {
   const on = isOn(plugin);
   const open = picked === id && !problem;
   const only = plugins.worksIn(id);
+  const origin = useOrigin('plugins', id);
   /** What was pressed goes away with its line's other form, so the cursor goes to what stands there now. */
   const then = (done: Promise<void>, to: string) =>
     void done.then(() => onceDrawn(() => document.querySelector<HTMLElement>(`[data-plugin="${id}"] ${to}`)?.focus()));
@@ -101,7 +104,7 @@ export function PluginLine({ plugin, plugins, sift, prs, sort }: Props) {
           onClick={() => plugins.pick(plugin)}
         >
           <span id={label}>
-            <b>{name}</b> <Mark>{shipped ? 'Comes with Sift' : 'Yours'}</Mark>
+            <b>{name}</b> <Mark>{shipped ? 'Comes with Sift' : origin ? 'From the marketplace' : 'Yours'}</Mark>
           </span>
           <span id={about}>
             {problem ? (
@@ -128,6 +131,7 @@ export function PluginLine({ plugin, plugins, sift, prs, sort }: Props) {
           />
         )}
       </div>
+      {!shipped && <Newer sift={sift} kind="plugins" id={id} />}
       {open && (on || !shipped) && (
         <div className="pset">
           {on && <Where plugins={plugins} plugin={plugin} sift={sift} />}

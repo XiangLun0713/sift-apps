@@ -79,6 +79,11 @@
   border-radius: var(--radius-small);
   box-shadow: inset 0 0 0 1px var(--dim);
 }
+.plugmore {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
 .wrong {
   color: var(--high);
   overflow-wrap: anywhere;

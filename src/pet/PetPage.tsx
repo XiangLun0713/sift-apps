@@ -1,11 +1,16 @@
+import type { Sift } from '../app/useSift';
 import { keyLabel } from '../keys';
+import { Newer, ToMarket } from '../market/open';
+import { useOrigin } from '../market/store';
 import { Pick, Row, Switch } from '../settingParts';
 import { type Kind, KINDS, LEVELS } from './news';
 import { PetArt } from './PetArt';
 import { type PetState, PLACES } from './usePet';
 
 /** Whether it shows, where it lives, how it moves and what it speaks up about. */
-export function PetPage({ own }: { own: PetState }) {
+export function PetPage({ sift, own }: { sift: Sift; own: PetState }) {
+  const { pet } = own.pets;
+  const origin = useOrigin('pets', pet.id);
   return (
     <>
       <h1>Pet</h1>
@@ -71,6 +76,9 @@ export function PetPage({ own }: { own: PetState }) {
           New pet
         </button>
       </div>
+      {origin && <p className="mid">{pet.name} is from the marketplace.</p>}
+      <Newer sift={sift} kind="pets" id={pet.id} />
+      <ToMarket sift={sift} kind="pets" />
       <h2>What it tells you</h2>
       <p className="mid">Speak is a sentence. Count is a number on the pet, until you ask what changed.</p>
       <div className="petset">
