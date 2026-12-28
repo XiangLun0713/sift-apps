@@ -65,11 +65,11 @@ for (const density of ['comfortable', 'compact'])
         if (all.length) found[at] = all;
       };
       const narrow = await strip(page).isVisible();
-      await sift.press('2');
+      await sift.press('Meta+2');
       await look('the list');
       await list(page).locator('.row', { hasText: 'My ready change' }).click();
       await look('your PR');
-      await sift.press('1');
+      await sift.press('Meta+1');
       await list(page).locator('.row', { hasText: 'Change sign-in' }).click();
       await look('the brief');
       if (narrow) await tab(page, 'Code').click();
@@ -189,10 +189,10 @@ test('every key that goes somewhere brings it to the front', async ({ sift, page
   await expect(list(page)).toBeVisible();
   await sift.press('\\');
   await expect(list(page)).toBeHidden();
-  await sift.press('2');
+  await sift.press('Meta+2');
   await expect(list(page)).toContainText('My ready change');
   await expect(list(page)).toBeVisible();
-  await sift.press('1');
+  await sift.press('Meta+1');
   await expect(list(page)).toContainText('Change sign-in');
   await list(page).locator('.row', { hasText: 'Change sign-in' }).click();
   await sift.press('ArrowRight');

@@ -54,7 +54,7 @@ const keptAs = (kept: Kept, at: string, l: Layout): Kept =>
 
 export type LayoutState = ReturnType<typeof useLayout>;
 /** Which panel stands where. Only you change it: nothing here looks at the PR. `text` is the text size. */
-export function useLayout({ selected }: Rows, { openSection }: Shell, text: number) {
+export function useLayout({ selected, running }: Rows, { openSection }: Shell, text: number) {
   const [raw, save] = useSetting<unknown>('panels', null);
   const kept = useMemo<Kept>(() => toKept(raw) ?? old(), [raw]);
   const mine = useMemo(() => layoutOf(kept), [kept]);
@@ -93,7 +93,11 @@ export function useLayout({ selected }: Rows, { openSection }: Shell, text: numb
   const pick = (id: string) => (page ? setBeside(id === 'code' ? selected : null) : setTab(id));
   /** What the window has room for. A panel of a plugin that is off takes none. */
   const fits = { ...now, right: now.right.filter((id) => !id.startsWith(PLUGIN) || hasPanel(id)) };
-  const { form, over, setOver } = useForm(text, selected, (next) => {
+  const {
+    form,
+    over: asked,
+    setOver,
+  } = useForm(text, selected, (next) => {
     const { tabs, ...l } = drawn(fits, next);
     const at = document.activeElement?.closest<HTMLElement>('[data-panel]')?.dataset.panel ?? '';
     const front = frontOf({ ...l, tabs }, at);
@@ -103,8 +107,11 @@ export function useLayout({ selected }: Rows, { openSection }: Shell, text: numb
     else if (reads && tabs.includes('code')) pick('code');
   });
   const shown = form === 'wide' ? drawn(now, form) : drawn(fits, form);
+  // Focus mode has no list to lay over the rest.
+  const small = form === 'one' && !running;
+  const over = asked && small;
   /** Lays the list over the rest where it is only a strip. */
-  const lay = useCallback((on: boolean) => setOver(on && form === 'one'), [setOver, form]);
+  const lay = useCallback((on: boolean) => setOver(on && small), [setOver, small]);
   /** The places that stay folded once this panel is in front. */
   const shutAfter = (id: string) => {
     const place = placeOf(shown, id);
@@ -165,8 +172,10 @@ export function useLayout({ selected }: Rows, { openSection }: Shell, text: numb
     shown,
     form,
     /** Whether the list lies over the rest, where it is only a strip. */
-    over: over && form === 'one',
+    over,
     lay,
+    /** Your layout, also while a settings page stands in front of it. */
+    mine,
     /** The built-in layouts in which you moved something. */
     changed: (id: string) => isLayout(id) && isChanged(id, layoutOf({ ...kept, at: id })),
     putBack: () => isLayout(kept.at) && keep(kept.at, preset(kept.at, mine.size)),
@@ -200,6 +209,6 @@ export function useLayout({ selected }: Rows, { openSection }: Shell, text: numb
       openSection(id);
     },
     /** Nothing can be approved while its code is out of sight. */
-    hidesCode: !page && ((over && form === 'one') || isHidden(shown, tab, 'code')),
+    hidesCode: !page && (over || isHidden(shown, tab, 'code')),
   };
 }

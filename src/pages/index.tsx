@@ -67,6 +67,7 @@ export const pages = feature({
         ['About you'],
         ['Language', 'english'],
         ['Folder with your checkouts', 'code path'],
+        ['Your own service', 'ai bot account reviews'],
       ],
       brief: () => <Claude sift={sift} />,
     },

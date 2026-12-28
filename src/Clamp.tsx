@@ -11,7 +11,15 @@ export const Ghosts = ({ rows }: { rows: number }) => (
 );
 
 /** Shows the start of something long, and the rest when you ask. */
-export function Clamp({ children, lines = 9 }: { children: ReactNode; lines?: number }) {
+export function Clamp({
+  children,
+  lines = 9,
+  more = 'Show more',
+}: {
+  children: ReactNode;
+  lines?: number;
+  more?: string;
+}) {
   const inside = useRef<HTMLDivElement>(null);
   const [long, setLong] = useState(false);
   const [open, setOpen] = useState(false);
@@ -33,7 +41,7 @@ export function Clamp({ children, lines = 9 }: { children: ReactNode; lines?: nu
       </div>
       {long && (
         <button type="button" className="btn sm bare" onClick={() => setOpen(!open)}>
-          {open ? 'Show less' : 'Show more'}
+          {open ? 'Show less' : more}
         </button>
       )}
     </div>
