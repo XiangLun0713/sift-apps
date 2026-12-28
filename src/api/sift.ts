@@ -27,6 +27,9 @@ export type Status = {
   missing: number | null;
 };
 
+/** A kind of question, by its name in Rust, and the model that answers it. */
+export type Does = { work: string; model: string };
+
 /** Sift itself. */
 export const sift = {
   status: () => invoke<Status>('status'),
@@ -43,5 +46,6 @@ export const sift = {
   /** Fails with the reason when this sign-in may not read notifications. */
   canHear: () => invoke<void>('can_hear'),
   testAlert: () => invoke<void>('test_alert'),
+  whoDoesWhat: () => invoke<Does[]>('who_does_what'),
   setAtLogin: (on: boolean) => invoke<void>('set_at_login', { on }),
 };

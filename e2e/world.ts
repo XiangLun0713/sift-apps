@@ -265,6 +265,11 @@ export const world = {
     refuses: null as string | null,
   },
   answers: {} as Record<string, unknown>,
+  /** Which model does which kind of work. */
+  does: [
+    ...['Read', 'Find', 'Describe'].map((work) => [work, 'sonnet']),
+    ...['Check', 'Question', 'Draft', 'Verify', 'Word', 'Learn', 'Weigh'].map((work) => [work, 'opus']),
+  ],
   /** Commands that fail, with what they say. */
   fails: {} as Record<string, string>,
   /** Commands that take a while, in milliseconds of the fake clock. */

@@ -19,6 +19,7 @@ export const sift: Part = (world) => {
     can_hear: () => null,
     test_alert: () => null,
     set_at_login: () => null,
+    who_does_what: () => world.does.map(([work, model]) => ({ work, model })),
     set_waiting: () => null,
     newer_version: () => null,
     install_update: () => null,
