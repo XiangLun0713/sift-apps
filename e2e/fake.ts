@@ -21,6 +21,7 @@ import { sift } from './fake/sift';
 import { stack } from './fake/stack';
 import { talking } from './fake/talking';
 import { uses } from './fake/uses';
+import { weigh } from './fake/weigh';
 import { work } from './fake/work';
 import type { World } from './world';
 
@@ -61,6 +62,7 @@ const PARTS: Part[] = [
   stack,
   talking,
   uses,
+  weigh,
   work,
 ];
 /** What a page runs before it loads, so that it talks to a made-up Rust side. */

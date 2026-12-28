@@ -22,6 +22,7 @@ import { sift } from './api/sift';
 import { stack } from './api/stack';
 import { talking } from './api/talking';
 import { uses } from './api/uses';
+import { weigh } from './api/weigh';
 import { work } from './api/work';
 
 export type { AfterState, By, FailedCheck, Merged } from './api/after';
@@ -44,6 +45,7 @@ export type { Status } from './api/sift';
 export type { Stack, StackLayer } from './api/stack';
 export type { Extra, Reaction, Remark } from './api/talking';
 export type { Found, Use } from './api/uses';
+export type { Answer, Answers, Rating, Truer, Weighed } from './api/weigh';
 export type { Mark, StoredDrafts } from './api/work';
 
 export const api = {
@@ -70,5 +72,6 @@ export const api = {
   ...stack,
   ...talking,
   ...uses,
+  ...weigh,
   ...work,
 };

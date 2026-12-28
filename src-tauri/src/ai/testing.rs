@@ -121,6 +121,18 @@ fn answer() -> Value {
     } })
 }
 
+/// Does some work while the program that stands in gives this answer. Tells how it was started, too.
+pub fn answering<T>(said: &Value, work: impl FnOnce() -> T) -> (T, Vec<Start>) {
+    let answer = json!({ "structured_output": said, "total_cost_usd": 0.25 });
+    let program = StandIn::saying(&answer.to_string());
+    HERE.set(Some(Claude {
+        program: Some(program.program()),
+    }));
+    let done = work();
+    HERE.set(None);
+    (done, program.starts())
+}
+
 /// Asks one question, and compares every start of the program, the key and what came out with `today.json`. That file
 /// was written by the code from before there was a door, so nobody pays again for an answer they have. When you change
 /// a prompt or a model on purpose, put in what the failure says, and think about `VERSION`.

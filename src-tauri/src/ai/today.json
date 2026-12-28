@@ -128,5 +128,17 @@
       }
     ],
     "stored": "3c9c6a2e7db0bc4a1d59420f"
+  },
+  "weigh": {
+    "gives": "db4c4746e65d0188db442892",
+    "key": "weigh:1:#7:87377ef1cbf50e6c81360fbe",
+    "starts": [
+      {
+        "args": "-p --effort medium --tools \"\" --setting-sources project --model opus --strict-mcp-config --disable-slash-commands --no-session-persistence --system-prompt hash:36368134cf027eea378fc5f9 --json-schema hash:58f4bb0dec61841db681448b --output-format json",
+        "code": false,
+        "question": "7603718ae3b5319efbd64eec"
+      }
+    ],
+    "stored": "db4c4746e65d0188db442892"
   }
 }

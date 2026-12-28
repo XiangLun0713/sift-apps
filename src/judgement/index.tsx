@@ -1,6 +1,9 @@
 import { useEffect } from 'react';
 import type { Sift } from '../app/useSift';
 import { feature } from '../feature';
+import { Differences } from '../weigh/Differences';
+import { useWeigh } from '../weigh/useWeigh';
+import { WeighPart } from '../weigh/WeighPart';
 import { FoundList } from './FoundList';
 import { Scars } from './Scars';
 import { LatestGuesses, ScorePart } from './ScorePart';
@@ -18,7 +21,8 @@ function useLook({ rows: { pr }, guess: { look } }: Sift) {
 }
 function useJudgement(sift: Sift) {
   useLook(sift);
-  return useMaking(sift);
+  const weigh = useWeigh(sift);
+  return { ...useMaking(sift), weigh };
 }
 
 /** What Sift takes from your own decisions. */
@@ -51,15 +55,18 @@ export const judgement = feature({
       name: 'Your judgement',
       group: 'Work',
       at: 5,
+      finds: [['Try a second judgement of risk', 'rating claude reads the code']],
       brief: () => (
         <>
           <h1>Your judgement</h1>
           <ScorePart score={sift.guess.score} />
           <Taste ai={sift.config.reading !== 'off'} />
+          <WeighPart weigh={making.weigh} />
         </>
       ),
       code: () => (
         <div className="judge">
+          <Differences weigh={making.weigh} onPr={sift.moves.openRef} />
           <LatestGuesses score={sift.guess.score} />
           <Scars sift={sift} />
           <ScriptList sift={sift} making={making} />

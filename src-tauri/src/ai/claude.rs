@@ -32,9 +32,13 @@ pub fn program() -> Result<PathBuf, String> {
 fn model(work: Work) -> &'static str {
     match work {
         Work::Read | Work::Find | Work::Describe => "sonnet",
-        Work::Check | Work::Question | Work::Draft | Work::Verify | Work::Word | Work::Learn => {
-            "opus"
-        }
+        Work::Check
+        | Work::Question
+        | Work::Draft
+        | Work::Verify
+        | Work::Word
+        | Work::Learn
+        | Work::Weigh => "opus",
     }
 }
 

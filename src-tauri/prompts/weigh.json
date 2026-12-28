@@ -1,0 +1,62 @@
+{
+ "type": "object",
+ "additionalProperties": false,
+ "required": ["stored", "reach", "fails", "undo", "test"],
+ "properties": {
+  "stored": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": ["word", "path", "line", "code"],
+   "properties": {
+    "word": { "enum": ["no", "yes"] },
+    "path": { "type": "string" },
+    "line": { "type": "integer" },
+    "code": { "type": "string" }
+   }
+  },
+  "reach": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": ["word", "path", "line", "code"],
+   "properties": {
+    "word": { "enum": ["inside", "users", "anyone", "check"] },
+    "path": { "type": "string" },
+    "line": { "type": "integer" },
+    "code": { "type": "string" }
+   }
+  },
+  "fails": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": ["word", "path", "line", "code"],
+   "properties": {
+    "word": { "enum": ["loud", "quiet"] },
+    "path": { "type": "string" },
+    "line": { "type": "integer" },
+    "code": { "type": "string" }
+   }
+  },
+  "undo": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": ["word", "path", "line", "code"],
+   "properties": {
+    "word": { "enum": ["yes", "partly", "no"] },
+    "path": { "type": "string" },
+    "line": { "type": "integer" },
+    "code": { "type": "string" }
+   }
+  },
+  "test": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": ["word", "path", "line", "code"],
+   "properties": {
+    "word": { "enum": ["yes", "no"] },
+    "path": { "type": "string" },
+    "line": { "type": "integer" },
+    "code": { "type": "string" }
+   }
+  }
+ }
+}
