@@ -296,13 +296,15 @@ test('it all fits the smallest window with the largest text', async ({ sift, pag
   await page.addInitScript(() => localStorage.setItem('sift.text', '18'));
   await sift.open();
   await leaveRight(sift);
-  // What this layout has too little room for by itself is not about coming back to it.
-  const before = await faults(page);
   await goIn(sift, GLOBEX);
   await sift.choose('Comments', 'Bottom');
   await goIn(sift, ACME);
   await expect(sift.toast).toContainText('The layout you left in acme/web');
-  expect(await faults(page)).toEqual(before);
+  // Until the file has been on screen, its name stands on one line, which may be cut off.
+  await page.clock.runFor(2_000);
+  await expect(sift.brief).toContainText('Every changed file has been on your screen.');
+  await expect(sift.toast).toContainText('The layout you left in acme/web');
+  expect(await faults(page)).toEqual([]);
   const toast = (await sift.toast.boundingBox())!;
   expect(toast.x).toBeGreaterThanOrEqual(0);
   expect(toast.x + toast.width).toBeLessThanOrEqual(1100);
