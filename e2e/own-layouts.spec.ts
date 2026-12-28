@@ -74,9 +74,10 @@ test('a broken code says so and changes nothing, and Esc closes one thing at a t
   const kept = () => page.evaluate(() => JSON.stringify(localStorage));
   // Sift keeps the pets once, right after it starts.
   await expect.poll(kept).toContain('sift.pets.kept');
-  const before = await kept();
   await sift.press('l');
   await button(sift, 'Add one from a code').click();
+  // That you used the layouts is noted by now, for the tips of the help.
+  const before = await kept();
   await codeBox(sift).fill(`${count.slice(0, -20)}`);
   await expect(sheet(sift)).toContainText('That is not the code of a layout');
   await sift.press('Enter');

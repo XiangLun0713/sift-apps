@@ -18,10 +18,15 @@ export function remember(what: string) {
   if (!all.includes(what)) store('tried', [...all, what]);
 }
 
+const goneTo = (id: string) => `card:${id}`;
+export const rememberGone = (id: string) => remember(goneTo(id));
+
 /** What says that you have done what a card is about. */
-function signsOf({ place, keys }: Card): string[] {
+function signsOf({ id, place, keys }: Card): string[] {
   const first = keys[0];
+  // Going there is all that can be seen of some.
   return [
+    goneTo(id),
     ...(CORE.includes(place) ? [] : [place.replace(/^find:/, '')]),
     ...(first && !LEADS.includes(first) ? [first] : []),
   ];

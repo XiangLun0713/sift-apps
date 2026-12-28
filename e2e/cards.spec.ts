@@ -58,6 +58,8 @@ for (const group of GROUPS)
             await expect(search.getByRole('textbox'), id).not.toHaveValue('');
             if (what !== 'layouts') await expect(search.locator('.o.on kbd'), id).toHaveText(label);
           } else await expect(search.locator('.o.on .z'), id).toHaveText(what);
+          // Long enough for a search on GitHub, had it asked for one.
+          await sift.page.clock.runFor(1_000);
           await sift.press('Escape');
           continue;
         }
@@ -68,7 +70,7 @@ for (const group of GROUPS)
       await expect(marked(sift), id).toHaveCount(0);
     }
     // Going to all of them has sent and changed nothing.
-    for (const command of ['post_review', 'save_settings', 'merge', 'find'])
+    for (const command of ['review', 'draft_review', 'save_settings', 'merge', 'find_prs', 'find_filters'])
       expect(await sift.calls(command)).toEqual([]);
   });
 
@@ -83,7 +85,7 @@ test('with the settings open, the way goes back to the PR first, and then on', a
   await expect(way(sift)).toHaveText('Take me there');
   await sift.press('Enter');
   await expect(sift.dialog('Search').locator('.o.on')).toHaveText('ApproveA');
-  expect(await sift.calls('post_review')).toEqual([]);
+  expect(await sift.calls('review')).toEqual([]);
 });
 
 test('what is off is never turned on by the help. It takes you to the switch', async ({ sift, page: window }) => {
@@ -152,10 +154,8 @@ test('“Show me” plays once, and a step at a time for who wants less motion',
 });
 
 test('a tip is something you never used, and never the same twice in a row', async ({ sift, page: window }) => {
-  const but = ['snooze', 'draft'];
-  const used = ALL.flatMap((c) =>
-    but.includes(c.keys[0]!) ? [] : [c.place, c.place.slice('find:'.length), c.keys[0]],
-  );
+  const fresh = ['snooze', 'draft-a-review'];
+  const used = ALL.filter((c) => !fresh.includes(c.id)).map((c) => `card:${c.id}`);
   await window.addInitScript((all) => {
     if (!localStorage.getItem('sift.tried')) localStorage.setItem('sift.tried', JSON.stringify(all));
   }, used);
@@ -164,17 +164,12 @@ test('a tip is something you never used, and never the same twice in a row', asy
   const title = card(sift).locator('h4');
   const tip = help(sift).getByRole('button', { name: "Something I haven't tried" });
   await tip.click();
-  const first = (await title.textContent())!;
-  expect([
-    'Put a PR away for later',
-    'Let Claude draft a review',
-    'Comment on a line',
-    'Fit the list into your time',
-  ]).toContain(first);
-  for (let i = 0; i < 6; i++) {
-    const before = (await title.textContent())!;
+  const [one, other] = ['Put a PR away for later', 'Let Claude draft a review'];
+  await expect(title).toHaveText(/^(Put a PR away for later|Let Claude draft a review)$/);
+  for (let i = 0; i < 4; i++) {
+    const next = (await title.textContent()) === one ? other! : one!;
     await tip.click();
-    await expect(title).not.toHaveText(before);
+    await expect(title).toHaveText(next);
   }
   // Using it, in whatever way, takes it out.
   await sift.press('Escape');

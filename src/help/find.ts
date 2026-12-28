@@ -17,7 +17,7 @@ const textOf = (c: Card) => [c.when, ...c.steps].join(' ').replace(/\[(\w+)\]/g,
 function worth(card: Card, word: string) {
   const { id, title, words, group } = card;
   const name = title.toLowerCase();
-  if (name.startsWith(word) || name.includes(` ${word}`)) return 4;
+  if (name.startsWith(word) || name.includes(` ${word}`)) return id.includes(word) ? 5 : 4;
   if ([id.replaceAll('-', ' '), ...words].some((w) => w.startsWith(word) || w.includes(` ${word}`))) return 3;
   if (`${title} ${words.join(' ')} ${group}`.toLowerCase().includes(word)) return 2;
   return textOf(card).toLowerCase().includes(word) ? 1 : 0;

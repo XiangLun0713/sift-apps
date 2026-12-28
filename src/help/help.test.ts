@@ -17,7 +17,7 @@ test('a key finds the cards that use it, and the one it belongs to comes first',
   expect(cardsFor('⇧G').map((c) => c.id)).toEqual(['guard-a-line']);
   expect(keysFor('s').groups.flatMap((g) => g.rows.map(([what]) => what))).toEqual(['Snooze, or wake']);
   expect(cardsFor('snooze')[0]?.id).toBe('snooze');
-  expect(cardsFor('no such thing')).toEqual([]);
+  expect(cardsFor('zebra crossing')).toEqual([]);
 });
 
 test('a card counts as tried by its place, its action or its first key, and not by a key that leads everywhere', () => {
@@ -25,6 +25,7 @@ test('a card counts as tried by its place, its action or its first key, and not 
   expect(isTried(snooze, ['snooze'])).toBe(true);
   expect(isTried(claude, ['settings'])).toBe(false);
   expect(isTried(claude, ['page:settings/claude'])).toBe(true);
+  expect(isTried(cardOf('day')!, ['card:day'])).toBe(true);
   expect(isTried(cardOf('plans')!, ['Ask before the code'])).toBe(true);
 });
 

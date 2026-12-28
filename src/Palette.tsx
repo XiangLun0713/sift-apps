@@ -68,7 +68,8 @@ export function Palette({ commands, prs, start = '', onPr, onAsk, onClose, onHel
   // eslint-disable-next-line react-hooks/exhaustive-deps -- a plugin can answer while you search
   const local = useMemo(() => look(prs, asked), [prs, asked, tagged]);
   const [remote, setRemote] = useState<{ q: string; all: FoundPr[]; error: string }>({ q: '', all: [], error: '' });
-  const wanted = !menu && !linked.length && !isWrapped(q) && !asked.here && q.length > 1 ? q : '';
+  // What it opened with is in Sift itself, so GitHub is asked only once you type.
+  const wanted = !menu && query !== start && !linked.length && !isWrapped(q) && !asked.here && q.length > 1 ? q : '';
   useEffect(() => {
     if (!wanted) return;
     let live = true;

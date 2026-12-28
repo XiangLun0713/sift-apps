@@ -9,7 +9,7 @@ import { PARTS } from '../panels/parts';
 import { SECTIONS } from '../panels/places';
 import { isPage, pageOf } from '../shell/slots';
 import type { Card } from './card';
-import { remember } from './tried';
+import { rememberGone } from './tried';
 
 /** The button of a card. `note` says why it is not the place itself. With `stays`, the help stays open. */
 export type Way = { name: string; note?: string; stays?: true; run(): void };
@@ -30,11 +30,17 @@ const sectionOf = (id: string) => document.querySelector(`[data-sec="${CSS.escap
 const CLAUDE = pageOf('settings', 'claude');
 
 /** Where a card leads. When the place is not there now, the way to what has to come first. It never turns anything on. */
-export function wayTo(sift: Sift, features: Features, { place, keys, needs, group }: Card): Way | null {
+export function wayTo(sift: Sift, features: Features, { id, place, keys, needs, group }: Card): Way | null {
   const { rows, moves, sheet, layout, config } = sift;
-  const go = (run: () => void): Way => ({ name: 'Take me there', run });
-  const page = (id: string, setting = '') => {
-    moves.openPage(id, setting);
+  const go = (run: () => void): Way => ({
+    name: 'Take me there',
+    run: () => {
+      rememberGone(id);
+      run();
+    },
+  });
+  const page = (to: string, setting = '') => {
+    moves.openPage(to, setting);
     mark(
       () =>
         (setting ? document.querySelector(`#brief [data-setting="${CSS.escape(setting)}"]`) : null) ??
@@ -85,7 +91,6 @@ export function wayTo(sift: Sift, features: Features, { place, keys, needs, grou
   if (section)
     return go(() => {
       sheet.setPanel(null);
-      remember(place);
       features.goSection(section);
       mark(() => sectionOf(place));
     });
