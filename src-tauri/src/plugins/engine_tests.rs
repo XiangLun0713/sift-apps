@@ -6,6 +6,10 @@ use std::ffi::OsStr;
 
 const CHILD: &str = "SIFT_TEST_PLUGIN";
 
+/// For the tests of one plugin: what it says, without a process of its own.
+pub fn here(code: &str, pr: &Value) -> Answer {
+    Ok(run_here(code, &pr.to_string())?.fit(pr))
+}
 fn try_it(code: &str) -> Answer {
     let pr = json!({ "id": 7, "title": "Tidy", "files": [{ "path": "a.ts", "added": ["x"], "addedAt": [1], "removed": [] }] });
     run_here(code, &pr.to_string())

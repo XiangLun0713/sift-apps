@@ -91,7 +91,7 @@ export const plugins: Part = (world, { keyOf }) => {
         return null;
       };
       // One with "late" in its code takes three seconds, as it does to run.
-      return code.includes('late') ? new Promise((end) => setTimeout(() => end(done()), 3_000)) : done();
+      return /\blate\b/.test(code) ? new Promise((end) => setTimeout(() => end(done()), 3_000)) : done();
     },
     bring_back_plugin: (a) => {
       const { name, source, code, state } = a as unknown as Required<Kept>;
@@ -106,7 +106,7 @@ export const plugins: Part = (world, { keyOf }) => {
       const said = run(a.code as string, a.pr as unknown as Asked);
       if ('problem' in said) throw said.problem;
       // One with "late" in its code takes three seconds.
-      return (a.code as string).includes('late')
+      return /\blate\b/.test(a.code as string)
         ? new Promise((done) => setTimeout(() => done(said.adds), 3_000))
         : said.adds;
     },
