@@ -1,6 +1,6 @@
 import { expect, test } from 'bun:test';
 import { PET } from './ground';
-import { type Body, born, hold, hop, lasts, letGo, step, walked } from './walk';
+import { type Body, born, hold, hop, lasts, letGo, please, step, walked } from './walk';
 
 const ROOM = { width: 300, height: 100 };
 const LAST = ROOM.width - PET.width;
@@ -49,6 +49,26 @@ test('in your hand it stays with the pointer, and once let go it falls to the fl
   const down = live(letGo(held), 2, { stays: true }).at(-1)!;
   expect(down.y).toBe(ROOM.height);
   expect(down.x).toBeLessThanOrEqual(LAST);
+});
+
+test('a low fall is a landing, and a long one makes it dizzy for a while', () => {
+  const falls = (y: number) => {
+    const all = live(letGo({ ...born(ROOM), y }), 6, { stays: true });
+    return new Set(all.map((b) => b.does));
+  };
+  expect(falls(ROOM.height - 60)).toContain('land');
+  expect(falls(ROOM.height - 60)).not.toContain('dizzy');
+  expect(falls(ROOM.height - 400)).toContain('dizzy');
+  const all = live(letGo({ ...born(ROOM), y: -400 }), 6, { stays: true });
+  expect(all.at(-1)?.does).toMatch(/sit|sleep/);
+});
+
+test('stroked it is happy for a while, but not in your hand or in the air', () => {
+  const all = live(please(born(ROOM), 0), 4, { stays: true });
+  expect(all[0]?.does).toBe('happy');
+  expect(all.at(-1)?.does).toMatch(/sit|sleep/);
+  expect(please(hold(born(ROOM), 50, 20), 0).does).toBe('held');
+  expect(please(hop(born(ROOM)), 0).does).toBe('air');
 });
 
 test('a room that gets smaller takes the pet with it', () => {

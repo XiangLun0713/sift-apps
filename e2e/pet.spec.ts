@@ -261,3 +261,69 @@ test('nothing in its window or on its page is cut off, at every text size, in li
     expect(await talk.evaluate((e) => e.scrollHeight - e.clientHeight)).toBeLessThanOrEqual(0);
   }
 });
+
+const art = (sift: Sift) => pet(sift).locator('.pet .petart');
+async function chooseNew(sift: Sift) {
+  await openPage(sift);
+  await sift.brief.getByLabel('New design').check();
+  await expect(art(sift)).not.toHaveClass(/classic/);
+}
+/** Rubs the pointer over it. */
+async function rub(sift: Sift) {
+  const b = (await body(sift).boundingBox())!;
+  for (const x of [20, 50, 20, 50, 20, 50]) await sift.page.mouse.move(b.x + x, b.y + 30, { steps: 3 });
+}
+
+test('the new design is there only once you choose it, also after a restart, and goes again', async ({
+  sift,
+  page,
+}) => {
+  await sift.open();
+  await show(sift);
+  await expect(art(sift)).toHaveClass(/classic/);
+  await chooseNew(sift);
+  await page.reload();
+  await expect(art(sift)).not.toHaveClass(/classic/);
+  await openPage(sift);
+  await sift.brief.getByLabel('New design').uncheck();
+  await expect(art(sift)).toHaveClass(/classic/);
+});
+
+test('the classic pet does not mind the pointer', async ({ sift }) => {
+  await sift.open();
+  await show(sift);
+  await openPage(sift);
+  await stay(sift);
+  await rub(sift);
+  await expect(pet(sift).locator('.pet')).toHaveAttribute('data-does', /sit|sleep/);
+  await expect(pet(sift).locator('.pet')).not.toHaveAttribute('style', /look/);
+});
+
+test('stroked it is happy, and that is no question', async ({ sift, page }) => {
+  await sift.open();
+  await show(sift);
+  await chooseNew(sift);
+  await stay(sift);
+  await rub(sift);
+  await expect(pet(sift).locator('.pet')).toHaveAttribute('data-does', 'happy');
+  await expect(says(sift)).toHaveText('Ask me something, or just watch.');
+  await page.clock.runFor(3_000);
+  await expect(pet(sift).locator('.pet')).toHaveAttribute('data-does', /sit|sleep/);
+});
+
+test('its eyes follow the pointer, and stay still with less motion', async ({ sift, page }) => {
+  await sift.open();
+  await show(sift);
+  await chooseNew(sift);
+  const looks = () =>
+    pet(sift)
+      .locator('.pet')
+      .evaluate((e) => Number((e as HTMLElement).style.getPropertyValue('--look-x')));
+  await page.mouse.move(1500, 20);
+  await expect.poll(looks).toBeGreaterThan(0.5);
+  await page.mouse.move(0, 900);
+  await expect.poll(looks).toBeLessThan(0);
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.mouse.move(1500, 20);
+  await expect.poll(looks).toBe(0);
+});

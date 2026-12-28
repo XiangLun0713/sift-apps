@@ -1,0 +1,120 @@
+/* how a pet stands. Each thing it does has a pose of its own, which also shows with less motion. */
+.petart {
+  position: relative;
+  display: block;
+  width: 100%;
+  aspect-ratio: 96 / 76;
+}
+/* Without weight, so that any pose can hide a part. */
+:where(.petart) :where(span, svg) {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  pointer-events: none;
+}
+/* The pet is where it is drawn, and not where the empty corner of a turned part is. */
+.petart svg * {
+  pointer-events: auto;
+}
+[data-way='left'] {
+  --turned: -1;
+}
+[data-way='left'] :is(.petart, .above) {
+  transform: scaleX(-1);
+}
+.above {
+  transform-origin: 50% 0;
+}
+.zz {
+  stroke: var(--ink);
+}
+:is(.zz, .hearts, .stars, .paw, .shut, .joy, .daze, .ah, .oh) {
+  display: none;
+}
+.all {
+  transform-origin: 52.08% 98.68%;
+}
+.head {
+  transform-origin: 52.08% 71.05%;
+}
+/* The other side of a head whose middle is a little right of the middle of the picture. */
+.mirror {
+  transform: scaleX(-1);
+  transform-origin: 52.08% 0;
+}
+.arm.a {
+  transform: rotate(24deg);
+}
+.arm.b {
+  transform: rotate(-24deg);
+}
+.look {
+  transform: translate(calc(var(--look-x, 0) * var(--turned, 1) * 2px), calc(var(--look-y, 0) * 2px));
+}
+.face {
+  transform: translate(calc(var(--look-x, 0) * var(--turned, 1) * 1.56%), calc(var(--look-y, 0) * 1.32%));
+}
+
+/* its face */
+:is([data-does='sleep'], [data-does='happy'], [data-does='dizzy']) .open,
+:is([data-does='wave'], [data-does='happy'], [data-does='held'], [data-does='air'], [data-does='dizzy']) .smile,
+[data-does='wave'] .arm.b {
+  display: none;
+}
+[data-does='sleep'] :is(.shut, .zz),
+[data-does='happy'] :is(.joy, .ah, .hearts),
+[data-does='wave'] :is(.paw, .ah),
+[data-does='dizzy'] :is(.daze, .oh, .stars),
+:is([data-does='held'], [data-does='air']) .oh {
+  display: block;
+}
+
+/* its body */
+[data-does='wave'] .paw {
+  transform: rotate(52deg);
+}
+[data-does='wave'] .head {
+  transform: rotate(-5deg);
+}
+[data-does='sleep'] .head {
+  transform: translateY(22.37%) scale(1.03, 0.95);
+}
+[data-does='sleep'] .ear.near {
+  transform: rotate(-10deg);
+}
+[data-does='sleep'] .ear.far {
+  transform: rotate(-14deg);
+}
+[data-does='sleep'] .trunk {
+  transform: scale(1.35, 0.7);
+}
+[data-does='sleep'] .neck {
+  transform: translateY(17.11%);
+}
+[data-does='sleep'] .arm {
+  transform: translateY(11.84%) scaleY(0.6);
+}
+[data-does='sleep'] .cells {
+  transform: translateY(14.47%);
+}
+[data-does='sleep'] .cells .leg {
+  transform: scaleY(0.35);
+}
+:is([data-does='held'], [data-does='air'], [data-does='happy']) .arm.a {
+  transform: rotate(112deg);
+}
+:is([data-does='held'], [data-does='air'], [data-does='happy']) .arm.b {
+  transform: rotate(-112deg);
+}
+:is([data-does='held'], [data-does='air']) .leg {
+  transform: translateY(3.95%) rotate(12deg);
+}
+:is([data-does='held'], [data-does='air']) .leg.b {
+  transform: translateY(3.95%) rotate(-12deg);
+}
+[data-does='held'] .all {
+  transform-origin: 52.08% 10.53%;
+}

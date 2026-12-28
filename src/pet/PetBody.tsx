@@ -1,7 +1,10 @@
 import { type PointerEvent, type ReactNode, useEffect, useRef, useState } from 'react';
+import type { Design } from './design';
+import { gaze, type Watch, watchMouse } from './gaze';
 import { PET } from './ground';
 import type { Look } from './look';
 import { PetArt } from './PetArt';
+import { isStroked, NO_STROKE, stroke } from './stroke';
 import type { Land } from './useGround';
 import {
   appear,
@@ -13,6 +16,7 @@ import {
   isStill,
   lasts,
   letGo,
+  please,
   type Room,
   step,
   walked,
@@ -43,6 +47,8 @@ const PICKS_UP = 5;
 
 type Props = {
   look: Look;
+  /** Only the new one reacts to the pointer. */
+  design: Design;
   stays: boolean;
   /** Stops where it is, because it speaks or you are at it. */
   waits?: boolean;
@@ -51,20 +57,37 @@ type Props = {
   /** Goes up each time it has something to say, and then it hops and waves. */
   says: number;
   onPress(): void;
+  /** Where its eyes find the pointer. */
+  watch?: Watch;
   /** The windows on this screen. Without them there is only the floor. */
   land?: Land;
   children?: ReactNode;
 };
 /** The pet in its room, which is the element around it. It walks by itself, and can be pressed, picked up and thrown. */
-export function PetBody({ look, stays, waits = false, count, says, onPress, land, children }: Props) {
+export function PetBody({
+  look,
+  design,
+  stays,
+  waits = false,
+  count,
+  says,
+  onPress,
+  watch = watchMouse,
+  land,
+  children,
+}: Props) {
   const box = useRef<HTMLDivElement>(null);
   const body = useRef<Body>(undefined);
   const still = useStill();
-  const waiting = useRef(waits);
-  waiting.current = waits;
+  const [near, setNear] = useState(false);
+  const reacts = design === 'new';
+  const stops = waits || (reacts && near);
+  const waiting = useRef(stops);
+  waiting.current = stops;
   /** Changes what it does, and draws from there on. */
   const act = useRef<(change: (b: Body) => Body) => void>(() => {});
   const dragged = useRef(false);
+  const hand = useRef(NO_STROKE);
   /** When it was last worked out where it is. */
   const last = useRef(performance.now());
 
@@ -173,9 +196,37 @@ export function PetBody({ look, stays, waits = false, count, says, onPress, land
 
   // One that walks stops at once. One that stood still finds out by itself when its time is over.
   useEffect(() => {
-    if (waits && body.current?.does === 'walk')
+    if (stops && body.current?.does === 'walk')
       act.current((b) => ({ ...b, does: 'sit', until: performance.now() + 1000 }));
-  }, [waits]);
+  }, [stops]);
+
+  useEffect(() => {
+    if (still || !reacts) return;
+    const el = box.current!;
+    let was = '';
+    const off = watch((at) => {
+      const r = el.getBoundingClientRect();
+      // In steps too small to see. Each one is drawn again.
+      const [x, y] = gaze([r.left + r.width / 2, r.top + r.height * 0.4], at).map((n) => n.toFixed(1));
+      if (`${x} ${y}` === was) return;
+      was = `${x} ${y}`;
+      el.style.setProperty('--look-x', x!);
+      el.style.setProperty('--look-y', y!);
+    });
+    return () => {
+      off();
+      el.style.removeProperty('--look-x');
+      el.style.removeProperty('--look-y');
+    };
+  }, [watch, still, reacts]);
+
+  const pet = (e: PointerEvent) => {
+    if (still || !reacts || e.buttons) return;
+    hand.current = stroke(hand.current, e.clientX, performance.now());
+    if (!isStroked(hand.current)) return;
+    hand.current = NO_STROKE;
+    act.current((b) => please(b, performance.now()));
+  };
 
   const pickUp = (e: PointerEvent) => {
     dragged.current = false;
@@ -204,12 +255,15 @@ export function PetBody({ look, stays, waits = false, count, says, onPress, land
         type="button"
         aria-label={`Ask ${look.name} ${count ? 'what changed' : 'what to do first'}`}
         onPointerDown={pickUp}
+        onPointerEnter={() => setNear(true)}
+        onPointerLeave={() => setNear(false)}
+        onPointerMove={pet}
         onClick={(e) => {
           // The press that ends a drag is not a question.
           if (!e.detail || !dragged.current) onPress();
         }}
       >
-        <PetArt look={look} />
+        <PetArt look={look} design={design} />
         {count > 0 && <b>{count}</b>}
       </button>
       {children}

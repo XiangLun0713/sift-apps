@@ -13,8 +13,8 @@ import {
   type Win,
 } from './ground';
 
-/** What a pet is doing. `air` is a hop, a jump or a fall, `held` is in your hand. */
-export type Does = 'walk' | 'sit' | 'sleep' | 'wave' | 'air' | 'held';
+/** What a pet is doing. `air` is a hop, a jump or a fall, `held` is in your hand, `happy` is after you stroked it. */
+export type Does = 'walk' | 'sit' | 'sleep' | 'wave' | 'happy' | 'air' | 'land' | 'dizzy' | 'held';
 /** `x` is its left side and `y` its feet, from the top left of the room. */
 export type Body = {
   x: number;
@@ -58,6 +58,8 @@ const PACE = 46;
 /** With somewhere to be. */
 const BRISK = 100;
 const THROW = 500;
+/** Falling onto something faster than this makes it dizzy. In pixels a second, about 130 pixels of falling. */
+const HARD = 620;
 /** How far over the edge a jump goes. */
 const OVER = 24;
 const SHY = 110;
@@ -69,7 +71,10 @@ export const born = (room: Room): Body => ({
   ...{ does: 'sit', until: 0, on: 'floor' },
 });
 /** These stand still, so nothing has to be drawn until their time is over. */
-export const isStill = ({ does }: Body) => does === 'sit' || does === 'sleep' || does === 'wave';
+export const isStill = ({ does }: Body) => does !== 'walk' && does !== 'air' && does !== 'held';
+/** Whatever else happens, it finishes these first. */
+const isBusy = ({ does, until }: Body, now: number) =>
+  now < until && (does === 'happy' || does === 'land' || does === 'dizzy');
 /** In front of your work, where it is half see-through. */
 export const isInTheWay = (b: Body, room: Room) =>
   b.does !== 'air' && b.does !== 'held' && isOver(b.on, b.x, b.y, room.windows ?? []);
@@ -101,6 +106,7 @@ const land = (b: Body, ledge: Ledge, room: Room): Body => ({
 
 /** What to do next. One that stays put only sits and sleeps. */
 function next(b: Body, now: number, stays: boolean, random: () => number, doors: Place[]): Body {
+  if (b.does === 'land') return doing(b, 'sit', now, b.to ? 0 : 0.7);
   const [r, more] = [random(), random()];
   if (stays) return doing(b, r < 0.6 ? 'sit' : 'sleep', now, 5 + more * 5);
   if (doors.length && r < 0.2) return { ...b, aim: doors[Math.floor(more * doors.length)] };
@@ -123,7 +129,9 @@ function fly(b: Body, dt: number, now: number, room: Room): Body {
   const [first] = met.filter((l) => !heads || l.place === b.to).sort((l, m) => l.y - m.y);
   const ledge = first ?? (y >= room.height ? all[0] : undefined);
   if (!ledge) return heads ? flown : { ...flown, to: undefined };
-  return doing(land(flown, ledge, room), 'sit', now, b.to ? 0.25 : 0.7);
+  const down = land(flown, ledge, room);
+  // A jump was meant to end here, however far down that is.
+  return !b.to && vy > HARD ? doing(down, 'dizzy', now, 2.2) : doing(down, 'land', now, 0.42);
 }
 
 /** Moves along with its window, and stays on the edge when that changes its size. Null when the edge is gone. */
@@ -193,14 +201,13 @@ export function step(b: Body, dt: number, now: number, room: Room, stays = false
   const carried = carry(walked(b, dt), room);
   if (!carried) return { ...b, does: 'air', vx: 0, vy: 0, to: undefined };
   const [there, ledge] = carried;
+  if (isBusy(b, now)) return there;
   const still = stays || !!room.quiet;
   const shy = now < (b.shy ?? 0);
   const away = still || shy ? null : shyAway(there, now, room, ledge);
   if (away) return away;
   if (!still && !shy) {
     const hop = trip(there, room, ledge);
-    // It has just landed, and gets its breath back before the next jump.
-    if (hop && b.to && now < b.until) return there;
     if (hop === 'there') return { ...doing(there, 'sit', now, 1), went: room.goal, aim: undefined, to: undefined };
     if (hop) return go(there, hop, now);
   }
@@ -231,6 +238,8 @@ export function appear(b: Body, room: Room, stays = false): Body {
 
 export const hop = (b: Body): Body =>
   b.does === 'held' ? b : { ...b, does: 'air', vy: -300, vx: 0, to: undefined, aim: undefined };
+export const please = (b: Body, now: number): Body =>
+  b.does === 'held' || b.does === 'air' ? b : doing(b, 'happy', now, 2.4);
 export const wave = (b: Body, now: number): Body =>
   b.does === 'held' || b.does === 'air' ? b : doing(b, 'wave', now, 3);
 /** In your hand: the middle of its back is at the pointer. */

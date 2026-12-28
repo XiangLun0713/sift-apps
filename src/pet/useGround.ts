@@ -8,7 +8,7 @@ import type { Body, Does, Room } from './walk';
 const STAYS = 3000;
 /** How often it looks at the windows for each thing it does, in milliseconds. Asleep or in your hand, not at all. */
 const EVERY: Record<Does, number> = {
-  ...{ walk: 200, air: 100, sit: 1000, wave: 1000 },
+  ...{ walk: 200, air: 100, sit: 1000, wave: 1000, happy: 1000, land: 1000, dizzy: 1000 },
   ...{ sleep: Infinity, held: Infinity },
 };
 /** While you drag something and it stands on a window, which may be the one you drag. */

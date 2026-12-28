@@ -7,7 +7,7 @@ const MADE_UP: PetNow = {
     ...{ ears: 'cat', tail: 'curl', coat: 'plain', eyes: 'dot', wear: 'none' },
   },
   ...{ stays: false, count: 0, says: 0, text: '', opens: false },
-  ...{ theme: 'dark', size: 13, everywhere: true, windows: true },
+  ...{ theme: 'dark', size: 13, everywhere: true, windows: true, design: 'classic' },
 };
 /** The screen is 1512 by 945. */
 const FLOOR = 945;

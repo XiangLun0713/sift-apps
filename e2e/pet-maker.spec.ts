@@ -118,7 +118,7 @@ test('a pet is drawn with the keyboard alone, and undone', async ({ sift }) => {
   // The arrows did not go to another settings page.
   await expect(sift.brief.locator('h1')).toHaveText('Pet');
   await button(sift, 'Undo').click();
-  await expect(chosen(sift).locator('span:not(.zz) > svg path')).toHaveCount(0);
+  await expect(chosen(sift).locator('.c-all path')).toHaveCount(0);
 });
 
 test('the mouse draws a line without gaps, and the rubber takes it away', async ({ sift, page }) => {
@@ -135,10 +135,10 @@ test('the mouse draws a line without gaps, and the rubber takes it away', async 
     await page.mouse.up();
   };
   await stroke();
-  await expect(chosen(sift).locator('span:not(.zz) > svg path')).toHaveAttribute('d', 'M8 23h76v4h-76z');
+  await expect(chosen(sift).locator('.c-all path')).toHaveAttribute('d', 'M8 23h76v4h-76z');
   await button(sift, 'Rubber').click();
   await stroke();
-  await expect(chosen(sift).locator('span:not(.zz) > svg path')).toHaveCount(0);
+  await expect(chosen(sift).locator('.c-all path')).toHaveCount(0);
 });
 
 test('changing between parts and a drawing loses neither', async ({ sift }) => {
@@ -150,7 +150,7 @@ test('changing between parts and a drawing loses neither', async ({ sift }) => {
   await button(sift, 'Build it from parts').click();
   await expect(button(sift, 'Coral')).toHaveAttribute('aria-pressed', 'true');
   await button(sift, 'Draw it yourself').click();
-  await expect(chosen(sift).locator('span:not(.zz) > svg path')).toHaveCount(0);
+  await expect(chosen(sift).locator('.c-all path')).toHaveCount(0);
 });
 
 test('a pet goes to someone else as a code, and anything else is refused', async ({ sift }) => {
@@ -195,4 +195,20 @@ test('the designer fits at every text size', async ({ sift, page }) => {
       expect(await maker(sift).evaluate(wide)).toBe(0);
     }
   }
+});
+
+test('with the new design the desktop is told, and every pose can be tried', async ({ sift }) => {
+  await sift.open();
+  await openPage(sift);
+  await expect(button(sift, 'Stroke')).toHaveCount(0);
+  await sift.brief.getByLabel('New design').check();
+  await button(sift, 'Stroke').click();
+  await expect(maker(sift).locator('[data-does]')).toHaveAttribute('data-does', 'happy');
+  await sift.brief.getByLabel('Show the pet').check();
+  await sift.brief.getByLabel('On the desktop').check();
+  const design = async () => ((await sift.calls('set_pet')).at(-1)?.pet as PetNow | undefined)?.design;
+  await expect.poll(design).toBe('new');
+  await sift.brief.getByLabel('New design').uncheck();
+  await expect.poll(design).toBe('classic');
+  await expect(maker(sift).locator('[data-does]')).toHaveAttribute('data-does', 'walk');
 });

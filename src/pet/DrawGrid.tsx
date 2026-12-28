@@ -1,6 +1,6 @@
 import { type KeyboardEvent, type PointerEvent, useEffect, useRef, useState } from 'react';
+import { Cells } from './Cells';
 import { DUCK, HIGH, type Ink, INKS, LEGS, WIDE } from './look';
-import { Cells } from './PetArt';
 import { TOOLS } from './usePets';
 
 type Cell = [x: number, y: number];
