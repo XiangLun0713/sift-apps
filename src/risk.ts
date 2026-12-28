@@ -1,4 +1,5 @@
 import { type Fact, factsFrom, factsOf } from './facts';
+import { freshLines } from './fresh';
 import type { Found } from './judgement/script';
 import { mechanical } from './mechanical';
 import type { ChangedFile } from './model';
@@ -91,6 +92,16 @@ export function areasOf(files: ChangedFile[], rules: RiskRules): string[] {
   return areas;
 }
 
+const LARGE = 800;
+const counted = new WeakMap<ChangedFile[], number>();
+/** The lines that are really new, worked out once. It is asked only of a large change. */
+function fresh(files: ChangedFile[], shipped: ChangedFile[]): number {
+  const now = counted.get(files) ?? freshLines(shipped);
+  counted.set(files, now);
+  return now;
+}
+
+const { format: number } = new Intl.NumberFormat('en-GB');
 const rated = new WeakMap<ChangedFile[], string | null>();
 /** Fixed rules only, so nothing written in a PR can talk its rating down. What your scripts found counts as facts. */
 export function rate(files: ChangedFile[], rules: RiskRules, scripted: Found[] = []): { risk: Risk; why: string[] } {
@@ -98,11 +109,13 @@ export function rate(files: ChangedFile[], rules: RiskRules, scripted: Found[] =
   const shipped = files.filter(ships);
   const lines = count(shipped);
   const what = shipped.some((f) => SETTINGS.test(f.path)) ? 'code and settings' : 'shipped code';
-  const size = `${lines} ${lines === 1 ? 'line' : 'lines'} of ${what}`;
+  const large = lines > LARGE;
+  const news = large ? fresh(files, shipped) : lines;
+  const size = `${number(lines)} ${lines === 1 ? 'line' : 'lines'} of ${what}${news === lines ? '' : `, ${news ? number(news) : 'none'} of them new`}`;
   const found = [...facts(files, shipped), ...factsFrom(scripted)];
   const also = found.map((f) => f.says);
   const why = areasOf(files, rules);
-  if (lines > 800) why.push(size);
+  if (news > LARGE) why.push(size);
   if (why.length) return { risk: 'high', why: [...why, ...also] };
   if (!shipped.length) {
     // A lockfile and what agents obey are named by their own fact.
@@ -115,13 +128,21 @@ export function rate(files: ChangedFile[], rules: RiskRules, scripted: Found[] =
   });
   if (lines <= 50 && !shared && files.some((f) => kindOf(f.path) === 'test' && f.status !== 'removed' && f.add))
     return { risk: found.length ? 'medium' : 'low', why: [`${size}, with tests`, ...also] };
-  if (!rated.has(files)) rated.set(files, mechanical(shipped));
-  const only = rated.get(files);
+  if (!large && !rated.has(files)) rated.set(files, mechanical(shipped));
+  // However few of its lines are new, a large change is never low.
+  const only = large ? null : rated.get(files);
   // A rename takes an export away too, and the whole diff shows that it is only a rename.
   if (only && found.every((f) => f.renames))
     return { risk: 'low', why: [`${size}, but a mechanical change: ${only}`, ...also] };
   return { risk: 'medium', why: [size, ...(shared ? ['App-wide code'] : []), ...also] };
 }
+
+/**
+ * The rating as the question about a stack has always worded it, with every line of a large change counted. The answer
+ * is stored by that text, so another word would make everyone pay for it again. It is for that text alone.
+ */
+export const riskInQuestion = (p: { risk: Risk | null; files: ChangedFile[] | null }) =>
+  count((p.files ?? []).filter(ships)) > LARGE ? 'high' : p.risk;
 
 const RANK = { low: 0, medium: 1, high: 2 };
 export const rank = (r: Risk | null) => (r ? RANK[r] : 1);

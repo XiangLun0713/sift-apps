@@ -1,5 +1,5 @@
 import type { ChangedFile, Pr } from './model';
-import { kindOf } from './risk';
+import { kindOf, riskInQuestion } from './risk';
 
 /** What Claude said about one PR, and which files it did not get to see. */
 export type Said = {
@@ -101,6 +101,6 @@ export const stackQuestion = (prs: Pr[]) =>
   `A stack of ${prs.length} pull requests in ${prs[0]!.repo}. The first one is the bottom.\n\n${prs
     .map(
       (p, i) =>
-        `<pr number="${p.n}" position="${i + 1}">\nTitle: ${p.raw.title}\nSize: +${p.raw.additions} -${p.raw.deletions}, risk ${p.risk}\nSummary: ${p.reading?.summary}\nOpinion: ${p.reading?.think}\n</pr>`,
+        `<pr number="${p.n}" position="${i + 1}">\nTitle: ${p.raw.title}\nSize: +${p.raw.additions} -${p.raw.deletions}, risk ${riskInQuestion(p)}\nSummary: ${p.reading?.summary}\nOpinion: ${p.reading?.think}\n</pr>`,
     )
     .join('\n')}`;
