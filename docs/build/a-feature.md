@@ -1,0 +1,11 @@
+# Add a feature
+
+A feature is a folder in `src/` that says in one object what it adds: keys, actions in ⌘K, groups in the list, sections, pages of settings, a sheet. `src/feature.ts` describes each of them.
+
+1. Make the folder, with an `index.tsx` that exports `feature({ id, ... })`. `src/clash/index.tsx` is a small one, `src/after/index.tsx` has most of what there is.
+2. Add its line to `src/features.ts`. The order there is the order of the sections. A feature itself never imports from that file.
+3. A new key needs its line in `src/keys.ts` and one in the sheet behind `?`. Take the first letter of what it does.
+4. Write its [help card](../../guide/README.md) and its [entry for What's new](../../src/news/next/README.md).
+5. Test it on screen in `e2e/`, with the keyboard alone, in light and dark and in a narrow window.
+
+`src/App.tsx` only puts the parts of the window together. The main screen in `src/app/` has one hook of state for each job, put together in `useSift.ts`, and one component for each column.
