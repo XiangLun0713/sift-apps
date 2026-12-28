@@ -12,7 +12,7 @@ test('counts the checks of a day, and names its quiet hours', () => {
   expect(quietIn(Array(24).fill(5))).toEqual([]);
 });
 test('out of sight is never more often than in sight, and a quiet hour stays quiet', () => {
-  const at = (away: number | null) => outOfSight({ quick: null, week: OFFICE, away })[0]!.slice(8, 10);
+  const at = (away: number | null) => outOfSight({ by: 'schedule', quick: null, week: OFFICE, away })[0]!.slice(8, 10);
   expect([at(15), at(5), at(null), at(0)]).toEqual([
     [0, 15],
     [0, 10],

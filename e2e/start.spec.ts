@@ -39,7 +39,7 @@ const look = (id: string) => plainLook(BUILT.find((b) => b.id === id)!);
 const mine: Shared = {
   name: 'Quiet desk',
   layout: { name: 'Deep read', line: toLine(preset('deep')), names: {} },
-  sync: { quick, week: weekOf(quick), away: 60 },
+  sync: { by: 'schedule', quick, week: weekOf(quick), away: 60 },
   density: 'compact',
   looks: { light: { ...look('kopi'), name: 'Teh', corners: [2, 4, 6] }, dark: look('pandan') },
 };

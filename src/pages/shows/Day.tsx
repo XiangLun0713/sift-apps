@@ -1,5 +1,5 @@
 import { and } from '../../allowed/repos';
-import { DAYS, hourName, HOURS, type Times } from '../../times/times';
+import { byOf, DAYS, hourName, HOURS, type Times } from '../../times/times';
 import { Drawing, Shows } from '../Beside';
 import { checksIn, legendOf, levelOf, outOfSight, quietIn } from './hours';
 
@@ -25,13 +25,24 @@ const Scale = () => (
 
 /** Today by the hour, in sight and out of it, and the week under it. */
 export function Day({ times, now }: { times: Times; now: number }) {
+  const by = byOf(times);
   const at = new Date(now);
   const day = (at.getDay() + 6) % 7;
   const today = times.week[day]!;
   const away = outOfSight(times)[day]!;
   const quiet = quietIn(today);
   const drawn = [...times.week, away];
-  const never = times.week.every((hours) => !hours.some(Boolean));
+  if (by !== 'schedule')
+    return (
+      <Shows name={`Today, ${NAMES[day]}`}>
+        <p>{by === 'off' ? 'Sift checks only when you ask.' : 'Sift checks when you come back to it.'}</p>
+        <p className="mid">
+          {by === 'off'
+            ? 'By itself it does not check GitHub at all.'
+            : 'One check, when the last one is more than 5 minutes old. In between it does not check GitHub.'}
+        </p>
+      </Shows>
+    );
   return (
     <Shows name={`Today, ${NAMES[day]}`}>
       <Drawing className="day">
@@ -40,16 +51,12 @@ export function Day({ times, now }: { times: Times; now: number }) {
         <Scale />
       </Drawing>
       <p>
-        {never
-          ? 'Sift checks only when you ask.'
-          : `${about(checksIn(today))} in sight, ${checksIn(away) || 'none'} out of sight.`}
+        {about(checksIn(today))} in sight, {checksIn(away) || 'none'} out of sight.
       </p>
       <p className="mid">
-        {never
-          ? 'By itself it does not look at GitHub at all.'
-          : quiet.length
-            ? `Quiet from ${and(quiet)}. Sift does not look at GitHub at all then.`
-            : 'No quiet hours today. In a quiet hour Sift does not look at GitHub at all.'}
+        {quiet.length
+          ? `Quiet from ${and(quiet)}. Sift does not look at GitHub at all then.`
+          : 'No quiet hours today. In a quiet hour Sift does not look at GitHub at all.'}
       </p>
       <h3>The week</h3>
       <Drawing className="day">
