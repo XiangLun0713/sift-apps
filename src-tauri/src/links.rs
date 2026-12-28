@@ -9,7 +9,9 @@ use sha2::{Digest, Sha256};
 use std::fmt;
 use tauri::AppHandle;
 
+mod early;
 mod web;
+pub use early::Early;
 
 feature![link_place];
 

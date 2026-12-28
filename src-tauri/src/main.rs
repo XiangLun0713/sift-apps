@@ -84,6 +84,7 @@ fn main() {
         .manage(Shared::default())
         .manage(Reader::default())
         .manage(closing::Closing::default())
+        .manage(links::Early::default())
         .manage(code::Trees::default())
         .manage(pet::Now::default())
         .manage(terminal::Terminal::default())
@@ -141,6 +142,9 @@ fn main() {
                     log(&handle, &format!("test alert: {:?}", test_alert_now()));
                 }
             });
+            for link in app.state::<links::Early>().started() {
+                follow_link(app.handle(), &link);
+            }
             Ok(())
         })
         .build(tauri::generate_context!())
@@ -150,11 +154,11 @@ fn main() {
             if let tauri::RunEvent::Reopen { .. } = event {
                 reveal(app);
             }
-            // A link that starts Sift comes in before the window is there. The page asks for it once it has loaded.
             #[cfg(target_os = "macos")]
             if let tauri::RunEvent::Opened { urls } = &event {
-                for url in urls {
-                    follow_link(app, url.as_str());
+                let links = urls.iter().map(ToString::to_string).collect();
+                for link in app.state::<links::Early>().come(links) {
+                    follow_link(app, &link);
                 }
             }
             // Nothing that was started in the terminal outlives Sift.
