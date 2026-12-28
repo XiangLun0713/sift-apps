@@ -1,6 +1,8 @@
 /** Rules of this repository that no linter knows. Each says what is wrong and what to do instead. */
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import type { Counts } from './lint';
+import { COUNTS, css, MADE, named, pale, themes } from './tokens';
 
 export type Source = { path: string; text: string };
 const all = (text: string, find: RegExp) => [...text.matchAll(find)].map((m) => m[1]!);
@@ -131,6 +133,9 @@ if (import.meta.main) {
     ...leaks(files, names),
     ...risky(files),
     ...files.filter((f) => f.path.endsWith('.json')).flatMap(doubles),
+    ...named(files, JSON.parse(read(COUNTS)) as Counts, read(MADE)),
+    ...pale(files),
+    ...(read(MADE) === css(await themes()) ? [] : [`${MADE} is not what its files say. Run: bun run tokens`]),
   ];
   if (wrong.length) {
     console.log(wrong.join('\n'));

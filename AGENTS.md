@@ -26,6 +26,7 @@ Sift is a Mac app for clearing a pull request queue. Agents write most of its co
 | `scripts/`           | The checks, the install and the Chrome extension.                                                                                              |
 | `bunfig.toml`        | How Bun runs, and every lint and format rule.                                                                                                  |
 | `quality/lint.json`  | Lint findings from before the rules. They only go down.                                                                                        |
+| `src/tokens/`        | Every space, corner, text size, time and colour by name. `bun run tokens` writes `tokens.css` and lowers the counts in `quality/styles.json`.  |
 
 ## What must always hold
 
@@ -55,6 +56,7 @@ These protect people's work and other people's code. Each has tests. Do not weak
 
 - Keep the changes small and the names plain. Do not add a dependency when a few lines will do.
 - A comment explains why, or warns. It never repeats the code or tells the story of a change.
+- A style uses the names in `src/tokens/tokens.css`, never a size or colour of its own. Change one in the JSON files beside it, and run `bun run tokens`.
 - No file over 400 lines. `src/App.tsx` only puts the parts of the window together. Never add a feature inside it: make a component or a hook. A new feature gets a folder of its own and one line in `src/features.ts`.
 - Test what a user would notice, not how the code does it. A bug fix starts with a test that fails.
 - Screen tests use the fake clock (`sift.wait()`) and wait for a state. Never sleep.

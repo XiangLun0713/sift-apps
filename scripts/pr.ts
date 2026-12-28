@@ -1,11 +1,15 @@
 /** What a pull request must bring, compared with the branch it goes into. CI runs it with the text in PR_BODY. */
 import { type Counts, over } from './lint';
 import { type Limits, looser } from './speed';
+import { COUNTS } from './tokens';
 
 const CODE = /^(src|src-tauri\/src)\/.*\.(tsx?|rs|css)$/;
 const TEST = /\.(test|spec)\.ts$/;
 
-export function lacks(changed: string[], added: string, body: string, now: Counts, before: Counts): string[] {
+/** What a file in quality/ allows here and on the other branch. Before is null when the file is new. */
+type Allowed = { path: string; now: Counts; before: Counts | null };
+
+export function lacks(changed: string[], added: string, body: string, allowed: Allowed[]): string[] {
   const code = changed.filter((p) => CODE.test(p) && !TEST.test(p));
   const tested = changed.some((p) => TEST.test(p)) || /^\+\s*#\[test\]/m.test(added);
   const excused = /^No test: \S.{9,}/m.test(body);
@@ -13,20 +17,29 @@ export function lacks(changed: string[], added: string, body: string, now: Count
     ...(code.length && !tested && !excused
       ? [`No test comes with ${code.join(', ')}. Add one, or write “No test: <reason>” in the pull request.`]
       : []),
-    ...over(now, before).map((k) => `quality/lint.json allows more for ${k}. It may only go down.`),
+    ...allowed.flatMap(({ path, now, before }) =>
+      before ? over(now, before).map((k) => `${path} allows more for ${k}. It may only go down.`) : [],
+    ),
   ];
 }
 
 if (import.meta.main) {
   const base = process.argv[2] ?? 'origin/main';
   const git = (...args: string[]) => Bun.spawnSync(['git', ...args]).stdout.toString();
-  const before = git('show', `${base}:quality/lint.json`);
+  if (!git('rev-parse', '--verify', `${base}^{commit}`)) throw new Error(`There is no ${base} to compare with`);
+  const counts = async (path: string): Promise<Allowed> => {
+    const before = git('show', `${base}:${path}`);
+    return {
+      path,
+      now: (await Bun.file(path).json()) as Counts,
+      before: before ? (JSON.parse(before) as Counts) : null,
+    };
+  };
   const wrong = lacks(
     git('diff', '--name-only', `${base}...HEAD`).trim().split('\n'),
     git('diff', `${base}...HEAD`, '--', 'src-tauri/src'),
     process.env.PR_BODY ?? '',
-    (await Bun.file('quality/lint.json').json()) as Counts,
-    before ? (JSON.parse(before) as Counts) : {},
+    await Promise.all(['quality/lint.json', COUNTS].map(counts)),
   );
   const speed = git('show', `${base}:quality/speed.json`);
   if (speed)

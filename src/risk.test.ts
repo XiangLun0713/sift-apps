@@ -130,3 +130,65 @@ test('a fact adds to a high rating and never lowers it', () => {
     why: ['Sign-in and permissions', 'Removes 1 public export: DAY'],
   });
 });
+
+const many = (n: number, line: (i: number) => string) => Array.from({ length: n }, (_, i) => line(i));
+const steps = (n: number, sign = '+') => many(n, (i) => `${sign}doStepNumber${i}(cart);`);
+
+test('more than 800 new lines are high, and 800 are not', () => {
+  expect(of(diff('src/a.ts', steps(801)))).toEqual({ risk: 'high', why: ['801 lines of shipped code'] });
+  expect(of(diff('src/a.ts', steps(800)))).toEqual({ risk: 'medium', why: ['800 lines of shipped code'] });
+});
+
+test('a large change with few new lines is medium, and says both numbers', () => {
+  const move = [diff('src/a.ts', steps(1400, '-')), diff('src/b.ts', [...steps(1400), '+pay();', '+// words'])];
+  expect(of(...move)).toEqual({ risk: 'medium', why: ['2,802 lines of shipped code, 1 of them new'] });
+  const grown = diff(
+    'src/c.ts',
+    many(801, (i) => `+other${i}();`),
+  );
+  expect(of(...move, grown)).toEqual({ risk: 'high', why: ['3,603 lines of shipped code, 802 of them new'] });
+});
+
+test('a large change that only removes code, moves it or adds comments is medium, never low', () => {
+  const none = (n: string) => ({ risk: 'medium' as const, why: [`${n} lines of shipped code, none of them new`] });
+  expect(of(diff('src/a.ts', steps(2000, '-')), tested)).toEqual(none('2,000'));
+  expect(of(diff('src/a.ts', steps(2000, '-'), { status: 'removed' }), tested)).toEqual(none('2,000'));
+  expect(
+    of(
+      diff(
+        'src/a.ts',
+        many(900, () => '+// words'),
+      ),
+    ),
+  ).toEqual(none('900'));
+  expect(
+    of(
+      diff(
+        'src/a.ts',
+        many(900, () => '-// words'),
+      ),
+      tested,
+    ),
+  ).toEqual(none('900'));
+});
+
+test('code that moves in from a test or a tool is new', () => {
+  const to = diff('src/b.ts', steps(900));
+  for (const from of ['src/a.test.ts', 'scripts/a.ts'])
+    expect(of(diff(from, steps(900, '-')), to)).toEqual({ risk: 'high', why: ['900 lines of shipped code'] });
+});
+
+test('a sensitive path stays high, however few lines are new', () => {
+  const why = ['Sign-in and permissions'];
+  expect(of(diff('src/auth/a.ts', ['+// words']))).toEqual({ risk: 'high', why });
+  expect(of(diff('src/auth/a.ts', steps(2000, '-')))).toEqual({ risk: 'high', why });
+  expect(of(diff('src/a.ts', steps(900, '-')), diff('src/auth/a.ts', steps(900)))).toEqual({ risk: 'high', why });
+});
+
+test('a large change to app-wide code still says so', () => {
+  const rules = { ...RULES, shared: ['^src/nav'] };
+  expect(rate([diff('src/nav.ts', steps(900, '-'))], rules).why).toEqual([
+    '900 lines of shipped code, none of them new',
+    'App-wide code',
+  ]);
+});

@@ -1,0 +1,260 @@
+{
+  "color": {
+    "$type": "color",
+    "win": {
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [0.9843, 0.9843, 0.9804],
+        "hex": "#fbfbfa"
+      },
+      "$description": "Ground of a panel"
+    },
+    "side": {
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [0.9451, 0.9451, 0.9373],
+        "hex": "#f1f1ef"
+      },
+      "$description": "Ground of the list and the title bar"
+    },
+    "src": {
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [1.0, 1.0, 1.0],
+        "hex": "#ffffff"
+      },
+      "$description": "Ground of code"
+    },
+    "raise": {
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [1.0, 1.0, 1.0],
+        "hex": "#ffffff"
+      },
+      "$description": "Ground of buttons, menus and sheets"
+    },
+    "ink": {
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [0.1059, 0.1059, 0.1137],
+        "hex": "#1b1b1d"
+      },
+      "$description": "Text"
+    },
+    "mid": {
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [0.3725, 0.3725, 0.3961],
+        "hex": "#5f5f65"
+      },
+      "$description": "Second text"
+    },
+    "dim": {
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [0.4039, 0.4039, 0.4235],
+        "hex": "#67676c"
+      },
+      "$description": "Small notes"
+    },
+    "line": {
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [0.0, 0.0, 0.0],
+        "alpha": 0.102,
+        "hex": "#000000"
+      },
+      "$description": "Between parts"
+    },
+    "hair": {
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [0.0, 0.0, 0.0],
+        "alpha": 0.0392,
+        "hex": "#000000"
+      },
+      "$description": "Between rows"
+    },
+    "hover": {
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [0.0, 0.0, 0.0],
+        "alpha": 0.0392,
+        "hex": "#000000"
+      },
+      "$description": "Under the pointer"
+    },
+    "sel": {
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [0.0, 0.0, 0.0],
+        "alpha": 0.0784,
+        "hex": "#000000"
+      },
+      "$description": "Chosen"
+    },
+    "key": {
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [0.0, 0.0, 0.0],
+        "alpha": 0.0588,
+        "hex": "#000000"
+      },
+      "$description": "Ground of a key"
+    },
+    "veil": {
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [0.0, 0.0, 0.0],
+        "alpha": 0.2,
+        "hex": "#000000"
+      },
+      "$description": "Behind a sheet"
+    },
+    "news": {
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [1.0, 1.0, 1.0],
+        "alpha": 0.9412,
+        "hex": "#ffffff"
+      },
+      "$description": "Ground of an alert"
+    },
+    "low": {
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [0.1255, 0.4627, 0.2863],
+        "hex": "#207649"
+      },
+      "$description": "Low risk, or passed"
+    },
+    "med": {
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [0.5608, 0.3647, 0.0],
+        "hex": "#8f5d00"
+      },
+      "$description": "Medium risk, or running"
+    },
+    "high": {
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [0.7451, 0.2078, 0.1647],
+        "hex": "#be352a"
+      },
+      "$description": "High risk, or failed"
+    },
+    "addbg": {
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [0.902, 0.9647, 0.9255],
+        "hex": "#e6f6ec"
+      },
+      "$description": "Added line"
+    },
+    "delbg": {
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [0.9922, 0.9333, 0.9255],
+        "hex": "#fdeeec"
+      },
+      "$description": "Removed line"
+    },
+    "addn": {
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [0.8039, 0.9216, 0.8471],
+        "hex": "#cdebd8"
+      },
+      "$description": "Number of an added line"
+    },
+    "deln": {
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [0.9725, 0.8549, 0.8392],
+        "hex": "#f8dad6"
+      },
+      "$description": "Number of a removed line"
+    },
+    "addmark": {
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [0.6471, 0.8745, 0.7255],
+        "hex": "#a5dfb9"
+      },
+      "$description": "Added words"
+    },
+    "delmark": {
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [0.949, 0.702, 0.6706],
+        "hex": "#f2b3ab"
+      },
+      "$description": "Removed words"
+    },
+    "kw": {
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [0.4784, 0.2431, 0.6157],
+        "hex": "#7a3e9d"
+      },
+      "$description": "Words of the language"
+    },
+    "str": {
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [0.1843, 0.4353, 0.5608],
+        "hex": "#2f6f8f"
+      },
+      "$description": "Text in code"
+    },
+    "com": {
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [0.4314, 0.4314, 0.4196],
+        "hex": "#6e6e6b"
+      },
+      "$description": "Comments in code"
+    },
+    "num": {
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [0.6039, 0.3569, 0.1216],
+        "hex": "#9a5b1f"
+      },
+      "$description": "Numbers in code"
+    },
+    "found": {
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [1.0, 0.898, 0.5412],
+        "hex": "#ffe58a"
+      },
+      "$description": "What a search found"
+    },
+    "foundink": {
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [0.0, 0.0, 0.0],
+        "hex": "#000000"
+      },
+      "$description": "Text on what a search found"
+    },
+    "foundnow": {
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [1.0, 0.6235, 0.102],
+        "hex": "#ff9f1a"
+      },
+      "$description": "The one of them you are at"
+    },
+    "foundnowink": {
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [0.0, 0.0, 0.0],
+        "hex": "#000000"
+      },
+      "$description": "Text on the one you are at"
+    }
+  }
+}

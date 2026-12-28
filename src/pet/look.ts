@@ -64,7 +64,8 @@ const CAT = {
   eyes: 'dot',
   wear: 'none',
 } as const;
-export const STARTERS: Pet[] = [
+/** The pets that come with Sift. Nothing kept on this Mac can change them. */
+export const STARTERS: readonly Pet[] = [
   { id: 1, name: 'Kopi', ...CAT },
   {
     ...{ id: 2, name: 'Mochi', kind: 'parts', body: '#f4efe4', mark: '#f08a72' },
@@ -103,15 +104,46 @@ export function cleanLook(raw: unknown): Look | null {
   return { name, kind: 'parts', body, mark, ...parts };
 }
 
-/** The pets kept on this Mac. One that cannot be read is left out, and there is always at least one. */
-export function cleanPets(raw: unknown): Pet[] {
+/** The pets that can be read. The others are left out, and so is a second one with the same number. */
+function cleanPets(raw: unknown): Pet[] {
   const ids = new Set<number>();
-  const all = (Array.isArray(raw) ? raw : []).flatMap((r) => {
+  return (Array.isArray(raw) ? raw : []).flatMap((r) => {
     const look = cleanLook(r);
     const id = Number(r?.id);
     if (!look || !Number.isSafeInteger(id) || id < 1 || ids.has(id)) return [];
     ids.add(id);
     return [{ ...look, id }];
   });
-  return all.length ? all : STARTERS;
+}
+
+/** Your own pets, and the number of the one you have now, which can also be one that comes with Sift. */
+export type Kept = { own: Pet[]; id: number };
+export const isBuiltIn = (id: number) => STARTERS.some((s) => s.id === id);
+export function cleanKept(raw: unknown): Kept {
+  const { own, id } = (raw && typeof raw === 'object' ? raw : {}) as Record<string, unknown>;
+  const mine = cleanPets(own).filter((p) => !isBuiltIn(p.id));
+  const there = [...STARTERS, ...mine].some((p) => p.id === id);
+  return { own: mine, id: there ? (id as number) : STARTERS[0]!.id };
+}
+
+/** A number no pet has, built-in or your own. */
+export const nextId = (pets: readonly Pet[]) => Math.max(...[...STARTERS, ...pets].map((p) => p.id)) + 1;
+/** The same name and looks in every detail. */
+const same = (a: Pet, b: Pet) => JSON.stringify(cleanLook(a)) === JSON.stringify(cleanLook(b));
+/**
+ * Sift 1.0 kept all pets in one list, where a change wrote over a pet that came with Sift. Every pet in it that is not
+ * exactly the built-in one with its number is yours. A number alone says nothing, because a removed pet's was used again.
+ */
+export function fromOldPets(old: unknown, oldId: unknown): Kept {
+  const pets = cleanPets(old);
+  const had = pets.find((p) => p.id === oldId) ?? pets[0];
+  const kept: Kept = { own: [], id: STARTERS[0]!.id };
+  let next = nextId(pets);
+  for (const pet of pets) {
+    const builtIn = STARTERS.find((s) => s.id === pet.id);
+    const id = builtIn && !same(pet, builtIn) ? next++ : pet.id;
+    if (!isBuiltIn(id)) kept.own.push({ ...pet, id });
+    if (pet === had) kept.id = id;
+  }
+  return kept;
 }
