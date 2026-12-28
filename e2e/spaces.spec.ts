@@ -193,7 +193,9 @@ test('sync times that cannot be saved are said, and the ones shown are true', as
   await sift.open();
   await save(sift, 'Night');
   await setTimes(sift, '45');
-  await page.evaluate(() => (window.__fake.world.fails.save_settings = 'The disk is full'));
+  // Long enough to reach under the title bar's menu, which has to stay in front of it.
+  const why = 'The disk is full, so nothing more can be kept on this Mac until there is room on it again.';
+  await page.evaluate((said) => (window.__fake.world.fails.save_settings = said), why);
   await goTo(sift, 'Usual');
   await expect(page.locator('#problem')).toContainText('The sync times of Usual could not be saved');
   await expect(page.locator('#problem')).toContainText('The disk is full');
