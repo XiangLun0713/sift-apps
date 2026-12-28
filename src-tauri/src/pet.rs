@@ -16,6 +16,7 @@ use tauri::{AppHandle, Emitter, State, WebviewWindow};
 mod ground;
 mod mouse;
 mod others;
+#[cfg_attr(not(target_os = "macos"), path = "linux/over.rs")]
 mod over;
 mod screens;
 mod windows;

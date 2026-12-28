@@ -1,4 +1,6 @@
-import { expect, type Locator, type Page, test as base } from '@playwright/test';
+import { appendFileSync } from 'node:fs';
+import { basename } from 'node:path';
+import { type BrowserContext, expect, type Locator, type Page, test as base } from '@playwright/test';
 import { type Call, fakeScript } from './fake';
 import { type World, world as start } from './world';
 
@@ -95,9 +97,34 @@ export class Sift {
   dialog = (name: string | RegExp) => this.page.getByRole('dialog', { name });
 }
 
+/** For `bun run record`: which functions of a marked build ran, in every window and after every reload. */
+async function listen(context: BrowserContext) {
+  const ran = new Set<string>();
+  await context.exposeFunction('__told', (names: string[]) => {
+    for (const name of names) ran.add(name);
+  });
+  await context.addInitScript(() => {
+    const seen = new Set<string>();
+    let next: string[] = [];
+    const page = window as unknown as { __marked(name: string): void; __told(names: string[]): void };
+    page.__marked = (name) => {
+      if (seen.has(name)) return;
+      seen.add(name);
+      if (next.push(name) > 1) return;
+      queueMicrotask(() => {
+        page.__told(next);
+        next = [];
+      });
+    };
+  });
+  return ran;
+}
+
 /** Every test also fails on an error in the page, even when all it looked at was right. */
 export const test = base.extend<{ sift: Sift }>({
-  sift: async ({ page }, use) => {
+  sift: async ({ page, context }, use, info) => {
+    const into = process.env.SIFT_RECORD;
+    const ran = into ? await listen(context) : null;
     const wrong: string[] = [];
     page.on('pageerror', (e) => {
       // Playwright's own check before a click fails like this in WebKit on a busy Mac. It is not from the app.
@@ -108,6 +135,13 @@ export const test = base.extend<{ sift: Sift }>({
     });
     await page.clock.install({ time: new Date('2026-01-07T09:00:00Z') });
     await use(new Sift(page));
+    if (into && ran) {
+      const good = info.status === info.expectedStatus;
+      appendFileSync(
+        into,
+        `${JSON.stringify([basename(info.file), info.title, info.duration, good ? [...ran] : null])}\n`,
+      );
+    }
     expect(wrong, 'errors in the page').toEqual([]);
   },
 });
