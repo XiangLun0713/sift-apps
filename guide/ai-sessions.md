@@ -7,7 +7,7 @@ keys: [settings, keep, drop]
 needs: [repositories]
 words: [mcp, acp, agent, chatgpt, codex, cursor]
 ---
-When an AI you already use should read your queue and suggest comments.
+When an AI you already use should read your queue, ask what changed since it last looked, and suggest comments.
 
 1. Press [settings] and open **AI sessions**.
 2. Turn it on for an organisation. What it reads goes to the company behind it.

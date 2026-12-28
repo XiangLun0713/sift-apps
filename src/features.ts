@@ -22,6 +22,8 @@ import { readingAids } from './reading-aids/feature';
 import { service } from './service';
 import { spaces } from './spaces';
 import { stack } from './stack';
+// By its file, because on a Mac `./start` is also `Start.tsx`.
+import { start } from './start/index';
 import { terminal } from './terminal';
 import { themes } from './themes';
 
@@ -51,6 +53,7 @@ export const FEATURES: Feature[] = [
   spaces,
   doors,
   allowed,
+  start,
   pages,
   themes,
   news,
