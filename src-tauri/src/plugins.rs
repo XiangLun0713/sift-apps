@@ -28,47 +28,52 @@ feature![
 ];
 
 const MOST: u64 = 64 << 10;
-/// To start from, one for each place and a few more. They come with Sift and never run by themselves.
-const EXAMPLES: [(&str, &str, Place); 8] = [
+/// To start from, one for each place and a few more, with the places it fills. They come with Sift and never run by themselves.
+const EXAMPLES: [(&str, &str, &[Place]); 9] = [
     (
         "Missing tests",
         include_str!("../plugins/missing-tests.js"),
-        Place::Panel,
+        &[Place::Panel],
     ),
     (
         "Clock watch",
         include_str!("../plugins/clock-watch.js"),
-        Place::Panel,
+        &[Place::Panel],
     ),
     (
         "Where the lines are",
         include_str!("../plugins/where-the-lines-are.js"),
-        Place::Panel,
+        &[Place::Panel],
     ),
     (
         "No tests in the list",
         include_str!("../plugins/no-tests.js"),
-        Place::List,
+        &[Place::List],
     ),
     (
         "Left behind",
         include_str!("../plugins/left-behind.js"),
-        Place::Code,
+        &[Place::Code],
     ),
     (
         "Largest file",
         include_str!("../plugins/largest-file.js"),
-        Place::Brief,
+        &[Place::Brief],
     ),
     (
         "Worth asking",
         include_str!("../plugins/worth-asking.js"),
-        Place::Comments,
+        &[Place::Comments],
     ),
     (
         "What the checks run on",
         include_str!("../plugins/what-the-checks-run-on.js"),
-        Place::Log,
+        &[Place::Log],
+    ),
+    (
+        "Tagging",
+        include_str!("../plugins/tagging.js"),
+        &[Place::List, Place::Panel],
     ),
 ];
 
@@ -161,10 +166,10 @@ fn save(dir: &Path, name: &str, code: &str, was: Option<&str>) -> Result<(), Str
 
 #[tauri::command(async)]
 fn plugins(app: AppHandle, store: State<'_, Store>) -> Result<Plugins, String> {
-    let example = |(name, code, place): (&str, &str, Place)| Plugin {
+    let example = |(name, code, fills): (&str, &str, &[Place])| Plugin {
         name: name.into(),
         code: code.into(),
-        fills: vec![place],
+        fills: fills.into(),
         problem: None,
     };
     let mut yours = all(&folder(&app)?)?;

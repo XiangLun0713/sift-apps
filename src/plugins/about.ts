@@ -8,4 +8,5 @@ export const DOES: Record<string, string> = {
   'Largest file': 'Says which file has most of the change.',
   'Worth asking': 'Suggests a question when stored data changes.',
   'What the checks run on': 'Lists changed files that the checks depend on.',
+  Tagging: 'Puts short tags such as “big” or “no tests” on each PR, and says why.',
 };

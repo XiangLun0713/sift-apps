@@ -9,6 +9,7 @@ import type { Risk } from './risk';
 import { foundFits, holds, toQuery } from './search/filters';
 import { type Group, hopGroup, inGroups, type Part } from './search/groups';
 import { type Here, look } from './search/results';
+import { useTagged } from './search/tags';
 import { type Ask, useAsk } from './search/useAsk';
 import { Sheet } from './Sheet';
 
@@ -61,7 +62,9 @@ export function Palette({ commands, prs, onPr, onAsk, onClose, onHelp }: Props) 
   );
   const first = [...actions.filter(byKey), ...actions.filter((c) => !byKey(c) && c.name.toLowerCase() === q)];
   const linked = pasted(query);
-  const local = useMemo(() => look(prs, asked), [prs, asked]);
+  const tagged = useTagged(prs, asked);
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- a plugin can answer while you search
+  const local = useMemo(() => look(prs, asked), [prs, asked, tagged]);
   const [remote, setRemote] = useState<{ q: string; all: FoundPr[]; error: string }>({ q: '', all: [], error: '' });
   const wanted = !menu && !linked.length && !isWrapped(q) && !asked.here && q.length > 1 ? q : '';
   useEffect(() => {
