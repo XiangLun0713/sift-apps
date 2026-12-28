@@ -20,6 +20,7 @@ One sentence that says when you want this.
 - `group` is `Start`, `Review`, `Your PRs`, `Make it yours` or `Connect`.
 - `place` is where the app can take you: a part of Sift such as `reading-aids/guards`, a page of settings such as `page:settings/sync`, or `none`.
 - `keys` are names from `src/keys.ts`. In a text, write a key as its name in brackets, such as `[approve]`. The app puts the key there that the user chose.
+- Put in **bold** the name of a button, a page or a setting, letter for letter as it stands on the screen.
 - `needs` are other cards that help first.
 - At most 90 words. Put what is typed in `backticks`. No pictures, links or history.
 
