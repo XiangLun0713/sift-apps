@@ -1,39 +1,13 @@
 # Working on Sift
 
-Sift is a Mac app for clearing a pull request queue. Agents write most of its code, so every rule that can be checked by a machine is, and this file holds the rest. Read it before you change anything.
+Sift is a Mac app for clearing a pull request queue. Agents write most of its code, so every rule that can be checked by a machine is, and this file holds the rest. Read it before you change anything. Read the rest only when your change needs it.
 
 ## The one command
 
-`bun run check` must pass before you say a change is done. It runs what your change needs: types, lint, the repository's own rules and unit tests always, the Rust side when it changed, and the screen tests that ran the functions you touched. It works on Linux too. It ends with a list of what it left to GitHub. A commit runs the quick part of it, and a push runs all of it.
+`bun run check` must pass before you say a change is done. It runs what your change needs, on Linux too, and ends with a list of what it left to GitHub. `bun run fix` formats. [docs/build/checks.md](docs/build/checks.md) has the other commands, one test at a time, and what only a Mac runs.
 
-- A pull request runs every screen test that the change is known to reach, and the Rust tests on Linux. After a merge, everything runs, also on a Mac. When that fails, mend it before anything else goes in.
-- The tests of the wall around plugins, and a few others, run only on a Mac. So a pull request does not run them: when you change that code, say so in its text, and look at the `mac` job after the merge.
-- `bun run check --all` runs everything here, and a release does the same.
-- `quality/ran.json` says which screen test ran which function. What it does not know runs more tests, not fewer. `bun run record` makes it again in about 8 minutes: do that before a release, in a pull request of its own.
-- Rust that only macOS has goes in a `mac.rs`, with a stand-in for the tests in `src-tauri/src/linux/`.
-- `bun run fix` formats and does the simple lint fixes.
-- `bun run pictures` makes the README pictures again, in light and dark. Run it when a screen in them changes. The story in them is made up, in `scripts/pictures/story.ts`.
-- `bun run pets` draws every pet, part and pose on one page. Read `src/pet/DESIGN.md` before you change how a pet looks or moves.
-- One screen test: `bun run test:ui -g "words from its name"`. One Rust test: `cargo test --manifest-path src-tauri/Cargo.toml name`.
-- The speed test runs alone, after the rest: `bun run test:ui -g "speed"`. Its limits in `quality/speed.json` may only go down.
 - Never pass `--no-verify`, skip a test, raise a number in `quality/lint.json`, or loosen a rule to get past a failure. If a rule is wrong, change it in its own pull request and say why.
 - Report what you ran and what it said. If you could not run something, say that.
-
-## Where things are
-
-| Part                 | What it does                                                                                                                                   |
-| -------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
-| `src-tauri/src/`     | The Rust side. It alone runs `gh`, `git` and `claude`, and keeps the database. `commands/` holds the commands, by feature.                     |
-| `src/`               | The interface, in React. It calls Rust only through `src/api.ts`, which has a part for each feature in `src/api/`, and never uses the network. |
-| `src/app/`           | The main screen: one hook of state for each job, put together in `useSift.ts`, and one component for each column.                              |
-| `src-tauri/prompts/` | What Claude is asked, with a JSON schema for each answer.                                                                                      |
-| `e2e/`               | Screen tests. `world.ts` is a made-up GitHub, `fake.ts` stands in for Rust with a part for each feature in `fake/`, `sift.ts` has the helpers. |
-| `terminal/`          | The page of the terminal, which stands on top of the main one. Only it reaches a shell, through `terminal.rs`. Off until you turn it on.       |
-| `scripts/`           | The checks, the install and the Chrome extension.                                                                                              |
-| `bunfig.toml`        | How Bun runs, and every lint and format rule.                                                                                                  |
-| `quality/lint.json`  | Lint findings from before the rules. They only go down.                                                                                        |
-| `src/tokens/`        | Every space, corner, text size, time and colour by name. `bun run tokens` writes `tokens.css` and lowers the counts in `quality/styles.json`.  |
-| `design/`            | The design book: every shared part in every state. `bun run design` opens it. `DESIGN.md` says how Sift looks and how to add a story.          |
 
 ## What must always hold
 
@@ -51,43 +25,37 @@ These protect people's work and other people's code. Each has tests. Do not weak
 10. **A PR is known by owner, repository and number.** Use `keyOf`, never the repository name alone.
 11. **With Claude off, nothing goes to Claude.**
 
-## How it should feel
+## Never do this while testing
 
-- One hand does a review: `↑` `↓` go through the PRs, `←` `→` through what to read, `A` approves. New keys are the first letter of what they do, and appear in `src/keys.ts`.
-- Colour means risk or status, nothing else. Serif text means Claude wrote it.
-- Nothing on screen moves when something slow arrives. Keep its place from the start.
-- Words are plain and short, in sentence case, in British English. No em dashes, exclamation marks or emoji. An error says what happened and what to do.
-- Everything works with the keyboard, in light and dark, and at every text size.
+Never post to a real pull request, merge one, or start Claude on code you were not asked to use. Tests marked `#[ignore]` talk to the real GitHub. All but one only read. `live.rs` changes things, only in a repository called `sift-playground`: run it when you change how Sift merges, updates, comments or edits. Run any of them only when asked.
+
+## Where things are
+
+- `src-tauri/src/`: Rust. It alone runs `gh`, `git` and `claude`, and keeps the database.
+- `src/`: the interface, in React. It calls Rust only through `src/api.ts`, and never uses the network. The main screen is in `src/app/`.
+- `src-tauri/prompts/`: what Claude is asked, with a JSON schema for each answer.
+- `terminal/`: the page of the terminal. Only it reaches a shell, through `terminal.rs`.
+- `e2e/`: screen tests, with a made-up GitHub in `e2e/world.ts` and a made-up Rust side in `e2e/fake.ts`.
+
+Read what your change touches:
+
+- Something a user does: its card, and [how to write one](guide/README.md).
+- How something looks, moves or reads: [DESIGN.md](DESIGN.md). A pet: [its own design](src/pet/DESIGN.md).
+- A new feature, setting, command, panel, plugin or script: [its recipe](docs/build/README.md).
+- Something that seems odd: [the reason](docs/why/README.md).
 
 ## Code
 
 - Keep the changes small and the names plain. Do not add a dependency when a few lines will do.
 - A comment explains why, or warns. It never repeats the code or tells the story of a change.
-- A style uses the names in `src/tokens/tokens.css`, never a size or colour of its own. Change one in the JSON files beside it, and run `bun run tokens`.
-- No file over 400 lines. `src/App.tsx` only puts the parts of the window together. Never add a feature inside it: make a component or a hook. A new feature gets a folder of its own and one line in `src/features.ts`.
-- Test what a user would notice, not how the code does it. A bug fix starts with a test that fails.
-- Screen tests use the fake clock (`sift.wait()`) and wait for a state. Never sleep.
+- When the same input must always give the same answer, a script gives it, not Claude.
+- No file over 400 lines. Never add a feature inside `src/App.tsx`. A new feature gets a folder of its own and one line in `src/features.ts`.
+- Test what a user would notice, not how the code does it. A bug fix starts with a test that fails. Screen tests use the fake clock (`sift.wait()`), wait for a state and never sleep.
 - Test data is made up: `acme`, `globex`, `robin`, `kim`. Never use real names, code or pull requests, also not in screenshots, commit messages or pull requests.
 
-## Ask once, then build
+## Commits and pull requests
 
-When the same input must always give the same answer, a script gives it, not Claude. Write the script the third time the question comes up.
-
-- Try it on past cases before anyone relies on it, and write down what it caught and its false alarms.
-- When it is not sure, it says so and never guesses.
-- It may hold a pull request back. It may never wave one through.
-- Keep asking Claude when the answer needs taste, intent or context from outside the code.
-
-## Changing a command
-
-A command exists in four places: the function and the `feature!` list in the Rust file that holds it, the feature's part in `src/api/`, and its answer in `e2e/fake/`. A new feature adds one line to `src-tauri/src/commands/mod.rs`, `src/api.ts` and `e2e/fake.ts`. `bun run check` fails when they differ, and when two features use one name.
-
-## Never do this while testing
-
-Never post to a real pull request, merge one, or start Claude on code you were not asked to use. Tests marked `#[ignore]` talk to the real GitHub. All but one only read. `live.rs` changes things, only in a repository called `sift-playground`: run it when you change how Sift merges, updates, comments or edits. Run any of them only when asked.
-
-## Commits, pull requests and releases
-
-- Branch from `main`, also for a task in `V1.md`. One subject for each pull request. Titles are `feat:`, `fix:`, `docs:`, `test:` or `chore:` and say what changes for the user.
+- Branch from `main`. One subject for each pull request. Titles are `feat:`, `fix:`, `docs:`, `test:` or `chore:` and say what changes for the user.
+- What a user notices also needs an entry in `src/news/next/`.
 - A change to `src/` or `src-tauri/src/` needs a test. When it truly cannot have one, put `No test: <reason>` in the pull request.
-- Releases are made by the owner: raise the version in `package.json` and `src-tauri/Cargo.toml`, run `bun scripts/news.ts`, merge, and push the tag `v<version>`.
+- Only the owner makes [a release](docs/build/a-release.md).
