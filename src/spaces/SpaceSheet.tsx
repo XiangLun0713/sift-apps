@@ -134,8 +134,7 @@ export function SpaceSheet({ sift, onClose }: { sift: Sift; onClose(): void }) {
             type="button"
             className="btn sm"
             onClick={() => {
-              spaces.bringBack();
-              done();
+              void spaces.bringBack().then(() => done());
             }}
           >
             Put {removed.name} back

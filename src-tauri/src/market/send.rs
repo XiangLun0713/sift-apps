@@ -57,10 +57,61 @@ pub struct Finding {
     what: String,
 }
 
-/// What stands in the code of a layout or a pet. Names in there would be as public as any other.
-pub fn inside(word: &str) -> Option<String> {
-    let code = (word.strip_prefix("layout1-")).or_else(|| word.strip_prefix("pet1-"))?;
-    String::from_utf8(STANDARD.decode(code).ok()?).ok()
+/// Shorter than this it holds no name with the words around it, and is a word such as `h1-title`.
+const SHORTEST: usize = 16;
+/// A workspace holds a layout and pets, each a code of its own. Nothing of Sift goes deeper than that.
+const DEEPEST: usize = 4;
+
+/// The codes in a text, such as `layout1-…`: small letters, a number, a line and base64. Any name counts, so that a new
+/// kind of code is opened from its first day. Each comes with where it stands.
+fn codes(text: &str) -> Vec<(std::ops::Range<usize>, &str)> {
+    let of_code = |c: char| c.is_ascii_alphanumeric() || "+/=".contains(c);
+    let mut all = Vec::new();
+    let mut from = 0;
+    for (line, _) in text.match_indices('-') {
+        let name = text[from..line].trim_end_matches(|c: char| c.is_ascii_digit());
+        let letters = name.trim_end_matches(|c: char| c.is_ascii_lowercase());
+        let is_code = from + name.len() < line && letters.len() < name.len();
+        let rest = &text[line + 1..];
+        let end = line + 1 + rest.find(|c| !of_code(c)).unwrap_or(rest.len());
+        if is_code && end - line > SHORTEST {
+            all.push((from + letters.len()..end, &text[line + 1..end]));
+            from = end;
+        } else {
+            from = line + 1;
+        }
+    }
+    all
+}
+
+/// The text without its codes. They are long and random, and are read by themselves.
+pub fn without_codes(text: &str) -> String {
+    let mut left = String::new();
+    let mut from = 0;
+    for (at, _) in codes(text) {
+        left += &text[from..at.start];
+        left.push(' ');
+        from = at.end;
+    }
+    left + &text[from..]
+}
+
+/// What stands in the codes of a text, and in the codes in there. Names in them would be as public as any other. False
+/// when one of them cannot be opened, because nobody can say then what is in it.
+fn opened(text: &str, depth: usize, all: &mut Vec<String>) -> bool {
+    let mut each = true;
+    for (_, code) in codes(text) {
+        let inside = (STANDARD.decode(code).ok()).and_then(|bytes| String::from_utf8(bytes).ok());
+        each &= match inside {
+            Some(inside) if depth > 0 => {
+                let rest = opened(&inside, depth - 1, all);
+                all.push(inside);
+                rest
+            }
+            _ => false,
+        };
+    }
+    each
 }
 
 /// Everything that must not leave, with its line.
@@ -72,7 +123,13 @@ fn look(names: &Names, title: &str, body: &str) -> Vec<Finding> {
         for what in secrets::found(&lines, line) {
             add(format!("This looks like {what}"));
         }
-        let hidden: Vec<String> = text.split_whitespace().filter_map(inside).collect();
+        let mut hidden = Vec::new();
+        if !opened(text, DEEPEST, &mut hidden) {
+            add(
+                "There is a code here that Sift can't open, so it can't look for names in it"
+                    .into(),
+            );
+        }
         for part in hidden.iter().map(String::as_str).chain([*text]) {
             for (name, what) in names.found(part) {
                 add(format!("“{name}” is {what} you work with in Sift"));

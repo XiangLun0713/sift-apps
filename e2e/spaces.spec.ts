@@ -225,6 +225,47 @@ test('one is renamed, removed and put back, and you are in Usual meanwhile', asy
   await expect(line(sift, 'Usual 2')).toContainText('Kopi');
 });
 
+/** Your plugins, as if they were in the folder. */
+const plugins = (page: Page, ...all: { name: string; code: string }[]) =>
+  page.evaluate((kept) => sessionStorage.setItem('fake.plugins', JSON.stringify(kept)), all);
+const isOn = (page: Page, key: string) =>
+  page.evaluate((k) => {
+    const { at } = JSON.parse(localStorage.getItem('sift.spaces')!);
+    return JSON.parse(localStorage.getItem(at === 'usual' ? `sift.${k}` : `sift.space.${at}.${k}`)!);
+  }, key);
+
+test('one that is put back forgets a plugin whose file is gone', async ({ sift, page }) => {
+  await sift.open();
+  await plugins(page, { name: 'Mine', code: 'pr => []' }, { name: 'Other', code: 'pr => []' });
+  await page.evaluate(() => localStorage.setItem('sift.plugins', '["Mine","Other"]'));
+  await restart(page);
+  await save(sift, 'Night');
+  await act(sift, 'Change or share workspaces');
+  await button(sift, 'Remove').click();
+  // Another app took the file away, and Sift has not looked since.
+  await plugins(page, { name: 'Other', code: 'pr => []' });
+  await button(sift, 'Put Night back').click();
+  await expect(line(sift, 'Night')).toHaveAttribute('aria-pressed', 'true');
+  await expect(line(sift, 'Night')).toBeFocused();
+  expect(await isOn(page, 'plugins')).toEqual(['Other']);
+});
+
+test('one that you removed can not be put back once your plugins are others', async ({ sift, page }) => {
+  await sift.open();
+  await plugins(page, { name: 'Mine', code: 'pr => []' });
+  await page.evaluate(() => localStorage.setItem('sift.plugins', '["Mine"]'));
+  await restart(page);
+  await save(sift, 'Night');
+  await act(sift, 'Change or share workspaces');
+  await button(sift, 'Remove').click();
+  // Sift reads the folder again when you come back to its window.
+  await page.evaluate(() => window.dispatchEvent(new Event('focus')));
+  await expect(button(sift, 'Put Night back')).toBeVisible();
+  await plugins(page, { name: 'Mine', code: 'pr => [] // another' });
+  await page.evaluate(() => window.dispatchEvent(new Event('focus')));
+  await expect(button(sift, 'Put Night back')).toHaveCount(0);
+});
+
 const quick = { ...QUICK, every: 30 };
 const late = toCode({
   name: 'Late',
@@ -265,6 +306,20 @@ test('one from a code says what you do not have, changes nothing yet, and works 
   await restart(page);
   await sift.settings('Plugins');
   await expect(sift.brief.getByLabel('Turn on Never seen')).not.toBeChecked();
+});
+
+test('a plugin that a code turns on works only where you let it', async ({ sift, page }) => {
+  await sift.open();
+  await page.evaluate(() => localStorage.setItem('sift.only', '{"sift/Count files":["acme/web"]}'));
+  await restart(page);
+  await act(sift, 'Save as a workspace');
+  await button(sift, 'Add one from a code').click();
+  await codeBox(sift).fill(late);
+  await button(sift, 'Add').click();
+  await line(sift, 'Late').click();
+  await expect(line(sift, 'Late')).toHaveAttribute('aria-pressed', 'true');
+  expect(await isOn(page, 'plugins')).toEqual(['sift/Count files']);
+  expect(await isOn(page, 'only')).toEqual({ 'sift/Count files': ['acme/web'] });
 });
 
 test('a code never holds a repository or the code of a plugin', async ({ sift, page }) => {
@@ -341,6 +396,27 @@ test('each has its own pets, and they switch at once', async ({ sift, page }) =>
   await expect.poll(() => outside(sift)).toEqual(['Kopi', 'Mochi', 'Mochi']);
   await goTo(sift, 'Night');
   await expect.poll(() => outside(sift)).toEqual(['Kopi', 'Mochi']);
+});
+
+test('a pet that you removed does not make way for a new one in another workspace', async ({ sift, page }) => {
+  await sift.open();
+  await sift.press('p');
+  await page.getByRole('button', { name: 'Let it out' }).click();
+  await sift.settings('Pet');
+  await page.getByRole('button', { name: 'Make a copy' }).click();
+  const more = sift.brief.getByRole('region', { name: 'More pets' });
+  await more.getByRole('button', { name: 'Bring another' }).click();
+  await more.getByRole('button', { name: 'Bring Kopi copy' }).click();
+  await expect(more.getByRole('button', { name: 'Bring another' })).toBeFocused();
+  await save(sift, 'Night');
+  await sift.settings('Pet');
+  await page.getByRole('button', { name: 'Remove Kopi copy' }).click();
+  await restart(page);
+  await sift.settings('Pet');
+  await sift.brief.getByRole('button', { name: 'New pet' }).click();
+  await expect.poll(() => outside(sift)).toEqual(['New pet']);
+  await goTo(sift, 'Usual');
+  await expect.poll(() => outside(sift)).toEqual(['Kopi']);
 });
 
 test('all pets of a shared one come, also two that you do not have and that share a name', async ({ sift }) => {

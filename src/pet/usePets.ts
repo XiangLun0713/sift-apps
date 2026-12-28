@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { isOwn } from '../market/store';
 import { useSetting } from '../settings';
+import { everywhere } from '../spaces/kept';
 import { cleanAlong, MOST_OTHERS } from './company';
 import { cleanDesign, type Design } from './design';
 import {
@@ -50,6 +51,13 @@ const PLAIN: Omit<Built, 'kind'> = {
 /** The colours of a drawing, and the rubber. */
 export const TOOLS = { ...Object.fromEntries(Object.entries(INKS).map(([k, i]) => [k, i.name])), '.': 'Rubber' };
 
+/** The highest number that any workspace still names. That pet can be gone, and a new one must not come in its place. */
+const highest = () => {
+  const firsts = everywhere('pets.kept').map((k) => (k as Kept | undefined)?.id);
+  const ids = [...firsts, ...everywhere('pets.along').flat()];
+  return Math.max(0, ...ids.filter((id): id is number => Number.isSafeInteger(id)));
+};
+
 /** The pets that come with Sift, then your own, and which of them you have now. */
 export function usePets() {
   // Where Sift 1.0 kept them. Only read, so going back to it still shows them.
@@ -80,7 +88,7 @@ export function usePets() {
   /** The last number given, because several can be added before Sift is drawn again. */
   const given = useRef(0);
   const newId = () => {
-    const id = Math.max(nextId(removed ? [...own, removed.pet] : own), given.current + 1);
+    const id = Math.max(nextId(removed ? [...own, removed.pet] : own), given.current + 1, highest() + 1);
     given.current = id;
     // The number of one you removed is used again.
     isOwn('pets', id);

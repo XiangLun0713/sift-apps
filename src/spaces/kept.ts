@@ -69,6 +69,9 @@ export function store(key: string, value: unknown, id = index().at) {
   put(holder, key, next.mine);
 }
 
+/** What each workspace keeps under this setting, also those that you are not in. */
+export const everywhere = (key: string) => [USUAL, ...index().all.map((s) => s.id)].map((id) => get(id, key));
+
 /** The sync times of a workspace while you are in another one. */
 export const timesOf = (id: string) => get(id, 'sync-of-space');
 export const keepTimes = (id: string, times: unknown) => put(id, 'sync-of-space', times);
@@ -92,6 +95,15 @@ export function takeAway(id: string) {
   return () => {
     for (const [k, text] of was) if (text !== null) localStorage.setItem(k, text);
   };
+}
+/**
+ * The repositories you chose for each plugin, as `id` has them, or else the one you are in, Usual or any other. A
+ * workspace from someone else starts with these, so going to it never has a plugin run in more of them.
+ */
+export function limitsFor(id: string): Record<string, unknown> {
+  const all = index().all.map((s) => s.id);
+  const from = [...all.filter((s) => s === id), index().at, USUAL, ...all].map((s) => load('only', s));
+  return Object.assign({}, ...from.filter(isRecord).toReversed());
 }
 /** A plugin whose file is gone is off in every other workspace too, or a later file of that name could run unasked. */
 export function dropPlugins(there: string[]) {
