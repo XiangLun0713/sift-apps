@@ -141,6 +141,7 @@ export const config: Config = {
   terminal: false,
   service: '',
   sync: { quick: START, week: weekOf(START), away: 15 },
+  send: false,
 };
 export const setup: SetupState = {
   gh: 'ready',
@@ -252,7 +253,15 @@ export const world = {
     { owner: 'globex', repo: 'app' },
   ],
   /** What GitHub says about the marketplace now. `offline` is why it does not answer. */
-  market: { items: goods(), at: Date.parse('2026-01-07T08:00:00Z') / 1000, offline: null as string | null },
+  market: {
+    items: goods(),
+    at: Date.parse('2026-01-07T08:00:00Z') / 1000,
+    offline: null as string | null,
+    /** The company's file turns sending off. */
+    locked: false,
+    /** What Rust says in the moment of sending, when it refuses. */
+    refuses: null as string | null,
+  },
   answers: {} as Record<string, unknown>,
   /** Commands that fail, with what they say. */
   fails: {} as Record<string, string>,

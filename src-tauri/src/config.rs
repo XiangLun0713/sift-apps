@@ -56,6 +56,8 @@ pub struct Config {
     pub service: String,
     /// When Sift checks GitHub by itself.
     pub sync: Times,
+    /// Whether you may send things of your own in to the marketplace, where everyone can read them.
+    pub send: bool,
 }
 
 impl Default for Config {
@@ -72,6 +74,7 @@ impl Default for Config {
             risk: Value::Null,
             service: String::new(),
             sync: Times::default(),
+            send: false,
         }
     }
 }
@@ -154,6 +157,15 @@ impl Config {
     /// Whether an owner is among those. This opens no repository either.
     pub fn names_owner(&self, owner: &str) -> bool {
         (self.owners_by_name().iter()).any(|o| o.eq_ignore_ascii_case(owner))
+    }
+
+    /// Names in here, beside owners and repositories, that must not leave this Mac, each with what it is. It is only for
+    /// holding a text back that names one.
+    pub fn private_names(&self) -> [(&str, &'static str); 2] {
+        [
+            (self.service.trim_end_matches("[bot]"), "your own service"),
+            (&self.code, "a folder on your Mac"),
+        ]
     }
 
     /// What limits a search to your repositories. Several filters of one kind mean any of them. A long list takes

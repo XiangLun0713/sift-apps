@@ -1,6 +1,6 @@
 //! Everything Sift asks GitHub, through the `gh` login.
 
-use crate::{claude, config::Config, poll::limit, pr::PrRef, repos, since, store::Store};
+use crate::{claude, config::Config, poll::limit, pr::PrRef, repos, said, since, store::Store};
 use base64::{Engine, engine::general_purpose::STANDARD};
 use serde::Deserialize;
 use serde_json::{Value, json};
@@ -55,6 +55,11 @@ pub fn gh(args: &[&str]) -> Result<String, String> {
 
 /// Like `gh`, for what a check asks in large numbers. The headers alone say how long to wait once that was too much.
 fn asked(args: &[&str]) -> Result<String, String> {
+    asked_or(args, |_| false)
+}
+
+/// The same, but an answer that is `enough` counts also when `gh` calls it a failure.
+fn asked_or(args: &[&str], enough: impl Fn(&str) -> bool) -> Result<String, String> {
     let mut command = command(args)?;
     let out = command.arg("--include").output();
     let out = out.map_err(|e| e.to_string())?;
@@ -62,11 +67,20 @@ fn asked(args: &[&str]) -> Result<String, String> {
     let (head, body) = headed(&said);
     match read(out) {
         Ok(_) => Ok(body.into()),
+        Err(_) if enough(body) => Ok(body.into()),
         Err(e) => {
             limit::note(head, &e);
             Err(e)
         }
     }
+}
+
+/// Everything GitHub still has was answered, and the rest was deleted.
+fn only_gone(body: &str) -> bool {
+    let answer: Value = serde_json::from_str(body).unwrap_or_default();
+    answer["data"]["nodes"].is_array()
+        && (answer["errors"].as_array())
+            .is_some_and(|all| all.iter().all(|e| e["type"] == "NOT_FOUND"))
 }
 
 /// The headers and the answer. `gh` puts an empty line between them.
@@ -172,6 +186,14 @@ pub fn answer(args: &[&str], body: &Value) -> Result<String, String> {
 }
 
 pub fn graphql(query: &str, vars: &[(&str, &str)]) -> Result<Value, String> {
+    graphql_or(query, vars, |_| false)
+}
+
+fn graphql_or(
+    query: &str,
+    vars: &[(&str, &str)],
+    enough: impl Fn(&str) -> bool,
+) -> Result<Value, String> {
     let mut args = vec![
         "api".to_string(),
         "graphql".into(),
@@ -184,8 +206,15 @@ pub fn graphql(query: &str, vars: &[(&str, &str)]) -> Result<Value, String> {
             format!("{k}={v}"),
         ]);
     }
-    let out = asked(&args.iter().map(String::as_str).collect::<Vec<_>>())?;
+    let out = asked_or(&args.iter().map(String::as_str).collect::<Vec<_>>(), enough)?;
     serde_json::from_str(&out).map_err(|e| e.to_string())
+}
+
+/// `fields` of each of these, in their order. One that was deleted since its id was read is null.
+pub fn by_id(ids: &[String], fields: &str) -> Result<Value, String> {
+    let query = format!("query($ids:[ID!]!){{nodes(ids:$ids){{{fields}}}}}");
+    let vars: Vec<(&str, &str)> = ids.iter().map(|id| ("ids[]", &**id)).collect();
+    Ok(graphql_or(&query, &vars, only_gone)?["data"]["nodes"].take())
 }
 
 /// Only the first page of a search.
@@ -478,15 +507,15 @@ fn come_back(asked: Vec<Value>, sure: usize, news: &BTreeSet<usize>) -> Vec<Valu
 
 /// Reads the queue and your own PRs, then the files of every PR that is new or was pushed to.
 /// Only in the repositories you allow.
-pub fn sync(store: &Store, config: &Config) -> Result<String, String> {
+pub fn sync(store: &Store, config: &Config, now: u64) -> Result<String, String> {
     let base = "is:pr is:open archived:false";
-    let search = |what: &str, fields: &str| repos::search(config, what, fields);
+    let fields = said::without();
+    let search = |what: &str| repos::search(config, &format!("{base} {what}"), &fields);
     let (asked, mine, before, agents) = thread::scope(|t| {
-        let asked = t.spawn(|| search(&format!("{base} review-requested:@me"), PR));
-        let mine = t.spawn(|| search(&format!("{base} author:@me"), PR));
-        let before = format!("{base} reviewed-by:@me -author:@me -review-requested:@me");
-        let before = t.spawn(move || search(&before, PR));
-        let agents = t.spawn(|| search(&format!("{base} assignee:@me -author:@me"), PR));
+        let asked = t.spawn(|| search("review-requested:@me"));
+        let mine = t.spawn(|| search("author:@me"));
+        let before = t.spawn(|| search("reviewed-by:@me -author:@me -review-requested:@me"));
+        let agents = t.spawn(|| search("assignee:@me -author:@me"));
         (
             asked.join().unwrap(),
             mine.join().unwrap(),
@@ -494,15 +523,19 @@ pub fn sync(store: &Store, config: &Config) -> Result<String, String> {
             agents.join().unwrap(),
         )
     });
-    let ((me, mut asked), (_, mine)) = (asked?, mine?);
+    let ((me, mut asked), (_, mut mine)) = (asked?, mine?);
+    let (mut before, mut agents) = (before?.1, agents?.1);
+    let lists = [&mut asked, &mut mine, &mut before, &mut agents];
+    let mut all: Vec<&mut Value> = lists.into_iter().flatten().collect();
+    said::fill(store, &mut all, now, said::ask)?;
     let (again, rest): (Vec<Value>, Vec<Value>) =
-        (before?.1.into_iter()).partition(|p| needs_you_again(p, &me));
+        (before.into_iter()).partition(|p| needs_you_again(p, &me));
     asked.extend(again);
     // These come back only when the author's own code changed, which takes their files to tell.
     let sure = asked.len();
     asked.extend(rest.into_iter().filter(|p| since::reviewed(p).is_some()));
     let heads = since::heads(store);
-    let agents = opened_for_you(agents?.1, &asked[..sure]);
+    let agents = opened_for_you(agents, &asked[..sure]);
     let all: Vec<&Value> = asked.iter().chain(&mine).chain(&agents).collect();
     let (next, failed) = (AtomicUsize::new(0), Mutex::new(Vec::new()));
     let news = Mutex::new(BTreeSet::new());
@@ -605,6 +638,19 @@ mod tests {
         let (head, body) = headed(said);
         assert!(head.ends_with("X: 1") && body.starts_with("{\"a\"") && body.ends_with("\r\n\r\n"));
         assert_eq!(headed("[]"), ("", "[]"));
+    }
+
+    #[test]
+    fn a_deleted_comment_does_not_fail_a_check_but_every_other_error_does() {
+        let said = |nodes: Value, kind: &str| {
+            json!({ "data": { "nodes": nodes }, "errors": [{ "type": "NOT_FOUND" }, { "type": kind }] })
+                .to_string()
+        };
+        assert!(only_gone(&said(json!([{ "id": "T1" }, null]), "NOT_FOUND")));
+        assert!(!only_gone(&said(json!([null]), "RATE_LIMITED")));
+        assert!(!only_gone(&said(Value::Null, "NOT_FOUND")));
+        assert!(!only_gone(r#"{"data":{"nodes":[]}}"#));
+        assert!(!only_gone("offline"));
     }
 
     #[test]

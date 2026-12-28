@@ -32,7 +32,7 @@ export type { Door, Permission, Suggestion } from './api/doors';
 export type { Decision, Opened, Score, Sealed, ToGuess } from './api/guess';
 export type { KnownPr, Later, ScarsPage, Suggested, TastePage } from './api/judgement';
 export type { LinkPlace } from './api/links';
-export type { Market } from './api/market';
+export type { Finding, Market } from './api/market';
 export type { Branch, BranchLook, NewPr, Pushed } from './api/open';
 export type { Behind, EditNow, Given, Label, Plan, Reviewer, Way } from './api/own';
 export type { PetAsk, PetGround, PetNow } from './api/pet';

@@ -13,6 +13,10 @@ use std::{
 };
 use tauri::State;
 
+mod names;
+mod secrets;
+pub mod send;
+
 feature![market];
 
 /// Another branch only when Sift is built with its name, to try a folder out before it is on `main`.
