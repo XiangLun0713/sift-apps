@@ -76,6 +76,36 @@ test('the line you look at stays where it is while the lines around it are drawn
   expect(down.most).toBeLessThan(3);
 });
 
+test('a jump draws what is in view, and then the lines one screen ahead without moving it', async ({ sift, page }) => {
+  await open(sift);
+  /** How many places without lines are in view and within a screen of it, and the line that you read. */
+  const look = (to?: number) =>
+    page.evaluate(async (top) => {
+      const pane = document.querySelector('#diff')!;
+      if (top !== undefined) {
+        const heard = new Promise((then) => pane.addEventListener('scroll', then, { once: true }));
+        pane.scrollTop = top;
+        await heard;
+      }
+      // All in one go, before another frame can draw more.
+      const box = pane.getBoundingClientRect();
+      const places = [...pane.querySelectorAll('.undrawn')].map((e) => e.getBoundingClientRect());
+      const blank = (far: number) => places.filter((r) => r.bottom > box.top - far && r.top < box.bottom + far).length;
+      const rows = [...pane.querySelectorAll('.l2')];
+      const line = rows.find((r) => r.getBoundingClientRect().top > box.top + box.height / 2)!;
+      const at = Math.round(line.getBoundingClientRect().top);
+      return { inView: blank(0), near: blank(box.height), words: line.children[3]!.textContent, at };
+    }, to);
+  const first = await look(30_000);
+  expect(first.inView).toBe(0);
+  expect(first.near).toBeGreaterThan(0);
+  await page.clock.runFor(1_000);
+  const then = await look();
+  expect(then.near).toBe(0);
+  expect(then.words).toBe(first.words);
+  expect(Math.abs(then.at - first.at)).toBeLessThan(2);
+});
+
 test('find counts every match from the start, and goes to those that are not drawn', async ({ sift, page }) => {
   await open(sift);
   await sift.press('Meta+f');
