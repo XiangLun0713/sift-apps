@@ -142,6 +142,7 @@ export const config: Config = {
   service: '',
   sync: { quick: START, week: weekOf(START), away: 15 },
   send: false,
+  stacks: false,
 };
 export const setup: SetupState = {
   gh: 'ready',
@@ -238,7 +239,15 @@ export const world = {
   suggestions: [] as Suggestion[],
   /** Pushed branches without a PR, and what every one of them holds. */
   branches: [] as Pushed[],
-  look: { commits: [], files: [], template: '' } as BranchLook,
+  look: { commits: [], files: [], template: '', behind: 0, straight: true } as BranchLook,
+  /** What stands between two places, as `commit into base`. The rest is `look`. */
+  looks: {} as Record<string, BranchLook>,
+  /** Names of branches that are there already. */
+  taken: [] as string[],
+  /** The number of the PR that was opened last as a layer. */
+  opened: 30,
+  /** Whether GitHub has stacks of its own. */
+  stacks: false,
   permissions: [] as Permission[],
   scars: { back: [] as unknown[], looked: 0, waiting: 2 },
   /** An hour that is off. */
