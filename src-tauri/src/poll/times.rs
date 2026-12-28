@@ -93,6 +93,11 @@ impl Times {
         self.wait(now as i64 + zone(now), true).is_none()
     }
 
+    /// Whether nothing is asked at this time by itself: an hour that is off, or out of sight when you chose none there.
+    pub fn rests(&self, now: u64, seen: bool, zone: impl Fn(u64) -> i64) -> bool {
+        self.wait(now as i64 + zone(now), seen).is_none()
+    }
+
     /// When the next check is due, which is now or in the past if it is due already. Nothing when it never is.
     /// `seen` says whether the window is in sight, and before `hold` GitHub does not want to be asked.
     pub fn next(
@@ -292,8 +297,13 @@ mod tests {
         assert_eq!(next(&t, from, false), Some(from + 300));
         t.away = Some(0);
         assert_eq!(next(&t, from, false), None);
+        assert!(t.rests(from, false, UTC) && !t.rests(from, true, UTC));
+        assert!(t.rests(at(0, 20, 0), true, UTC));
         // An hour that is off is not made up for by the time out of sight.
         assert!(t.quiet(at(0, 20, 0), UTC) && !t.quiet(from, UTC));
+        // With every hour off nothing is asked by itself, at no time.
+        t.week = [[0; 24]; 7];
+        assert!((0..7 * 24).all(|h| t.rests(at(0, h, 0), true, UTC)));
     }
 
     #[test]

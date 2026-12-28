@@ -5,7 +5,7 @@ use crate::{
     browser,
     claude::Reader,
     config::{self, Config},
-    feature, notify,
+    feature, hear, notify,
     poll::{self, Later, SYNCED, poll},
     setup,
     store::Store,
@@ -35,6 +35,8 @@ struct Status {
     synced_at: Option<u64>,
     /// The next check, when it is not simply a few minutes away.
     later: Option<Later>,
+    /// GitHub does not let this sign-in read notifications, although you want to hear sooner.
+    deaf: bool,
     version: String,
     alerts: &'static str,
     reading: usize,
@@ -48,6 +50,7 @@ fn status(app: AppHandle, shell: State<'_, Shared>, store: State<'_, Store>) -> 
         shell,
         synced_at: store.get(SYNCED).and_then(|s| s.parse().ok()),
         later: poll::later(&app),
+        deaf: hear::deaf(),
         version: app.package_info().version.to_string(),
         alerts: notify::permission(),
         reading: app

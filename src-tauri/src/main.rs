@@ -25,6 +25,7 @@ mod github;
 mod given;
 mod guess;
 mod handoff;
+mod hear;
 mod leftovers;
 mod links;
 #[cfg(test)]

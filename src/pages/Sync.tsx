@@ -1,5 +1,6 @@
 import { api } from '../api';
 import type { Sift } from '../app/useSift';
+import { HearRows } from '../hear/HearRows';
 import { Row, Switch } from '../settingParts';
 import { TimesRows } from '../times/TimesRows';
 import { nextWords, syncedWords } from '../when';
@@ -33,6 +34,7 @@ export const Sync = ({ sift }: { sift: Sift }) => {
             </button>
           </Row>
           <TimesRows times={config.sync} onTimes={(sync) => save({ ...config, sync })} tell={tell} />
+          <HearRows config={config} deaf={status?.deaf ?? false} save={save} tell={tell} />
           <Row
             name="Alerts for your own PRs"
             note={

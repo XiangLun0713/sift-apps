@@ -16,6 +16,7 @@ export const sift: Part = (world) => {
     stop_sign_in: () => null,
     check_now: () => null,
     browse: () => null,
+    can_hear: () => null,
     test_alert: () => null,
     set_at_login: () => null,
     set_waiting: () => null,
