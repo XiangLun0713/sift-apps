@@ -26,9 +26,11 @@ const full = feature({
 const plain = feature({ id: 'plain', actions: () => [{ name: 'Plain' }] });
 
 let live: Features;
+let off: string[] = [];
 /** Draws the features as the window does, with this sheet open. */
 function Window({ all, panel }: { all: Feature[]; panel: PanelState['panel'] }) {
-  live = useFeatures({ sheet: { panel, setPanel: () => {} } } as unknown as Sift, all);
+  const shell = { parts: { isOff: (id: string) => off.includes(id) } };
+  live = useFeatures({ sheet: { panel, setPanel: () => {} }, shell } as unknown as Sift, all);
   return live.sheets;
 }
 const draw = (all: Feature[], panel: PanelState['panel'] = null) =>
@@ -60,6 +62,21 @@ test('what it puts in the columns carries its name, and what is empty or does no
 test('its sections and pages are in ⌘K', () => {
   draw([full]);
   expect(live.actions().map((c) => c.name)).toEqual(['Go to Log', 'Settings: Keyboard']);
+});
+
+test('a section you turned off is nowhere, unless you are writing in it', () => {
+  const both = feature({
+    id: 'both',
+    sections: () => [
+      { id: 'read', title: 'Read' },
+      { id: 'write', title: 'Write', keep: true },
+    ],
+  });
+  off = ['both/read', 'both/write'];
+  draw([both]);
+  off = [];
+  expect(live.sections.map((s) => s.id)).toEqual(['both/write']);
+  expect(live.actions().map((c) => c.name)).toEqual(['Go to Write']);
 });
 
 test('no two features have the same name', () => {

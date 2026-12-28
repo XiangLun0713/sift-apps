@@ -104,6 +104,7 @@ export const panels = feature({
         title: 'Comments',
         count: said === undefined ? 'Loading' : said || 'None',
         state: said === undefined ? 'loading' : said ? undefined : 'empty',
+        keep: !!sift.remarks.saying,
         body: () => <Comments sift={sift} pr={pr} />,
       },
     ];

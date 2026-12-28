@@ -4,6 +4,7 @@ import { api, type LinkPlace, refOf } from '../api';
 import type { Sift } from '../app/useSift';
 import { COMMENTS } from '../panels/places';
 import { goLine } from '../reading-aids/goLine';
+import { isThere } from '../shell/useParts';
 import type { Spot } from './address';
 
 const GONE: Record<Spot['kind'], string> = {
@@ -35,7 +36,7 @@ export function useLanding(sift: Sift) {
       const said = remarks.extras?.remarks.find((r) => r.id === place.id);
       // Those of bots have their own fold in the brief.
       if (said?.bot || said?.hidden) layout.turn('brief');
-      else layout.show(COMMENTS);
+      else if (isThere(sift.shell.parts, notices, COMMENTS)) layout.show(COMMENTS);
       return remarks.goRemark(place.id);
     }
     if (place.kind === 'file') return go(place.path, place.line, place.side);

@@ -64,7 +64,7 @@ export function useSift(config: Config, onConfig: (next: Config) => Promise<void
   const remarks = useRemarks(queue, rows, notices);
   const threads = useThreads(queue, rows, reading, own, remarks, notices);
   const moves = useMoves(queue, rows, shell, scroll, pane, trail, reading, remarks, threads, sheet, notices);
-  const uses = useUses(rows, layout, trail, notices);
+  const uses = useUses(shell, rows, layout, trail, notices);
   const review = useReview(
     config,
     queue,

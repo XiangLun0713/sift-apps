@@ -30,15 +30,19 @@ import {
   toLine,
   type Way,
 } from './layouts';
-import { LOG, PLUGIN, SECTIONS } from './places';
+import { canTurnOff } from './parts';
+import { LOG, PLUGIN, pluginName, SECTIONS } from './places';
 
 const NAMES = new Map(Object.entries({ ...CORE, ...SECTIONS }));
-const isOn = (plugin: string) => {
-  const on = read<unknown>('plugins', []);
-  return Array.isArray(on) && on.includes(plugin);
+const isIn = (setting: 'plugins' | 'off', id: string) => {
+  const all = read<unknown>(setting, []);
+  return Array.isArray(all) && all.includes(id);
 };
-/** Whether this Sift can fill a panel: it is one of its own, or a plugin that you turned on. */
-export const hasPanel = (id: string) => NAMES.has(id) || (id.startsWith(PLUGIN) && isOn(id.slice(PLUGIN.length)));
+/** Whether this Sift can fill a panel: one of its own that you did not turn off, or a plugin that you turned on. */
+export const hasPanel = (id: string) =>
+  id.startsWith(PLUGIN)
+    ? isIn('plugins', id.slice(PLUGIN.length))
+    : NAMES.has(id) && !(canTurnOff(id) && isIn('off', id));
 const newId = () => `own-${crypto.getRandomValues(new Uint32Array(2)).join('-')}`;
 
 const old = () =>
@@ -69,9 +73,10 @@ export function useLayout({ selected }: Rows, { openSection }: Shell) {
   const { saved } = kept;
   const own = saved.find((s) => s.id === kept.at);
   const nameOf = (id: string): string | undefined => {
-    // A panel of a plugin that is off keeps its place, but does not stand there empty.
-    if (id.startsWith(PLUGIN)) return hasPanel(id) ? id.slice(PLUGIN.length) : undefined;
-    return NAMES.get(id) ?? (Object.hasOwn(kept.names, id) ? kept.names[id] : undefined);
+    // A panel that is off keeps its place, but does not stand there empty.
+    if (id.startsWith(PLUGIN)) return hasPanel(id) ? pluginName(id) : undefined;
+    if (NAMES.has(id)) return hasPanel(id) ? NAMES.get(id) : undefined;
+    return Object.hasOwn(kept.names, id) ? kept.names[id] : undefined;
   };
   const shared: Shared = {
     name: own?.name ?? PRESETS[isLayout(kept.at) ? kept.at : 'today'].name,

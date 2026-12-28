@@ -1,4 +1,4 @@
-import { COMMENTS, LOG, PLUGIN, SECTIONS } from './places';
+import { COMMENTS, LOG, PLUGIN, pluginName, SECTIONS } from './places';
 
 export const PLACES = ['left', 'middle', 'right', 'bottom'] as const;
 export type Place = (typeof PLACES)[number];
@@ -202,7 +202,7 @@ export function cleanShared(raw: unknown): Shared | null {
   const called = (id: string) =>
     (Object.hasOwn(SECTIONS, id) && SECTIONS[id]) ||
     (!id.startsWith(PLUGIN) && cleanName(given.get(id))) ||
-    cleanName(id.slice(id.indexOf('/') + 1));
+    cleanName(id.startsWith(PLUGIN) ? pluginName(id) : id.slice(id.indexOf('/') + 1));
   const names = extrasOf(l).map((id) => [id, called(id)]);
   return { name: cleanName(raw.name) || 'Layout', line: toLine(l), names: Object.fromEntries(names) };
 }
