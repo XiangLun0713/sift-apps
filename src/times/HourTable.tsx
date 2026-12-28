@@ -104,7 +104,6 @@ export function HourTable({ week, onWeek, tell }: Props) {
                   <td
                     key={name}
                     {...place(hour, day)}
-
                     aria-selected={!!box && holds(box, hour, day)}
                     aria-label={`${name} ${hourName(hour)}, ${minutes ? `every ${minutes} minutes` : 'off'}`}
                     className={minutes ? '' : 'nocheck'}
