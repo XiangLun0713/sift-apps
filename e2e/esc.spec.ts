@@ -38,7 +38,6 @@ test('esc closes each sheet and page, and is always kept from macOS', async ({ s
   await expect(sift.brief.locator('h1')).toHaveText('Change sign-in');
   for (const [key, name] of [
     ['?', 'Keys'],
-    ['Meta+,', 'Settings'],
     ['Meta+k', 'Search'],
     ['s', 'Snooze'],
     ['l', 'Layout'],
@@ -48,9 +47,7 @@ test('esc closes each sheet and page, and is always kept from macOS', async ({ s
     await esc(sift);
     await expect(page.locator('dialog')).toHaveCount(0);
   }
-  await sift.press('Meta+,');
-  await sift.dialog('Settings').getByRole('button', { name: 'Keyboard', exact: true }).click();
-  await expect(sift.brief.locator('h1')).toHaveText('Keyboard');
+  await sift.settings('Keyboard');
   // Esc stops the wait for a new key first, and then leaves the page.
   await sift.brief.locator('.keyacts button', { hasText: 'Approve' }).click();
   await expect(sift.diff.locator('h2').first()).toContainText('Press the new key');
@@ -148,8 +145,7 @@ test('esc that stays down closes one thing, and is kept each time', async ({ sif
     await page.keyboard.up('Escape');
     expect((await kept(page)).slice(before)).toEqual([true, true, true, true]);
   };
-  await sift.press('Meta+,');
-  await sift.dialog('Settings').getByRole('button', { name: 'Keyboard', exact: true }).click();
+  await sift.settings('Keyboard');
   await sift.press('?');
   await expect(sift.dialog('Keys')).toBeVisible();
   await holdEsc();

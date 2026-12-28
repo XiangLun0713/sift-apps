@@ -33,6 +33,6 @@ export const own = feature({
       run: () => sheet.setPanel(sheetOf('own')),
     },
   ],
-  pages: () => [{ id: 'given', name: 'Asked and given', brief: () => <Given /> }],
+  pages: () => [{ id: 'given', name: 'Asked and given', group: 'Work', at: 6, brief: () => <Given /> }],
   Sheet: Digest,
 });

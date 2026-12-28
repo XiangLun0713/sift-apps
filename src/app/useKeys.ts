@@ -35,7 +35,7 @@ function press(e: KeyboardEvent, s: Sift, features: Features) {
   if (e.metaKey && id) {
     const everywhere: Partial<Record<KeyId, () => void>> = {
       search: () => setPanel('search'),
-      settings: () => setPanel('settings'),
+      settings: s.moves.openSettings,
       sync: s.queue.sync,
       ...(panel ? {} : { queue: () => s.moves.show('queue'), mine: () => s.moves.show('mine') }),
       // In a text box, ⌘Z belongs to the text.
@@ -76,8 +76,9 @@ function press(e: KeyboardEvent, s: Sift, features: Features) {
     // Search handles Esc itself, because it may only go back a level.
     if (panel === 'search') return;
     if (panel) return setPanel(null);
-    if (find) return s.pane.setFind(null);
+    // What was open beside the PR is still there, behind the page.
     if (isPage(s.rows.selected)) return s.moves.leavePage();
+    if (find) return s.pane.setFind(null);
     if (log) return s.pane.closeLog();
     return commit ? s.pane.closeCommit() : s.moves.leaveFocus();
   }

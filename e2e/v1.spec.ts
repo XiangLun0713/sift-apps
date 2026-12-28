@@ -108,11 +108,10 @@ for (const [text, theme] of [
         await look((await row.locator('.t').textContent())!);
       }
     }
-    await sift.press('Meta+,');
-    await sift.dialog('Settings').getByRole('button', { name: 'Keyboard', exact: true }).click();
+    await sift.settings('Keyboard');
     const names = await page.locator('#list .row').allTextContents();
     expect(names).toContain('Plugins');
-    for (const name of names.filter((n) => n !== 'General')) {
+    for (const name of names) {
       await page.locator('#rows').getByRole('button', { name, exact: true }).click();
       await expect(sift.brief.locator('h1')).toHaveText(name);
       await look(name);

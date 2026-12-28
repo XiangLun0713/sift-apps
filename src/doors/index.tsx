@@ -48,6 +48,8 @@ export const doors = feature<Doors>({
     {
       id: 'sessions',
       name: 'AI sessions',
+      group: 'Connections',
+      at: 2,
       brief: () => <DoorsPage own={own} owners={config.owners} />,
       code: () => <Connect own={own} />,
     },

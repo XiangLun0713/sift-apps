@@ -15,7 +15,9 @@ export function useWalk({ rows, shell }: Sift, { groups, pages }: Features) {
   const gone =
     (isRow(selected) && !here.some((g) => g.rows.some((r) => r.id === selected))) ||
     (isPage(selected) && !pages.some((p) => p.id === selected));
+  // Settings open on the page you were on last, which an update may have taken away.
+  const instead = (isPage(selected) && pages[0]?.id) || null;
   useEffect(() => {
-    if (gone) setSelected(null);
-  }, [gone, setSelected]);
+    if (gone) setSelected(instead);
+  }, [gone, instead, setSelected]);
 }

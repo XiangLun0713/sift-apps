@@ -188,12 +188,7 @@ export function commandsOf(s: Sift): Command[] {
     { name: 'Hide or show descriptions', key: 'description', run: () => look.setDescription((x) => !x) },
     { name: 'Hide or show the list', key: 'list', run: () => look.setList((x) => !x) },
     { name: 'Switch light and dark', also: 'theme', run: look.flip },
-    {
-      name: 'Settings',
-      key: 'settings',
-      also: 'text size theme login alerts',
-      run: () => sheet.setPanel('settings'),
-    },
+    { name: 'Settings', key: 'settings', also: 'preferences', run: moves.openSettings },
     { name: 'Show all keys', key: 'help', run: () => sheet.setPanel('help') },
   ];
   return all.filter((c) => !!c);

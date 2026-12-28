@@ -1,3 +1,4 @@
+import { listen } from '@tauri-apps/api/event';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { api, type PrRef } from '../api';
 import { prefetchChecks } from '../ChecksList';
@@ -7,7 +8,8 @@ import type { Spot } from '../links/address';
 import { needsYou, type View } from '../List';
 import { keyOf, nameOf } from '../model';
 import type { Trail } from '../reading-aids/useTrail';
-import { isPage, isRow } from '../shell/slots';
+import { useSetting } from '../settings';
+import { isPage, isRow, pageOf } from '../shell/slots';
 import type { Shell } from '../shell/useShell';
 import type { Notices } from './useNotices';
 import type { Pane } from './usePane';
@@ -16,6 +18,7 @@ import type { QueueState } from './useQueue';
 import type { Reading } from './useReading';
 import type { RemarkState } from './useRemarks';
 import type { Rows } from './useRows';
+import { onceDrawn, type Scroll } from './useScroll';
 import type { Threads } from './useThreads';
 
 export type Moves = ReturnType<typeof useMoves>;
@@ -24,8 +27,9 @@ export function useMoves(
   { queue, status, items, mine, wanted, doneNow, ready, guest, setGuest }: QueueState,
   rows: Rows,
   { walk }: Shell,
+  { diff, placeNow, goBack, toTop }: Scroll,
   { reset: resetPane }: Pane,
-  { leave }: Trail,
+  { leave, cursor, pick }: Trail,
   { reset: resetReading }: Reading,
   { known, fetchTalk }: RemarkState,
   { setReply }: Threads,
@@ -33,15 +37,22 @@ export function useMoves(
   { say }: Notices,
 ) {
   const { view, setView, selected, setSelected, setFocus, running, ids, shown } = rows;
+  /** The settings page you were on last. */
+  const [last, setLast] = useSetting('page', pageOf('settings', 'appearance'));
   const select = useCallback(
     (id: string) => {
       leave(id);
       setSelected(id);
+      if (isPage(id)) {
+        // The PR behind the page keeps its log, its commit and the reply you are writing.
+        setLast(id);
+        return toTop();
+      }
       setReply(null);
       resetReading();
       resetPane();
     },
-    [leave, setSelected, setReply, resetReading, resetPane],
+    [leave, setSelected, setLast, toTop, setReply, resetReading, resetPane],
   );
   useEffect(() => {
     if (!selected && ids[0] && ready) select(ids.find((i) => !i.startsWith('stack:')) ?? ids[0]);
@@ -106,20 +117,42 @@ export function useMoves(
     setView(v);
     setSelected(null);
   };
-  /** Where you were when you opened a settings page. */
-  const before = useRef<string | null>(null);
-  const openPage = (id: string) => {
+  /** Where you were when you opened a settings page: the PR, the place in it, and focus mode. */
+  const before = useRef<{ id: string; focus: Focus | null; back(): void } | null>(null);
+  /** What the cursor goes to on a page: one setting, or else the name of the page. `n` goes up each time. */
+  const [aim, setAim] = useState({ setting: '', n: 0 });
+  const openPage = (id: string, setting = '') => {
+    if (!isPage(selected)) {
+      const [place, line, brief] = [placeNow(), cursor, document.getElementById('brief')?.scrollTop ?? 0];
+      const back = () => {
+        if (diff.current) goBack(place);
+        document.getElementById('brief')?.scrollTo(0, brief);
+        if (line) pick(line);
+      };
+      before.current = selected ? { id: selected, focus: running, back } : null;
+    }
     setPanel(null);
     setFocus(null);
-    if (!isPage(selected)) before.current = selected;
     select(id);
+    setAim((o) => ({ setting, n: o.n + 1 }));
   };
+  const openSettings = () => openPage(isPage(selected) ? selected! : last);
   const leavePage = () => {
-    const back = before.current;
-    const there = back && (ids.includes(back) || isRow(back) || (guest && keyOf(guest) === back));
-    if (there) select(back);
-    else setSelected(null);
+    const was = before.current;
+    const key = was?.id;
+    const listed = [...items, ...mine].some((i) => `stack:${i.id}` === key || i.prs.some((p) => p.key === key));
+    if (!was || !(listed || isRow(was.id) || (guest && keyOf(guest) === key))) return setSelected(null);
+    setFocus(was.focus);
+    setSelected(was.id);
+    onceDrawn(was.back);
   };
+  const latest = useRef(openSettings);
+  latest.current = openSettings;
+  // The menu of macOS has Settings too, and takes ⌘, before this window hears of it.
+  useEffect(() => {
+    const off = listen('settings', () => latest.current());
+    return () => void off.then((f) => f());
+  }, []);
   /** The PR of the last link, and the place in it. `n` goes up each time, so the same link works twice. */
   const [target, setTarget] = useState<{ key: string; spot: Spot | null; n: number } | null>(null);
   const openRef = (ref: PrRef, spot: Spot | null = null) => {
@@ -152,5 +185,19 @@ export function useMoves(
     followed.current = status.opens;
     openRef(ref, status.spot);
   });
-  return { select, step, goFocus, startFocus, leaveFocus, advance, show, openPage, leavePage, openRef, target };
+  return {
+    select,
+    step,
+    goFocus,
+    startFocus,
+    leaveFocus,
+    advance,
+    show,
+    openPage,
+    openSettings,
+    leavePage,
+    aim,
+    openRef,
+    target,
+  };
 }

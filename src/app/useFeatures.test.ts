@@ -3,7 +3,7 @@ import { createElement, useState } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { type Feature, feature, sheetOf } from '../feature';
 import { FEATURES } from '../features';
-import { pageOf, rowOf } from '../shell/slots';
+import { type Page, pageOf, rowOf } from '../shell/slots';
 import { type Features, useFeatures } from './useFeatures';
 import type { PanelState } from './usePanel';
 import type { Sift } from './useSift';
@@ -21,7 +21,7 @@ const full = feature({
   id: 'full',
   groups: () => [{ id: 'plans', name: 'Plans', rows: rows('one') }, { id: 'none', name: 'None', rows: [] }, false],
   sections: () => [{ id: 'log', title: 'Log', body: () => 'log' }, undefined],
-  pages: () => [{ id: 'keys', name: 'Keyboard', brief: () => 'keys' }],
+  pages: () => [{ id: 'keys', name: 'Keyboard', group: 'Work', brief: () => 'keys' }],
 });
 const plain = feature({ id: 'plain', actions: () => [{ name: 'Plain' }] });
 
@@ -64,4 +64,17 @@ test('its sections and pages are in ⌘K', () => {
 
 test('no two features have the same name', () => {
   expect(new Set(FEATURES.map((f) => f.id)).size).toBe(FEATURES.length);
+});
+
+test('pages stand by group and place, whatever the order of the features', () => {
+  const page = (id: string, group: Page['group'], at?: number) =>
+    feature({ id, pages: () => [{ id, name: id, group, at, brief: () => id }] });
+  draw([
+    page('late', 'Work'),
+    page('b', 'Work', 2),
+    page('c', 'Connections', 1),
+    page('a', 'Work', 1),
+    page('e', 'Experience'),
+  ]);
+  expect(live.pages.map((p) => p.name)).toEqual(['e', 'a', 'b', 'late', 'c']);
 });

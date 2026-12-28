@@ -68,7 +68,7 @@ export function App({ config, drafts, onConfig }: Props) {
         />
       </main>
       {features.over}
-      <Panels sift={sift} features={features} synced={synced} />
+      <Panels sift={sift} features={features} />
       <Notices notices={sift.notices} />
     </TalkContext>
   );

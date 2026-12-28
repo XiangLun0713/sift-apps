@@ -24,6 +24,8 @@ export type Command = {
   menu?: Command[];
   /** The name is code. */
   code?: boolean;
+  /** Listed only once you type, because there are many like it. */
+  quiet?: boolean;
   /** The search stays open. */
   stays?: boolean;
   run?(): void;
@@ -51,7 +53,7 @@ export function Palette({ commands, prs, onPr, onAsk, onClose, onHelp }: Props) 
   const byKey = (c: Command) => !!q && !!c.key && keyLabel(c.key).toLowerCase() === q;
   const asked = useMemo(() => toQuery(menu ? '' : query), [menu, query]);
   const actions = (menu?.menu ?? commands)
-    .filter((c) => !asked.narrow && (byKey(c) || hits(c, q)))
+    .filter((c) => !asked.narrow && !(c.quiet && !q) && (byKey(c) || hits(c, q)))
     .sort((a, b) => Number(byKey(b)) - Number(byKey(a)));
   const linked = pasted(query);
   const local = useMemo(() => look(prs, asked), [prs, asked]);

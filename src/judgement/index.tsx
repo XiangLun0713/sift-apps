@@ -49,6 +49,8 @@ export const judgement = feature({
     {
       id: 'judge',
       name: 'Your judgement',
+      group: 'Work',
+      at: 5,
       brief: () => (
         <>
           <h1>Your judgement</h1>

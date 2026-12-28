@@ -118,51 +118,6 @@ test('with Claude off nothing is sent to it, and reviewing still works', async (
     expect(await sift.calls(command)).toEqual([]);
 });
 
-test('settings are saved, and a wrong rule is refused', async ({ sift }) => {
-  await sift.open();
-  await sift.press('Meta+,');
-  const panel = sift.dialog('Settings');
-  await panel.getByRole('tab', { name: 'Claude' }).click();
-  await panel.getByLabel('About you').fill('A mobile engineer');
-  await panel.getByLabel('About you').press('Enter');
-  await expect.poll(() => sift.calls('save_settings')).toMatchObject([{ next: { about: 'A mobile engineer' } }]);
-  await panel.getByRole('tab', { name: 'Risk' }).click();
-  await panel.getByLabel('Paths for Payments').fill('(');
-  await panel.getByLabel('Paths for Payments').press('Tab');
-  await expect(panel.getByRole('alert')).toContainText('not a valid expression');
-  expect(await sift.calls('save_settings')).toHaveLength(1);
-  await panel.getByLabel('Remove Payments').click();
-  await expect.poll(() => sift.calls('save_settings')).toHaveLength(2);
-  expect(JSON.stringify((await sift.calls('save_settings'))[1])).not.toContain('Payments');
-  await panel.getByRole('tab', { name: 'Pull requests' }).click();
-  await expect(panel).toContainText('Now: 2 repositories.');
-  await panel.getByRole('button', { name: 'Choose' }).click();
-  await expect(sift.dialog('Repositories')).toBeVisible();
-});
-
-test('settings are in the middle of the window, and no section changes their size', async ({ sift, page }) => {
-  await sift.open((w) => {
-    w.setup_state.owners = Array.from({ length: 14 }, (_, i) => `organisation-number-${i}`);
-  });
-  await sift.press('Meta+,');
-  const panel = sift.dialog('Settings');
-  const size = page.viewportSize()!;
-  const first = (await panel.boundingBox())!;
-  expect(Math.abs(first.y * 2 + first.height - size.height)).toBeLessThanOrEqual(2);
-  expect(Math.abs(first.x * 2 + first.width - size.width)).toBeLessThanOrEqual(2);
-  await panel.getByRole('tab', { name: 'General' }).focus();
-  for (const name of ['Appearance', 'Pull requests', 'Risk', 'Claude', 'Comments']) {
-    await sift.press('ArrowDown');
-    await expect(panel.getByRole('tab', { name })).toBeFocused();
-    await expect(panel.getByRole('tabpanel', { name })).toBeVisible();
-    expect(await panel.boundingBox()).toEqual(first);
-    // Nothing sticks out sideways.
-    expect(await panel.getByRole('tabpanel').evaluate((e) => e.scrollWidth - e.clientWidth)).toBe(0);
-  }
-  await page.getByRole('button', { name: 'Close settings' }).click({ position: { x: 10, y: 500 } });
-  await expect(panel).toHaveCount(0);
-});
-
 test('settings that cannot be read are explained instead of an empty window', async ({ sift, page }) => {
   await sift.open((w) => {
     w.fails.settings = 'config.json: expected value at line 1';
@@ -174,11 +129,8 @@ test('the repositories you have are on top, and no row moves when you tick', asy
   await sift.open((w) => {
     w.repos.repos = ['aperture/a', 'globex/api', 'initech/b', 'acme/api', 'acme/web', 'globex/web'];
   });
-  await sift.press('Meta+,');
-  const panel = sift.dialog('Settings');
-  await panel.getByRole('tab', { name: 'Pull requests' }).click();
-  await panel.getByRole('button', { name: 'Choose' }).click();
-  const list = sift.dialog('Repositories');
+  await sift.settings('Repositories');
+  const list = sift.brief;
   const rows = list.locator('label');
   const order = ['web', 'api', 'web', 'api', 'a', 'b'];
   await expect(rows).toHaveText(order);

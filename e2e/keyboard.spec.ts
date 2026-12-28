@@ -4,9 +4,7 @@ const action = (sift: Sift, name: string) => sift.brief.locator('.keyacts button
 const board = (sift: Sift, name: string) => sift.diff.getByRole('button', { name, exact: true });
 const said = (sift: Sift) => sift.diff.getByRole('status');
 async function openKeys(sift: Sift) {
-  await sift.press('Meta+,');
-  await sift.dialog('Settings').getByRole('button', { name: 'Keyboard', exact: true }).click();
-  await expect(sift.brief.locator('h1')).toHaveText('Keyboard');
+  await sift.settings('Keyboard');
 }
 
 test('a changed key works at once, on the button, in the sheet and after a restart', async ({ sift, page }) => {

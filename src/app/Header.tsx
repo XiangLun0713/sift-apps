@@ -92,8 +92,8 @@ export function Header({ sift, synced }: { sift: Sift; synced: string }) {
           className="btn bare ico"
           aria-label="Settings"
           data-tip={`Settings ${keyLabel('settings')}`}
-          aria-expanded={sheet.panel === 'settings'}
-          onClick={() => sheet.setPanel('settings')}
+          aria-expanded={isPage(rows.selected)}
+          onClick={() => moves.openSettings()}
         >
           <GearIcon />
         </button>

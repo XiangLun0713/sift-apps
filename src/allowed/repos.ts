@@ -11,6 +11,9 @@ export const once = (all: string[]) => all.filter((r, i) => all.findIndex((o) =>
 /** The one in `all` that is this repository, also in other letters. */
 export const known = (all: string[], repo: string) => all.find((r) => same(r, repo));
 
+/** Whether both name the same ones, in any order. */
+export const sameRepos = (a: string[], b: string[]) => a.length === b.length && a.every((r) => known(b, r));
+
 /** The settings with this list. Their owners follow from it, as they do on the Rust side. */
 export const withRepos = (config: Config, repos: string[]): Config => ({
   ...config,

@@ -1,4 +1,4 @@
-import { type ReactNode, useEffect, useState } from 'react';
+import { type ReactNode, useEffect, useRef, useState } from 'react';
 
 /** One setting: what it is on the left, the control on the right. `wide` puts the control below, for the large ones. */
 export const Row = ({
@@ -12,7 +12,7 @@ export const Row = ({
   wide?: boolean;
   children: ReactNode;
 }) => (
-  <div className={`setrow${wide ? ' wide' : ''}`}>
+  <div className={`setrow${wide ? ' wide' : ''}`} data-setting={name}>
     <span>
       {name}
       {note && <small>{note}</small>}
@@ -60,10 +60,38 @@ export const Size = ({ value, min, name, onSize }: SizeProps) => (
 );
 
 type FieldProps = { name: string; value: string; placeholder: string; onSave(v: string): void };
+/**
+ * Keeps what you typed when you leave the box, also when its page goes first: the browser then tells nobody. Call
+ * `typed` at each change and `left` when the cursor leaves.
+ */
+export function useKept(save: () => void) {
+  const open = useRef(false);
+  const latest = useRef(save);
+  latest.current = save;
+  useEffect(
+    () => () => {
+      if (open.current) latest.current();
+    },
+    [],
+  );
+  return {
+    typed: () => {
+      open.current = true;
+    },
+    left: () => {
+      open.current = false;
+      latest.current();
+    },
+  };
+}
+
 /** Saves when you leave the box, so half a word is never used. */
 export function Field({ name, value, placeholder, onSave }: FieldProps) {
   const [text, setText] = useState(value);
   useEffect(() => setText(value), [value]);
+  const { typed, left } = useKept(() => {
+    if (text.trim() !== value) onSave(text.trim());
+  });
   return (
     <input
       type="text"
@@ -71,13 +99,14 @@ export function Field({ name, value, placeholder, onSave }: FieldProps) {
       aria-label={name}
       value={text}
       placeholder={placeholder}
-      onChange={(e) => setText(e.target.value)}
+      onChange={(e) => {
+        typed();
+        setText(e.target.value);
+      }}
       onKeyDown={(e) => {
         if (e.key === 'Enter') e.currentTarget.blur();
       }}
-      onBlur={() => {
-        if (text.trim() !== value) onSave(text.trim());
-      }}
+      onBlur={left}
     />
   );
 }

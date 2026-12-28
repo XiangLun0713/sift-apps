@@ -9,6 +9,7 @@ import { keyboard } from './keyboard';
 import { links, why } from './links/feature';
 import { open } from './open';
 import { own } from './own';
+import { pages } from './pages';
 import { panels } from './panels/feature';
 import { pet } from './pet';
 import { phone } from './phone';
@@ -41,5 +42,6 @@ export const FEATURES: Feature[] = [
   plugins,
   doors,
   allowed,
+  pages,
   readingAids,
 ];

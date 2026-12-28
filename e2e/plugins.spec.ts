@@ -4,9 +4,7 @@ const section = (sift: Sift, name: string) => sift.brief.locator('.sec', { hasTe
 const code = (sift: Sift) => sift.diff.getByLabel('Code of the plugin');
 const drawn = (sift: Sift) => sift.brief.locator('.drawn');
 async function openPlugins(sift: Sift) {
-  await sift.press('Meta+,');
-  await sift.dialog('Settings').getByRole('button', { name: 'Plugins', exact: true }).click();
-  await expect(sift.brief.locator('h1')).toHaveText('Plugins');
+  await sift.settings('Plugins');
 }
 async function add(sift: Sift, name: string) {
   await sift.brief.getByRole('button', { name, exact: true }).click();

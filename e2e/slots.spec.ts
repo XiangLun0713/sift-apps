@@ -48,8 +48,7 @@ test('nothing can be decided about the PR you left for a row or a page', async (
   await row(sift, 'Move the table').click();
   await decide();
   await sift.pick('Tidy the docs');
-  await sift.press('Meta+,');
-  await sift.dialog('Settings').getByRole('button', { name: 'Keyboard', exact: true }).click();
+  await sift.settings('Keyboard');
   await expect(sift.brief).toHaveText('Every key');
   await decide();
 });

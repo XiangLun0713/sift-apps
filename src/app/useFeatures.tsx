@@ -2,7 +2,7 @@ import { Fragment } from 'react';
 import { sheetOf } from '../feature';
 import { FEATURES } from '../features';
 import { placesOf } from '../panels/places';
-import { pageOf, rowOf } from '../shell/slots';
+import { inOrder, pageOf, rowOf } from '../shell/slots';
 import { onceDrawn } from './useScroll';
 import type { Sift } from './useSift';
 
@@ -25,8 +25,10 @@ export function useFeatures(sift: Sift, all = FEATURES) {
   const sections = live.flatMap((f) =>
     (f.sections?.(sift, f.own) ?? []).filter((s) => !!s).map((s) => ({ ...s, id: `${f.id}/${s.id}` })),
   );
-  const pages = live.flatMap((f) =>
-    (f.pages?.(sift, f.own) ?? []).filter((p) => !!p).map((p) => ({ ...p, id: pageOf(f.id, p.id) })),
+  const pages = inOrder(
+    live.flatMap((f) =>
+      (f.pages?.(sift, f.own) ?? []).filter((p) => !!p).map((p) => ({ ...p, id: pageOf(f.id, p.id) })),
+    ),
   );
   const goSection = (id: string) => {
     const { order, under } = sift.shell;
@@ -48,6 +50,16 @@ export function useFeatures(sift: Sift, all = FEATURES) {
       ...live.flatMap((f) => f.actions?.(sift, f.own) ?? []).filter((c) => !!c),
       ...sections.map((s) => ({ name: `Go to ${s.title}`, also: 'section', run: () => goSection(s.id) })),
       ...pages.map((p) => ({ name: `Settings: ${p.name}`, run: () => sift.moves.openPage(p.id) })),
+      ...pages.flatMap((p) =>
+        (p.finds ?? []).map(([name, also]) => ({
+          id: `${p.id} ${name}`,
+          name,
+          note: p.name,
+          also: `${also ?? ''} settings`,
+          quiet: true,
+          run: () => sift.moves.openPage(p.id, name),
+        })),
+      ),
     ],
     /** The row or page that is selected, when it is one of theirs. */
     at: (selected: string | null) => [...groups.flatMap((g) => g.rows), ...pages].find((x) => x.id === selected),

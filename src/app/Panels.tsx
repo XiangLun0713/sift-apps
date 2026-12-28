@@ -1,13 +1,11 @@
 import { api, refOf } from '../api';
 import { EditPanel } from '../EditPanel';
-import { sheetOf } from '../feature';
 import { FocusEnd, FocusStart } from '../FocusBar';
 import { Key } from '../Key';
 import { called } from '../model';
 import { OwnPanel } from '../OwnPanel';
 import { Help, Palette } from '../Palette';
 import { Preview } from '../ReviewPanel';
-import { Settings } from '../SettingsPanel';
 import { ApprovePanel } from '../shell/ApprovePanel';
 import { HoldButton } from '../shell/HoldButton';
 import { commandsOf, everyPr } from './actions';
@@ -15,9 +13,9 @@ import { SnoozePanel } from './SnoozePanel';
 import type { Features } from './useFeatures';
 import type { Sift } from './useSift';
 
-type Props = { sift: Sift; features: Features; synced: string };
+type Props = { sift: Sift; features: Features };
 /** The sheets over the window. At most one of them is open. */
-export function Panels({ sift, features, synced }: Props) {
+export function Panels({ sift, features }: Props) {
   const { sheet, rows, queue, moves, own, review, config, notices } = sift;
   const { panel, setPanel } = sheet;
   const { pr, focus, running } = rows;
@@ -82,46 +80,6 @@ export function Panels({ sift, features, synced }: Props) {
       {panel === 'snooze' && <SnoozePanel snooze={sift.snooze} onClose={close} />}
       {features.sheets}
       {panel === 'help' && <Help onClose={close} />}
-      {panel === 'settings' && <SettingsSheet sift={sift} features={features} synced={synced} />}
     </>
-  );
-}
-
-function SettingsSheet({ sift, features, synced }: Props) {
-  const { config, onConfig, queue, look, sheet, notices } = sift;
-  const { say } = notices;
-  return (
-    <Settings
-      config={config}
-      onConfig={onConfig}
-      status={queue.status}
-      synced={synced}
-      theme={look.theme}
-      text={look.text}
-      code={look.code}
-      description={look.description}
-      onTheme={look.setTheme}
-      onText={look.setText}
-      onCode={look.setCode}
-      onDescription={look.setDescription}
-      onLogin={(on) => {
-        api
-          .setAtLogin(on)
-          .then(() => api.status().then(queue.setStatus))
-          .catch(say);
-      }}
-      onAlert={() => {
-        api.testAlert().catch(say);
-      }}
-      onTone={() => {
-        api.openTone().catch(say);
-      }}
-      onSync={queue.sync}
-      onRepos={() => sheet.setPanel(sheetOf('allowed'))}
-      pages={features.pages}
-      onPage={sift.moves.openPage}
-      onKeys={() => sheet.setPanel('help')}
-      onClose={() => sheet.setPanel(null)}
-    />
   );
 }
