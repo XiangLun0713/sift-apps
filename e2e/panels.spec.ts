@@ -104,7 +104,7 @@ test('a panel that moves keeps what is in it: the scroll of the code and the tex
   await sift.choose('Comments', 'Bottom');
   await expect(sift.panel(COMMENTS).locator('textarea')).toHaveValue('Ready for');
 
-  await sift.press('1');
+  await sift.press('Meta+1');
   await sift.pick('Add a long table');
   await sift.press('ArrowRight');
   const top = () => sift.diff.evaluate((e) => e.scrollTop);

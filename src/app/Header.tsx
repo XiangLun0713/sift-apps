@@ -42,6 +42,7 @@ export function Header({ sift, synced }: { sift: Sift; synced: string }) {
               type="button"
               key={v}
               aria-pressed={rows.view === v && !isPage(rows.selected)}
+              title={`${v === 'queue' ? 'PRs to review' : 'Your PRs'} ${keyLabel(v)}`}
               onClick={() => moves.show(v)}
             >
               {name}

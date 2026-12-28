@@ -1,7 +1,9 @@
 import type { Sift } from '../app/useSift';
+import { Key } from '../Key';
 import type { Section } from '../shell/slots';
 import { panelId } from './follow';
 import { CORE } from './layouts';
+import { numberOf } from './numbers';
 import { PanelMenu } from './PanelMenu';
 import { lineUp, moveBeside } from './places';
 import { useDrag } from './useDrag';
@@ -27,6 +29,7 @@ type Props = { sift: Sift; id: string; name: string; sections?: Section[] };
 export function PanelName({ sift, id, name, sections = [] }: Props) {
   const { layout } = sift;
   const drag = useDrop(sift, sections, () => name);
+  const number = numberOf(layout.mine, id);
   return (
     <>
       <button
@@ -46,7 +49,8 @@ export function PanelName({ sift, id, name, sections = [] }: Props) {
           layout.step(id, by);
         }}
       >
-        {name}
+        <span>{name}</span>
+        {number && <Key id={number} />}
       </button>
       <PanelMenu sift={sift} id={id} name={name} />
     </>

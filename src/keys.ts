@@ -1,6 +1,7 @@
-/** `press` is the key as the browser names it, in lower case, behind ⇧ and ⌘ when it needs them. */
-type Key = { label: string; press: string[]; in?: 'snooze' };
+/** `press` is the key as the browser names it, in lower case, behind ⇧, ⌥ and ⌘ when it needs them. `in` is where it counts, apart from the other keys. */
+type Key = { label: string; press: string[]; in?: 'snooze' | 'panel' };
 const key = (label: string, ...press: string[]): Key => ({ label, press });
+const panel = (n: string): Key => ({ ...key(n, n), in: 'panel' });
 
 /**
  * Every key, once. What handles a key, ⌘K, the sheet behind ? and the buttons all read it here.
@@ -15,8 +16,8 @@ const TABLE = {
   previousLine: key('⇧↑', '⇧arrowup'),
   nextLine: key('⇧↓', '⇧arrowdown'),
   goBack: key('⇧B', '⇧b'),
-  queue: key('1', '1', '⌘1'),
-  mine: key('2', '2', '⌘2'),
+  queue: key('⌘1', '⌘1'),
+  mine: key('⌘2', '⌘2'),
   search: key('⌘K', '⌘k'),
   find: key('⌘F', '⌘f'),
   nextMatch: key('⌘G', '⌘g'),
@@ -54,6 +55,9 @@ const TABLE = {
   layouts: key('L', 'l'),
   pet: key('P', 'p'),
   list: key('\\', '\\'),
+  foldLeft: key('⌘B', '⌘b'),
+  foldRight: key('⌥⌘B', '⌥⌘b'),
+  foldBottom: key('⌘J', '⌘j'),
   smaller: key('⌘−', '⌘-'),
   larger: key('⌘+', '⌘+', '⌘='),
   resetText: key('⌘0', '⌘0'),
@@ -63,6 +67,17 @@ const TABLE = {
 
   untilMorning: { ...key('1', '1'), in: 'snooze' },
   untilPush: { ...key('2', '2'), in: 'snooze' },
+
+  // Which panel has which number is in `src/panels/numbers.ts`.
+  panel1: panel('1'),
+  panel2: panel('2'),
+  panel3: panel('3'),
+  panel4: panel('4'),
+  panel5: panel('5'),
+  panel6: panel('6'),
+  panel7: panel('7'),
+  panel8: panel('8'),
+  panel9: panel('9'),
 } satisfies Record<string, Key>;
 
 export type KeyId = keyof typeof TABLE;
@@ -92,12 +107,19 @@ export function keyLabel(id: KeyId) {
 /** Whether this key is not the one Sift comes with. */
 export const isYours = (id: KeyId) => !KEYS[id].in && chosen[id] !== PLAIN[id];
 
-/** The key that was pressed. The snooze question has keys of its own. */
-export function pressed(e: Pick<KeyboardEvent, 'key' | 'metaKey' | 'shiftKey'>, place?: Key['in']): KeyId | undefined {
+/** Whether you gave this key to something else. Your keys win over the numbers of the panels. */
+export const isTaken = (id: KeyId) => KEYS[id].in === 'panel' && Object.values(chosen).includes(KEYS[id].label);
+
+type Press = Pick<KeyboardEvent, 'key' | 'metaKey' | 'shiftKey'> & Partial<Pick<KeyboardEvent, 'altKey' | 'code'>>;
+/** The key that was pressed. The snooze question has keys of its own, and so have the panels. */
+export function pressed(e: Press, place?: Key['in']): KeyId | undefined {
   const press = `${e.metaKey ? '⌘' : ''}${e.key.toLowerCase()}`;
   const has = (id: KeyId, k: Key, p: string) =>
     !place && isPlain(p) ? chosen[id] === p : k.in === place && k.press.includes(p);
   const find = (p: string) => ALL.find(([id, k]) => has(id, k, p))?.[0];
+  // On a Mac ⌥ changes the letter that comes, so only then the key itself counts.
+  const letter = e.altKey && /^Key([A-Z])$/.exec(e.code ?? '')?.[1];
+  if (letter) return find(`⌥${e.metaKey ? '⌘' : ''}${letter.toLowerCase()}`);
   // Shift only matters to a key that asks for it.
   return (e.shiftKey ? find(`⇧${press}`) : undefined) ?? find(press);
 }
@@ -116,6 +138,8 @@ export const HELP: [string, [string, ...KeyId[]][]][] = [
       ['Back to the line you left', 'goBack'],
       ['Scroll the diff', 'scroll'],
       ['PRs to review, or yours', 'queue', 'mine'],
+      ['Go to the list, the brief or the code', 'panel1', 'panel2', 'panel3'],
+      ['Go to another panel, and back', 'panel4', 'panel5', 'panel6', 'panel7', 'panel8', 'panel9'],
       ['Search for any PR, code or action', 'search'],
       ['Find in the diff', 'find'],
       ['Next or previous match', 'nextMatch', 'previousMatch'],
@@ -169,6 +193,7 @@ export const HELP: [string, [string, ...KeyId[]][]][] = [
       ['Open on GitHub', 'github'],
       ['Layout', 'layouts'],
       ['Hide or show the list', 'list'],
+      ['Fold or unfold the left side, the right side or the bottom', 'foldLeft', 'foldRight', 'foldBottom'],
       ['Show or hide the pet', 'pet'],
       ['Smaller, larger or normal text', 'smaller', 'larger', 'resetText'],
       ['All keys', 'help'],

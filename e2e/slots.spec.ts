@@ -65,7 +65,7 @@ test('a section opens with the keyboard, moves under the code and back, and is t
   await sift.choose('Callers', 'Bottom');
   await expect(under(sift)).toContainText('Who calls #13');
   await expect(callers).toHaveCount(0);
-  await expect(under(sift).getByRole('button', { name: 'Callers', exact: true })).toBeFocused();
+  await expect(under(sift).getByRole('button', { name: 'Callers 4', exact: true })).toBeFocused();
   await sift.pick('Tidy the docs');
   await expect(under(sift)).toContainText('Who calls #11');
   await row(sift, 'Move the table').click();
