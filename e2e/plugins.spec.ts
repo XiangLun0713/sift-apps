@@ -1,4 +1,6 @@
+import type { Asked } from '../src/api';
 import { expect, type Sift, test } from './sift';
+import { HEAD } from './world';
 
 const section = (sift: Sift, name: string) => sift.brief.locator('.sec', { hasText: name });
 const code = (sift: Sift) => sift.diff.getByLabel('Code of the plugin');
@@ -26,16 +28,17 @@ test('an example becomes a folded section, which runs only once it is open', asy
   const calls = await sift.calls('run_plugin');
   expect(calls.length).toBe(before + 1);
   expect(calls.at(-1)).toEqual({
-    pr: { owner: 'acme', repo: 'web', number: 13 },
-    code: 'pr => [{ big: pr.files.length }]',
-    seen: {
-      id: 13,
-      repo: 'acme/web',
+    pr: {
+      owner: 'acme',
+      repo: 'web',
+      number: 13,
+      commit: HEAD,
       title: 'Change sign-in',
       by: 'lee',
       risk: 'high',
-      files: [{ path: 'src/auth/token.ts', added: ['const t0 = 0;', 'const t1 = 1;', 'const t2 = 2;'], removed: [] }],
     },
+    code: 'pr => [{ big: pr.files.length }]',
+    keep: true,
   });
   // The same code on the same version of a PR is not run again.
   await mine.locator('.st').click();
@@ -47,6 +50,69 @@ test('an example becomes a folded section, which runs only once it is open', asy
   await expect(mine).toContainText('1 files');
   await sift.choose('Count files', 'Bottom');
   await expect(sift.in('bottom')).toContainText('1 files');
+});
+
+/** The PRs of each round, by number. */
+const rounds = async (sift: Sift) =>
+  (await sift.calls('run_plugin_on_all')).map((a) => (a.prs as Asked[]).map((p) => `${p.owner} ${p.number}`));
+
+test('an open plugin has its answer ready for the next PR, and runs again only on one that changed', async ({
+  sift,
+  page,
+}) => {
+  await sift.open();
+  await openPlugins(sift);
+  await add(sift, 'Count files');
+  await sift.press('Escape');
+  await sift.pick('Change sign-in');
+  // Folded, it is of no use to anyone.
+  await page.clock.runFor(2_000);
+  expect(await rounds(sift)).toEqual([]);
+  await section(sift, 'Count files').locator('.st').click();
+  await expect(drawn(sift)).toContainText('1 files');
+  await page.clock.runFor(1_000);
+  // The page of plugins tried it on #11 already.
+  const others = ['acme 12', 'acme 21', 'acme 22', 'globex 12'];
+  await expect.poll(async () => (await rounds(sift)).map((r) => r.toSorted())).toEqual([others]);
+  const alone = (await sift.calls('run_plugin')).length;
+  await sift.pick('Add a long table');
+  await expect(drawn(sift)).toContainText('3 files');
+  expect((await sift.calls('run_plugin')).length).toBe(alone);
+  await sift.news((w) => {
+    w.queue.queue.asked[0]!.headRefOid = 'b'.repeat(40);
+  });
+  await page.clock.runFor(1_000);
+  await expect.poll(async () => (await rounds(sift)).slice(1)).toEqual([['acme 11']]);
+});
+
+test('a round that runs out of time goes on with the rest, and one that never ends is not tried without end', async ({
+  sift,
+  page,
+}) => {
+  await page.addInitScript(() => {
+    const plugin = (name: string, code: string) => ({ name, code, problem: null });
+    const all = [plugin('Slow', 'pr => slow'), plugin('Stuck', 'pr => { while (true) {} }')];
+    sessionStorage.setItem('fake.plugins', JSON.stringify(all));
+    localStorage.setItem('sift.plugins', '["Slow","Stuck"]');
+    localStorage.setItem('sift.sections', '["plugins/Slow","plugins/Stuck"]');
+  });
+  await sift.open();
+  await page.clock.runFor(1_000);
+  await expect.poll(async () => (await rounds(sift)).length).toBe(4);
+  const sizes = (await rounds(sift)).map((r) => r.length);
+  // The PR that Sift opened on may have had its turn before the first round.
+  const most = sizes[0]!;
+  expect([5, 6]).toContain(most);
+  expect(sizes).toEqual([most, most - 2, most - 4, most]);
+  await sift.news(() => {});
+  await page.clock.runFor(2_000);
+  expect((await rounds(sift)).length).toBe(4);
+  // Opening the PR does try again.
+  await sift.pick('Change sign-in');
+  await expect(section(sift, 'Stuck')).toContainText('it took too long');
+  await expect(section(sift, 'Slow')).toContainText('1 files');
+  const alone = (await sift.calls('run_plugin')).filter((a) => (a.pr as Asked).number === 13);
+  expect(alone.map((a) => a.code)).toEqual(['pr => { while (true) {} }']);
 });
 
 test('what a plugin gives back is drawn as words, never as a page', async ({ sift }) => {
@@ -62,6 +128,8 @@ test('code you write is tried as you type, and one that never ends says so', asy
   await sift.open();
   await openPlugins(sift);
   await expect(drawn(sift)).toContainText('files');
+  // Half a plugin is not worth keeping.
+  expect((await sift.calls('run_plugin')).at(-1)!.keep).toBe(false);
   await code(sift).fill('pr => { while (true) {} }');
   await page.clock.runFor(400);
   await expect(drawn(sift)).toHaveText('Stopped, because it took too long. A plugin gets half a second.');

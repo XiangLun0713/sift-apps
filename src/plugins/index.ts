@@ -14,7 +14,7 @@ export const plugins = feature({
           id: p.name,
           title: p.name,
           count: 'Plugin',
-          body: () => createElement(Drawn, { key: pr.key, plugins: own, code: p.code, pr }),
+          body: () => createElement(Drawn, { key: pr.key, runs: own.runs, code: p.code, pr }),
         }))
       : [],
   pages: (sift, own) => [

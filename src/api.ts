@@ -35,7 +35,7 @@ export type { Behind, EditNow, Given, Label, Plan, Reviewer, Way } from './api/o
 export type { PetAsk, PetNow } from './api/pet';
 export type { PhoneAnswer, PhoneState, PhoneYes } from './api/phone';
 export type { Issue, Place } from './api/plans';
-export type { Part, Plugin, Seen } from './api/plugins';
+export type { Asked, Part, Plugin, Round, Said } from './api/plugins';
 export type { Question, Questions, Unsure } from './api/questions';
 export type { FoundPr, Queue } from './api/queue';
 export type { Commit, Left } from './api/reading';

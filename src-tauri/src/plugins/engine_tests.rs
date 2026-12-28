@@ -5,10 +5,8 @@ use serde_json::json;
 const CHILD: &str = "SIFT_TEST_PLUGIN";
 
 fn try_it(code: &str) -> Answer {
-    run_here(&Job {
-        code: code.into(),
-        pr: json!({ "id": 7, "title": "Tidy", "files": [{ "path": "a.ts", "added": ["x"], "removed": [] }] }),
-    })
+    let pr = json!({ "id": 7, "title": "Tidy", "files": [{ "path": "a.ts", "added": ["x"], "removed": [] }] });
+    run_here(code, &pr.to_string())
 }
 fn wrong(code: &str) -> String {
     try_it(code).unwrap_err()
@@ -156,14 +154,15 @@ fn one_that_never_ends_is_stopped() {
     assert!(start.elapsed() < Duration::from_secs(3));
 }
 
-/// Not a test of its own: `in_a_child` starts it as the process that runs a plugin.
+/// Not a test of its own: `as_child` starts it as the process that runs a plugin.
 #[test]
 fn the_child() {
     if std::env::var_os(CHILD).is_some() {
         child();
     }
 }
-fn in_a_child(code: &str) -> Answer {
+/// The tests are not Sift, so they start themselves.
+pub fn as_child() -> Result<Command, String> {
     let mut program = Command::new("/usr/bin/env");
     program
         .arg(format!("{CHILD}=1"))
@@ -173,12 +172,13 @@ fn in_a_child(code: &str) -> Answer {
             "plugins::engine::tests::the_child",
             "--nocapture",
         ]);
-    let job = Job {
-        code: code.into(),
-        pr: json!({ "title": "Tidy" }),
-    };
-    run_in(program, job)
+    Ok(program)
 }
+fn in_a_child(code: &str) -> Answer {
+    Runner::new(code, as_child).run(&json!({ "title": "Tidy" }))
+}
+/// The engine sorts this without ever looking at the clock.
+pub const STUCK: &str = "const a = []; a.length = 4294967295; a.sort();";
 
 #[test]
 fn the_process_of_a_plugin_answers_and_can_be_stopped() {
@@ -190,9 +190,57 @@ fn the_process_of_a_plugin_answers_and_can_be_stopped() {
         }]
     );
     assert!(in_a_child("pr => nope").unwrap_err().contains("nope"));
-    // The engine sorts this without ever looking at the clock.
     let start = Instant::now();
-    let stuck = "() => { const a = []; a.length = 4294967295; a.sort(); return [] }";
-    assert_eq!(in_a_child(stuck).unwrap_err(), TOO_LONG);
+    let stuck = in_a_child(&format!("() => {{ {STUCK} return [] }}"));
+    assert_eq!(stuck.unwrap_err(), TOO_LONG);
     assert!(start.elapsed() < LAST + Duration::from_secs(2));
+}
+
+#[test]
+fn nothing_gets_from_one_pr_to_the_next() {
+    let code = "pr => {
+        const before = [globalThis.seen, [].left, Object.prototype.mark, JSON.stringify === Math.max, typeof kept];
+        globalThis.seen = (globalThis.seen ?? 0) + 1;
+        Array.prototype.left = pr.title;
+        Object.defineProperty(Object.prototype, 'mark', { value: pr.title });
+        (0, eval)('var kept = 1');
+        const said = [{ list: [...before.map(String), String(globalThis.seen)] }];
+        Array.prototype.map = () => ['changed'];
+        return said;
+    }";
+    let mut plugin = Runner::new(code, as_child);
+    let first = plugin.run(&json!({ "title": "one" }));
+    let clean = [
+        "undefined",
+        "undefined",
+        "undefined",
+        "false",
+        "undefined",
+        "1",
+    ];
+    assert_eq!(
+        first,
+        Ok(vec![Part::List {
+            list: clean.map(String::from).into(),
+            more: 0
+        }])
+    );
+    for title in ["two", "three"] {
+        assert_eq!(plugin.run(&json!({ "title": title })), first);
+    }
+}
+
+#[test]
+fn what_a_limit_stopped_is_not_final() {
+    for why in [
+        TOO_LONG,
+        TOO_BIG,
+        NO_ANSWER,
+        "Sift could not start the plugin: busy",
+    ] {
+        assert!(!is_final(&Err(why.into())), "{why}");
+    }
+    assert!(is_final(&Err("Line 1: nope is not defined".into())));
+    assert!(is_final(&Ok(vec![])));
+    assert_eq!(wrong("() => new ArrayBuffer(1e8)"), TOO_BIG);
 }
