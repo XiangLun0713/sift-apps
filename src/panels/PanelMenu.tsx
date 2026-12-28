@@ -90,7 +90,8 @@ export function PanelMenu({ sift, id, name }: { sift: Sift; id: string; name: st
     if (open || !r) return setAt(null);
     const left = Math.max(8, Math.min(r.right - 220, innerWidth - 228));
     const high = HIGH * parseFloat(getComputedStyle(document.documentElement).fontSize);
-    setAt(r.bottom + high < innerHeight ? { left, top: r.bottom + 4 } : { left, bottom: innerHeight - r.top + 4 });
+    if (r.bottom + high < innerHeight) setAt({ left, top: r.bottom + 4 });
+    else setAt(r.top > high ? { left, bottom: innerHeight - r.top + 4 } : { left, top: 8 });
   };
   const press = (e: KeyboardEvent) => {
     if (!open || e.metaKey) return;
