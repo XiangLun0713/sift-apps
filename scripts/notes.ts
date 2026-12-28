@@ -26,6 +26,10 @@ const table = (version: string, cards: Card[]) => {
 /** The first download with what is in the note 1.0 is 1.1.0, so that release tells both. */
 const WITH: Record<string, string[]> = { '1.1.0': ['1.1', '1.0'] };
 
+/** In the note 1.0, but in the download of 1.0.0 already, so it is not new in a later one. */
+const KNOWN = ['draft', 'Works with Claude off'];
+const isNew = (what: string) => !KNOWN.includes(what);
+
 /** The page already shows the name of the release over this. */
 export function markdown(version: string): string {
   const [note, ...older] = (WITH[version] ?? [version.replace(/\.0$/, '')]).map((v) => {
@@ -36,7 +40,10 @@ export function markdown(version: string): string {
   const { line, cards, also } = note!;
   const more = older.map(
     (n) =>
-      `<details>\n<summary><b>Also new since 1.0.0</b></summary>\n<br>\n\n${table(version, n.cards)}\n\n**Also:** ${n.also.join(' · ')}\n\n</details>\n\n`,
+      `<details>\n<summary><b>Also new since 1.0.0</b></summary>\n<br>\n\n${table(
+        version,
+        n.cards.filter((c) => isNew(c.id)),
+      )}\n\n**Also:** ${n.also.filter(isNew).join(' · ')}\n\n</details>\n\n`,
   );
   return `**${line}**
 

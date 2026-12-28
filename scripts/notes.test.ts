@@ -15,7 +15,11 @@ test('the release has the words of the notes, and pictures that stay as they are
   // After a change to a note: bun scripts/notes.ts 1.1.0
   const text = readFileSync(join(docs, 'releases/1.1.0.md'), 'utf8');
   expect(text).toBe(markdown('1.1.0'));
-  for (const { title } of NOTES.flatMap((n) => n.cards)) expect(text).toContain(`<b>${title}</b>`);
+  for (const { title } of NOTES[0]!.cards) expect(text).toContain(`<b>${title}</b>`);
+  // 1.0.0 had these already.
+  const since = text.slice(text.indexOf('Also new since 1.0.0'));
+  expect(since).toContain('<b>Six layouts</b>');
+  expect(since).not.toMatch(/Claude drafts|Claude off/);
   expect(text).not.toContain('/main/docs/');
   expect(() => markdown('9.9.0')).toThrow('no note for 9.9');
 });
