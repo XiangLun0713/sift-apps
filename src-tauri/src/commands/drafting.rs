@@ -97,7 +97,7 @@ fn learn(app: AppHandle, lessons: Vec<String>) -> Result<(), String> {
 #[tauri::command(async)]
 fn learn_from_past(app: AppHandle) -> Result<usize, String> {
     let c = config(&app)?;
-    let done = tone::learn(&tone_file(&app)?, &c.scope());
+    let done = tone::learn(&tone_file(&app)?, &c);
     log(&app, &format!("learnt from past comments: {done:?}"));
     done
 }

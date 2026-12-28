@@ -1,11 +1,12 @@
 import { type KeyboardEvent, type ReactNode, useEffect, useState } from 'react';
+import { and, countOf } from './allowed/repos';
 import { api, type Status } from './api';
 import type { Config, SetupState, TagStyle } from './config';
 import { Key } from './Key';
 import { keyLabel } from './keys';
 import { RiskRules } from './RiskRules';
 import { Field, Pick, Row, Size, Switch } from './settingParts';
-import { Owners, ReadingChoice } from './Setup';
+import { ReadingChoice } from './Setup';
 
 const TAGS: Record<TagStyle, string> = { none: 'Nothing', letters: '[S]', words: 'Suggestion:' };
 
@@ -45,6 +46,7 @@ type Props = {
   onAlert(): void;
   onTone(): void;
   onSync(): void;
+  onRepos(): void;
   onKeys(): void;
   /** The pages that need more room than this sheet. They open in the columns. */
   pages: { id: string; name: string }[];
@@ -99,16 +101,14 @@ const Appearance = ({ theme, text, code, description, onTheme, onText, onCode, o
   </>
 );
 
-const PullRequests = ({ config, state, save, say }: Shared) => (
-  <Row wide name="Whose pull requests to show" note="Sift never looks at or posts to any others">
-    <Owners
-      known={state?.owners ?? []}
-      chosen={config.owners}
-      onChange={(owners) => {
-        if (owners.length) save({ ...config, owners });
-        else say('Keep at least one');
-      }}
-    />
+const PullRequests = ({ config: { repos, owners }, onRepos }: Shared) => (
+  <Row
+    name="Repositories"
+    note={`Sift never looks at or posts to any other. Now: ${repos ? countOf(repos.length) : `everything of ${and(owners)}`}.`}
+  >
+    <button type="button" className="btn sm" onClick={onRepos}>
+      Choose
+    </button>
   </Row>
 );
 

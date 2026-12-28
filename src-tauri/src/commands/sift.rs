@@ -62,11 +62,16 @@ fn settings(app: AppHandle) -> Result<Config, String> {
 #[tauri::command(async)]
 fn save_settings(app: AppHandle, next: Config) -> Result<(), String> {
     let before = config(&app).unwrap_or_default();
+    let next = next.after(&before);
     next.save(&config_file(&app)?)?;
     config::speak_as(&next);
     log(&app, "settings saved");
+    let other_list = before.owners != next.owners || before.repos != next.repos;
+    if other_list {
+        app.state::<Shared>().lock().unwrap().missing = None;
+    }
     let _ = app.emit("changed", ());
-    if before.owners != next.owners || before.reading != next.reading {
+    if other_list || before.reading != next.reading {
         thread::spawn(move || poll(&app));
     }
     Ok(())

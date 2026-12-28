@@ -1,5 +1,6 @@
 mod after;
 mod alerts;
+mod allowed;
 mod app;
 mod browser;
 mod checks;
@@ -31,6 +32,7 @@ mod poll;
 mod pr;
 mod questions;
 mod read;
+mod repos;
 mod same;
 mod scars;
 mod setup;
@@ -44,7 +46,7 @@ mod update;
 mod uses;
 mod write;
 
-use app::{Shared, config, follow_link, log, open_pr, reveal, test_alert_now};
+use app::{Shared, config, follow_link, from_alert, log, reveal, test_alert_now};
 use claude::Reader;
 use std::{thread, time::Duration};
 use store::Store;
@@ -99,10 +101,7 @@ fn main() {
                 }
             });
             let handle = app.handle().clone();
-            notify::setup(move |pr, later| match later {
-                Some(done) => log(&handle, &format!("remind later of {pr}: {done:?}")),
-                None => open_pr(&handle, pr, "alert"),
-            });
+            notify::setup(move |pr, later| from_alert(&handle, pr, later));
             poll::start(app.handle().clone());
             phone::settle(app.handle());
             mcp::watch(app.handle().clone());

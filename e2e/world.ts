@@ -128,6 +128,7 @@ export const keyOf = (r: RawPr) => `${r.repository.owner.login}/${r.repository.n
 
 export const config: Config = {
   owners: ['acme', 'globex'],
+  repos: ['acme/web', 'globex/web'],
   reading: 'opened',
   tags: 'none',
   about: '',
@@ -162,7 +163,10 @@ export const world = {
     alerts: 'allowed',
     at_login: false,
     reading: 0,
+    missing: null as number | null,
   },
+  /** What there is to choose from. */
+  repos: { repos: ['acme/web', 'globex/web', 'acme/secret', 'robin/notes'], more: false },
   queue: {
     queue: {
       me: ME,

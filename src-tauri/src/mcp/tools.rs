@@ -3,8 +3,11 @@
 
 use super::proof;
 use crate::{
-    claude, github,
+    claude,
+    config::Config,
+    github,
     poll::SYNCED,
+    pr::PrRef,
     store::{Answer, Comment, Door, Store},
 };
 use serde_json::{Value, json};
@@ -25,6 +28,8 @@ pub struct Guest<'a> {
     pub store: &'a Store,
     pub door: Door,
     pub owners: Vec<String>,
+    /// Your own list. An AI never gets more than what is on it.
+    pub chosen: Config,
     /// How long a question may wait for its answer in one go. Some sessions give up after a minute.
     pub patience: Duration,
 }
@@ -112,7 +117,7 @@ fn s(v: &Value) -> &str {
 }
 
 impl Guest<'_> {
-    /// Your queue as Sift last saw it, without the PRs of owners this AI may not see.
+    /// Your queue as Sift last saw it, without the PRs this AI may not see.
     fn queue(&self, which: &str) -> Vec<Value> {
         let all = self.store.get("queue");
         let mut all: Value = all
@@ -123,8 +128,9 @@ impl Guest<'_> {
         };
         (prs.into_iter())
             .filter(|pr| {
-                let owner = s(&pr["repository"]["owner"]["login"]);
-                self.owners.iter().any(|o| o.eq_ignore_ascii_case(owner))
+                let at = PrRef::of(pr);
+                self.chosen.has(&at.owner, &at.repo)
+                    && (self.owners.iter()).any(|o| o.eq_ignore_ascii_case(&at.owner))
             })
             .collect()
     }

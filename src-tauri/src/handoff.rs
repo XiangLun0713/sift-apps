@@ -1,7 +1,7 @@
 //! Opens Claude Code on one of your PRs, in your own checkout of the repository: in a Rex tab when Rex is
 //! installed, otherwise in a Terminal window.
 
-use crate::{claude, github, pr::PrRef, store::Store};
+use crate::{claude, pr::PrRef, repos, store::Store};
 use serde_json::Value;
 use std::{
     fs,
@@ -63,7 +63,7 @@ fn now_called(store: &Store, owner: &str, repo: &str) -> Option<String> {
     if let Some(known) = store.get(&key) {
         return Some(known);
     }
-    let name = github::repo_name(owner, repo).ok()?;
+    let name = repos::repo_name(owner, repo).ok()?;
     let _ = store.put(&key, &name);
     Some(name)
 }

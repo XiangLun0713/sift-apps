@@ -1,6 +1,12 @@
 //! Your own work: the drafts of your reviews, and marks of what you decided. It stays in the database on this Mac.
 
-use crate::{app::ours, feature, pr::PrRef, store::Store};
+use crate::{
+    app::{config, ours},
+    config::Config,
+    feature,
+    pr::{PrRef, repository_in},
+    store::Store,
+};
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value, json};
 use tauri::{AppHandle, State};
@@ -14,9 +20,13 @@ fn name(pr: &PrRef) -> String {
 
 /// Every draft, and the PRs whose draft cannot be read. Such a draft is set aside, so that the others still open and a
 /// new one never writes over it.
-fn readable(store: &Store) -> Result<Value, String> {
+fn readable(store: &Store, config: &Config) -> Result<Value, String> {
     let (mut drafts, mut unreadable) = (Map::new(), Vec::new());
     for (pr, text) in store.drafts()? {
+        // It stays stored, and is there again once you allow the repository.
+        if !repository_in(&pr).is_some_and(|(owner, name)| config.has(owner, name)) {
+            continue;
+        }
         match serde_json::from_str::<Value>(&text) {
             Ok(d) if d["notes"].is_array() && d["verdict"].is_string() => {
                 drafts.insert(pr, d);
@@ -31,8 +41,8 @@ fn readable(store: &Store) -> Result<Value, String> {
 }
 
 #[tauri::command(async)]
-fn drafts(store: State<'_, Store>) -> Result<Value, String> {
-    readable(&store)
+fn drafts(app: AppHandle, store: State<'_, Store>) -> Result<Value, String> {
+    readable(&store, &config(&app)?)
 }
 
 #[tauri::command(async)]
@@ -119,13 +129,37 @@ mod tests {
         ] {
             s.save_draft(pr, Some(text)).unwrap();
         }
-        let first = readable(&s).unwrap();
+        let acme = Config {
+            owners: vec!["acme".into()],
+            ..Config::default()
+        };
+        let first = readable(&s, &acme).unwrap();
         assert_eq!(first["unreadable"], json!(["acme/web#2", "acme/web#3"]));
         assert_eq!(first["drafts"].as_object().unwrap().len(), 1);
         // A new draft of that PR leaves the old one alone.
         s.save_draft("acme/web#2", Some(good)).unwrap();
         s.save_draft("acme/web#2", None).unwrap();
         assert_eq!(s.drafts_aside(), ["{ broken", "{}"]);
-        assert_eq!(readable(&s).unwrap()["unreadable"], json!([]));
+        assert_eq!(readable(&s, &acme).unwrap()["unreadable"], json!([]));
+    }
+
+    #[test]
+    fn a_draft_waits_while_its_repository_is_not_allowed() {
+        let s = Store::memory();
+        let good = r#"{"verdict":"COMMENT","notes":[]}"#;
+        s.save_draft("acme/web#1", Some(good)).unwrap();
+        s.save_draft("acme/secret#1", Some(good)).unwrap();
+        s.save_draft("acme/secret#2", Some("{ broken")).unwrap();
+        let shown = |repos: &[&str]| {
+            let c = Config {
+                repos: Some(repos.iter().map(|r| r.to_string()).collect()),
+                ..Config::default()
+            };
+            readable(&s, &c).unwrap()
+        };
+        let now = shown(&["acme/web"]);
+        assert!(now["drafts"]["acme/web#1"].is_object());
+        assert!(!now.to_string().contains("secret") && s.drafts_aside().is_empty());
+        assert!(shown(&["acme/secret"])["drafts"]["acme/secret#1"].is_object());
     }
 }

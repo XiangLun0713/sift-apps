@@ -4,7 +4,7 @@ use crate::{
     app::{config, log, ours},
     config::Reading,
     feature, github,
-    pr::PrRef,
+    pr::{PrRef, repository_in},
     scars,
     store::Store,
     taste,
@@ -30,13 +30,13 @@ struct Known {
 }
 
 /// Every PR once, at the newest version that was stored.
-fn known(store: &Store, has: impl Fn(&str) -> bool) -> Result<Vec<Known>, String> {
+fn known(store: &Store, has: impl Fn(&PrRef) -> bool) -> Result<Vec<Known>, String> {
     let mut all: Vec<Known> = Vec::new();
     for name in store.names("files")? {
         let Some((pr, commit)) = github::from_files_key(&name) else {
             continue;
         };
-        if has(&pr.owner) {
+        if has(&pr) {
             all.retain(|k| k.pr != pr);
             all.push(Known { pr, commit });
         }
@@ -47,7 +47,7 @@ fn known(store: &Store, has: impl Fn(&str) -> bool) -> Result<Vec<Known>, String
 #[tauri::command(async)]
 fn past_prs(app: AppHandle, store: State<'_, Store>) -> Result<Vec<Known>, String> {
     let config = config(&app)?;
-    known(&store, |owner| config.has(owner))
+    known(&store, |pr| config.has(&pr.owner, &pr.repo))
 }
 
 /// Only what is stored, so trying a script never asks GitHub.
@@ -73,14 +73,11 @@ pub fn your_taste(app: &AppHandle) -> Result<Vec<String>, String> {
     taste::read(&taste_file(app)?)
 }
 
-/// What you did with Claude's comments, only on PRs whose owner you still have.
+/// What you did with Claude's comments, only on PRs of repositories you still allow.
 fn decisions(app: &AppHandle, store: &Store) -> Result<Vec<taste::Decision>, String> {
     let config = config(app)?;
     let mut all = store.decisions()?;
-    all.retain(|(pr, ..)| {
-        pr.split_once('/')
-            .is_some_and(|(owner, _)| config.has(owner))
-    });
+    all.retain(|(pr, ..)| repository_in(pr).is_some_and(|(owner, name)| config.has(owner, name)));
     Ok(all)
 }
 
@@ -117,7 +114,7 @@ fn suggest_taste(
 #[tauri::command(async)]
 fn scars_page(app: AppHandle, store: State<'_, Store>) -> Result<scars::Page, String> {
     let config = config(&app)?;
-    scars::page(&store, |owner| config.has(owner))
+    scars::page(&store, |pr| config.has(&pr.owner, &pr.repo))
 }
 
 #[cfg(test)]
@@ -144,7 +141,7 @@ mod tests {
             },
             commit: commit.into(),
         };
-        let found = known(&s, |owner| owner == "acme").unwrap();
+        let found = known(&s, |pr| pr.owner == "acme").unwrap();
         assert_eq!(found, [of(2, "one"), of(1, "new")]);
         let key = github::files_key_of(&found[1].pr, "new");
         assert_eq!(s.peek(&key).unwrap().as_deref(), Some("[]"));

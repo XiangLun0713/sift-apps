@@ -1,5 +1,6 @@
 import { api, refOf } from '../api';
 import { EditPanel } from '../EditPanel';
+import { sheetOf } from '../feature';
 import { FocusEnd, FocusStart } from '../FocusBar';
 import { Key } from '../Key';
 import { called } from '../model';
@@ -116,6 +117,7 @@ function SettingsSheet({ sift, features, synced }: Props) {
         api.openTone().catch(say);
       }}
       onSync={queue.sync}
+      onRepos={() => sheet.setPanel(sheetOf('allowed'))}
       pages={features.pages}
       onPage={sift.moves.openPage}
       onKeys={() => sheet.setPanel('help')}

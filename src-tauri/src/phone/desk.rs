@@ -50,7 +50,7 @@ impl Code {
     }
 }
 
-/// A PR as the window packed it. Only the name is looked at here, to keep other owners out.
+/// A PR as the window packed it. Only the name is looked at here, to keep other repositories out.
 #[derive(Deserialize, Serialize)]
 pub struct Packed {
     pub pr: PrRef,
@@ -66,8 +66,8 @@ pub struct Page {
 pub struct Desk<'a> {
     pub store: &'a Store,
     pub phones: &'a Phones,
-    /// Whether an owner is one you chose. `None` while the settings cannot be read.
-    pub has: &'a dyn Fn(&str) -> Option<bool>,
+    /// Whether its repository is one you allow. `None` while the settings cannot be read.
+    pub has: &'a dyn Fn(&PrRef) -> Option<bool>,
     pub page: &'a dyn Fn(&str) -> Option<Page>,
 }
 
@@ -176,14 +176,33 @@ impl Desk<'_> {
 
     fn bag(&self, phone: i64) -> (Reply, Option<String>) {
         let bag = self.phones.bag.lock().unwrap().clone();
-        match bag {
+        match bag.and_then(|b| self.still_allowed(&b)) {
             Some(bag) => {
                 self.store.saw_phone(phone);
                 (Reply::json(200, bag), Some(FETCHED.into()))
             }
-            // Sift has just started and the window is still packing.
+            // Sift has just started and the window is still packing, or your settings cannot be read.
             None => (Reply::status(503), None),
         }
+    }
+
+    /// The bag can be older than your list, and a repository leaves the phone as soon as you take it off.
+    fn still_allowed(&self, bag: &str) -> Option<String> {
+        let mut bag: Value = serde_json::from_str(bag).ok()?;
+        for part in ["prs", "read"] {
+            let Some(all) = bag.get_mut(part).and_then(Value::as_array_mut) else {
+                continue;
+            };
+            let mut kept = Vec::new();
+            for one in all.drain(..) {
+                let pr = PrRef::deserialize(&one["pr"]).ok()?;
+                if (self.has)(&pr)? {
+                    kept.push(one);
+                }
+            }
+            *all = kept;
+        }
+        Some(bag.to_string())
     }
 
     /// Only for what this Mac offers at this moment. The window approves, after a look of its own.
@@ -194,7 +213,7 @@ impl Desk<'_> {
         let Some(pr) = named(&said.pr).filter(|_| is_name(&said.id)) else {
             return (Reply::status(400), None);
         };
-        match (self.has)(&pr.owner) {
+        match (self.has)(&pr) {
             Some(true) => {}
             Some(false) => return (Reply::status(409), None),
             None => return (Reply::status(503), None),
@@ -213,7 +232,7 @@ impl Desk<'_> {
             return (Reply::status(400), None);
         };
         // Refusing them now would lose them, because the phone lets go of what it handed in.
-        let unknown = |a: &Answer| named(&a.pr).is_some_and(|pr| (self.has)(&pr.owner).is_none());
+        let unknown = |a: &Answer| named(&a.pr).is_some_and(|pr| (self.has)(&pr).is_none());
         if answers.iter().any(unknown) {
             let why = "answers have to wait, the settings cannot be read";
             return (Reply::status(503), Some(why.into()));
@@ -224,7 +243,7 @@ impl Desk<'_> {
                 && a.commit.len() <= 64
                 && a.commit.chars().all(|c| c.is_ascii_hexdigit())
                 && a.text.len() <= MOST_TEXT
-                && named(&a.pr).is_some_and(|pr| (self.has)(&pr.owner) == Some(true))
+                && named(&a.pr).is_some_and(|pr| (self.has)(&pr) == Some(true))
         };
         // One that can never be right would come back for ever, so the phone may let go of all of them.
         let kept: Vec<Answer> = answers.into_iter().filter(|a| good(a)).collect();

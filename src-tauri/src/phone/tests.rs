@@ -14,7 +14,7 @@ fn folder(what: &str) -> PathBuf {
     dir
 }
 
-/// A Mac with made-up owners, on a port of its own.
+/// A Mac that allows all of acme but acme/secret, on a port of its own.
 struct Mac {
     store: Arc<Store>,
     phones: Arc<Phones>,
@@ -48,7 +48,10 @@ impl Mac {
                 Desk {
                     store: &store,
                     phones: &phones,
-                    has: &|owner| (!lost.load(Ordering::SeqCst)).then_some(owner == "acme"),
+                    has: &|pr| {
+                        let known = !lost.load(Ordering::SeqCst);
+                        known.then_some(pr.owner == "acme" && pr.repo != "secret")
+                    },
                     page: &page,
                 }
                 .answer(&r)
@@ -145,6 +148,33 @@ fn a_phone_pairs_fetches_the_queue_and_hands_in_answers_once() {
 }
 
 #[test]
+fn a_repository_taken_off_the_list_leaves_the_phone_at_once() {
+    let mac = Mac::new("off");
+    let key = mac.pair();
+    let pr =
+        |repo: &str| json!({ "pr": { "owner": "acme", "repo": repo, "number": 1 }, "title": repo });
+    let bag =
+        json!({ "at": 1, "prs": [pr("web"), pr("secret")], "more": 0, "read": [pr("secret")] });
+    *mac.phones.bag.lock().unwrap() = Some(bag.to_string());
+    let (status, got) = mac.send("GET", "/bag", &key, &json!({}));
+    assert_eq!(status, 200);
+    assert_eq!(
+        got,
+        json!({ "at": 1, "prs": [pr("web")], "more": 0, "read": [] })
+    );
+    let answers = json!({ "answers": [answer("a", "acme/secret#1", "fine")] });
+    mac.send("POST", "/answers", &key, &answers);
+    assert_eq!(mac.store.new_answers().unwrap(), []);
+    assert_eq!(
+        mac.send("POST", "/yes", &key, &yes("b", "acme/secret#1")).0,
+        409
+    );
+    // Nothing is shown while nobody can say what is allowed.
+    mac.lost.store(true, Ordering::SeqCst);
+    assert_eq!(mac.send("GET", "/bag", &key, &json!({})).0, 503);
+}
+
+#[test]
 fn a_code_pairs_one_phone_and_dies_after_five_wrong_tries() {
     let mac = Mac::new("code");
     let try_with = |code: &str| {
@@ -194,7 +224,7 @@ fn without_a_key_or_after_unpairing_there_is_nothing() {
 
 /// The rule that nobody but you decides: an answer has no word for approving, commenting or merging.
 #[test]
-fn a_phone_can_only_answer_questions_and_only_for_your_owners() {
+fn a_phone_can_only_answer_questions_and_only_for_what_you_allow() {
     let mac = Mac::new("only");
     let key = mac.pair();
     for say in ["approve", "comment", "merge", "Fine"] {

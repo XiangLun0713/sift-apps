@@ -1,7 +1,8 @@
 //! What the interface can ask for. Each feature lists its own commands with `feature!`, in the file that
 //! holds them, and has one line here.
 
-use tauri::{Wry, ipc::Invoke};
+use crate::allowed;
+use tauri::{Manager, Wry, ipc::Invoke};
 
 mod checks;
 mod doors;
@@ -49,6 +50,7 @@ const FEATURES: &[Feature] = &[
     crate::pet::FEATURE,
     crate::plans::FEATURE,
     crate::plugins::FEATURE,
+    crate::repos::FEATURE,
     crate::setup::FEATURE,
     crate::stacks::FEATURE,
     crate::update::FEATURE,
@@ -75,6 +77,13 @@ pub fn run(invoke: Invoke<Wry>) -> bool {
     let name = invoke.message.command();
     if !crate::pet::may_use(invoke.message.webview_ref().label(), name) {
         return false;
+    }
+    if let Some(why) = allowed::refusal(
+        invoke.message.webview_ref().app_handle(),
+        invoke.message.payload(),
+    ) {
+        invoke.resolver.reject(why);
+        return true;
     }
     match FEATURES.iter().find(|f| f.commands.contains(&name)) {
         Some(feature) => (feature.run)(invoke),

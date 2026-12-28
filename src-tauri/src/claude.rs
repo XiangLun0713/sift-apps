@@ -268,9 +268,14 @@ mod tests {
         let (brief, asked) = read(&store, &pr(), "[1]", false).unwrap();
         assert_eq!((s(&brief["said"]["think"]), asked), ("known", false));
         let calls = AtomicUsize::new(0);
-        Reader::default().round(&store, &[(pr(), "[1]".into(), false)], |_, _| {
-            calls.fetch_add(1, Ordering::SeqCst);
-        });
+        Reader::default().round(
+            &store,
+            &[(pr(), "[1]".into(), false)],
+            |_| true,
+            |_, _| {
+                calls.fetch_add(1, Ordering::SeqCst);
+            },
+        );
         assert_eq!(calls.into_inner(), 0);
     }
 

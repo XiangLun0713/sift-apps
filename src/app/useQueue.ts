@@ -1,9 +1,11 @@
 import { listen } from '@tauri-apps/api/event';
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { api, type Queue, type Status } from '../api';
+import { onlyAllowed } from '../allowed/repos';
+import { api, type Queue, refOf, type Status } from '../api';
 import { type Config, rulesOf } from '../config';
 import { ACTIVE, type Item, toItems } from '../groups';
 import type { Scripts } from '../judgement/useScripts';
+import { owned } from '../links/owned';
 import { fileKey, keyOf, link, type RawPr, toPr } from '../model';
 import type { RawBrief } from '../reading';
 import { outOfFastLane } from '../reading-aids/guard';
@@ -18,12 +20,14 @@ export type QueueState = ReturnType<typeof useQueue>;
 /** Everything GitHub and Claude have said about your PRs, as the items of the list. */
 export function useQueue(config: Config, { say }: Notices, { hits }: Guards, { all: scripts }: Scripts) {
   const rules = useMemo(() => rulesOf(config), [config]);
-  const [queue, setQueue] = useState<Queue>();
+  const [found, setQueue] = useState<Queue>();
+  const queue = useMemo(() => onlyAllowed(found, config), [found, config]);
   /** Goes up each time GitHub was checked, also without news. What the list does not hold is asked again then. */
   const [checked, setChecked] = useState(0);
   const [status, setStatus] = useState<Status>();
   /** A PR you opened that is not in the queue. */
-  const [guest, setGuest] = useState<RawPr>();
+  const [opened, setGuest] = useState<RawPr>();
+  const guest = opened && owned(config, refOf(opened)) ? opened : undefined;
   const [guestBrief, setGuestBrief] = useState<Record<string, RawBrief>>({});
   /** What you did to each PR, by version. */
   const [done, setDone] = useState<Record<string, string>>({});

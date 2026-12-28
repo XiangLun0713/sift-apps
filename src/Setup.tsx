@@ -1,7 +1,9 @@
 import { listen } from '@tauri-apps/api/event';
 import { type ReactNode, useCallback, useEffect, useState } from 'react';
+import { RepoPicker } from './allowed/RepoPicker';
+import { countOf, withRepos } from './allowed/repos';
 import { api } from './api';
-import { type Config, READING, type Reading, type SetupState, toggled } from './config';
+import { type Config, READING, type Reading, type SetupState } from './config';
 
 const Command = ({ children }: { children: string }) => <code className="cmd">{children}</code>;
 const Link = ({ to, children }: { to: string; children: string }) => (
@@ -110,51 +112,6 @@ const ClaudeState = ({ s }: { s: SetupState }) =>
     <p className="mid">Claude Code is ready.</p>
   );
 
-/** Which organisations to show, and an account to add by hand. */
-export function Owners({
-  known,
-  chosen,
-  onChange,
-}: {
-  known: string[];
-  chosen: string[];
-  onChange(next: string[]): void;
-}) {
-  const [text, setText] = useState('');
-  // The ones you had when this opened come first. They stay in place while you tick, so no row moves under the pointer.
-  const [first] = useState(chosen);
-  const all = [...new Set([...first, ...known, ...chosen])];
-  const add = () => {
-    const name = text.trim();
-    if (/^[\w.-]+$/.test(name) && !chosen.includes(name)) onChange([...chosen, name]);
-    setText('');
-  };
-  return (
-    <div className="owners">
-      {all.map((o) => (
-        <label key={o}>
-          <input type="checkbox" checked={chosen.includes(o)} onChange={() => onChange(toggled(chosen, o))} />
-          {o}
-        </label>
-      ))}
-      <input
-        type="text"
-        className="field"
-        value={text}
-        placeholder="Add another by name"
-        aria-label="Add an organisation"
-        onChange={(e) => setText(e.target.value)}
-        onKeyDown={(e) => {
-          if (e.key === 'Enter') add();
-        }}
-        onBlur={() => {
-          if (text.trim()) add();
-        }}
-      />
-    </div>
-  );
-}
-
 export function ReadingChoice({
   value,
   ready,
@@ -189,7 +146,7 @@ export function ReadingChoice({
   );
 }
 
-/** Shown until you have chosen whose PRs to see. */
+/** Shown until you have chosen your repositories. */
 export function Setup({ config, onDone }: { config: Config; onDone(next: Config): Promise<void> }) {
   const [state, setState] = useState<SetupState>();
   const [next, setNext] = useState(config);
@@ -202,6 +159,8 @@ export function Setup({ config, onDone }: { config: Config; onDone(next: Config)
     ask();
   }, [ask]);
   useEffect(look, [look]);
+  const signedIn = state?.gh === 'ready' && !state.problem;
+  const chosen = next.repos ?? [];
   const claude = state?.claude === 'ready';
   const reading: Reading = claude ? next.reading : 'off';
   const start = () => {
@@ -223,12 +182,12 @@ export function Setup({ config, onDone }: { config: Config; onDone(next: Config)
         )}
         {state && (
           <>
-            <Step done={state.gh === 'ready' && !state.problem} title="GitHub">
+            <Step done={signedIn} title="GitHub">
               <Gh s={state} onSignedIn={ask} />
             </Step>
-            <Step done={next.owners.length > 0} title="Whose pull requests">
-              <Owners known={state.owners} chosen={next.owners} onChange={(owners) => setNext({ ...next, owners })} />
-              <p className="mid">Sift never looks at or posts to any others.</p>
+            <Step done={chosen.length > 0} title="Which repositories">
+              <p className="mid">Sift never looks at or posts to any other. {countOf(chosen.length)} chosen.</p>
+              <RepoPicker ready={signedIn} chosen={chosen} onChange={(repos) => setNext((o) => withRepos(o, repos))} />
             </Step>
             <Step done={claude} title="Claude">
               <ClaudeState s={state} />
@@ -242,12 +201,7 @@ export function Setup({ config, onDone }: { config: Config; onDone(next: Config)
           </p>
         )}
         <p className="go1">
-          <button
-            type="button"
-            className="btn main"
-            disabled={state?.gh !== 'ready' || !next.owners.length}
-            onClick={start}
-          >
+          <button type="button" className="btn main" disabled={!signedIn || !chosen.length} onClick={start}>
             Start
           </button>
           <button

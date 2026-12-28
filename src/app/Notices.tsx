@@ -3,7 +3,7 @@ import { Key } from '../Key';
 import type { Notices as State } from './useNotices';
 
 /** What went wrong, and the message at the foot with the time to undo. */
-export function Notices({ notices: { problem, setProblem, outbox, message } }: { notices: State }) {
+export function Notices({ notices: { problem, setProblem, outbox, message, say, offer } }: { notices: State }) {
   return (
     <>
       {problem && (
@@ -26,7 +26,20 @@ export function Notices({ notices: { problem, setProblem, outbox, message } }: {
             </button>
           </Fragment>
         ) : (
-          <span>{message}</span>
+          <>
+            <span>{message}</span>
+            {message && offer && (
+              <button
+                type="button"
+                onClick={() => {
+                  say('');
+                  offer.run();
+                }}
+              >
+                {offer.name}
+              </button>
+            )}
+          </>
         )}
       </output>
     </>

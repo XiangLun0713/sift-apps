@@ -36,10 +36,10 @@ test('tabs sent from the browser wait in one list until you opened them, also af
   await expect(strip(sift, '2 links')).toBeHidden();
 });
 
-test('a link to an owner you did not choose offers GitHub, and opens nothing by itself', async ({ sift }) => {
+test('a link to a repository you did not allow offers GitHub, and opens nothing by itself', async ({ sift }) => {
   await sift.open();
   await arrive(sift, at('initech', 7, { kind: 'comment', id: '1' }));
-  await expect(sift.dialog('Links')).toContainText('initech is not in Settings. Opens on GitHub.');
+  await expect(sift.dialog('Links')).toContainText('You have not allowed this repository. Opens on GitHub.');
   expect(await sift.calls('browse')).toEqual([]);
   await sift.press('Enter');
   expect(await sift.calls('browse')).toEqual([{ url: 'https://github.com/initech/web/pull/7#issuecomment-1' }]);
