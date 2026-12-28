@@ -1,0 +1,6 @@
+{
+  "name": "Package changes",
+  "line": "Says which packages a PR adds, removes, raises or lowers, and what is odd about them.",
+  "owner": "XiangLun0713",
+  "icon": "📦"
+}
