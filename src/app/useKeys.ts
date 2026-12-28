@@ -90,7 +90,8 @@ function press(e: KeyboardEvent, s: Sift, features: Features) {
     if (isPage(s.rows.selected)) return s.moves.leavePage();
     if (find) return s.pane.setFind(null);
     if (log) return s.pane.closeLog();
-    return commit ? s.pane.closeCommit() : s.moves.leaveFocus();
+    if (commit) return s.pane.closeCommit();
+    return focus ? s.moves.leaveFocus() : s.moves.goHome();
   }
   if (panel === 'snooze') {
     const until = pressed(e, 'snooze');

@@ -7,6 +7,7 @@ import type { Features } from '../app/useFeatures';
 import type { Sift } from '../app/useSift';
 import { Chevron } from '../bits';
 import { isPage } from '../shell/slots';
+import { TERMINAL } from '../terminal/place';
 import { arrange, type Spot } from './arrange';
 import { Drops } from './Drops';
 import { Edges } from './Edges';
@@ -68,7 +69,9 @@ export function Stage({ sift, features }: { sift: Sift; features: Features }) {
   };
   // Most pages have nothing beside them, and a tab must not lead to nothing.
   const bare = small && page && !(at && 'code' in at);
-  const stands = (id: string) => (id === 'list' ? list : id === 'code' && bare ? false : !!nameOf(id));
+  // Home has no code and no comments. A terminal goes on.
+  const alone = (id: string) => sift.home.on && !['brief', TERMINAL].includes(id);
+  const stands = (id: string) => (id === 'list' ? list : alone(id) || (id === 'code' && bare) ? false : !!nameOf(id));
   const arranged = arrange(all, stands, layout.tab);
   const to = small ? laid(arranged, now.size.left, layout.over) : arranged;
   const spot = (id: string) => to.spots.find((s) => s.id === id);

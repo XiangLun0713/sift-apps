@@ -1,3 +1,4 @@
+import { cleanPins, type Pins, pinWords } from '../home/tools';
 import { fromCode as toLayout, toCode as fromLayout } from '../panels/code';
 import { cleanName, extrasOf, fromLine, type Shared as Layout } from '../panels/layouts';
 import { canTurnOff } from '../panels/parts';
@@ -23,6 +24,8 @@ export type Shared = {
   layout?: Layout;
   /** Names: the plugins that are on, the parts of Sift that are off, and the order. */
   plugins?: { on: string[]; off: string[]; order: string[] };
+  /** The tools that stay on screen. */
+  tools?: Pins;
   sync?: Times;
   density?: 'comfortable' | 'compact';
   /** How Sift looks when it is light, and when it is dark. */
@@ -42,12 +45,13 @@ const names = (x: unknown) => [
   ),
 ];
 
-export function toCode({ name, layout, plugins, sync, density, looks, pets }: Shared): string {
+export function toCode({ name, layout, plugins, tools, sync, density, looks, pets }: Shared): string {
   const quick = sync && quickOf(sync);
   const plain = {
     n: name,
     l: layout && fromLayout(layout),
     p: plugins,
+    k: tools,
     // The week is most of the code, and a quick choice says it in a few words.
     t: sync && { quick: sync.quick, week: quick?.on && sync.quick ? undefined : sync.week, away: sync.away },
     d: density,
@@ -62,7 +66,7 @@ export function toCode({ name, layout, plugins, sync, density, looks, pets }: Sh
 /** Everything from outside goes through here. A field that Sift does not know is left out, and so is a part it cannot read. */
 export function cleanShared(raw: unknown): Shared | null {
   if (!isRecord(raw)) return null;
-  const { l, p, t, d, c, a } = raw;
+  const { l, p, k, t, d, c, a } = raw;
   const space: Shared = { name: cleanName(raw.n) || 'Workspace' };
   const layout = typeof l === 'string' && toLayout(l);
   if (layout) space.layout = layout;
@@ -72,6 +76,8 @@ export function cleanShared(raw: unknown): Shared | null {
       off: names(p.off).filter(canTurnOff),
       order: names(p.order).filter((id) => Object.hasOwn(SECTIONS, id) || id.startsWith(PLUGIN)),
     };
+  const tools = cleanPins(k);
+  if (tools) space.tools = tools;
   if (isRecord(t)) {
     const quick = quickOf({ quick: t.quick, week: [], away: null });
     const sync = toTimes({ quick: t.quick, week: t.week ?? weekOf(quick), away: t.away });
@@ -106,13 +112,14 @@ export function pluginsIn({ layout, plugins }: Shared): string[] {
   return [...new Set([...(plugins?.on ?? []), ...panels.map((id) => id.slice(PLUGIN.length))])];
 }
 /** What it holds, one short sentence for each part. */
-export function words({ layout, plugins, sync, density, looks, pets }: Shared): string[] {
+export function words({ layout, plugins, tools, sync, density, looks, pets }: Shared): string[] {
   const n = plugins?.on.length;
   const [first, ...more] = pets?.looks ?? [];
   const pet = pets?.shown && first ? [first, ...more].map((p) => p.name).join(', ') : 'No pet';
   return [
     layout && `Layout ${layout.name}`,
     plugins && (n ? `${n} ${n === 1 ? 'plugin' : 'plugins'} on` : 'No plugins'),
+    tools && pinWords(tools),
     sync && timesWords(sync),
     density && (density === 'compact' ? 'Compact' : 'Comfortable'),
     looks && `Looks ${looks.light.name} and ${looks.dark.name}`,

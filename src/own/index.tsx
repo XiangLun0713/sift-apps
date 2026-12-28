@@ -30,6 +30,7 @@ export const own = feature({
   actions: ({ sheet, rows }) => [
     rows.view === 'mine' && {
       name: 'Write a digest of what waits for review',
+      tool: 'digest',
       group: 'act',
       also: 'nudge remind reviewers standup copy',
       run: () => sheet.setPanel(sheetOf('own')),

@@ -35,6 +35,7 @@ function Rows({ all, done = [], drafts = [] }: Shown) {
       done={marked(done, 'approved')}
       drafts={marked(drafts, '2 drafts')}
       about={() => ''}
+      has={() => true}
       onOpen={(id) => setShut((s) => (s.includes(id) ? s.filter((x) => x !== id) : [...s, id]))}
       onSelect={setSelected}
       {...{ onStep: nothing, onSort: nothing, onFlat: nothing }}

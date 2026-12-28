@@ -1,3 +1,4 @@
+import { cleanPins, type Pins } from '../home/tools';
 import { COMMENTS, LOG, PLUGIN, pluginName, SECTIONS } from './places';
 
 export const PLACES = ['left', 'middle', 'right', 'bottom'] as const;
@@ -185,8 +186,8 @@ export const cleanName = (name: unknown) => {
 /** The panels a layout has beside the three that every layout has. */
 export const extrasOf = (l: Layout) => [...PLACES.flatMap((p) => l[p]), ...l.hidden].filter((id) => !isCore(id));
 
-/** A layout as it can be given away: its name, its line, and what its panels are called. */
-export type Shared = { name: string; line: string; names: Record<string, string> };
+/** A layout as it can be given away: its name, its line, and what its panels are called. One from before pins has none. */
+export type Shared = { name: string; line: string; names: Record<string, string>; pins?: Pins };
 /** One of your own. Its id is never used again, so whatever points at it can't end up at another one. */
 export type Saved = Shared & { id: string };
 /** Everything from outside goes through here. Only a line that can be read comes out, written anew, and names for its panels. */
@@ -204,7 +205,13 @@ export function cleanShared(raw: unknown): Shared | null {
     (!id.startsWith(PLUGIN) && cleanName(given.get(id))) ||
     cleanName(id.startsWith(PLUGIN) ? pluginName(id) : id.slice(id.indexOf('/') + 1));
   const names = extrasOf(l).map((id) => [id, called(id)]);
-  return { name: cleanName(raw.name) || 'Layout', line: toLine(l), names: Object.fromEntries(names) };
+  const pins = cleanPins(raw.pins);
+  return {
+    name: cleanName(raw.name) || 'Layout',
+    line: toLine(l),
+    names: Object.fromEntries(names),
+    ...(pins && { pins }),
+  };
 }
 const cleanSaved = (raw: unknown): Saved[] => {
   const seen = new Set<string>();
