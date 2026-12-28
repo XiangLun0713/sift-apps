@@ -1,0 +1,12 @@
+---
+id: undo
+title: Take back what you just sent
+group: Review
+place: none
+keys: [undo]
+needs: []
+words: [cancel, revert, oops, wrong button]
+---
+When you approved, posted or merged by mistake.
+
+1. Press [undo] within five seconds. Until then nothing has reached GitHub.
