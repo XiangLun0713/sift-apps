@@ -44,6 +44,10 @@
 .panel[data-wide] #brief > * {
   max-width: 46rem;
 }
+/* In a narrow brief the count goes under its title. */
+#brief h2 {
+  flex-wrap: wrap;
+}
 #list,
 .placed {
   height: 100%;
@@ -61,7 +65,8 @@
 }
 .placed .sh > .dim {
   order: 1;
-  flex: 1;
+  flex: 1 1 0;
+  min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
 }
@@ -89,8 +94,8 @@
 
 /* a name to drag a panel by, and the menu beside it */
 .pname {
-  flex: none;
-  max-width: 70%;
+  flex: 0 1 auto;
+  min-width: 0;
   padding: var(--space-1) var(--space-2);
   border-radius: var(--radius-medium);
   font-weight: 600;
