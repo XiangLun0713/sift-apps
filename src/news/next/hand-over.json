@@ -1,0 +1,6 @@
+{
+  "kind": "fixed",
+  "what": "Hand over checks the commit, so Claude Code starts in the code of the pull request, also when it comes from a fork.",
+  "where": "On your own pull request",
+  "key": "handOff"
+}

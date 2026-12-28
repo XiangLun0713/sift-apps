@@ -1,6 +1,7 @@
 //! What the main page last said about the panel, and what the page of the terminal is told.
 
-use super::folder::{About, Found, Place};
+use super::folder::{Found, Place};
+use crate::about::About;
 use crate::pr::PrRef;
 use serde::{Deserialize, Serialize};
 use tauri::ipc::Channel;

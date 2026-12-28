@@ -1,12 +1,11 @@
 //! Which folder a shell starts in. It is worked out here from the PR, so no page can name one.
 
 use crate::{
-    github,
-    handoff::{self, git},
+    about::About,
+    handoff::{self, branch, git},
     pr::PrRef,
     store::Store,
 };
-use serde_json::Value;
 use std::path::{Path, PathBuf};
 
 #[derive(Clone, Debug, PartialEq)]
@@ -24,62 +23,6 @@ pub struct Found {
     pub on_it: bool,
     /// A folder that already has the branch of the PR, when it is not the same one.
     pub own: Option<Place>,
-}
-
-/// What a PR is called on GitHub: the branch it comes from, and its author when that is not you.
-#[derive(Clone, Debug, Default, PartialEq)]
-pub struct About {
-    pub branch: String,
-    pub author: Option<String>,
-    /// False when GitHub did not say who wrote it. That is not the same as you.
-    pub known: bool,
-    /// The newest commit, for a branch that is not known to be in this repository. One of a fork can be called `main`,
-    /// which is not your `main`.
-    pub fork: Option<String>,
-}
-
-impl About {
-    /// Whether the branch of that name in this folder is the one of the PR.
-    fn is_in(&self, folder: &Path) -> bool {
-        self.fork.as_ref().is_none_or(|commit| {
-            !commit.is_empty()
-                && git(folder, &["merge-base", "--is-ancestor", commit, "HEAD"]).is_ok()
-        })
-    }
-}
-
-fn about_in(queue: &Value, raw: &Value) -> About {
-    let author = raw["author"]["login"].as_str().unwrap_or_default();
-    let commit = raw["headRefOid"].as_str().unwrap_or_default();
-    About {
-        known: !author.is_empty(),
-        fork: (raw["isCrossRepository"] != false).then(|| commit.into()),
-        branch: raw["headRefName"].as_str().unwrap_or_default().into(),
-        author: (!author.is_empty() && queue["me"].as_str() != Some(author)).then(|| author.into()),
-    }
-}
-
-/// From the list that is stored. A PR that is not in it, such as one from a link, is asked for.
-pub fn about(store: &Store, pr: &PrRef) -> About {
-    let queue: Value = (store.get("queue"))
-        .and_then(|text| serde_json::from_str(&text).ok())
-        .unwrap_or_default();
-    let listed = (["asked", "mine", "agents"].iter())
-        .filter_map(|list| queue[list].as_array())
-        .flatten()
-        .find(|raw| PrRef::of(raw) == *pr);
-    match listed {
-        Some(raw) => about_in(&queue, raw),
-        None => about_in(&queue, &github::one(pr).unwrap_or_default()),
-    }
-}
-
-/// The branch a folder is on, or the commit when it is on none.
-pub fn branch(folder: &Path) -> String {
-    let said = |args: &[&str]| git(folder, args).map(|s| s.trim().to_string());
-    said(&["symbolic-ref", "--short", "-q", "HEAD"])
-        .or_else(|_| said(&["rev-parse", "--short", "HEAD"]).map(|c| format!("commit {c}")))
-        .unwrap_or_default()
 }
 
 /// `all` is the folder that holds your checkouts.
@@ -116,7 +59,6 @@ pub fn short(folder: &Path, home: Option<&Path>) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use serde_json::json;
     use std::fs;
 
     fn pr(repo: &str, number: u64) -> PrRef {
@@ -142,7 +84,8 @@ mod tests {
         let store = Store::memory();
         let about = |head: &str, fork: Option<&str>| About {
             branch: head.into(),
-            fork: fork.map(Into::into),
+            here: fork.is_none(),
+            commit: fork.unwrap_or_default().into(),
             ..About::default()
         };
         let look = |head: &str| find(&store, &root, &pr("web", 1), &about(head, None));
@@ -185,29 +128,6 @@ mod tests {
         };
         assert!(find(&store, &root, &other, &about("main", None)).is_err());
         fs::remove_dir_all(&root).unwrap();
-    }
-
-    #[test]
-    fn names_the_author_unless_it_is_you() {
-        let raw = |number: u64, login: &str| {
-            json!({
-                "repository": { "name": "web", "owner": { "login": "acme" } },
-                "number": number, "headRefName": "feat/a", "author": { "login": login },
-            })
-        };
-        let queue = json!({ "me": "robin", "asked": [raw(1, "kim")], "mine": [raw(2, "robin")] });
-        let store = Store::memory();
-        store.put("queue", &queue.to_string()).unwrap();
-        let said = |n: u64| about(&store, &pr("web", n));
-        assert_eq!(said(1).author.as_deref(), Some("kim"));
-        assert_eq!((said(2).author, &*said(2).branch), (None, "feat/a"));
-        assert!(said(1).known && said(2).known);
-        // GitHub gives no author for an account that is gone, and nothing when it cannot be reached.
-        assert!(!about_in(&queue, &json!({ "author": null })).known && !About::default().known);
-        let fork = |raw: Value| about_in(&queue, &raw).fork;
-        assert_eq!(fork(json!({ "isCrossRepository": false })), None);
-        let theirs = json!({ "isCrossRepository": true, "headRefOid": "abc" });
-        assert_eq!(fork(theirs).as_deref(), Some("abc"));
     }
 
     #[test]
