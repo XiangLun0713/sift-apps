@@ -1,0 +1,27 @@
+name: tmp-webkit
+on:
+  push:
+    branches: [claude/project-thread-ps6psi]
+permissions:
+  contents: read
+jobs:
+  speed:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with: { ref: testing/stage-1, fetch-depth: 0, persist-credentials: false }
+      - uses: oven-sh/setup-bun@v2
+      - run: bun install --frozen-lockfile
+      - run: bunx playwright install --with-deps webkit
+      - run: |
+          git config user.email ci@example.com; git config user.name ci
+          bun scripts/ui.ts build; cp -r dist /tmp/a
+          git merge --no-edit "$GITHUB_SHA"
+          bun scripts/ui.ts build; cp -r dist /tmp/c
+          git checkout origin/testing/stage-1 -- src/diff/settle.ts
+          bun scripts/ui.ts build; cp -r dist /tmp/b
+          for i in 1 2 3 4 5 6; do for v in a b c; do
+            rm -rf dist; cp -r /tmp/$v dist; echo "== $v $i"
+            bunx playwright test -g speed --project speed 2>&1 | grep -E "^Next|^Opening.*(busy|time|pause|files)|✘" || true
+          done; done
