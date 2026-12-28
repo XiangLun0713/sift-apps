@@ -49,7 +49,7 @@ fn times(app: &AppHandle) -> Times {
 }
 
 /// An hour that is off: no alert, and Claude reads nothing by itself. Both follow with the next check of an hour that is on.
-fn quiet(app: &AppHandle) -> bool {
+pub fn quiet(app: &AppHandle) -> bool {
     times(app).quiet(seconds(), mac::zone())
 }
 

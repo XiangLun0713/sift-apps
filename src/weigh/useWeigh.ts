@@ -15,7 +15,7 @@ const STAY = 1500;
 export type Trial = { done: number; of: number; running: boolean; left: string[] };
 export type WeighState = ReturnType<typeof useWeigh>;
 /** Asks for a second judgement of risk while you have it on. What comes of it goes to your record and nowhere else. */
-export function useWeigh({ config, claude: { ai }, queue: { items }, rows: { pr }, scripts }: Sift) {
+export function useWeigh({ config, claude: { ai }, queue: { items, checked }, rows: { pr }, scripts }: Sift) {
   const [on, setOn] = useSetting('weigh', false);
   const live = ai && on;
   /** Looked at before each question, because a round takes minutes and you can turn it off meanwhile. */
@@ -30,11 +30,21 @@ export function useWeigh({ config, claude: { ai }, queue: { items }, rows: { pr 
   const tried = useRef(new Set<string>());
   const failed = (e: unknown) => setProblem(String(e));
 
-  /** Says whether it worked. */
-  const ask = async (raw: RawPr, first: Rating) => {
+  /** The check at which an hour that is off stopped the round. The next one tries again. */
+  const [held, setHeld] = useState<number>();
+  const newest = useRef(checked);
+  newest.current = checked;
+  const waits = held === checked;
+
+  /** Says whether it worked. `alone` is for a question that you did not ask for. */
+  const ask = async (raw: RawPr, first: Rating, alone: boolean) => {
     tried.current.add(fileKey(raw));
     try {
-      await api.weigh(raw, first);
+      if (!(await api.weigh(raw, first, alone))) {
+        tried.current.delete(fileKey(raw));
+        setHeld(newest.current);
+        return false;
+      }
       setProblem('');
       setLearnt((n) => n + 1);
       return true;
@@ -43,25 +53,25 @@ export function useWeigh({ config, claude: { ai }, queue: { items }, rows: { pr 
       return false;
     }
   };
-  const askAbout = (p: Pr) => ask(p.raw, { risk: p.risk!, why: p.why });
+  const askAbout = (p: Pr, alone: boolean) => ask(p.raw, { risk: p.risk!, why: p.why }, alone);
   const due = (p: Pr) =>
     !p.own && p.raw.state === 'OPEN' && p.risk && worthAsking(p.files) && !tried.current.has(fileKey(p.raw));
 
   // One at a time. After a failure the rest wait for the next news, because Claude itself may be out of reach.
   const busy = useRef(false);
   useEffect(() => {
-    if (!live || !every || busy.current) return;
+    if (!live || !every || waits || busy.current) return;
     busy.current = true;
     void (async () => {
       for (const p of items.flatMap((i) => i.prs)) {
         if (!may.current) break;
         // eslint-disable-next-line react-hooks/exhaustive-effect-dependencies -- both only read what is newest
-        if (due(p) && !(await askAbout(p))) break;
+        if (due(p) && !(await askAbout(p, true))) break;
       }
       busy.current = false;
     })();
     // eslint-disable-next-line react-hooks/exhaustive-deps -- a round starts with news about your PRs, or when you turn it on
-  }, [items, live, every]);
+  }, [items, live, every, waits]);
 
   const here = live && pr && due(pr) ? fileKey(pr.raw) : '';
   useEffect(() => {
@@ -69,7 +79,7 @@ export function useWeigh({ config, claude: { ai }, queue: { items }, rows: { pr 
     const t = setTimeout(() => {
       // The round may have been faster.
       // eslint-disable-next-line react-hooks/exhaustive-effect-dependencies -- one question for each version, so news about the same code must not start the wait again
-      if (due(pr)) void askAbout(pr);
+      if (due(pr)) void askAbout(pr, false);
     }, STAY);
     return () => clearTimeout(t);
     // eslint-disable-next-line react-hooks/exhaustive-deps -- once for each version of the code
@@ -112,7 +122,7 @@ export function useWeigh({ config, claude: { ai }, queue: { items }, rows: { pr 
         if (!worthAsking(files)) throw 'no code in it';
         const found = foundBy(scripts.all, `${ref.owner}/${ref.repo}`, files);
         if (stopped.current || !may.current) break;
-        await api.weigh(raw, rate(files, rulesOf(config), found));
+        await api.weigh(raw, rate(files, rulesOf(config), found), false);
         setLearnt((n) => n + 1);
       } catch (e) {
         left.push(`${name}: ${e}`);

@@ -14,8 +14,9 @@ export type Weighed = { pr: string; code: string; title: string; first: Rating; 
 
 /** The second judgement of risk. Only `src/weigh/` may use it, for the page of your own record. */
 export const weigh = {
-  /** Asks Claude, once for each version of the code, and puts the answers on your record. */
-  weigh: (pr: RawPr, first: Rating) => invoke<void>('weigh', { pr, first }),
+  /** Asks Claude, once for each version of the code, and puts the answers on your record. `alone` means that you did not
+   * ask for it. In an hour that is off nothing is asked then, and the answer is false. */
+  weigh: (pr: RawPr, first: Rating, alone: boolean) => invoke<boolean>('weigh', { pr, first, alone }),
   weighed: () => invoke<Weighed[]>('weighed'),
   setTruer: (pr: PrRef, code: string, truer: Truer | null) => invoke<void>('set_truer', { pr, code, truer }),
 };

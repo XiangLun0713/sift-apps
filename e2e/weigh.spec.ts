@@ -67,6 +67,30 @@ test('it asks once about each PR with code in your list, and not about your own'
   expect(await asked(sift)).toHaveLength(3);
 });
 
+test('in an hour that is off it asks only about the PR you open, and about the rest after the next check', async ({
+  sift,
+  page,
+}) => {
+  await sift.open((w) => {
+    w.settings.reading = 'all';
+    w.quiet = true;
+  });
+  await withIt(sift);
+  await sift.pick('Change sign-in');
+  await page.clock.runFor(10_000);
+  const own = async () => (await sift.calls('weigh')).filter((c) => !c.alone).length;
+  await expect.poll(own).toBe(1);
+  const known = () => page.evaluate(() => window.__fake.world.weighed.map((w) => w.pr));
+  expect(await known()).toEqual(['acme/web#13']);
+  // Nothing about the PRs has changed by then.
+  await sift.news((w) => {
+    w.quiet = false;
+  });
+  await expect.poll(async () => (await known()).sort()).toEqual(['acme/web#12', 'acme/web#13', 'globex/web#12']);
+  await sift.settings('Your judgement');
+  await expect(sift.brief.getByRole('alert')).toHaveCount(0);
+});
+
 test('when Claude reads only what you open, it asks about that once you stay', async ({ sift, page }) => {
   await sift.open();
   await withIt(sift);

@@ -221,6 +221,8 @@ export const world = {
   permissions: [] as Permission[],
   scars: { back: [] as unknown[], looked: 0, waiting: 2 },
   /** Your record of both judgements of risk, and what Claude answers about each PR. */
+  /** An hour that is off. */
+  quiet: false,
   weighed: [] as Weighed[],
   answered: { answers: [], unread: [], usd: 0.04 } as Weighed['said'],
   /** Issues that ask before the code, and where you can ask. */

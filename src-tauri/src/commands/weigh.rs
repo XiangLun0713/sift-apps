@@ -2,7 +2,7 @@
 
 use crate::{
     app::{config, log, may_read, ours},
-    claude, feature, github,
+    claude, feature, github, poll,
     pr::PrRef,
     store::Store,
     weigh::{self, First, Truer, Weighed},
@@ -12,10 +12,20 @@ use tauri::{AppHandle, State};
 
 feature![weigh, weighed, set_truer];
 
-/// Asks Claude once for each version of the code. The window calls this only while you have it turned on.
+/// Asks Claude once for each version of the code. The window calls this only while you have it turned on. `alone` says
+/// that Sift asks by itself. In an hour that is off it then asks nothing, and says so with false.
 #[tauri::command(async)]
-fn weigh(app: AppHandle, store: State<'_, Store>, pr: Value, first: First) -> Result<(), String> {
+fn weigh(
+    app: AppHandle,
+    store: State<'_, Store>,
+    pr: Value,
+    first: First,
+    alone: bool,
+) -> Result<bool, String> {
     may_read(&app, &pr)?;
+    if alone && poll::quiet(&app) {
+        return Ok(false);
+    }
     let files = github::files(&store, &pr)?;
     let done = weigh::answers(&store, &pr, &files);
     if !matches!(done, Ok((_, false))) {
@@ -25,7 +35,7 @@ fn weigh(app: AppHandle, store: State<'_, Store>, pr: Value, first: First) -> Re
             &format!("second judgement of {}: {usd:?}", claude::name(&pr)),
         );
     }
-    weigh::note(&store, &pr, &files, &first, &done?.0)
+    weigh::note(&store, &pr, &files, &first, &done?.0).map(|()| true)
 }
 
 #[tauri::command(async)]
