@@ -73,8 +73,8 @@ test('what the recording does not know runs more, never less', () => {
   // A function that changed twice since the recording.
   const later = LIST.replace("'one'", "'two'");
   expect(specs(change('src/list/List.tsx', later.replace("'two'", "'three'"), later))).toEqual(['list', 'open']);
-  // The world that every test stands on, a package, and a new file that nobody loads.
-  for (const path of ['e2e/world.ts', 'package.json', 'src/new.ts'])
+  // The world that every test stands on, a package, the workflow that runs them, and a new file that nobody loads.
+  for (const path of ['e2e/world.ts', 'package.json', 'src/new.ts', '.github/workflows/check.yml'])
     expect(specs(change(path, 'x', null))).toEqual(['list', 'open', 'other', 'tall']);
 });
 
