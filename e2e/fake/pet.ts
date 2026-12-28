@@ -8,6 +8,7 @@ export const pet: Part = (world) => ({
   },
   pet_now: () => world.pet.now,
   pet_pointer: () => world.pet.pointer,
+  pet_ground: () => (world.pet.now?.windows ? world.pet.ground : null),
   pet_takes: () => null,
   ask_pet: () => null,
 });

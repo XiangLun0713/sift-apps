@@ -150,6 +150,7 @@ mod tests {
         "set_pet",
         "pet_now",
         "pet_pointer",
+        "pet_ground",
         "pet_takes",
         "ask_pet",
         "plans",

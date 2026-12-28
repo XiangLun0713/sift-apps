@@ -17,10 +17,7 @@ export function PetPage({ own }: { own: PetState }) {
         <Row name="Show the pet" note={`${keyLabel('pet')} shows or hides it`}>
           <Switch name="Show the pet" on={own.shown} onChange={own.flip} />
         </Row>
-        <Row
-          name="On the desktop"
-          note="It leaves its window and walks along the foot of your screen, also when Sift is closed"
-        >
+        <Row name="On the desktop" note="It leaves its window and walks about on your screen, also when Sift is closed">
           <Switch name="On the desktop" on={own.out} onChange={own.goOut} />
         </Row>
         <Row name="Where it shows" note="Also over apps in full screen. It speaks where your pointer is" wide>
@@ -28,6 +25,17 @@ export function PetPage({ own }: { own: PetState }) {
             value={own.everywhere ? 'every' : 'main'}
             names={{ every: 'Every screen', main: 'Main screen only' }}
             onPick={(v) => own.setEverywhere(v === 'every')}
+          />
+        </Row>
+        <Row
+          name="Where it walks"
+          note="On your windows it goes to the one you stay in. Sift learns only where windows are, never what is in them"
+          wide
+        >
+          <Pick
+            value={own.windows ? 'windows' : 'floor'}
+            names={{ windows: 'On your windows', floor: 'Only on the floor' }}
+            onPick={(v) => own.setWindows(v === 'windows')}
           />
         </Row>
         <Row name="Its window" note="Or drag it by its name. It floats where a column has no room" wide>

@@ -1,56 +1,216 @@
-/** What a pet is doing. `air` is a hop or a fall, `held` is in your hand. */
+import {
+  clamp,
+  floorOf,
+  type Hop,
+  idOf,
+  isOver,
+  type Ledge,
+  nearest,
+  nextTo,
+  PET,
+  type Place,
+  route,
+  type Win,
+} from './ground';
+
+/** What a pet is doing. `air` is a hop, a jump or a fall, `held` is in your hand. */
 export type Does = 'walk' | 'sit' | 'sleep' | 'wave' | 'air' | 'held';
 /** `x` is its left side and `y` its feet, from the top left of the room. */
-export type Body = { x: number; y: number; vx: number; vy: number; way: 1 | -1; does: Does; until: number };
-/** The floor is the lower edge. */
-export type Room = { width: number; height: number };
+export type Body = {
+  x: number;
+  y: number;
+  vx: number;
+  vy: number;
+  way: 1 | -1;
+  does: Does;
+  until: number;
+  /** Where it stands, or stood last. */
+  on: Place;
+  /** The window it stands on, as it was at the last look. When that moves, the pet moves along. */
+  by?: Win;
+  /** Where a jump goes. A hop or a fall ends on whatever is below. */
+  to?: Place;
+  /** A place next door that it wants to see. */
+  aim?: Place;
+  /** The window it was called to last and reached. It is free to leave again. */
+  went?: number;
+  /** Until when it gets out of the way of the pointer. */
+  shy?: number;
+};
+/** The floor is the lower edge. Only a room on the desktop has windows in it. */
+export type Room = {
+  width: number;
+  height: number;
+  windows?: Win[];
+  /** The edges of those windows. */
+  ledges?: Ledge[];
+  /** The window you stay in. */
+  goal?: number;
+  pointer?: readonly [x: number, y: number];
+  /** You are on another screen, and the pet walks there. */
+  quiet?: boolean;
+};
 
-export const PET = { width: 80, height: 63 };
 const FALL = 1500;
 const PACE = 46;
+/** With somewhere to be. */
+const BRISK = 100;
 const THROW = 500;
+/** How far over the edge a jump goes. */
+const OVER = 24;
+const SHY = 110;
+/** So long does it walk away, and only then it looks again. */
+const SHY_FOR = 1800;
 
-export const born = (room: Room): Body => ({ x: 20, y: room.height, vx: 0, vy: 0, way: 1, does: 'sit', until: 0 });
+export const born = (room: Room): Body => ({
+  ...{ x: 20, y: room.height, vx: 0, vy: 0, way: 1 },
+  ...{ does: 'sit', until: 0, on: 'floor' },
+});
 /** These stand still, so nothing has to be drawn until their time is over. */
 export const isStill = ({ does }: Body) => does === 'sit' || does === 'sleep' || does === 'wave';
+/** In front of your work, where it is half see-through. */
+export const isInTheWay = (b: Body, room: Room) =>
+  b.does !== 'air' && b.does !== 'held' && isOver(b.on, b.x, b.y, room.windows ?? []);
 
-const inside = (b: Body, room: Room) => Math.max(0, Math.min(room.width - PET.width, b.x));
+const allOf = (room: Room) => [floorOf(room), ...(room.ledges ?? [])];
 const doing = (b: Body, does: Does, now: number, seconds: number): Body => ({
   ...b,
   does,
   until: now + seconds * 1000,
 });
+const land = (b: Body, ledge: Ledge, room: Room): Body => ({
+  ...b,
+  ...{ x: clamp(b.x, ledge.from, ledge.to), y: ledge.y, vx: 0, vy: 0, on: ledge.place },
+  by: room.windows?.find((w) => w.id === idOf(ledge.place)),
+});
 
 /** What to do next. One that stays put only sits and sleeps. */
-function next(b: Body, now: number, stays: boolean, random: () => number): Body {
+function next(b: Body, now: number, stays: boolean, random: () => number, doors: Place[]): Body {
   const [r, more] = [random(), random()];
   if (stays) return doing(b, r < 0.6 ? 'sit' : 'sleep', now, 5 + more * 5);
+  if (doors.length && r < 0.2) return { ...b, aim: doors[Math.floor(more * doors.length)] };
   if (r < 0.6) return doing({ ...b, way: random() < 0.45 ? (-b.way as 1 | -1) : b.way }, 'walk', now, 3 + more * 5);
   if (r < 0.8) return doing(b, 'sit', now, 2 + more * 3);
   return r < 0.9 ? doing(b, 'wave', now, 1.6) : doing(b, 'sleep', now, 6);
 }
 
+function fly(b: Body, dt: number, now: number, room: Room): Body {
+  const vy = b.vy + FALL * dt;
+  const y = b.y + b.vy * dt + (FALL * dt * dt) / 2;
+  const x = clamp(b.x + b.vx * dt, 0, Math.max(0, room.width - PET.width));
+  const flown = { ...b, x, y, vy, vx: b.to ? b.vx : b.vx * 0.98 };
+  if (vy <= 0) return flown;
+  const all = allOf(room);
+  const half = PET.width / 2;
+  const met = all.filter((l) => b.y <= l.y + 1 && y >= l.y && x >= l.from - half && x <= l.to + half);
+  // A window that went away or up in the middle of a jump can't be reached any more, and then anything below will do.
+  const heads = !!b.to && all.some((l) => l.place === b.to && l.y >= b.y - 1);
+  const [first] = met.filter((l) => !heads || l.place === b.to).sort((l, m) => l.y - m.y);
+  const ledge = first ?? (y >= room.height ? all[0] : undefined);
+  if (!ledge) return heads ? flown : { ...flown, to: undefined };
+  return doing(land(flown, ledge, room), 'sit', now, b.to ? 0.25 : 0.7);
+}
+
+/** Moves along with its window, and stays on the edge when that changes its size. Null when the edge is gone. */
+function carry(b: Body, room: Room): [Body, Ledge] | null {
+  const win = room.windows?.find((w) => w.id === idOf(b.on));
+  const same = win?.width === b.by?.width;
+  const x = win && b.by && same ? b.x + win.x - b.by.x : b.x;
+  const near = nearest(allOf(room), b.on, x);
+  if (!near || (b.on !== 'floor' && same && near.off > PET.width)) return null;
+  return [land({ ...b, x }, near.ledge, room), near.ledge];
+}
+
+/** The first jump on the way to where it wants to be, or that it is there. */
+function trip(b: Body, room: Room, ledge: Ledge): Hop | 'there' | null {
+  const { goal } = room;
+  const called = goal !== undefined && b.went !== goal;
+  const places: Place[] = called ? [`top ${goal}`, `in ${goal}`] : b.aim ? [b.aim] : [];
+  for (const place of places) {
+    const hops = route(allOf(room), ledge, b.x, place);
+    if (hops) return hops[0] ?? 'there';
+  }
+  return null;
+}
+
+function jump(b: Body, { ledge, x }: Hop): Body {
+  const up = Math.max(0, b.y - ledge.y) + OVER;
+  const vy = -Math.sqrt(2 * FALL * up);
+  const seconds = -vy / FALL + Math.sqrt((2 * (up + ledge.y - b.y)) / FALL);
+  return { ...b, does: 'air', vy, vx: (x - b.x) / seconds, to: ledge.place };
+}
+
+function go(b: Body, hop: Hop, dt: number, now: number): Body {
+  const off = hop.from - b.x;
+  const by = BRISK * dt;
+  const near = Math.abs(off) <= by + 0.5;
+  // The floor and the foot of a window in full screen are one line.
+  if (near && Math.abs(hop.ledge.y - b.y) < 1 && hop.x === hop.from) return { ...b, x: hop.x, on: hop.ledge.place };
+  if (near) return jump({ ...b, x: hop.from, way: way(hop.x - hop.from, b.way) }, hop);
+  return { ...doing(b, 'walk', now, 1), to: undefined, way: way(off, b.way), x: b.x + Math.sign(off) * by };
+}
+const way = (by: number, was: 1 | -1) => (Math.abs(by) < 1 ? was : by > 0 ? 1 : -1);
+
+/** Turns it away from a pointer that comes near while it stands in front of your work. */
+function shyAway(b: Body, now: number, room: Room, ledge: Ledge): Body | null {
+  if (!room.pointer || !isInTheWay(b, room)) return null;
+  const [px, py] = room.pointer;
+  const off = b.x + PET.width / 2 - px;
+  if (Math.abs(off) > SHY || py < b.y - PET.height - SHY / 2 || py > b.y + SHY / 2) return null;
+  const space = { 1: ledge.to - b.x, [-1]: b.x - ledge.from };
+  if (Math.max(space[1]!, space[-1]!) < PET.width) return null;
+  // In a corner it goes past the pointer.
+  const away = off >= 0 ? 1 : -1;
+  const to = space[away]! < PET.width ? (-away as 1 | -1) : away;
+  return { ...b, way: to, does: 'walk', until: now + SHY_FOR, shy: now + SHY_FOR };
+}
+
 /** The pet a moment later. `dt` is in seconds, `now` in milliseconds. */
 export function step(b: Body, dt: number, now: number, room: Room, stays = false, random = Math.random): Body {
   if (b.does === 'held') return b;
-  if (b.does === 'air') {
-    const vy = b.vy + FALL * dt;
-    const fell = { ...b, vy, y: b.y + vy * dt, vx: b.vx * 0.98 };
-    const x = inside({ ...fell, x: b.x + b.vx * dt }, room);
-    return vy > 0 && fell.y >= room.height
-      ? doing({ ...fell, x, y: room.height, vx: 0, vy: 0 }, 'sit', now, 0.7)
-      : { ...fell, x };
+  if (b.does === 'air') return fly(b, dt, now, room);
+  const carried = carry(b, room);
+  if (!carried) return { ...b, does: 'air', vx: 0, vy: 0, to: undefined };
+  const [there, ledge] = carried;
+  const still = stays || !!room.quiet;
+  const shy = now < (b.shy ?? 0);
+  const away = still || shy ? null : shyAway(there, now, room, ledge);
+  if (away) return away;
+  if (!still && !shy) {
+    const hop = trip(there, room, ledge);
+    // It has just landed, and gets its breath back before the next jump.
+    if (hop && b.to && now < b.until) return there;
+    if (hop === 'there') return { ...doing(there, 'sit', now, 1), went: room.goal, aim: undefined, to: undefined };
+    if (hop) return go(there, hop, dt, now);
   }
-  const there = { ...b, y: room.height, x: inside(b, room) };
-  if (now >= b.until || (stays && b.does === 'walk')) return next(there, now, stays, random);
+  if (now >= b.until || (still && b.does === 'walk'))
+    return next({ ...there, aim: undefined }, now, still, random, nextTo(allOf(room), ledge, there.x));
   if (b.does !== 'walk') return there;
-  const x = inside({ ...there, x: there.x + b.way * PACE * dt }, room);
-  if (x <= 0) return { ...there, x, way: 1 };
-  return x >= room.width - PET.width ? { ...there, x, way: -1 } : { ...there, x };
+  const x = clamp(there.x + b.way * (shy ? BRISK : PACE) * dt, ledge.from, ledge.to);
+  if (x <= ledge.from) return { ...there, x, way: 1 };
+  return x >= ledge.to ? { ...there, x, way: -1 } : { ...there, x };
 }
 
-export const hop = (b: Body): Body => (b.does === 'held' ? b : { ...b, does: 'air', vy: -300, vx: 0 });
-export const wave = (b: Body, now: number): Body => (b.does === 'held' ? b : doing(b, 'wave', now, 3));
+/** With less motion it does not walk or jump. It sits where it is, or appears in the window you stay in. */
+export function appear(b: Body, room: Room, stays = false): Body {
+  if (b.does === 'held') return b;
+  const sits: Body = { ...b, does: 'sit', until: 0, to: undefined };
+  const all = allOf(room);
+  if (!stays && !room.quiet && room.goal !== undefined && b.went !== room.goal)
+    for (const place of [`top ${room.goal}`, `in ${room.goal}`] as Place[]) {
+      const near = nearest(all, place, b.x);
+      if (near) return { ...land(sits, near.ledge, room), went: room.goal };
+    }
+  const carried = b.does === 'air' ? null : carry(sits, room);
+  if (carried) return carried[0];
+  const below = all.filter((l) => l.y >= b.y && b.x >= l.from && b.x <= l.to).sort((l, m) => l.y - m.y);
+  return land(sits, below[0] ?? all[0]!, room);
+}
+
+export const hop = (b: Body): Body =>
+  b.does === 'held' ? b : { ...b, does: 'air', vy: -300, vx: 0, to: undefined, aim: undefined };
+export const wave = (b: Body, now: number): Body =>
+  b.does === 'held' || b.does === 'air' ? b : doing(b, 'wave', now, 3);
 /** In your hand: the middle of its back is at the pointer. */
 export function hold(b: Body, x: number, y: number): Body {
   const left = x - PET.width / 2;
@@ -60,13 +220,13 @@ export function hold(b: Body, x: number, y: number): Body {
     x: left,
     y: y + PET.height * 0.3,
     vx: by * 14,
-    way: Math.abs(by) > 1 ? (by > 0 ? 1 : -1) : b.way,
+    way: way(by, b.way),
     does: 'held',
   };
 }
-export const letGo = (b: Body): Body => ({
+/** Where you put it down, it stays for now. */
+export const letGo = (b: Body, goal?: number): Body => ({
   ...b,
-  does: 'air',
-  vy: 0,
-  vx: Math.max(-THROW, Math.min(THROW, b.vx)),
+  ...{ does: 'air', vy: 0, vx: clamp(b.vx, -THROW, THROW) },
+  ...{ to: undefined, aim: undefined, went: goal },
 });

@@ -40,8 +40,14 @@ fn soon(app: &AppHandle) {
 fn arrange(app: &AppHandle) -> tauri::Result<()> {
     let now = app.state::<Now>();
     let everywhere = now.told().map(|pet| pet["everywhere"] == true);
-    let handle = app.clone();
-    over::watch(everywhere.is_some(), move || soon(&handle));
+    let (handle, other) = (app.clone(), app.clone());
+    over::watch(
+        everywhere.is_some(),
+        move || soon(&handle),
+        move || {
+            let _ = other.emit("pet-ground", ());
+        },
+    );
     let screens = match everywhere {
         Some(everywhere) => wanted(all(app)?, everywhere),
         None => vec![],
