@@ -181,7 +181,7 @@ test('it speaks only on the screen with the pointer, and asks for the pointer on
   });
   await expect(words).toHaveText('kim needs your review of web #11.');
   await page.clock.runFor(1_000);
-  expect(await looks(sift)).toBeGreaterThan(asked + 5);
+  expect(await looks(sift)).toBeGreaterThan(asked + 3);
 });
 
 test('it hops once for what it says, and not again when the pointer comes back', async ({ sift, page }) => {

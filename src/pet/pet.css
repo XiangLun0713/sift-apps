@@ -164,6 +164,11 @@
   width: 100%;
   height: 100%;
   overflow: visible;
+  pointer-events: none;
+}
+/* The pet is where it is drawn, and not where the empty corner of a turned part is. */
+.petart svg * {
+  pointer-events: auto;
 }
 .petart .zz {
   display: none;

@@ -1,0 +1,42 @@
+name: try
+on:
+  push:
+    branches: [claude/project-thread-u63y1s]
+permissions:
+  contents: read
+jobs:
+  cost:
+    strategy:
+      fail-fast: false
+      matrix:
+        on: [macos-15-intel, macos-latest]
+    runs-on: ${{ matrix.on }}
+    timeout-minutes: 75
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: oven-sh/setup-bun@v2
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri
+          save-if: ${{ matrix.on == 'macos-latest' }}
+      - run: |
+          mkdir -p ../v out
+          for c in c8ed7bb:before cfa9f51:glide c84c70a:parts; do git worktree add ../v/${c#*:} ${c%:*}; (cd ../v/${c#*:} && bun install --frozen-lockfile); done
+          bun install --frozen-lockfile
+      - run: sw_vers; ROUNDS=2 CARGO_TARGET_DIR="$PWD/src-tauri/target" bun scripts/pet-cost.ts ../v/before ../v/glide ../v/parts . 2>&1 | tee out/log.txt
+      - if: always()
+        run: |
+          for n in 0 3; do
+            app=$(bun -e 'console.log(require("os").tmpdir())')/sift-pet-cost-$n.app; open -n $app; sleep 8
+            while [ $(( $(date +%s) / 30 % 5 )) != 1 ]; do sleep 1; done; sleep 9
+            for i in $(seq 10 40); do screencapture -x -t jpg out/$n-$i.jpg; done
+            pkill -f "$app/Contents/MacOS"; sleep 2
+          done
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: cost-${{ matrix.on }}
+          path: out
