@@ -213,6 +213,7 @@ test('what a code leaves out stays as it is in the workspace you are in', async 
   await box(sift).fill(toCode({ name: 'Two', density: 'compact' }));
   await sift.brief.getByRole('button', { name: 'Use these' }).click();
   await page.reload();
+  await expect(sift.actions).toBeVisible();
   await sift.press('Meta+k');
   await sift.type('own ai');
   await sift.press('Enter');
