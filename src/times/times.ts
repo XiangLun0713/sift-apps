@@ -46,6 +46,8 @@ function toQuick(raw: unknown): Quick | null {
     whole(q.rest, 0, MOST);
   return good ? { on: q.on === true, days: q.days, from: q.from, to: q.to, every: q.every, rest: q.rest } : null;
 }
+/** An hour that is off, when nothing speaks up by itself. Rust goes by the same. */
+export const isQuiet = ({ week }: Times, now: Date) => week[(now.getDay() + 6) % 7]?.[now.getHours()] === 0;
 /** The quick choice as it was kept, or the one Sift starts with. It is on only while the week is what it says. */
 export function quickOf({ quick, week }: Times): Quick {
   const q = toQuick(quick);

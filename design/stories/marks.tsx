@@ -3,6 +3,7 @@ import { CiFact } from '../../src/ChecksList';
 import { Faces } from '../../src/Faces';
 import * as Icons from '../../src/Icons';
 import { Reviewers } from '../../src/open/Reviewers';
+import { STYLE_IDS, STYLES } from '../../src/pet/design';
 import { STARTERS } from '../../src/pet/look';
 import { PetArt } from '../../src/pet/PetArt';
 import { PopFact } from '../../src/PopFact';
@@ -220,13 +221,13 @@ export const MARKS: Part[] = [
     group: 'Marks',
     use: 'Where the user put it. It is made of parts and two colours, or drawn in cells.',
     not: 'To say something that is said nowhere else.',
-    stories: (['classic', 'new'] as const).flatMap((design) =>
+    stories: STYLE_IDS.flatMap((style) =>
       STARTERS.map((look) => ({
-        id: `${look.name.toLowerCase()}${design === 'new' ? '-new' : ''}`,
-        name: design === 'new' ? `${look.name}, new design` : look.name,
+        id: `${look.name.toLowerCase()}${style === 'classic' ? '' : `-${style}`}`,
+        name: style === 'classic' ? look.name : `${look.name}, ${STYLES[style].toLowerCase()}`,
         show: () => (
           <div className="petpic">
-            <PetArt look={look} design={design} />
+            <PetArt look={look} style={style} />
           </div>
         ),
       })),

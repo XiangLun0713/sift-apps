@@ -3,9 +3,11 @@ import { keyLabel } from '../keys';
 import { Newer, ToMarket } from '../market/open';
 import { useOrigin } from '../market/store';
 import { Pick, Row, Switch } from '../settingParts';
+import { STARTERS } from './look';
 import { MorePets } from './MorePets';
-import { type Kind, KINDS, LEVELS } from './news';
 import { PetArt } from './PetArt';
+import { PetJobs } from './PetJobs';
+import { StylePick } from './StylePick';
 import { type PetState, PLACES } from './usePet';
 
 /** Whether it shows, where it lives, how it moves and what it speaks up about. */
@@ -47,12 +49,8 @@ export function PetPage({ sift, own }: { sift: Sift; own: PetState }) {
         <Row name="Its window" note="Or drag it by its name. It floats where a column has no room" wide>
           <Pick value={own.spot.place} names={PLACES} onPick={(place) => own.setSpot({ place, x: null, y: null })} />
         </Row>
-        <Row name="New design" note="Redrawn pets that watch your pointer and like to be stroked">
-          <Switch
-            name="New design"
-            on={own.pets.design === 'new'}
-            onChange={(on) => own.pets.setDesign(on ? 'new' : 'classic')}
-          />
+        <Row name="Style" note="For the pets that come with Sift, and any of yours without a style of its own" wide>
+          <StylePick look={STARTERS[0]!} value={own.pets.design} onPick={own.pets.setDesign} />
         </Row>
         <Row name="Movement" wide>
           <Pick
@@ -67,7 +65,7 @@ export function PetPage({ sift, own }: { sift: Sift; own: PetState }) {
         {own.pets.pets.map((p) => (
           <button type="button" key={p.id} aria-pressed={p.id === own.pets.pet.id} onClick={() => own.pets.pick(p.id)}>
             <span className="petpic">
-              <PetArt look={p} design={own.pets.design} />
+              <PetArt look={p} style={own.pets.styleOf(p)} />
             </span>
             <span className="petname">{p.name}</span>
           </button>
@@ -81,15 +79,7 @@ export function PetPage({ sift, own }: { sift: Sift; own: PetState }) {
       <Newer sift={sift} kind="pets" id={pet.id} />
       <ToMarket sift={sift} kind="pets" />
       <MorePets own={own.pets} />
-      <h2>What it tells you</h2>
-      <p className="mid">Speak is a sentence. Count is a number on the pet, until you ask what changed.</p>
-      <div className="petset">
-        {(Object.entries(KINDS) as [Kind, string][]).map(([kind, name]) => (
-          <Row key={kind} name={name} wide>
-            <Pick value={own.levels[kind]} names={LEVELS} onPick={(level) => own.setLevel(kind, level)} />
-          </Row>
-        ))}
-      </div>
+      <PetJobs own={own} />
       <button type="button" className="btn sm" disabled={!own.shown} onClick={own.tryNews}>
         Try some news
       </button>

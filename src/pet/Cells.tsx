@@ -16,6 +16,18 @@ export function Cells({ cells, has }: { cells: string; has(x: number, y: number)
   return [...paths].map(([ink, d]) => <path key={ink} fill={INKS[ink].colour} d={d} />);
 }
 
+/** All cells together as one path, row by row, whatever their colour. */
+export function outlineOf(cells: string, has: (x: number, y: number) => boolean) {
+  let d = '';
+  for (let y = 0; y < HIGH; y++)
+    for (let x = 0; x < WIDE; x++) {
+      const from = x;
+      while (x < WIDE && has(x, y) && at(cells, x, y) !== '.') x++;
+      if (x > from) d += `M${from * 4} ${y * 4 + 3}h${(x - from) * 4}v4h-${(x - from) * 4}z`;
+    }
+  return d;
+}
+
 /** Columns with something in the rows of the legs. Those beside each other are one leg. */
 export function legsOf(cells: string): [from: number, to: number][] {
   const legs: [number, number][] = [];

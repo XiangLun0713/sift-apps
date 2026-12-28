@@ -1,11 +1,11 @@
 import { useRef, useState } from 'react';
-import { MOST_OTHERS } from './company';
+import { inWords, MOST_OTHERS, MOST_PETS } from './company';
 import { PetArt } from './PetArt';
 import type { Pets } from './usePets';
 
 /** The pets that go out with the first one: bring one, send it home, or make it the first. */
 export function MorePets({ own }: { own: Pets }) {
-  const { pet, pets, along, design } = own;
+  const { pet, pets, along, styleOf } = own;
   const [chooses, setChooses] = useState(false);
   const box = useRef<HTMLElement>(null);
   const full = along.length === MOST_OTHERS;
@@ -16,8 +16,8 @@ export function MorePets({ own }: { own: Pets }) {
     <section ref={box} aria-label="More pets">
       <h2>More pets</h2>
       <p className="mid">
-        Up to four go out on the desktop together, and one of them walks at a time. Only the first, {pet.name}, tells
-        you about pull requests and has a window in Sift.
+        Up to {inWords(MOST_PETS)} go out on the desktop together, and one of them walks at a time. Only the first,{' '}
+        {pet.name}, has a window in Sift. What each of them tells you is up to you, below.
       </p>
       {along.length > 0 && (
         <ul className="petset along">
@@ -25,7 +25,7 @@ export function MorePets({ own }: { own: Pets }) {
             // eslint-disable-next-line react/no-array-index-key -- the place in the row, and the same pet can be there twice
             <li key={i} className="setrow">
               <span className="petpic">
-                <PetArt look={p} design={design} />
+                <PetArt look={p} style={styleOf(p)} />
               </span>
               <span className="petname">{p.name}</span>
               <span className="ctl">
@@ -54,7 +54,7 @@ export function MorePets({ own }: { own: Pets }) {
         </ul>
       )}
       {full ? (
-        <p className="mid">That is all four.</p>
+        <p className="mid">That is all {inWords(MOST_PETS)}.</p>
       ) : (
         <button type="button" className="btn sm bring" aria-expanded={chooses} onClick={() => setChooses(!chooses)}>
           Bring another
@@ -74,7 +74,7 @@ export function MorePets({ own }: { own: Pets }) {
               }}
             >
               <span className="petpic">
-                <PetArt look={p} design={design} />
+                <PetArt look={p} style={styleOf(p)} />
               </span>
               <span className="petname">{p.name}</span>
             </button>

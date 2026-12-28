@@ -5,8 +5,13 @@
   width: 100%;
   aspect-ratio: 96 / 76;
 }
+.holds {
+  position: relative;
+  display: block;
+}
 /* Without weight, so that any pose can hide a part. */
-:where(.petart) :where(span, svg) {
+:where(.petart, .sign) :where(span, svg),
+.sign {
   position: absolute;
   inset: 0;
   display: block;
@@ -73,6 +78,22 @@
 [data-does='dizzy'] :is(.daze, .oh, .stars),
 :is([data-does='held'], [data-does='air']) .oh {
   display: block;
+}
+
+/* What it holds is on the side it looks to, and its number is never back to front. Its hands are full in some poses. */
+[data-way='left'] .sign {
+  translate: -64.58% 0;
+}
+:is(
+    [data-does='wave'],
+    [data-does='happy'],
+    [data-does='held'],
+    [data-does='air'],
+    [data-does='dizzy'],
+    [data-does='wake']
+  )
+  .sign {
+  display: none;
 }
 
 /* its body */
