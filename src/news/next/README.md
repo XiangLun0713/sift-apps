@@ -17,3 +17,7 @@ Does your pull request change something for the user? Add one file here, named a
 - No links, no pull request numbers, no names of people. `bun run check` looks for this.
 
 For a release, raise the version and run `bun scripts/news.ts`. It moves the entries to a folder with that number. This file stays.
+
+## The release note
+
+Most people read only the note: six pictures and a few words, in `src/news/notes.ts`. For a new version, add one at the top. Draw its pictures in `scripts/pictures/notes.ts`, run `bun run pictures`, then `bun scripts/notes.ts`, which writes the same note to `docs/releases/` for the release on GitHub.
