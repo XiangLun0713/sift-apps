@@ -216,6 +216,7 @@ ignorePatterns = [
   ".github",
   "src-tauri/prompts",
   "src/app.css",
+  "src/help/cards.json",
   "quality",
   "mockup",
   "index.html",

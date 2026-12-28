@@ -1,0 +1,13 @@
+---
+id: your-prs
+title: See whose move it is
+group: Your PRs
+place: list
+keys: [mine, edit, update]
+needs: []
+---
+When you want to know what your own pull requests wait for.
+
+1. Press [mine]. They stand in groups by whose move it is, each with its next step.
+2. Press [edit] to change the title, the text, the labels or the reviewers.
+3. Press [update] to bring in the target branch.
