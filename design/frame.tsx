@@ -5,6 +5,9 @@ import '../src/app.css';
 // Each feature brings its own styles, and some of them reach a shared part.
 import '../src/features';
 import './frame.css';
+import { BUILT, OWN } from '../src/themes/built';
+import { plainLook } from '../src/themes/look';
+import { paint } from '../src/themes/paint';
 import { read } from './address';
 import { give, openStates } from './states';
 import { PARTS } from './stories';
@@ -34,16 +37,18 @@ function Frame() {
     addEventListener('hashchange', go);
     return () => removeEventListener('hashchange', go);
   }, []);
-  const { part, story: id, theme, density, text } = at;
+  const { part, story: id, density, text, room } = at;
+  const look = BUILT.find((l) => l.id === at.look) ?? OWN[at.theme];
   const story = PARTS.find((p) => p.id === part)?.stories.find((s) => s.id === id);
   useLayoutEffect(() => {
     // The same names that `useLook.ts` sets, and code that is one smaller, as Sift starts with.
     const { style, dataset } = document.documentElement;
-    dataset.theme = theme;
+    dataset.theme = look.for;
+    paint({ ...plainLook(look), room });
     dataset.density = density;
     style.setProperty('--t', `${text}px`);
     style.setProperty('--code', `${text - 1}px`);
-  }, [theme, density, text]);
+  }, [look, room, density, text]);
   useEffect(() => {
     const e = stage.current;
     if (!e || !story) return;

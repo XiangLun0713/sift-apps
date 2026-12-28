@@ -4,12 +4,14 @@ import { canTurnOff } from '../panels/parts';
 import { PLUGIN, SECTIONS } from '../panels/places';
 import { fromCode as toPet, toCode as fromPet } from '../pet/code';
 import type { Look } from '../pet/look';
+import { fromCode as toTheme, toCode as fromTheme } from '../themes/code';
+import type { Look as Theme } from '../themes/look';
 import { quickOf, type Times, timesWords, toTimes, weekOf } from '../times/times';
 import { isRecord } from './parts';
 
 export const START = 'space1-';
-/** Room for a large layout and four drawn pets, and no more. */
-export const LONGEST_CODE = 24 << 10;
+/** Room for a large layout, two looks and four drawn pets, and no more. */
+export const LONGEST_CODE = 32 << 10;
 export const PETS = 4;
 
 /**
@@ -23,6 +25,8 @@ export type Shared = {
   plugins?: { on: string[]; off: string[]; order: string[] };
   sync?: Times;
   density?: 'comfortable' | 'compact';
+  /** How Sift looks when it is light, and when it is dark. */
+  looks?: { light: Theme; dark: Theme };
   pets?: { shown: boolean; out: boolean; looks: Look[] };
 };
 
@@ -38,7 +42,7 @@ const names = (x: unknown) => [
   ),
 ];
 
-export function toCode({ name, layout, plugins, sync, density, pets }: Shared): string {
+export function toCode({ name, layout, plugins, sync, density, looks, pets }: Shared): string {
   const quick = sync && quickOf(sync);
   const plain = {
     n: name,
@@ -47,6 +51,7 @@ export function toCode({ name, layout, plugins, sync, density, pets }: Shared): 
     // The week is most of the code, and a quick choice says it in a few words.
     t: sync && { quick: sync.quick, week: quick?.on && sync.quick ? undefined : sync.week, away: sync.away },
     d: density,
+    c: looks && [fromTheme(looks.light), fromTheme(looks.dark)],
     a: pets && { shown: pets.shown, out: pets.out, looks: pets.looks.map(fromPet) },
   };
   let bytes = '';
@@ -57,7 +62,7 @@ export function toCode({ name, layout, plugins, sync, density, pets }: Shared): 
 /** Everything from outside goes through here. A field that Sift does not know is left out, and so is a part it cannot read. */
 export function cleanShared(raw: unknown): Shared | null {
   if (!isRecord(raw)) return null;
-  const { l, p, t, d, a } = raw;
+  const { l, p, t, d, c, a } = raw;
   const space: Shared = { name: cleanName(raw.n) || 'Workspace' };
   const layout = typeof l === 'string' && toLayout(l);
   if (layout) space.layout = layout;
@@ -73,6 +78,8 @@ export function cleanShared(raw: unknown): Shared | null {
     if (sync && (sync.quick || t.week)) space.sync = sync;
   }
   if (d === 'comfortable' || d === 'compact') space.density = d;
+  const [light, dark] = (Array.isArray(c) ? c : []).map((code: unknown) => typeof code === 'string' && toTheme(code));
+  if (light && dark && light.for === 'light' && dark.for === 'dark') space.looks = { light, dark };
   if (isRecord(a)) {
     const looks = (Array.isArray(a.looks) ? a.looks : []).slice(0, PETS);
     const pets = looks.flatMap((code: unknown) => (typeof code === 'string' && toPet(code)) || []);
@@ -99,7 +106,7 @@ export function pluginsIn({ layout, plugins }: Shared): string[] {
   return [...new Set([...(plugins?.on ?? []), ...panels.map((id) => id.slice(PLUGIN.length))])];
 }
 /** What it holds, one short sentence for each part. */
-export function words({ layout, plugins, sync, density, pets }: Shared): string[] {
+export function words({ layout, plugins, sync, density, looks, pets }: Shared): string[] {
   const n = plugins?.on.length;
   const [first, ...more] = pets?.looks ?? [];
   const pet = pets?.shown && first ? [first, ...more].map((p) => p.name).join(', ') : 'No pet';
@@ -108,6 +115,7 @@ export function words({ layout, plugins, sync, density, pets }: Shared): string[
     plugins && (n ? `${n} ${n === 1 ? 'plugin' : 'plugins'} on` : 'No plugins'),
     sync && timesWords(sync),
     density && (density === 'compact' ? 'Compact' : 'Comfortable'),
+    looks && `Looks ${looks.light.name} and ${looks.dark.name}`,
     pets && `${pet}${pets.shown && pets.out ? ', out on the desktop' : ''}`,
   ].filter((w): w is string => !!w);
 }

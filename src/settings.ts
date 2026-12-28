@@ -13,6 +13,13 @@ export function readAgain(keys: readonly string[]) {
   for (const key of keys) for (const f of heard.get(key) ?? []) f();
 }
 
+/** Has `again` run whenever this one may be another. Gives back what stops it. */
+export function onAgain(key: string, again: () => void) {
+  const all = heard.get(key) ?? new Set();
+  heard.set(key, all.add(again));
+  return () => void all.delete(again);
+}
+
 /** State that survives a restart. */
 export function useSetting<T>(key: string, fallback: T) {
   const [value, set] = useState(() => read(key, fallback));
@@ -35,9 +42,7 @@ export function useSetting<T>(key: string, fallback: T) {
       newest.current = v;
       set(() => v);
     };
-    const all = heard.get(key) ?? new Set();
-    heard.set(key, all.add(again));
-    return () => void all.delete(again);
+    return onAgain(key, again);
   }, [key]);
   return [value, save] as const;
 }

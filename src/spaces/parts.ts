@@ -1,6 +1,7 @@
 import { fromOld, isLayout, type Kept as Layouts, type Saved } from '../panels/layouts';
 import { STARTERS } from '../pet/look';
 import { fromOldPets, OLD_STARTERS } from '../pet/old';
+import { OWN } from '../themes/built';
 
 type Part = { name: string; about: string; keys: string[] };
 /**
@@ -18,6 +19,7 @@ export const PARTS = {
   // The times are in the settings that the Rust side reads, so `useSpaces` changes them there.
   sync: { name: 'Sync times', about: 'When Sift checks GitHub by itself', keys: [] },
   density: { name: 'Density', about: 'Comfortable or compact', keys: ['density'] },
+  looks: { name: 'Looks', about: 'The light one and the dark one', keys: ['looks'] },
   pets: { name: 'Pet', about: 'Which ones are there, and where', keys: ['pet', 'pet.out', 'pets.kept', 'pets.along'] },
 } satisfies Record<string, Part>;
 export type PartId = keyof typeof PARTS;
@@ -39,6 +41,7 @@ export const STARTS: Record<string, (get: (key: string) => unknown) => unknown> 
   order: () => [],
   only: () => ({}),
   density: () => 'comfortable',
+  looks: () => ({ own: [], light: OWN.light.id, dark: OWN.dark.id }),
   pet: () => false,
   'pet.out': () => false,
   'pets.along': () => [],
@@ -104,5 +107,6 @@ export const MIXED: Record<string, Mixed> = {
   panels: layouts,
   // The repository on screen is about the screen, and not about the workspace.
   'repo-layouts': sharing('at'),
+  looks: sharing('own'),
   'pets.kept': sharing('own'),
 };

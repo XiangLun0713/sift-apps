@@ -36,42 +36,40 @@ const cut = (page: Page) =>
     return out;
   });
 
-for (const theme of ['light', 'dark'])
-  for (const [text, density] of theme === 'light'
-    ? ([
-        [10, 'comfortable'],
-        [18, 'comfortable'],
-      ] as const)
-    : ([
-        [10, 'compact'],
-        [18, 'comfortable'],
-        [18, 'compact'],
-      ] as const))
-    test(`every story opens in ${theme}, ${density}, at text size ${text}, and nothing is cut off`, async ({
-      page,
-    }) => {
-      const wrong = hear(page);
-      await page.goto('/frame.html');
-      // The page can be loaded a moment before its links are drawn.
-      await expect(page.locator('#every a').first()).toBeVisible();
-      const all = await page
-        .locator('#every a')
-        .evaluateAll((links) =>
-          links.map((a) => ({ at: a.getAttribute('href')!, tall: Number((a as HTMLElement).dataset.tall ?? 640) })),
-        );
-      expect(all.length).toBeGreaterThan(80);
-      const found: Record<string, string[]> = {};
-      let high = 640;
-      for (const { at, tall } of all) {
-        if (tall !== high) await page.setViewportSize({ width: 720, height: tall });
-        high = tall;
-        await page.evaluate((hash) => location.replace(hash), `${at}&theme=${theme}&density=${density}&text=${text}`);
-        await page.waitForFunction((shown) => document.body.dataset.shown === shown, at.slice(1));
-        const faults = [...wrong.splice(0), ...(await cut(page))];
-        if (faults.length) found[at] = faults;
-      }
-      expect(found).toEqual({});
-    });
+const WAYS = [
+  'theme=light&text=10',
+  'theme=light&text=18',
+  'density=compact&text=10',
+  'text=18',
+  'density=compact&text=18',
+  'look=kopi&room=125&text=18',
+  'look=kopi&room=75&text=10',
+  'look=pasar-malam&room=125&text=18',
+];
+for (const way of WAYS)
+  test(`every story opens with ${way}, and nothing is cut off`, async ({ page }) => {
+    const wrong = hear(page);
+    await page.goto('/frame.html');
+    // The page can be loaded a moment before its links are drawn.
+    await expect(page.locator('#every a').first()).toBeVisible();
+    const all = await page
+      .locator('#every a')
+      .evaluateAll((links) =>
+        links.map((a) => ({ at: a.getAttribute('href')!, tall: Number((a as HTMLElement).dataset.tall ?? 640) })),
+      );
+    expect(all.length).toBeGreaterThan(80);
+    const found: Record<string, string[]> = {};
+    let high = 640;
+    for (const { at, tall } of all) {
+      if (tall !== high) await page.setViewportSize({ width: 720, height: tall });
+      high = tall;
+      await page.evaluate((hash) => location.replace(hash), `${at}&${way}`);
+      await page.waitForFunction((shown) => document.body.dataset.shown === shown, at.slice(1));
+      const faults = [...wrong.splice(0), ...(await cut(page))];
+      if (faults.length) found[at] = faults;
+    }
+    expect(found).toEqual({});
+  });
 
 test('a story opens as soon as there is a link to it', async ({ page }) => {
   await page.addInitScript(() => {
