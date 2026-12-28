@@ -3,9 +3,6 @@ import { expect, type Page, test } from '@playwright/test';
 // Sift's own parts on a page of their own, made by scripts/design.ts.
 test.use({ baseURL: 'http://localhost:4186', viewport: { width: 720, height: 640 } });
 
-/** The error at the top squeezes its button when its text is very long. Sift does that too, so it is mended there. */
-const KNOWN: Record<string, string> = { '#notice/long': 'too narrow: BUTTON btn sm Close' };
-
 /** What goes wrong on the console. */
 function hear(page: Page) {
   const wrong: string[] = [];
@@ -57,8 +54,8 @@ for (const theme of ['light', 'dark'])
         high = tall;
         await page.evaluate((hash) => location.replace(hash), `${at}&theme=${theme}&text=${text}`);
         await page.waitForFunction((shown) => document.body.dataset.shown === shown, at.slice(1));
-        const all = [...wrong.splice(0), ...(await cut(page))].filter((w) => w !== KNOWN[at]);
-        if (all.length) found[at] = all;
+        const faults = [...wrong.splice(0), ...(await cut(page))];
+        if (faults.length) found[at] = faults;
       }
       expect(found).toEqual({});
     });
@@ -97,3 +94,17 @@ test('a state shows what the styles of Sift say about it', async ({ page }) => {
   await bare.hover();
   await expect(bare).toHaveCSS('background-color', held);
 });
+
+for (const theme of ['light', 'dark'])
+  test(`every kind of button looks different under the pointer in ${theme}`, async ({ page }) => {
+    await page.goto(`/frame.html#button/kinds&theme=${theme}`);
+    await expect(page.locator('body')).toHaveAttribute('data-shown', 'button/kinds');
+    const buttons = page.locator('.btn:enabled');
+    await expect(buttons).toHaveCount(4);
+    for (const button of await buttons.all()) {
+      await page.mouse.move(0, 0);
+      const rest = await button.screenshot();
+      await button.hover();
+      expect((await button.screenshot()).equals(rest), (await button.getAttribute('class')) ?? '').toBe(false);
+    }
+  });
