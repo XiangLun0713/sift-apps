@@ -1,4 +1,4 @@
-import { Fragment, memo, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { Fragment, memo, type ReactNode, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Chevron, num } from '../bits';
 import { CHUNK, fillGaps, oldLine, opens, type Range } from '../expand';
 import { excerpt } from '../focus';
@@ -110,6 +110,31 @@ type FileProps = {
   onFold(path: string): void;
   onViewed(path: string): void;
 };
+/** The lines of a file. It alone asks who may comment, because that is told again at every key, and the file is not drawn for it. */
+function Code({ path, aids, children }: { path: string; aids: Aids | null; children: ReactNode }) {
+  const { canComment, add } = useTalk();
+  return (
+    // eslint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-static-element-interactions -- one listener for every line, which can each be reached with ⇧↑ and ⇧↓
+    <div
+      className={`code${canComment ? ' ask-line' : ''}`}
+      onClick={(e) => {
+        const on = e.target instanceof HTMLElement ? e.target : null;
+        const row = on?.closest<HTMLElement>('.l2');
+        if (row && on?.closest('.gd')) return aids?.onGuard(row);
+        const cell = on?.closest<HTMLElement>('[data-line]');
+        if (canComment && cell) return add(path, Number(cell.dataset.line), cell.dataset.side as Spot['side']);
+        const name = on?.closest<HTMLElement>('.nm')?.textContent;
+        if (name && aids && getSelection()?.isCollapsed) return aids.onName(name);
+        // Marking words with the mouse ends in a click too.
+        const line = row && getSelection()?.isCollapsed ? lineOf(row, path) : null;
+        if (line) aids?.onLine(line);
+      }}
+    >
+      {children}
+    </div>
+  );
+}
+
 export const File = memo(function File({
   file: f,
   index,
@@ -127,7 +152,6 @@ export const File = memo(function File({
   onFold,
   onViewed,
 }: FileProps) {
-  const { canComment, add } = useTalk();
   const [text, setText] = useState<string[] | null>(null);
   const [opened, setOpened] = useState<Range[]>([]);
   const [reading, setReading] = useState<'busy' | 'failed' | ''>('');
@@ -216,22 +240,7 @@ export const File = memo(function File({
         )}
       </div>
       {rows.length > 0 && (
-        // eslint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-static-element-interactions -- one listener for every line, which can each be reached with ⇧↑ and ⇧↓
-        <div
-          className={`code${canComment ? ' ask-line' : ''}`}
-          onClick={(e) => {
-            const on = e.target instanceof HTMLElement ? e.target : null;
-            const row = on?.closest<HTMLElement>('.l2');
-            if (row && on?.closest('.gd')) return aids?.onGuard(row);
-            const cell = on?.closest<HTMLElement>('[data-line]');
-            if (canComment && cell) return add(f.path, Number(cell.dataset.line), cell.dataset.side as Spot['side']);
-            const name = on?.closest<HTMLElement>('.nm')?.textContent;
-            if (name && aids && getSelection()?.isCollapsed) return aids.onName(name);
-            // Marking words with the mouse ends in a click too.
-            const line = row && getSelection()?.isCollapsed ? lineOf(row, f.path) : null;
-            if (line) aids?.onLine(line);
-          }}
-        >
+        <Code path={f.path} aids={aids}>
           {unread && kindOf(f.path) === 'code' && (
             <div className="pin why2 nor" id={`unread${index}`} data-stop>
               Claude has not read this file. Check it yourself.
@@ -282,7 +291,7 @@ export const File = memo(function File({
               <div key={`u${shown[from]!.key}`} className={UNDRAWN} data-from={from} data-to={to} />
             ),
           )}
-        </div>
+        </Code>
       )}
     </div>
   );
