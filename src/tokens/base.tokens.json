@@ -1,0 +1,195 @@
+{
+  "space": {
+    "$type": "dimension",
+    "half": {
+      "$value": {
+        "value": 2,
+        "unit": "px"
+      },
+      "$description": "Inside a key or a segment. The one step below the grid"
+    },
+    "1": {
+      "$value": {
+        "value": 4,
+        "unit": "px"
+      },
+      "$description": "An icon and its word"
+    },
+    "2": {
+      "$value": {
+        "value": 8,
+        "unit": "px"
+      },
+      "$description": "Between buttons, in a field"
+    },
+    "3": {
+      "$value": {
+        "value": 12,
+        "unit": "px"
+      },
+      "$description": "Side of a row"
+    },
+    "4": {
+      "$value": {
+        "value": 16,
+        "unit": "px"
+      },
+      "$description": "Inside a panel"
+    },
+    "5": {
+      "$value": {
+        "value": 20,
+        "unit": "px"
+      },
+      "$description": "Side of a column"
+    },
+    "6": {
+      "$value": {
+        "value": 24,
+        "unit": "px"
+      },
+      "$description": "Between groups"
+    },
+    "8": {
+      "$value": {
+        "value": 32,
+        "unit": "px"
+      },
+      "$description": "Between sections"
+    }
+  },
+  "radius": {
+    "$type": "dimension",
+    "small": {
+      "$value": {
+        "value": 4,
+        "unit": "px"
+      }
+    },
+    "medium": {
+      "$value": {
+        "value": 8,
+        "unit": "px"
+      }
+    },
+    "large": {
+      "$value": {
+        "value": 12,
+        "unit": "px"
+      }
+    },
+    "round": {
+      "$value": {
+        "value": 999,
+        "unit": "px"
+      },
+      "$description": "A pill"
+    }
+  },
+  "type": {
+    "small": {
+      "size": {
+        "$type": "dimension",
+        "$value": {
+          "value": 0.85,
+          "unit": "rem"
+        },
+        "$description": "Keys and tags"
+      }
+    },
+    "note": {
+      "size": {
+        "$type": "dimension",
+        "$value": {
+          "value": 0.92,
+          "unit": "rem"
+        },
+        "$description": "Second lines and small notes"
+      }
+    },
+    "body": {
+      "size": {
+        "$type": "dimension",
+        "$value": {
+          "value": 1,
+          "unit": "rem"
+        },
+        "$description": "Everything else"
+      }
+    },
+    "claude": {
+      "size": {
+        "$type": "dimension",
+        "$value": {
+          "value": 1.05,
+          "unit": "rem"
+        },
+        "$description": "What Claude wrote, in a list or on a line"
+      }
+    },
+    "say": {
+      "size": {
+        "$type": "dimension",
+        "$value": {
+          "value": 1.12,
+          "unit": "rem"
+        },
+        "$description": "What Claude says about the whole PR"
+      }
+    },
+    "title": {
+      "size": {
+        "$type": "dimension",
+        "$value": {
+          "value": 1.4,
+          "unit": "rem"
+        },
+        "$description": "The name of a PR or a page"
+      }
+    },
+    "large": {
+      "size": {
+        "$type": "dimension",
+        "$value": {
+          "value": 1.85,
+          "unit": "rem"
+        },
+        "$description": "A number that stands alone"
+      }
+    }
+  },
+  "motion": {
+    "$type": "duration",
+    "fast": {
+      "$value": {
+        "value": 120,
+        "unit": "ms"
+      }
+    },
+    "base": {
+      "$value": {
+        "value": 150,
+        "unit": "ms"
+      }
+    },
+    "slow": {
+      "$value": {
+        "value": 260,
+        "unit": "ms"
+      }
+    }
+  },
+  "font": {
+    "$type": "fontFamily",
+    "sans": {
+      "$value": ["-apple-system", "BlinkMacSystemFont", "SF Pro Text", "Inter", "sans-serif"]
+    },
+    "serif": {
+      "$value": ["ui-serif", "New York", "Charter", "Iowan Old Style", "Georgia", "serif"],
+      "$description": "Only what Claude wrote"
+    },
+    "mono": {
+      "$value": ["ui-monospace", "SF Mono", "Menlo", "monospace"]
+    }
+  }
+}

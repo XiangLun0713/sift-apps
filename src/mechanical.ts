@@ -9,10 +9,12 @@ export type Token = {
   text: string;
   kind: 'word' | 'text' | 'mark' /** Space before it on the same line, which counts next to JSX text. */;
   gap: boolean /** First on its line. */;
-  first: boolean;
+  first: boolean /** Where it starts and ends in the piece. */;
+  from: number;
+  to: number;
 };
 
-const CODE = /\.[cm]?[jt]sx?$/;
+export const CODE = /\.[cm]?[jt]sx?$/;
 /** Comments that tools obey. */
 const ORDER =
   /@ts-|@jsx|@flow|[@#]__|eslint|biome|oxlint|istanbul|c8 |v8 |webpack|@vite|prettier-ignore|sourceMappingURL/;
@@ -57,16 +59,18 @@ const MARKS = [
 
 /** Null when the piece starts or ends inside a string or a comment, so its words cannot be trusted. */
 export function read(code: string): Token[] | null {
-  // A piece that starts inside a doc comment.
+  // A piece that starts inside a doc comment. What stands after its end is code.
   let src = code;
-  const doc = /^(?:[ \t]*\*(?!\/).*\n|[ \t]*\*\n)*[ \t]*\*\/.*(?:\n|$)/.exec(src);
+  const doc = /^(?:[ \t]*\*(?!\/)(?:(?!\/\*|\*\/).)*\n)*[ \t]*\*\//.exec(src);
+  if (doc && ORDER.test(doc[0])) return null;
   if (doc) src = src.slice(doc[0].length);
+  const cut = code.length - src.length;
   const out: Token[] = [];
   let i = 0;
   let gap = false;
   let first = true;
   const push = (text: string, kind: Token['kind']) => {
-    out.push({ text, kind, gap, first });
+    out.push({ text, kind, gap, first, from: cut + i, to: cut + i + text.length });
     gap = first = false;
   };
   while (i < src.length) {
@@ -83,6 +87,8 @@ export function read(code: string): Token[] | null {
     } else if (c === '/' && src[i + 1] === '/' && src[i - 1] !== ':') {
       const end = src.indexOf('\n', i);
       const text = src.slice(i, end < 0 ? src.length : end);
+      // It may be the end of a comment that starts above the piece, with code after it.
+      if (text.includes('*/')) return null;
       if (ORDER.test(text)) push(text.trim(), 'text');
       i += text.length;
     } else if (c === '/' && src[i + 1] === '*') {
@@ -319,6 +325,8 @@ function sameImports(a: Import[], b: Import[], names: Names, moved: string[]): b
   return true;
 }
 
+/** Each of these ends a line, and with it a line comment, but a diff does not show that. */
+const BREAK = /[\u2028\u2029]|\r(?!\n|$)/;
 /** What kind of mechanical change this is, in a few words, or null. */
 export function mechanical(files: ChangedFile[]): string | null {
   if (!files.length || files.some((f) => !CODE.test(f.path))) return null;
@@ -328,6 +336,7 @@ export function mechanical(files: ChangedFile[]): string | null {
   for (const f of files) {
     if (f.status === 'renamed' && !f.add && !f.del) continue;
     if (!f.patch || (f.status !== 'modified' && f.status !== 'renamed')) return null;
+    if (BREAK.test(f.patch)) return null;
     const all: [Import[], Import[]] = [[], []];
     for (const [was, is] of pieces(f.patch)) {
       const [x, y] = [read(was), read(is)];

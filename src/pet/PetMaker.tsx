@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { type RefObject, useEffect, useRef, useState } from 'react';
 import { Copy } from '../own/Copy';
 import { Pick } from '../settingParts';
 import { fromCode, toCode } from './code';
@@ -72,11 +72,19 @@ function Parts({ look, onChange }: { look: Built & { name: string }; onChange(lo
   );
 }
 
-function Name({ pet, onChange }: { pet: Pet; onChange(look: Look): void }) {
+type NameProps = { pet: Pet; copied: RefObject<boolean>; onChange(look: Look): void };
+function Name({ pet, copied, onChange }: NameProps) {
   // As you type it. A space at the end is not in the name yet, but may be on its way to one.
   const [text, setText] = useState(pet.name);
+  const box = useRef<HTMLInputElement>(null);
+  // The button that made a copy is gone, so the keyboard goes to the first thing to change.
+  useEffect(() => {
+    if (copied.current) box.current?.select();
+    copied.current = false;
+  }, [copied]);
   return (
     <input
+      ref={box}
       type="text"
       className="field"
       aria-label="Name of the pet"
@@ -149,10 +157,12 @@ function Share({ pet, onAdd }: { pet: Pet; onAdd(look: Look): void }) {
   );
 }
 
-/** Where you design the pet you have now. Every change is kept at once. */
+/** Where you design the pet you have now. Every change is kept at once. One that comes with Sift can only be copied. */
 export function PetMaker({ own }: { own: Pets }) {
-  const { pet, change } = own;
+  const { pet, builtIn, change } = own;
   const [does, setDoes] = useState<keyof typeof SHOWS>('walk');
+  /** The next pet shown is a copy that was just made. */
+  const copied = useRef(false);
   return (
     <div className="petmaker" key={pet.id}>
       <div className="petshow">
@@ -160,12 +170,32 @@ export function PetMaker({ own }: { own: Pets }) {
           <PetArt look={pet} />
         </div>
         <div>
-          <Name pet={pet} onChange={change} />
+          {builtIn ? (
+            <>
+              <h2>{pet.name}</h2>
+              <p className="mid">This one comes with Sift and stays as it is. Make a copy to change it.</p>
+            </>
+          ) : (
+            <Name pet={pet} copied={copied} onChange={change} />
+          )}
           <Pick value={does} names={SHOWS} onPick={(v) => setDoes(v)} />
           <div className="petasks">
-            <button type="button" className="btn sm" disabled={own.pets.length < 2} onClick={own.remove}>
-              Remove {pet.name}
-            </button>
+            {builtIn ? (
+              <button
+                type="button"
+                className="btn main"
+                onClick={() => {
+                  copied.current = true;
+                  own.copy();
+                }}
+              >
+                Make a copy
+              </button>
+            ) : (
+              <button type="button" className="btn sm" onClick={own.remove}>
+                Remove {pet.name}
+              </button>
+            )}
             {own.removed && (
               <button type="button" className="btn sm" onClick={own.putBack}>
                 Put {own.removed.name} back
@@ -174,15 +204,19 @@ export function PetMaker({ own }: { own: Pets }) {
           </div>
         </div>
       </div>
-      <Pick
-        value={pet.kind}
-        names={{ parts: 'Build it from parts', drawn: 'Draw it yourself' }}
-        onPick={own.turnInto}
-      />
-      {pet.kind === 'drawn' ? (
-        <DrawGrid cells={pet.cells} onChange={(cells) => change({ ...pet, cells })} />
-      ) : (
-        <Parts look={pet} onChange={change} />
+      {!builtIn && (
+        <>
+          <Pick
+            value={pet.kind}
+            names={{ parts: 'Build it from parts', drawn: 'Draw it yourself' }}
+            onPick={own.turnInto}
+          />
+          {pet.kind === 'drawn' ? (
+            <DrawGrid cells={pet.cells} onChange={(cells) => change({ ...pet, cells })} />
+          ) : (
+            <Parts look={pet} onChange={change} />
+          )}
+        </>
       )}
       <Share pet={pet} onAdd={own.add} />
     </div>
