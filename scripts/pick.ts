@@ -14,9 +14,9 @@ export type Pick = { rust: boolean; web: boolean; specs: string[] };
 
 const root = join(import.meta.dir, '..');
 const CODE = /^(?:src|terminal)\/.*\.tsx?$/;
-/** Nothing here reaches a screen, or the unit tests look at it. */
+/** Nothing here reaches a screen, or the unit tests look at it. The workflow of the checks proves itself by running. */
 const APART =
-  /^(?:src-tauri|docs(?!\/notes)|design|extension|marketplace|\.github|\.githooks|quality)\/|^scripts\/(?!ui\.ts|design\.ts)|\.test\.ts$|\.md$|^(?:LICENSE|install\.sh|icon\.svg|rust-toolchain\.toml|\.gitignore)$|\.d\.ts$/;
+  /^(?:src-tauri|docs(?!\/notes)|design|extension|marketplace|\.github(?!\/workflows\/check\.yml)|\.githooks|quality)\/|^scripts\/(?!ui\.ts|design\.ts)|\.test\.ts$|\.md$|^(?:LICENSE|install\.sh|icon\.svg|rust-toolchain\.toml|\.gitignore)$|\.d\.ts$/;
 const RUST = /^src-tauri\/|^rust-toolchain\.toml$|^scripts\/check\.ts$|^\.github\/workflows\/check\.yml$/;
 /** Files outside of src-tauri that the Rust tests read. */
 const RUST_READS = /^src\/.*cases\.json$|^marketplace\//;

@@ -59,14 +59,18 @@ jobs:
           persist-credentials: false
       - uses: oven-sh/setup-bun@v2
       - run: bun install --frozen-lockfile
+      # The packages are kept too, because GitHub's mirror of them is at times too slow to wait for.
+      - run: |
+          sudo install -d -o "$USER" /var/cache/debs
+          printf 'Dir::Cache::archives "/var/cache/debs";\nAPT::Keep-Downloaded-Packages "true";\nAcquire::Retries "3";\nAcquire::http::Timeout "20";\n' | sudo tee /etc/apt/apt.conf.d/99-debs
       - uses: actions/cache@v4
         with:
-          path: ~/.cache/ms-playwright
-          key: webkit-${{ runner.os }}-${{ hashFiles('bun.lock') }}
-      # Takes half a minute. A download that hangs is asked for again, or the whole check would wait for it.
-      - run: printf 'Acquire::Retries "3";\nAcquire::http::Timeout "20";\n' | sudo tee /etc/apt/apt.conf.d/99-again
-      - run: bunx playwright install --with-deps webkit
-        timeout-minutes: 4
+          path: |
+            ~/.cache/ms-playwright
+            /var/cache/debs
+          key: webkit-debs-${{ runner.os }}-${{ hashFiles('bun.lock') }}
+      - run: bunx playwright install --with-deps webkit && sudo chown -R "$USER" /var/cache/debs
+        timeout-minutes: 8
       # The names come in as a variable, so nothing in them can run.
       - run: bun scripts/check.ts ${{ matrix.share && '--screens' || '--speed' }} ${{ matrix.share }}
         env:
@@ -91,9 +95,15 @@ jobs:
           persist-credentials: false
       - uses: oven-sh/setup-bun@v2
       - run: bun install --frozen-lockfile
-      - run: printf 'Acquire::Retries "3";\nAcquire::http::Timeout "20";\n' | sudo tee /etc/apt/apt.conf.d/99-again
-      - run: sudo apt-get update -qq && sudo apt-get install -y -qq --no-install-recommends libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev
-        timeout-minutes: 4
+      - run: |
+          sudo install -d -o "$USER" /var/cache/debs
+          printf 'Dir::Cache::archives "/var/cache/debs";\nAPT::Keep-Downloaded-Packages "true";\nAcquire::Retries "3";\nAcquire::http::Timeout "20";\n' | sudo tee /etc/apt/apt.conf.d/99-debs
+      - uses: actions/cache@v4
+        with:
+          path: /var/cache/debs
+          key: tauri-debs-${{ runner.os }}
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq --no-install-recommends libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev && sudo chown -R "$USER" /var/cache/debs
+        timeout-minutes: 8
       - uses: Swatinem/rust-cache@v2
         with:
           workspaces: src-tauri
