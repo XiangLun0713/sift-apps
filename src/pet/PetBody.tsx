@@ -4,7 +4,7 @@ import { gaze, type Watch, watchMouse } from './gaze';
 import type { Look } from './look';
 import { PetArt } from './PetArt';
 import { isStroked, NO_STROKE, stroke } from './stroke';
-import { type Body, born, hold, hop, isStill, letGo, PET, please, type Room, step, wave } from './walk';
+import { type Body, born, drowsy, hold, hop, isStill, letGo, PET, please, type Room, step, wave } from './walk';
 
 const STILL = '(prefers-reduced-motion: reduce)';
 function useStill() {
@@ -37,7 +37,7 @@ type Props = {
   /** Goes up each time it has something to say, and then it hops and waves. */
   says: number;
   onPress(): void;
-  /** Where its eyes find the pointer. */
+  /** Where its eyes find the pointer, and where it feels a stroke. */
   watch?: Watch;
   children?: ReactNode;
 };
@@ -64,7 +64,7 @@ export function PetBody({
   /** Changes what it does, and draws from there on. */
   const act = useRef<(change: (b: Body) => Body) => void>(() => {});
   const dragged = useRef(false);
-  const hand = useRef(NO_STROKE);
+  const pressed = useRef(false);
 
   useEffect(() => {
     const el = box.current!;
@@ -96,7 +96,9 @@ export function PetBody({
       const now = performance.now();
       const dt = Math.min(0.04, (now - last) / 1000);
       last = now;
-      const b = step(body.current!, dt, now, roomOf(el), stays || waiting.current);
+      const was = body.current!;
+      const next = step(was, dt, now, roomOf(el), stays || waiting.current);
+      const b = reacts ? drowsy(was, next, now) : next;
       body.current = b;
       paint(b);
       if (b.does === 'held') return;
@@ -119,7 +121,7 @@ export function PetBody({
       stop();
       size.disconnect();
     };
-  }, [stays, still]);
+  }, [stays, still, reacts]);
 
   useEffect(() => {
     if (!says) return;
@@ -137,11 +139,19 @@ export function PetBody({
   useEffect(() => {
     if (still || !reacts) return;
     const el = box.current!;
+    let hand = NO_STROKE;
     const off = watch((at) => {
       const r = el.getBoundingClientRect();
       const [x, y] = gaze([r.left + r.width / 2, r.top + r.height * 0.4], at);
       el.style.setProperty('--look-x', x.toFixed(2));
       el.style.setProperty('--look-y', y.toFixed(2));
+      const over = at[0] >= r.left && at[0] <= r.right && at[1] >= r.top && at[1] <= r.bottom;
+      if (!over || pressed.current) return;
+      const now = performance.now();
+      hand = stroke(hand, at[0], now);
+      if (!isStroked(hand)) return;
+      hand = NO_STROKE;
+      act.current((b) => please(b, now));
     });
     return () => {
       off();
@@ -150,17 +160,10 @@ export function PetBody({
     };
   }, [watch, still, reacts]);
 
-  const pet = (e: PointerEvent) => {
-    if (still || !reacts || e.buttons) return;
-    hand.current = stroke(hand.current, e.clientX, performance.now());
-    if (!isStroked(hand.current)) return;
-    hand.current = NO_STROKE;
-    act.current((b) => please(b, performance.now()));
-  };
-
   const pickUp = (e: PointerEvent) => {
     dragged.current = false;
     if (e.button) return;
+    pressed.current = true;
     const [x, y] = [e.clientX, e.clientY];
     const move = (at: globalThis.PointerEvent) => {
       if (!dragged.current && Math.hypot(at.clientX - x, at.clientY - y) < PICKS_UP) return;
@@ -169,6 +172,7 @@ export function PetBody({
       if (room) act.current((b) => hold(b, at.clientX - room.left, at.clientY - room.top));
     };
     const drop = () => {
+      pressed.current = false;
       removeEventListener('pointermove', move);
       removeEventListener('pointerup', drop);
       removeEventListener('pointercancel', drop);
@@ -187,7 +191,6 @@ export function PetBody({
         onPointerDown={pickUp}
         onPointerEnter={() => setNear(true)}
         onPointerLeave={() => setNear(false)}
-        onPointerMove={pet}
         onClick={(e) => {
           // The press that ends a drag is not a question.
           if (!e.detail || !dragged.current) onPress();
