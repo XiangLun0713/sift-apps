@@ -35,7 +35,7 @@ function useLooked({ ready, status, now }: QueueState) {
 
 export type HomeState = ReturnType<typeof useHome>;
 /** Home is what shows while no PR is open: the one to start with, and how things stand. */
-export function useHome(queue: QueueState, { selected, sorts, flats, known }: Rows) {
+export function useHome(queue: QueueState, { selected, ids, sorts, flats, known }: Rows) {
   const { items, mine, me, doneNow, ready } = queue;
   const since = useLooked(queue);
   /** You are at Home on purpose, so no PR opens by itself. */
@@ -53,7 +53,8 @@ export function useHome(queue: QueueState, { selected, sorts, flats, known }: Ro
   /** Only the start of Sift is greeted. */
   const started = useRef(false);
   return {
-    on: ready && !selected,
+    // Not in the moment before the first PR opens by itself, or every panel would go and come back.
+    on: ready && !selected && (stays || !ids.length),
     stays,
     setStays,
     setLast,

@@ -16,6 +16,7 @@ export const TOOLS = {
   time: { name: 'Time you have', where: 'List' },
   digest: { name: 'Digest', where: 'List of yours' },
   plans: { name: 'Ask before the code', where: 'List' },
+  stack: { name: 'Make a stack', where: 'List of yours' },
   layout: { name: 'Layout', where: 'List' },
   pet: { name: 'Pet', where: 'List' },
   checks: { name: 'All checks', where: 'Brief' },
@@ -54,7 +55,7 @@ export const pinWords = (pins: Pins) =>
 /** The sections of the brief that say nothing on most PRs. Any other section is there because it has something to say. */
 export const SECTION_TOOLS: Record<string, ToolId> = { [LOG]: 'log', [COMMENTS]: 'comments' };
 /** The buttons that features put at the foot of the list. */
-export const STRIP_TOOLS: Record<string, ToolId> = { plans: 'plans', panels: 'layout', pet: 'pet' };
+export const STRIP_TOOLS: Record<string, ToolId> = { plans: 'plans', open: 'stack', panels: 'layout', pet: 'pet' };
 
 /** Using a tool from ⌘K this often has ⌘K offer its pin. */
 export const OFTEN = 3;

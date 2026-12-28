@@ -91,7 +91,9 @@ export function PanelMenu({ sift, id, name }: { sift: Sift; id: string; name: st
     const left = Math.max(8, Math.min(r.right - 220, innerWidth - 228));
     const high = HIGH * parseFloat(getComputedStyle(document.documentElement).fontSize);
     if (r.bottom + high < innerHeight) setAt({ left, top: r.bottom + 4 });
-    else setAt(r.top > high ? { left, bottom: innerHeight - r.top + 4 } : { left, top: 8 });
+    else if (r.top > high) setAt({ left, bottom: innerHeight - r.top + 4 });
+    // Large text in a small window has room on neither side, so there it lies over the button.
+    else setAt({ left, top: Math.max(8, innerHeight - high) });
   };
   const press = (e: KeyboardEvent) => {
     if (!open || e.metaKey) return;

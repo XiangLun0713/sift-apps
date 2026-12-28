@@ -127,7 +127,8 @@ test('nothing it says or holds has the title of a PR in it', async ({ sift }) =>
 
 test('in an hour without checks it only counts, and tells you once you ask', async ({ sift }) => {
   await start(sift, (w) => {
-    w.settings.sync.week = w.settings.sync.week.map((day) => day.map(() => 0));
+    // The clock of these tests stands in the morning.
+    w.settings.sync.week = w.settings.sync.week.map((day) => day.map((_, hour) => (hour === 23 ? 60 : 0)));
   });
   await sift.news(another);
   await expect(pet(sift).locator('.pet button > b')).toHaveText('1');
