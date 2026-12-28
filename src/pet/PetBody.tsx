@@ -3,7 +3,21 @@ import { PET } from './ground';
 import type { Look } from './look';
 import { PetArt } from './PetArt';
 import type { Land } from './useGround';
-import { appear, type Body, born, hold, hop, isInTheWay, isStill, letGo, type Room, step, wave } from './walk';
+import {
+  appear,
+  type Body,
+  born,
+  hold,
+  hop,
+  isInTheWay,
+  isStill,
+  lasts,
+  letGo,
+  type Room,
+  step,
+  walked,
+  wave,
+} from './walk';
 
 const STILL = '(prefers-reduced-motion: reduce)';
 function useStill() {
@@ -51,17 +65,37 @@ export function PetBody({ look, stays, waits = false, count, says, onPress, land
   /** Changes what it does, and draws from there on. */
   const act = useRef<(change: (b: Body) => Body) => void>(() => {});
   const dragged = useRef(false);
+  /** When it was last worked out where it is. */
+  const last = useRef(performance.now());
 
   useEffect(() => {
     const el = box.current!;
     let frame = 0;
     let rest: ReturnType<typeof setTimeout> | undefined;
-    let last = performance.now();
     body.current ??= born(roomOf(el, land));
-    // Moved here and not by React, because this happens sixty times a second.
     let painted = '';
-    const paint = (b: Body) => {
+    /** The walk that WebKit draws by itself, on a layer of its own, so that no code runs for each step. */
+    let glides: { run: Animation; from: number; since: number; vx: number; end: number; y: number } | undefined;
+    const glide = (b: Body, now: number) => {
+      const { vx, end = b.x } = b;
+      if (glides?.vx === vx && glides.end === end && glides.y === b.y) {
+        const gone = now - glides.since;
+        if (Math.abs(glides.from + (vx * gone) / 1000 - b.x) < 1) {
+          // They part when the page was held up.
+          if (Math.abs(Number(glides.run.currentTime ?? gone) - gone) > 60) glides.run.currentTime = gone;
+          return;
+        }
+      }
+      glides?.run.cancel();
+      const [from, to] = [b.x, end].map((x) => `translate(${x}px, ${Math.round(b.y)}px) translateY(-100%)`);
+      el.style.transform = to!;
+      const run = el.animate({ transform: [from!, to!] }, Math.abs((end - b.x) / vx) * 1000);
+      glides = { run, from: b.x, since: now, vx, end, y: b.y };
+    };
+    // Moved here and not by React, because a jump does this sixty times a second.
+    const paint = (b: Body, now: number) => {
       const room = roomOf(el, land);
+      const walks = b.does === 'walk' && !!b.vx;
       const look = {
         does: b.does,
         side: b.x + PET.width / 2 > room.width / 2 ? 'left' : 'right',
@@ -69,14 +103,17 @@ export function PetBody({ look, stays, waits = false, count, says, onPress, land
         over: isInTheWay(b, room) ? 'work' : '',
         words: land && b.y < HIGH ? 'below' : 'above',
       };
-      const at = `translate(${Math.round(b.x)}px, ${Math.round(b.y)}px) translateY(-100%)`;
-      const now = at + Object.values(look).join();
-      // Writing the same again would draw the whole screen once more, also under a pet that sits.
-      if (now !== painted) {
+      const at = walks ? '' : `translate(${Math.round(b.x)}px, ${Math.round(b.y)}px) translateY(-100%)`;
+      const next = at + Object.values(look).join();
+      // Writing the same again would draw it once more, also under a pet that sits.
+      if (next !== painted) Object.assign(el.dataset, look);
+      if (walks) glide(b, now);
+      else if (next !== painted) {
+        glides?.run.cancel();
+        glides = undefined;
         el.style.transform = at;
-        Object.assign(el.dataset, look);
-        painted = now;
       }
+      painted = next;
       land?.sees(b);
     };
     const stop = () => {
@@ -86,28 +123,33 @@ export function PetBody({ look, stays, waits = false, count, says, onPress, land
     const settle = () => {
       stop();
       body.current = appear(body.current!, roomOf(el, land), stays || waiting.current);
-      paint(body.current);
+      paint(body.current, performance.now());
     };
     const move = () => {
       stop();
       const now = performance.now();
-      const dt = Math.min(0.04, (now - last) / 1000);
-      last = now;
+      const gone = (now - last.current) / 1000;
+      last.current = now;
+      // A jump that was held up goes on where it was. A walk went on meanwhile.
+      const dt = body.current!.does === 'air' ? Math.min(0.04, gone) : gone;
       const b = step(body.current!, dt, now, roomOf(el, land), stays || waiting.current);
       body.current = b;
-      paint(b);
+      paint(b, now);
       if (b.does === 'held') return;
-      if (isStill(b)) rest = setTimeout(move, Math.max(0, b.until - now));
-      else frame = requestAnimationFrame(move);
+      if (b.does === 'air') frame = requestAnimationFrame(move);
+      else rest = setTimeout(move, lasts(b, now));
     };
     const start = () => {
       if (still) return settle();
       // One that is on its way loses no time by being told something.
-      if (isStill(body.current!)) last = performance.now();
+      if (isStill(body.current!)) last.current = performance.now();
       move();
     };
     act.current = (change) => {
-      body.current = change(body.current!);
+      const now = performance.now();
+      const b = walked(body.current!, (now - last.current) / 1000);
+      if (b.does === 'walk') last.current = now;
+      body.current = change(b);
       start();
     };
     start();
@@ -117,6 +159,7 @@ export function PetBody({ look, stays, waits = false, count, says, onPress, land
     return () => {
       if (land) land.changed = () => {};
       stop();
+      glides?.run.cancel();
       size.disconnect();
     };
   }, [stays, still, land]);

@@ -22,6 +22,8 @@ export type Body = {
   vx: number;
   vy: number;
   way: 1 | -1;
+  /** Where this walk ends. Between now and then nothing has to be worked out, because its pace, `vx`, stays the same. */
+  end?: number;
   does: Does;
   until: number;
   /** Where it stands, or stood last. */
@@ -71,6 +73,19 @@ export const isStill = ({ does }: Body) => does === 'sit' || does === 'sleep' ||
 /** In front of your work, where it is half see-through. */
 export const isInTheWay = (b: Body, room: Room) =>
   b.does !== 'air' && b.does !== 'held' && isOver(b.on, b.x, b.y, room.windows ?? []);
+
+/** A walk that went on for `dt` seconds. The picture glides by itself, and this is where it is by now. */
+export function walked(b: Body, dt: number): Body {
+  if (b.does !== 'walk' || b.end === undefined) return b;
+  const x = b.x + b.vx * dt;
+  return { ...b, x: b.vx < 0 ? Math.max(b.end, x) : Math.min(b.end, x) };
+}
+/** Milliseconds until something changes by itself: it arrives, or its time is over. */
+export const lasts = (b: Body, now: number) => {
+  const there = b.does === 'walk' && b.vx ? (((b.end ?? b.x) - b.x) / b.vx) * 1000 : Infinity;
+  // Whole ones, because a timer for a part of one can come back before anything changed.
+  return Math.max(0, Math.ceil(Math.min(b.until - now, there)));
+};
 
 const allOf = (room: Room) => [floorOf(room), ...(room.ledges ?? [])];
 const doing = (b: Body, does: Does, now: number, seconds: number): Body => ({
@@ -140,16 +155,22 @@ function jump(b: Body, { ledge, x }: Hop): Body {
   return { ...b, does: 'air', vy, vx: (x - b.x) / seconds, to: ledge.place };
 }
 
-function go(b: Body, hop: Hop, dt: number, now: number): Body {
+function go(b: Body, hop: Hop, now: number): Body {
   const off = hop.from - b.x;
-  const by = BRISK * dt;
-  const near = Math.abs(off) <= by + 0.5;
+  const near = Math.abs(off) <= 0.5;
   // The floor and the foot of a window in full screen are one line.
   if (near && Math.abs(hop.ledge.y - b.y) < 1 && hop.x === hop.from) return { ...b, x: hop.x, on: hop.ledge.place };
   if (near) return jump({ ...b, x: hop.from, way: way(hop.x - hop.from, b.way) }, hop);
-  return { ...doing(b, 'walk', now, 1), to: undefined, way: way(off, b.way), x: b.x + Math.sign(off) * by };
+  const to = Math.sign(off) as 1 | -1;
+  return { ...doing(b, 'walk', now, 1), to: undefined, way: way(off, b.way), vx: to * BRISK, end: hop.from };
 }
 const way = (by: number, was: 1 | -1) => (Math.abs(by) < 1 ? was : by > 0 ? 1 : -1);
+
+/** Walks on to the end of the ledge that it faces. */
+const stroll = (b: Body, pace: number, ledge: Ledge): Body => ({
+  ...b,
+  ...{ does: 'walk', vx: b.way * pace, end: b.way < 0 ? ledge.from : ledge.to },
+});
 
 /** Turns it away from a pointer that comes near while it stands in front of your work. */
 function shyAway(b: Body, now: number, room: Room, ledge: Ledge): Body | null {
@@ -162,14 +183,14 @@ function shyAway(b: Body, now: number, room: Room, ledge: Ledge): Body | null {
   // In a corner it goes past the pointer.
   const away = off >= 0 ? 1 : -1;
   const to = space[away]! < PET.width ? (-away as 1 | -1) : away;
-  return { ...b, way: to, does: 'walk', until: now + SHY_FOR, shy: now + SHY_FOR };
+  return { ...stroll({ ...b, way: to }, BRISK, ledge), until: now + SHY_FOR, shy: now + SHY_FOR };
 }
 
 /** The pet a moment later. `dt` is in seconds, `now` in milliseconds. */
 export function step(b: Body, dt: number, now: number, room: Room, stays = false, random = Math.random): Body {
   if (b.does === 'held') return b;
   if (b.does === 'air') return fly(b, dt, now, room);
-  const carried = carry(b, room);
+  const carried = carry(walked(b, dt), room);
   if (!carried) return { ...b, does: 'air', vx: 0, vy: 0, to: undefined };
   const [there, ledge] = carried;
   const still = stays || !!room.quiet;
@@ -181,14 +202,15 @@ export function step(b: Body, dt: number, now: number, room: Room, stays = false
     // It has just landed, and gets its breath back before the next jump.
     if (hop && b.to && now < b.until) return there;
     if (hop === 'there') return { ...doing(there, 'sit', now, 1), went: room.goal, aim: undefined, to: undefined };
-    if (hop) return go(there, hop, dt, now);
+    if (hop) return go(there, hop, now);
   }
-  if (now >= b.until || (still && b.does === 'walk'))
-    return next({ ...there, aim: undefined }, now, still, random, nextTo(allOf(room), ledge, there.x));
+  if (now >= b.until || (still && b.does === 'walk')) {
+    const then = next({ ...there, aim: undefined }, now, still, random, nextTo(allOf(room), ledge, there.x));
+    return then.does === 'walk' ? stroll(then, PACE, ledge) : then;
+  }
   if (b.does !== 'walk') return there;
-  const x = clamp(there.x + b.way * (shy ? BRISK : PACE) * dt, ledge.from, ledge.to);
-  if (x <= ledge.from) return { ...there, x, way: 1 };
-  return x >= ledge.to ? { ...there, x, way: -1 } : { ...there, x };
+  const wall = there.x <= ledge.from ? 1 : there.x >= ledge.to ? -1 : b.way;
+  return stroll({ ...there, way: wall }, shy ? BRISK : PACE, ledge);
 }
 
 /** With less motion it does not walk or jump. It sits where it is, or appears in the window you stay in. */

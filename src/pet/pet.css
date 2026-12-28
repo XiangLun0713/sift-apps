@@ -120,6 +120,8 @@
   top: 0;
   width: 80px;
   height: 63px;
+  /* A layer of its own, so moving it draws nothing again. */
+  will-change: transform;
 }
 .pet > button {
   position: relative;
