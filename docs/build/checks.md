@@ -7,6 +7,7 @@
 - One screen test: `bun run test:ui -g "words from its name"`. One Rust test: `cargo test --manifest-path src-tauri/Cargo.toml name`.
 - The speed test runs alone, after the rest: `bun run test:ui -g "speed"`. Its limits in `quality/speed.json` may only go down.
 - `quality/lint.json` holds lint findings from before the rules. They only go down.
+- `quality/packages.json` holds how many packages by others Sift stands on: those of the app on a Mac, those of the interface, and the tools. They only go down, and `bun scripts/packages.ts --lower` writes the lower ones.
 - `bunfig.toml` says how Bun runs, and holds every lint and format rule.
 
 ## What runs where

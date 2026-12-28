@@ -6,7 +6,7 @@ Sift is a Mac app for clearing a pull request queue. Agents write most of its co
 
 `bun run check` must pass before you say a change is done. It runs what your change needs, on Linux too, and ends with a list of what it left to GitHub. `bun run fix` formats. [docs/build/checks.md](docs/build/checks.md) has the other commands, one test at a time, and what only a Mac runs.
 
-- Never pass `--no-verify`, skip a test, raise a number in `quality/lint.json`, or loosen a rule to get past a failure. If a rule is wrong, change it in its own pull request and say why.
+- Never pass `--no-verify`, skip a test, raise a number in `quality/lint.json` or `quality/packages.json`, or loosen a rule to get past a failure. If a rule is wrong, change it in its own pull request and say why.
 - Report what you ran and what it said. If you could not run something, say that.
 
 ## What must always hold

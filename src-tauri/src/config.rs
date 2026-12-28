@@ -58,6 +58,8 @@ pub struct Config {
     pub sync: Times,
     /// Whether you may send things of your own in to the marketplace, where everyone can read them.
     pub send: bool,
+    /// Whether Sift may join PRs into one stack on GitHub. Off, because nobody tried it on a real repository yet.
+    pub stacks: bool,
 }
 
 impl Default for Config {
@@ -75,6 +77,7 @@ impl Default for Config {
             service: String::new(),
             sync: Times::default(),
             send: false,
+            stacks: false,
         }
     }
 }

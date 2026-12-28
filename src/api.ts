@@ -16,6 +16,7 @@ import { plugins } from './api/plugins';
 import { questions } from './api/questions';
 import { queue } from './api/queue';
 import { reading } from './api/reading';
+import { report } from './api/report';
 import { repos } from './api/repos';
 import { search } from './api/search';
 import { sift } from './api/sift';
@@ -23,6 +24,7 @@ import { solid } from './api/solid';
 import { stack } from './api/stack';
 import { talking } from './api/talking';
 import { terminal } from './api/terminal';
+import { updates } from './api/updates';
 import { uses } from './api/uses';
 import { weigh } from './api/weigh';
 import { work } from './api/work';
@@ -44,8 +46,10 @@ export type { FoundPr, Queue } from './api/queue';
 export type { Commit, Left } from './api/reading';
 export { type PrRef, refFrom, refOf } from './api/ref';
 export type { Does, Status } from './api/sift';
+export type { Crash, Found as Checked } from './api/report';
 export type { Stack, StackLayer } from './api/stack';
 export type { Extra, Reaction, Remark } from './api/talking';
+export type { Updates } from './api/updates';
 export type { Found, Use } from './api/uses';
 export type { Answer, Answers, Rating, Truer, Weighed } from './api/weigh';
 export type { Mark, StoredDrafts } from './api/work';
@@ -68,6 +72,7 @@ export const api = {
   ...questions,
   ...queue,
   ...reading,
+  ...report,
   ...repos,
   ...search,
   ...sift,
@@ -75,6 +80,7 @@ export const api = {
   ...stack,
   ...talking,
   ...terminal,
+  ...updates,
   ...uses,
   ...weigh,
   ...work,

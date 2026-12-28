@@ -117,6 +117,7 @@ mod tests {
         "decided",
         "stand_terminal",
         "set_truer",
+        "set_target",
     ];
     /// With one as GitHub gives it.
     const RAW: &[&str] = &[
@@ -141,6 +142,11 @@ mod tests {
         "ask_plan",
         "answer_plan",
         "take_back_plan",
+        "check_names",
+        "make_branch",
+        "open_layer",
+        "can_join",
+        "join_stack",
     ];
     /// With a list.
     const LISTS: &[&str] = &["guesses", "run_plugin_on_all"];
@@ -171,8 +177,12 @@ mod tests {
         "open_plugins",
         "your_repos",
         "look_up_repo",
-        "newer_version",
-        "install_update",
+        "updates",
+        "choose_updates",
+        "look_for_update",
+        "restart_to_update",
+        "back_a_version",
+        "came_up",
         "sign_in",
         "stop_sign_in",
         "stack_brief",
@@ -219,6 +229,11 @@ mod tests {
         "weighed",
         "wants_solid",
         "who_does_what",
+        "check_sift",
+        "crashes",
+        "crashes_told",
+        "stands_at",
+        "page_crashed",
     ];
 
     fn args(command: &str, repo: &str) -> Value {

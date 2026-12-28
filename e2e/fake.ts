@@ -15,6 +15,7 @@ import { plugins } from './fake/plugins';
 import { questions } from './fake/questions';
 import { queue } from './fake/queue';
 import { reading } from './fake/reading';
+import { report } from './fake/report';
 import { repos } from './fake/repos';
 import { search } from './fake/search';
 import { sift } from './fake/sift';
@@ -22,6 +23,7 @@ import { solid } from './fake/solid';
 import { stack } from './fake/stack';
 import { talking } from './fake/talking';
 import { terminal } from './fake/terminal';
+import { updates } from './fake/updates';
 import { uses } from './fake/uses';
 import { weigh } from './fake/weigh';
 import { work } from './fake/work';
@@ -59,6 +61,7 @@ const PARTS: Part[] = [
   questions,
   queue,
   reading,
+  report,
   repos,
   search,
   sift,
@@ -66,6 +69,7 @@ const PARTS: Part[] = [
   stack,
   talking,
   terminal,
+  updates,
   uses,
   weigh,
   work,
