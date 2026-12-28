@@ -11,7 +11,7 @@ jobs:
       matrix:
         on: [macos-15-intel, macos-latest]
     runs-on: ${{ matrix.on }}
-    timeout-minutes: 75
+    timeout-minutes: 100
     steps:
       - uses: actions/checkout@v4
         with:
@@ -25,12 +25,12 @@ jobs:
       - run: |
           mkdir -p out ../v; git worktree add ../v/before c8ed7bb; (cd ../v/before && bun install --frozen-lockfile); bun install --frozen-lockfile
           clang -fobjc-arc -w -framework Cocoa -undefined dynamic_lookup .github/try/probe.m -o out/probe
-      - run: sw_vers; ROUNDS=3 CARGO_TARGET_DIR="$PWD/src-tauri/target" bun scripts/pet-cost.ts ../v/before . 2>&1 | tee out/log.txt
+      - run: sw_vers; ROUNDS=3 CARGO_TARGET_DIR="$PWD/src-tauri/target" bun scripts/pet-cost.ts ../v/before . '.#new' 2>&1 | tee out/log.txt
       - run: |
           T=$(bun -e 'console.log(require("os").tmpdir())' 2>/dev/null)
           at() { while [ $(( $(date +%s) / 30 % 5 )) != $1 ]; do sleep .2; done; }
           spot() { screencapture -x -t bmp out/s.bmp; python3 .github/try/find.py out/s.bmp; rm out/s.bmp; }
-          for n in 0 1; do
+          for n in 0 1 2; do
             app=$T/sift-pet-cost-$n.app; at 0; open -n $app; at 1; sleep 9
             for i in $(seq 10 30); do screencapture -x -t jpg out/$n-$i.jpg; done
             echo "== $n walks: "; for i in 1 2 3 4; do spot; sleep .5; done

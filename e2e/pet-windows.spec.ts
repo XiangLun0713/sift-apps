@@ -226,6 +226,39 @@ test('while it walks, its place is written once and not for each step', async ({
   expect(new Set(moving)).toEqual(new Set(['a box']));
 });
 
+test('in both designs every move is that of a box, whatever it does', async ({ sift, page }) => {
+  for (const design of ['classic', 'new']) {
+    const now = { ...MADE_UP, design, stays: true };
+    if (design === 'classic') await openDesk(sift, {}, now as PetNow);
+    else await page.evaluate((then) => window.__fake.fire('pet', then), now);
+    await expect(pet(sift).locator('.classic')).toHaveCount(design === 'classic' ? 1 : 0);
+    const pictures = await pet(sift).evaluate((e) =>
+      ['walk', 'sit', 'yawn', 'sleep', 'wake', 'wave', 'happy', 'air', 'land', 'dizzy', 'held'].filter((does) => {
+        e.dataset.does = does;
+        const all = e.getAnimations({ subtree: true }).map((a) => (a.effect as KeyframeEffect).target);
+        return all.some((target) => !(target instanceof HTMLElement));
+      }),
+    );
+    expect(pictures).toEqual([]);
+  }
+});
+
+test('the eyes of one that walks past a still pointer stay on it, and macOS is not asked again', async ({
+  sift,
+  page,
+}) => {
+  await openDesk(sift, {}, { design: 'new' }, WALKS);
+  await point(sift, 200, FLOOR - 200);
+  await page.clock.runFor(1_000);
+  const eyes = () => pet(sift).evaluate((e) => Number((e as HTMLElement).style.getPropertyValue('--look-x')));
+  expect(await eyes()).toBeGreaterThan(0);
+  const asked = (await sift.calls('pet_pointer')).length;
+  for (let n = 0; n < 80 && (await feet(sift)).x < 220; n++) await page.clock.runFor(100);
+  await page.clock.runFor(300);
+  await expect.poll(eyes).toBeLessThan(0);
+  expect((await sift.calls('pet_pointer')).length - asked).toBeLessThan(4);
+});
+
 test('words that come while it walks stop it where it is seen', async ({ sift, page }) => {
   await openDesk(sift, {}, {}, WALKS);
   await page.clock.runFor(3_000);

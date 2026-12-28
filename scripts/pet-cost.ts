@@ -1,7 +1,8 @@
 /**
  * What a pet on the desktop costs: `bun scripts/pet-cost.ts . ../other-checkout` builds Sift from each folder and gives
  * the processor use of all of it without a pet, and while one walks, sits and sleeps. Only on a Mac, and it takes the
- * pointer lying still for some minutes. The Sift it builds has a name of its own, so yours is left alone.
+ * pointer lying still for some minutes. The Sift it builds has a name of its own, so yours is left alone. The pet has
+ * the classic design, and the new one after `.#new`.
  */
 import { cpSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -39,8 +40,14 @@ export function table(names: string[], found: number[][][]) {
   return [head, head.map(() => '---'), ...rows].map((r) => `| ${r.join(' | ')} |`).join('\n');
 }
 
+/** A folder, and the design of the pet in it. */
+export function wanted(what: string) {
+  const [folder, design = 'classic'] = what.split('#');
+  return { folder: folder || '.', design };
+}
+
 /** Runs before Sift in each of its windows: it loads the dice, and lets the pet out by itself, without signing in. */
-const page = `
+const page = (design: string) => `
 const PARTS = ${JSON.stringify(PARTS)};
 const part = () => PARTS[Math.floor(Date.now() / 1000 / ${PART}) % PARTS.length];
 Math.random = () => part().dice;
@@ -53,18 +60,20 @@ if (location.hash !== '#pet') {
     if (now === was) return;
     was = now;
     const look = { name: 'Kopi', kind: 'parts', body: '#f0b445', mark: '#fff1cf', ears: 'cat', tail: 'curl', coat: 'plain', eyes: 'dot', wear: 'none' };
-    const pet = { look, stays: false, count: 0, says: 0, text: '', opens: false, theme: 'dark', size: 13, everywhere: true, windows: now.windows };
+    const pet = { look, stays: false, count: 0, says: 0, text: '', opens: false, theme: 'dark', size: 13, everywhere: true, windows: now.windows, design: '${design}' };
     window.__TAURI_INTERNALS__.invoke('set_pet', { pet: now.out ? pet : null });
   }, 500);
 }
 `;
 
-async function build(folder: string, n: number) {
+async function build(what: string, n: number) {
+  const { design, ...at } = wanted(what);
+  const folder = resolve(at.folder);
   const web = join(tmpdir(), `sift-pet-cost-${n}`);
   rmSync(web, { recursive: true, force: true });
   await $`bun scripts/ui.ts build`.cwd(folder).quiet();
   cpSync(join(folder, 'dist'), web, { recursive: true });
-  writeFileSync(join(web, 'loaded.js'), page);
+  writeFileSync(join(web, 'loaded.js'), page(design));
   const index = join(web, 'index.html');
   writeFileSync(index, readFileSync(index, 'utf8').replace('<head>', '<head><script src="/loaded.js"></script>'));
   // A virtual Mac often has less motion turned on, and then a pet never walks.
@@ -136,7 +145,7 @@ if (import.meta.main) {
   const folders = process.argv.slice(2);
   if (!folders.length) folders.push('.');
   const apps: string[] = [];
-  for (const [n, folder] of folders.entries()) apps.push(await build(resolve(folder), n));
+  for (const [n, folder] of folders.entries()) apps.push(await build(folder, n));
   const found = apps.map(() => PARTS.map((): number[] => []));
   const screen = apps.map(() => PARTS.map((): number[] => []));
   // In turns, so that what else the Mac does falls on all of them.
