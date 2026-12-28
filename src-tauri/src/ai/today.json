@@ -1,0 +1,132 @@
+{
+  "read": {
+    "gives": "4583ec099c95a0d624c1b9c8",
+    "key": "brief:1:#7:87377ef1cbf50e6c81360fbe",
+    "starts": [
+      {
+        "args": "-p --effort medium --tools \"\" --setting-sources project --model sonnet --strict-mcp-config --disable-slash-commands --no-session-persistence --system-prompt hash:bc2fe25d7aa10b9b2b703294 --json-schema hash:cd76b3fef2559cc6b5500257 --output-format json",
+        "code": false,
+        "question": "260bc90f465644eed0c85e46"
+      }
+    ],
+    "stored": "4583ec099c95a0d624c1b9c8"
+  },
+  "check": {
+    "gives": "3c9c6a2e7db0bc4a1d59420f",
+    "key": "check:1:#7:87377ef1cbf50e6c81360fbe",
+    "starts": [
+      {
+        "args": "-p --effort medium --tools \"\" --setting-sources project --model opus --strict-mcp-config --disable-slash-commands --no-session-persistence --system-prompt hash:8cc571b0be698895f7406e5e --json-schema hash:310fc36d7fe0bd9dcb5dd84c --output-format json",
+        "code": false,
+        "question": "7aeeba64ed504a9594b381ef"
+      }
+    ],
+    "stored": "3c9c6a2e7db0bc4a1d59420f"
+  },
+  "left": {
+    "gives": "3c9c6a2e7db0bc4a1d59420f",
+    "key": "left:1:#7:87377ef1cbf50e6c81360fbe",
+    "starts": [
+      {
+        "args": "-p --effort medium --tools \"\" --setting-sources project --model sonnet --strict-mcp-config --disable-slash-commands --no-session-persistence --system-prompt hash:e642f1d593545cd6f449415f --json-schema hash:f1672b99b7153e25a8ca9a7c --output-format json",
+        "code": false,
+        "question": "77a8d60a758efd3b6fcb035a"
+      }
+    ],
+    "stored": "3c9c6a2e7db0bc4a1d59420f"
+  },
+  "stack": {
+    "gives": "3c9c6a2e7db0bc4a1d59420f",
+    "key": "stack:1:4d8656048fb97a3a31f70db3",
+    "starts": [
+      {
+        "args": "-p --effort medium --tools \"\" --setting-sources project --model sonnet --strict-mcp-config --disable-slash-commands --no-session-persistence --system-prompt hash:d3d1878615ddaec506c0428b --json-schema hash:68bcd79daa69b063f3e59fca --output-format json",
+        "code": false,
+        "question": "4d8656048fb97a3a31f70db3"
+      }
+    ],
+    "stored": "3c9c6a2e7db0bc4a1d59420f"
+  },
+  "draft": {
+    "gives": "e34bcba159a791aa398e317c",
+    "key": "review:1:#7:87377ef1cbf50e6c81360fbe",
+    "starts": [
+      {
+        "args": "-p --effort high --tools Read,Grep,Glob --restricted --safe-mode --model opus --strict-mcp-config --disable-slash-commands --no-session-persistence --system-prompt hash:eca2b09cd89a72ff80f00798 --json-schema hash:08beecf96c2046ad8f66fb87 --output-format json",
+        "code": true,
+        "question": "7e8b94a445ba25380b7745c7"
+      },
+      {
+        "args": "-p --effort high --tools Read,Grep,Glob --restricted --safe-mode --model opus --strict-mcp-config --disable-slash-commands --no-session-persistence --system-prompt hash:81861a648d72e16eae27e08b --json-schema hash:a60fcf6d7994c5cd73a00513 --output-format json",
+        "code": true,
+        "question": "6e95dd1354e390e85e44f2de"
+      },
+      {
+        "args": "-p --effort medium --tools \"\" --setting-sources project --model opus --strict-mcp-config --disable-slash-commands --no-session-persistence --system-prompt hash:62de327db6f15c2c89cdc30a --json-schema hash:851a3611001951dda96e748e --output-format json",
+        "code": false,
+        "question": "55d95596525e2dc6e739180a"
+      }
+    ],
+    "stored": null
+  },
+  "again": {
+    "gives": "3c9c6a2e7db0bc4a1d59420f",
+    "key": "again:1:#7:c2bbbb97295716a9c6156f79",
+    "starts": [
+      {
+        "args": "-p --effort high --tools Read,Grep,Glob --restricted --safe-mode --model opus --strict-mcp-config --disable-slash-commands --no-session-persistence --system-prompt hash:932ccab246c7e18162747fe5 --json-schema hash:a50f5ab7c0a636234a56784a --output-format json",
+        "code": true,
+        "question": "64066e50c8714d4dd7796232"
+      }
+    ],
+    "stored": null
+  },
+  "questions": {
+    "gives": "82aeef368f4d971e77251913",
+    "key": "questions:1:#7:87377ef1cbf50e6c81360fbe",
+    "starts": [
+      {
+        "args": "-p --effort medium --tools \"\" --setting-sources project --model opus --strict-mcp-config --disable-slash-commands --no-session-persistence --system-prompt hash:7b193d4cc00c3dc7509dfc44 --json-schema hash:42a94ca67bc8bd2d5413481f --output-format json",
+        "code": false,
+        "question": "57a0849a4353d42a09c52598"
+      }
+    ],
+    "stored": "391d0aa238cfddd89d7a938e"
+  },
+  "taste": {
+    "gives": "d16f86fdafac11e55141b702",
+    "key": "taste:1:e924a2a4032dcbb9a7e3d64b",
+    "starts": [
+      {
+        "args": "-p --effort medium --tools \"\" --setting-sources project --model opus --strict-mcp-config --disable-slash-commands --no-session-persistence --system-prompt hash:c0b9c897da5a07ad932e9d14 --json-schema hash:697441f169b69f6432b5e775 --output-format json",
+        "code": false,
+        "question": "f701aae816e4eec71fd246a2"
+      }
+    ],
+    "stored": "d16f86fdafac11e55141b702"
+  },
+  "words": {
+    "gives": "48de2b4a7e745c919470445a",
+    "key": "words:1:8954e8f2c1d538af4be72ef3",
+    "starts": [
+      {
+        "args": "-p --effort medium --tools \"\" --setting-sources project --model sonnet --strict-mcp-config --disable-slash-commands --no-session-persistence --system-prompt hash:917f56ee8c1628a369ba534f --json-schema hash:9b0d17719bdbe6478c12e812 --output-format json",
+        "code": false,
+        "question": "e404dccdb710f565b307de02"
+      }
+    ],
+    "stored": "48de2b4a7e745c919470445a"
+  },
+  "filters": {
+    "gives": "3c9c6a2e7db0bc4a1d59420f",
+    "key": "filters:1:cd7225196f3e48308f488347",
+    "starts": [
+      {
+        "args": "-p --effort medium --tools \"\" --setting-sources project --model sonnet --strict-mcp-config --disable-slash-commands --no-session-persistence --system-prompt hash:125fcbfaa134c6b5251a9322 --json-schema hash:c8e2460b81375b1fc8c9a66e --output-format json",
+        "code": false,
+        "question": "cd7225196f3e48308f488347"
+      }
+    ],
+    "stored": "3c9c6a2e7db0bc4a1d59420f"
+  }
+}

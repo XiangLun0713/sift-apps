@@ -1,7 +1,8 @@
 //! The title and the description of a new PR, written by Claude for you to change. Once for each version of the code.
 
 use crate::{
-    claude::{self, Place, Turn},
+    ai::{self, Place, Work},
+    claude::{self, Turn},
     store::Store,
 };
 use serde_json::{Value, json};
@@ -23,6 +24,13 @@ fn material(pr: &Value, files: &[Value], commits: &[String], template: &str) -> 
     )
 }
 
+fn key(files: &str, commits: &[String], template: &str) -> String {
+    ai::shelf(format!(
+        "words:{VERSION}:{}",
+        claude::hash(&[files, &json!(commits).to_string(), template])
+    ))
+}
+
 pub fn write(
     store: &Store,
     pr: &Value,
@@ -30,10 +38,7 @@ pub fn write(
     commits: &[String],
     template: &str,
 ) -> Result<Value, String> {
-    let key = format!(
-        "words:{VERSION}:{}",
-        claude::hash(&[files, &json!(commits).to_string(), template])
-    );
+    let key = key(files, commits, template);
     let _turn = Turn::take(&key);
     if let Some(known) = store.get(&key).and_then(|k| serde_json::from_str(&k).ok()) {
         return Ok(known);
@@ -42,8 +47,8 @@ pub fn write(
     if list.is_empty() {
         return Err("This branch changes no files".into());
     }
-    let said = claude::ask(
-        "sonnet",
+    let said = ai::ask(
+        Work::Describe,
         Place::Nowhere,
         &material(pr, &list, commits, template),
         include_str!("../../prompts/words.txt"),
@@ -56,15 +61,22 @@ pub fn write(
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::ai::testing;
+
+    #[test]
+    fn asks_as_it_always_did() {
+        testing::unchanged("words", |store, _| {
+            let (files, commits) = (testing::files(), ["Add a cart".to_string()]);
+            let said = write(store, &testing::pr(), &files, &commits, "## Why");
+            (key(&files, &commits, "## Why"), said.unwrap())
+        });
+    }
 
     #[test]
     fn the_same_code_is_written_about_once() {
         let store = Store::memory();
         let commits = ["Say it".to_string()];
-        let key = format!(
-            "words:{VERSION}:{}",
-            claude::hash(&["[1]", &json!(commits).to_string(), "## Why"])
-        );
+        let key = key("[1]", &commits, "## Why");
         store.put(&key, r#"{"title":"known"}"#).unwrap();
         let done = write(&store, &json!({}), "[1]", &commits, "## Why").unwrap();
         assert_eq!(done["title"], "known");

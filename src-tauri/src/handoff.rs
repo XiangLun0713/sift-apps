@@ -1,7 +1,7 @@
 //! Opens Claude Code on one of your PRs, in your own checkout of the repository: in a Rex tab when Rex is
 //! installed, otherwise in a Terminal window.
 
-use crate::{claude, pr::PrRef, repos, store::Store};
+use crate::{ai, pr::PrRef, repos, store::Store};
 use serde_json::Value;
 use std::{
     fs,
@@ -162,7 +162,7 @@ pub fn open(
     if branch.starts_with('-') || git(folder, &["check-ref-format", "--branch", branch]).is_err() {
         return Err("The branch has an unusual name".into());
     }
-    let claude = claude::program()?;
+    let claude = ai::claude::program()?;
     let claude = claude.to_string_lossy();
     let repo = checkout(store, folder, pr)?;
     let known = has_branch(&git(&repo, &["worktree", "list", "--porcelain"])?, branch)

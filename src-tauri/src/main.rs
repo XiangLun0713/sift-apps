@@ -1,4 +1,5 @@
 mod after;
+mod ai;
 mod alerts;
 mod allowed;
 mod app;
@@ -46,7 +47,7 @@ mod update;
 mod uses;
 mod write;
 
-use app::{Shared, config, follow_link, from_alert, log, reveal, test_alert_now};
+use app::{Shared, config, config_file, follow_link, from_alert, log, reveal, test_alert_now};
 use claude::Reader;
 use std::{thread, time::Duration};
 use store::Store;
@@ -89,6 +90,9 @@ fn main() {
             let store = Store::open(&dir.join("sift.db"))?;
             store.forget_older_than(30);
             app.manage(store);
+            if let Ok(file) = config_file(app.handle()) {
+                ai::settings_in(file);
+            }
             if let Ok(c) = config(app.handle()) {
                 config::speak_as(&c);
             }

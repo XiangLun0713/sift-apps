@@ -2,7 +2,8 @@
 //! checked against the diff before it is shown, so a question always sits on a line that is really there.
 
 use crate::{
-    claude::{self, Ask, Place, Turn},
+    ai::{self, Place, Work},
+    claude::{self, Ask, Turn},
     store::Store,
     taste,
 };
@@ -28,11 +29,8 @@ fn s(v: &Value) -> &str {
 }
 
 pub fn key(pr: &Value, files: &str) -> String {
-    format!(
-        "questions:{VERSION}:#{}:{}",
-        pr["number"],
-        claude::hash(&[files])
-    )
+    let code = claude::hash(&[files]);
+    ai::shelf(format!("questions:{VERSION}:#{}:{code}", pr["number"]))
 }
 
 /// The lines of the new side that the diff shows, by path and number.
@@ -194,8 +192,8 @@ pub fn questions(
     }
     let first = first_read(store, pr, files);
     let (text, unread) = material(pr, &list, own, &first, unsure, taste);
-    let answer = claude::ask(
-        "opus",
+    let answer = ai::ask(
+        Work::Question,
         Place::Nowhere,
         &text,
         include_str!("../prompts/questions.txt"),
@@ -210,6 +208,7 @@ pub fn questions(
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::ai::testing;
 
     const PATCH: &str = "@@ -5,3 +9,4 @@ export\n const a = 1;\n-gone();\n+const b = 2;\n+  return a;\n }\n@@ -40 +50,2 @@\n+  return a;\n+end();\n\\ No newline at end of file";
 
@@ -244,6 +243,25 @@ mod tests {
         let n = |v: &Value| v.as_u64().unwrap();
         let kept = kept.iter().map(|q| (n(&q["line"]), n(&q["lines"])));
         (kept.collect(), lost)
+    }
+
+    #[test]
+    fn asks_as_it_always_did() {
+        let (pr, files) = (testing::pr(), testing::files());
+        let unsure: Vec<Unsure> = serde_json::from_str(testing::DOUBTS).unwrap();
+        testing::unchanged("questions", |store, _| {
+            store.put(&claude::key(&pr, &files), testing::READ).unwrap();
+            let said = questions(
+                store,
+                &pr,
+                &files,
+                false,
+                &unsure,
+                &["Tests".into()],
+                Ask::Once,
+            );
+            (key(&pr, &files), said.unwrap().0)
+        });
     }
 
     #[test]
@@ -377,6 +395,7 @@ mod tests {
     #[test]
     #[ignore = "asks Claude"]
     fn questions_on_a_real_pr() {
+        testing::for_real();
         use crate::{github, pr::PrRef};
         for name in std::env::var("SIFT_PR").unwrap().split(',') {
             let store = Store::memory();

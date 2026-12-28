@@ -49,6 +49,17 @@ export function guarded(rust: Source[]): string[] {
   );
 }
 
+/**
+ * Only the Claude service knows its models. `today.json` is the proof of how each question is asked, and the last one is
+ * a sentence on screen.
+ */
+const MODELS = ['src-tauri/src/ai/claude.rs', 'src-tauri/src/ai/today.json', 'src/brief/Take.tsx'];
+export const models = (files: Source[]) =>
+  files
+    .filter(({ path }) => /^(?:src|src-tauri\/src)\//.test(path) && !MODELS.includes(path))
+    .filter(({ text }) => /\b(?:sonnet|opus|haiku|fable)\b/i.test(text))
+    .map(({ path }) => `${path} names a model. Say what kind of work it is, with ai::Work, and let the service choose`);
+
 const PRIVATE: [RegExp, string][] = [
   [/\b(?:gh[pousr]_|github_pat_|sk-ant-)[A-Za-z0-9_-]{16,}/, 'a token'],
   [/\/Users\/(?!<)[a-z][\w.-]+/, 'the home folder of a person'],
@@ -129,6 +140,7 @@ if (import.meta.main) {
   const wrong = [
     ...commands(within('src/api'), rust, within('e2e/fake/')),
     ...guarded(rust),
+    ...models(files),
     ...leaks(files, names),
     ...risky(files),
     ...files.filter((f) => f.path.endsWith('.json')).flatMap(doubles),

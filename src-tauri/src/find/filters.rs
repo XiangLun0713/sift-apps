@@ -2,7 +2,8 @@
 
 use super::{People, Person};
 use crate::{
-    claude::{self, Place},
+    ai::{self, Place, Work},
+    claude,
     config::{Config, Reading},
     pr::PrRef,
     store::Store,
@@ -56,18 +57,22 @@ fn asked(question: &str, authors: &BTreeMap<String, String>) -> String {
     )
 }
 
+fn key(text: &str) -> String {
+    ai::shelf(format!("filters:{VERSION}:{}", claude::hash(&[text])))
+}
+
 /// Says whether Claude was asked. The same question about the same people is only paid for once.
 pub fn filters(store: &Store, config: &Config, question: &str) -> Result<(Value, bool), String> {
     if config.reading == Reading::Off {
         return Err("Claude is off in Settings".into());
     }
     let text = asked(question, &authors(store, config));
-    let key = format!("filters:{VERSION}:{}", claude::hash(&[&text]));
+    let key = key(&text);
     if let Some(known) = store.get(&key).and_then(|k| serde_json::from_str(&k).ok()) {
         return Ok((known, false));
     }
-    let said = claude::ask(
-        "sonnet",
+    let said = ai::ask(
+        Work::Find,
         Place::Nowhere,
         &text,
         include_str!("../../prompts/filters.txt"),
@@ -80,6 +85,7 @@ pub fn filters(store: &Store, config: &Config, question: &str) -> Result<(Value,
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::ai::testing;
     use serde_json::json;
 
     fn story() -> (Store, Config) {
@@ -97,6 +103,15 @@ mod tests {
     }
 
     #[test]
+    fn asks_as_it_always_did() {
+        testing::unchanged("filters", |store, _| {
+            let (_, config) = story();
+            let said = filters(store, &config, "what is risky?").unwrap();
+            (key(&asked("what is risky?", &BTreeMap::new())), said.0)
+        });
+    }
+
+    #[test]
     fn claude_gets_the_question_and_the_authors_and_nothing_else() {
         let (store, config) = story();
         assert_eq!(
@@ -109,7 +124,7 @@ mod tests {
     fn a_question_is_paid_for_once_and_never_with_claude_off() {
         let (store, mut config) = story();
         let text = asked("what is risky?", &authors(&store, &config));
-        let key = format!("filters:{VERSION}:{}", claude::hash(&[&text]));
+        let key = key(&text);
         store.put(&key, r#"{"said":1}"#).unwrap();
         // Spaces do not make another question.
         let known = filters(&store, &config, " what  is risky? ");

@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test';
-import { commands, doubles, guarded, leaks, risky } from './rules';
+import { commands, doubles, guarded, leaks, models, risky } from './rules';
 
 const file = (text: string, path = 'a.rs') => ({ path, text });
 const rustFn = (name: string, head = '#[tauri::command(async)]\nfn') => `${head} ${name}() {\n}\n`;
@@ -50,6 +50,13 @@ test('a command that takes a PR has to ask for its repository, in any file', () 
   ])
     expect(guarded(make('go(&pr)', head))).toHaveLength(1);
   expect(guarded(make('go(&text)', 'fn stack(text: String)'))).toEqual([]);
+});
+test('only the Claude service names a model', () => {
+  const ask = 'ask("opus", Place::Nowhere)';
+  expect(models([file(ask, 'src-tauri/src/draft.rs'), file('// Sonnet is enough', 'src/a.ts')])).toHaveLength(2);
+  expect(models([file(ask, 'src-tauri/src/ai/claude.rs'), file('ask(Work::Draft)', 'src-tauri/src/draft.rs')])).toEqual(
+    [],
+  );
 });
 test('names, tokens and home folders never get in', () => {
   const f = (text: string) => [{ path: 'a.md', text }];
