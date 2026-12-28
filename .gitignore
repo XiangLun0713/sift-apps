@@ -12,6 +12,4 @@ dist-extension*/
 test-results/
 release/
 .private-names.local
-phone/ios/*.xcodeproj/
-phone/ios/Made/
 .build/

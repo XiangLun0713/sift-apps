@@ -2,10 +2,7 @@ import { expect, test } from 'bun:test';
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import type { Commit, Remark } from '../api';
-import type { Question } from '../api/questions';
 import { groupOf, type RawPr, toPr } from '../model';
-import { readPr } from '../phone/read';
-import { nameOf } from '../questions/stops';
 import { heldBack } from '../reading';
 import { isBy, newest, saidIn, since, typed } from './said';
 
@@ -88,7 +85,7 @@ test('its newest words are shown, without those somebody hid', () => {
   expect(newest(undefined, 'helper-bot')).toBeUndefined();
 });
 
-test('its approval counts as one approval and changes neither the risk, the hold, the fast lane nor the phone', () => {
+test('its approval counts as one approval and changes neither the risk, the hold nor the fast lane', () => {
   const read = { said: { summary: '', read: [], skim: '', think: '', hold: '' }, unread: [] };
   const checked = { said: { bugs: [], hold: '' } };
   const all = (pr: RawPr, path: string, hold = '') => {
@@ -96,17 +93,7 @@ test('its approval counts as one approval and changes neither the risk, the hold
     const p = toPr(pr, 'robin', files, { high: [{ label: 'x', path: 'auth/' }], shared: [] }, read, {
       said: { ...checked.said, hold },
     });
-    const question = { path, line: 1, lines: 1, question: 'Why?', why: '', comment: '' } as Question;
-    const known = {
-      me: 'robin',
-      done: false,
-      draft: undefined,
-      fine: [nameOf(question)],
-      questions: [question],
-      guarded: false,
-      allowed: true,
-    } as unknown as Parameters<typeof readPr>[1];
-    return { risk: p.risk, why: p.why, held: heldBack(p), group: groupOf(p), phone: readPr(p, known), n: p.approvals };
+    return { risk: p.risk, why: p.why, held: heldBack(p), group: groupOf(p), n: p.approvals };
   };
   const other = { login: 'other-bot', __typename: 'Bot' };
   for (const [path, hold] of [
@@ -115,7 +102,6 @@ test('its approval counts as one approval and changes neither the risk, the hold
     ['src/auth/a.ts', ''],
   ] as const) {
     const none = all(raw(), path, hold);
-    expect(none.phone).not.toBeNull();
     for (const state of ['APPROVED', 'COMMENTED', 'CHANGES_REQUESTED']) {
       const its = all(reviewed('new', state), path, hold);
       expect(its).toEqual(all(reviewed('new', state, other), path, hold));
@@ -134,7 +120,7 @@ test('nothing that rates, sorts, holds, approves or asks Claude knows your own s
       .filter((p) => find.test(readFileSync(join(root, p), 'utf8')))
       .sort();
   const uses = /['"][./\w]*\/service(?:\/\w+)?['"]|config\.service\b/;
-  expect([...naming('src', uses), ...naming('phone', uses)]).toEqual([
+  expect(naming('src', uses)).toEqual([
     'src/app/ActionBar.tsx',
     'src/app/actions.ts',
     'src/features.ts',

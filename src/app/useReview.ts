@@ -113,12 +113,12 @@ export function useReview(
       back: () => restore(key, draft),
     });
   };
-  const send = ({ key, raw }: Pr, d: Draft, what: string, answered: Mark[], from = '') => {
+  const send = ({ key, raw }: Pr, d: Draft, what: string, answered: Mark[]) => {
     const id = fileKey(raw);
     setProblem('');
     setDone((o) => ({ ...o, [id]: what }));
     outbox.queue({
-      label: `${what === 'Approved' ? 'Approving' : 'Reviewing'} ${called(key)}${from}`,
+      label: `${what === 'Approved' ? 'Approving' : 'Reviewing'} ${called(key)}`,
       send: () =>
         api.review(refOf(raw), toReview(d, raw.headRefOid, config.tags)).then(() => {
           removeDraft(key);
@@ -142,9 +142,6 @@ export function useReview(
     send(pr, d, what, answers);
     advance(pr.key);
   };
-  /** You said yes on the watch. What you look at here stays, because you may be reading something else. */
-  const approveAway = (to: Pr, answered: Mark[]) =>
-    send(to, { verdict: 'APPROVE', notes: [] }, 'Approved', answered, ' from your watch');
   const approve = () => {
     if (writes && !draft) post({ verdict: 'APPROVE', notes: [] }, 'Approved');
   };
@@ -174,7 +171,6 @@ export function useReview(
     editNote,
     discard,
     approve,
-    approveAway,
     postDraft,
   };
 }

@@ -63,7 +63,7 @@ test('a loose value more is refused, and the message says where, what and which 
   expect(named([style('.b{color:#123456}', 'src/new.css')], allowed, made)[0]).toBe(
     'src/new.css colour: 1 loose, 0 allowed. Look for #123456. Use a colour from src/tokens/tokens.css',
   );
-  expect(named([style('.b{padding:8px}', 'phone/a.css'), ...before], allowed, made)).toEqual([]);
+  expect(named([style('.b{padding:8px}', 'design/a.css'), ...before], allowed, made)).toEqual([]);
 });
 
 test('a loose value less must be kept, and only lowers the count', () => {

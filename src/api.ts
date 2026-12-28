@@ -10,7 +10,6 @@ import { links } from './api/links';
 import { open } from './api/open';
 import { own } from './api/own';
 import { pet } from './api/pet';
-import { phone } from './api/phone';
 import { plans } from './api/plans';
 import { plugins } from './api/plugins';
 import { questions } from './api/questions';
@@ -34,7 +33,6 @@ export type { LinkPlace } from './api/links';
 export type { Branch, BranchLook, NewPr, Pushed } from './api/open';
 export type { Behind, EditNow, Given, Label, Plan, Reviewer, Way } from './api/own';
 export type { PetAsk, PetGround, PetNow } from './api/pet';
-export type { PhoneAnswer, PhoneState, PhoneYes } from './api/phone';
 export type { Issue, Place } from './api/plans';
 export type { Adds, Asked, At, Part, Plugin, PluginPlace, Round, Said } from './api/plugins';
 export type { Question, Questions, Unsure } from './api/questions';
@@ -60,7 +58,6 @@ export const api = {
   ...open,
   ...own,
   ...pet,
-  ...phone,
   ...plans,
   ...plugins,
   ...questions,
