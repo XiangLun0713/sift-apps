@@ -105,6 +105,33 @@ function press(e: KeyboardEvent, s: Sift, features: Features) {
   }
 }
 
+const keepEsc = (e: KeyboardEvent) => {
+  if (e.key === 'Escape') e.preventDefault();
+};
+/** While a word is composed, in Chinese for example. WebKit ends the word first, and marks the key after it with 229. */
+const composes = (e: KeyboardEvent) => e.isComposing || e.keyCode === 229;
+
+/**
+ * Keeps esc in the main window, on every page of it. macOS leaves full screen when nobody uses the key. A press reaches
+ * the parts of the window once, however long it is held.
+ */
+export function useEsc() {
+  useEffect(() => {
+    const first = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape') return;
+      if (composes(e)) return e.stopImmediatePropagation();
+      if (e.repeat) {
+        e.preventDefault();
+        return e.stopImmediatePropagation();
+      }
+      // Added now to come last: a key that is kept earlier looks as if something has already closed.
+      addEventListener('keydown', keepEsc, { once: true });
+    };
+    addEventListener('keydown', first, true);
+    return () => removeEventListener('keydown', first, true);
+  }, []);
+}
+
 /** One listener for the whole window, always with the newest state. */
 export function useKeys(sift: Sift, features: Features) {
   const latest = useRef({ sift, features });
