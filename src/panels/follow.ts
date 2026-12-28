@@ -27,7 +27,8 @@ const isBusy = () => !!document.activeElement?.closest(`dialog,${TYPES}`);
 
 /** Unfolds the place of a panel, brings it to the front and puts the cursor in it. */
 export function enter({ layout, look }: Sift, id: string) {
-  if (id === 'list') look.setList(true);
+  // A list you hid stays hidden where it only lies over the rest for a moment.
+  if (id === 'list' && layout.form !== 'one') look.setList(true);
   layout.turn(id);
   onceDrawn(() => {
     if (!isBusy()) focusIn(id);

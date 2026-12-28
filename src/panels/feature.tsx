@@ -18,7 +18,7 @@ export const panels = feature({
   Sheet: LayoutSheet,
   actions: (sift) => {
     const { layout } = sift;
-    const { now, chosen } = layout;
+    const { now, shown, chosen } = layout;
     const known = PLACES.flatMap((p) => now[p]).flatMap((id) => {
       const name = layout.nameOf(id);
       return name ? [{ id, name }] : [];
@@ -67,8 +67,8 @@ export const panels = feature({
         also: 'panel layout place',
         menu: choicesOf(sift, id, name),
       })),
-      ...PLACES.filter((p) => now[p].length).map((p) => ({
-        name: `${now.folded.includes(p) ? 'Unfold' : 'Fold'} ${SIDES[p]}`,
+      ...PLACES.filter((p) => shown[p].length).map((p) => ({
+        name: `${shown.folded.includes(p) ? 'Unfold' : 'Fold'} ${SIDES[p]}`,
         group: 'panel' as const,
         key: FOLDS[p],
         also: 'panel place hide show',
@@ -83,7 +83,7 @@ export const panels = feature({
           follow(id);
         },
       })),
-      ...(now.way === 'one' ? now.middle : []).map((id) => {
+      ...shown.tabs.map((id) => {
         const name = layout.nameOf(id);
         return (
           !!name && { name: `Show the ${name.toLowerCase()}`, group: 'panel' as const, run: () => layout.turn(id) }

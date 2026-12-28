@@ -63,15 +63,15 @@ export function toPieces(shown: Shown[], drawn: ReadonlySet<string>): Piece[] {
   return out;
 }
 
-/** The sizes that decide where a line wraps, in pixels: of one side with its number left out, of a letter, and of the text. */
-export type Sizes = { side: number; letter: number; text: number };
+/** The sizes that decide where a line wraps, in pixels: of one side with its number left out, of the space at its end, of a letter, and of the text. */
+export type Sizes = { side: number; end: number; letter: number; text: number };
 const TALL = 1.6;
 /** How tall these rows will be, or close to it. Only the browser knows where words really wrap. */
-export function tallness(shown: Shown[], { side, letter, text }: Sizes): number {
+export function tallness(shown: Shown[], { side, end, letter, text }: Sizes): number {
   const linesOf = (words: string) => {
     const indent = words.match(/^[\t ]*/)![0];
     const deep = Math.min(48, indent.replace(/\t/g, '    ').length);
-    const room = side - 12 - Math.min(10 + (deep + 2) * letter, side / 2);
+    const room = side - end - Math.min(10 + (deep + 2) * letter, side / 2);
     // The first line starts two letters further out than the rest.
     return Math.max(1, Math.ceil(((words.length - indent.length - 2) * letter) / Math.max(letter, room)));
   };
