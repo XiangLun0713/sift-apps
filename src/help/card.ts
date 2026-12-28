@@ -1,0 +1,17 @@
+import type { KeyId } from '../keys';
+
+export const GROUPS = ['Start', 'Review', 'Your PRs', 'Make it yours', 'Connect'] as const;
+/** One thing you can do in Sift. Written in `guide/`, and brought to `cards.json` by `bun run guide`. */
+export type Card = {
+  id: string;
+  title: string;
+  group: (typeof GROUPS)[number];
+  /** Where the app can take you: a part of Sift, `page:` with a page of settings, or `none`. */
+  place: string;
+  keys: KeyId[];
+  /** Other cards that help first. */
+  needs: string[];
+  /** When you want this. Here and in the steps, `[approve]` stands for the key that the user has for it. */
+  when: string;
+  steps: string[];
+};
