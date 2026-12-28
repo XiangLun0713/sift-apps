@@ -1,6 +1,6 @@
 import { type RefObject, useEffect, useEffectEvent, useRef, useState } from 'react';
 import { num } from './bits';
-import { isUndrawn, standsFor, toPage, UNDRAWN } from './diff/held';
+import { CLOSED, isClosed, isUndrawn, standsFor, toPage, UNDRAWN } from './diff/held';
 import type { Shown } from './diff/lines';
 
 const LIMIT = 2000;
@@ -69,9 +69,9 @@ function search(pane: HTMLElement, query: string): Match[] {
   const out: Match[] = [];
   const want = query.toLowerCase();
   if (!want) return out;
-  for (const e of pane.querySelectorAll<HTMLElement>(`.l2, .ln, .${UNDRAWN}`)) {
+  for (const e of pane.querySelectorAll<HTMLElement>(`.l2, .ln, .${UNDRAWN}, .${CLOSED}`)) {
     const file = e.closest('.f');
-    if (file && isUndrawn(e))
+    if (file && (isUndrawn(e) || isClosed(e)))
       for (const s of standsFor(e)) out.push(...inLine({ file, line: s, place: e }, nameOf(file, s.key), want));
     else {
       const { row } = e.dataset;

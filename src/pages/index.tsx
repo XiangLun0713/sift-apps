@@ -58,7 +58,10 @@ export const pages = feature({
       name: 'Risk',
       group: 'Work',
       at: 3,
-      finds: [['What makes a change high risk', 'rules paths']],
+      finds: [
+        ['What makes a change high risk', 'rules paths'],
+        ['Show critical code first', 'trial important lines fold moved'],
+      ],
       ...beside(
         sift,
         () => <Risk sift={sift} />,

@@ -1,5 +1,6 @@
-import { Fragment, memo, type ReactNode, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { Fragment, memo, type ReactNode, useCallback, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Chevron, num } from '../bits';
+import { type Plan, sayClosed } from '../critical/plan';
 import { CHUNK, fillGaps, oldLine, opens, type Range } from '../expand';
 import { excerpt } from '../focus';
 import { mechanicalFile } from '../mechanical';
@@ -14,11 +15,12 @@ import { type LineAt, lineOf } from '../reading-aids/rows';
 import { kindOf } from '../risk';
 import { type Since, sinceRows } from '../since';
 import { NoteCard, useTalk } from '../talk';
-import { hold, UNDRAWN } from './held';
-import { toPieces, toShown } from './lines';
+import { CLOSED, hold, numberIn, UNDRAWN } from './held';
+import { type Shown, toPieces, toShown } from './lines';
 import { changed, follow, letGo } from './settle';
 import { type Thread, ThreadBox } from './ThreadBox';
 
+const capital = (s: string) => s[0]!.toUpperCase() + s.slice(1);
 const LABEL = { generated: 'Generated', test: 'Test', doc: 'Docs', code: '' };
 
 type GapProps = {
@@ -112,6 +114,9 @@ type FileProps = {
   read(path: string): Promise<string>;
   onFold(path: string): void;
   onViewed(path: string): void;
+  /** Which lines are not open, when the critical code comes first, and what opens some of them. */
+  plan?: Plan;
+  onOpen?(path: string, rows: number[]): void;
 };
 /** The lines of a file. It alone asks who may comment, because that is told again at every key, and the file is not drawn for it. */
 function Code({ path, aids, children }: { path: string; aids: Aids | null; children: ReactNode }) {
@@ -155,6 +160,8 @@ export const File = memo(function File({
   read,
   onFold,
   onViewed,
+  plan,
+  onOpen,
 }: FileProps) {
   const [text, setText] = useState<string[] | null>(null);
   const [opened, setOpened] = useState<Range[]>([]);
@@ -201,18 +208,26 @@ export const File = memo(function File({
   const count = (type: Line['type'], all: number) =>
     num(steps ? steps.filter((s) => s.line.type === type).length : all);
   const shown = useMemo(
-    () => toShown(rows, index, { threads, spots, places, steps: !!steps }),
-    [rows, index, threads, spots, places, steps],
+    () => toShown(rows, index, { threads, spots, places, steps: !!steps, plan }),
+    [rows, index, threads, spots, places, steps, plan],
   );
   const pieces = useMemo(() => toPieces(shown, drawn), [shown, drawn]);
+  const openLines = useCallback(
+    (lines: Shown[]) =>
+      onOpen?.(
+        f.path,
+        lines.flatMap((x) => (x.closed && !('gap' in x.row) ? [x.row.at] : [])),
+      ),
+    [onOpen, f.path],
+  );
   useLayoutEffect(() => (box.current ? follow(box.current) : undefined), []);
   useLayoutEffect(() => {
     if (!box.current) return;
     const add = (keys: string[]) => setDrawn((o) => new Set([...o, ...keys]));
-    hold(box.current, { path: f.path, shown, draw: add });
+    hold(box.current, { path: f.path, shown, draw: add, open: openLines });
     changed(box.current);
     // eslint-disable-next-line react-hooks/exhaustive-effect-dependencies -- other pieces have other heights
-  }, [f.path, shown, pieces]);
+  }, [f.path, shown, pieces, openLines]);
   const plain = /\.(mdx?|json|ya?ml)$/.test(f.path);
   const cut = f.path.lastIndexOf('/') + 1;
   return (
@@ -243,6 +258,9 @@ export const File = memo(function File({
           </label>
         )}
       </div>
+      {plan?.cant && !viewed && (
+        <div className="hr cant">Can&apos;t be judged: {plan.cant}. Look at this file on GitHub.</div>
+      )}
       {rows.length > 0 && (
         <Code path={f.path} aids={aids}>
           {unread && kindOf(f.path) === 'code' && (
@@ -251,8 +269,28 @@ export const File = memo(function File({
             </div>
           )}
           {reading === 'failed' && <div className="hr minus">GitHub did not give this file. Try again.</div>}
-          {pieces.flatMap(({ from, to, drawn: on }) =>
-            on ? (
+          {pieces.flatMap(({ from, to, drawn: on, closed }) =>
+            closed ? (
+              <button
+                type="button"
+                key={`c${shown[from]!.key}`}
+                className={`hr ${CLOSED}`}
+                data-from={from}
+                data-to={to}
+                aria-expanded={false}
+                onClick={(e) => {
+                  letGo(box.current);
+                  const lines = shown.slice(from, to);
+                  openLines(lines);
+                  // The button goes, so with the keyboard you go on from the first line that it stood for.
+                  const at = e.detail ? undefined : lines.find((s) => s.closed);
+                  const n = at && (numberIn(at, 'new') || numberIn(at, 'old'));
+                  if (at && n) aids?.onLine({ path: f.path, n, side: numberIn(at, 'new') ? 'new' : 'old' });
+                }}
+              >
+                {sayClosed(shown.slice(from, to).flatMap((s) => s.closed ?? []))}
+              </button>
+            ) : on ? (
               shown.slice(from, to).map((s) => {
                 const r = s.row;
                 if ('gap' in r)
@@ -266,6 +304,7 @@ export const File = memo(function File({
                   );
                 return (
                   <Fragment key={s.key}>
+                    {s.why && <div className="hr whyfirst">{capital(s.why)}</div>}
                     {s.stops.map((x) => (
                       <QuestionPin key={x.id} stop={x} />
                     ))}

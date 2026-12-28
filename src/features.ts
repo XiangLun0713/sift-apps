@@ -1,6 +1,7 @@
 import { after } from './after';
 import { allowed } from './allowed';
 import { clash } from './clash';
+import { criticalCode } from './critical';
 import { day } from './day/TimeChoice';
 import { doors } from './doors';
 import type { Feature } from './feature';
@@ -60,6 +61,7 @@ export const FEATURES: Feature[] = [
   news,
   report,
   update,
+  criticalCode,
   readingAids,
   service,
 ];
