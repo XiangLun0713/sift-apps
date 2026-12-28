@@ -65,6 +65,14 @@ export function CodeBox({ ref, label, describedBy, value, onText, faults, ask }:
   const goes = useRef<Pick<State, 'from' | 'to'> | null>(null);
   /** After Esc, the next Tab leaves the box. */
   const leaving = useRef(false);
+  /** Whether this box is still on the page. Another plugin has a box of its own. */
+  const here = useRef(true);
+  useEffect(() => {
+    here.current = true;
+    return () => {
+      here.current = false;
+    };
+  }, []);
   const offers = useOffers(ask, now);
   const tips = useTips(ask, now, layer);
   const { open } = offers;
@@ -213,6 +221,7 @@ export function CodeBox({ ref, label, describedBy, value, onText, faults, ask }:
     look();
     const { text, from, to } = now.current;
     const said = await ask?.('format', text, from, to).catch(() => null);
+    if (!here.current) return;
     if (said && said.source !== text && now.current.text === text && document.activeElement !== area.current)
       put({ text: said.source, from: said.from, to: said.to });
   };

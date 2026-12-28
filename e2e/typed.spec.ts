@@ -153,6 +153,44 @@ test('leaving the box formats too, and ⌘Z takes that back and then what you ty
   await expect(box(sift)).toHaveValue('() => [{text:1}]');
 });
 
+for (const held of [false, true])
+  test(`the code of one plugin never lands in the box of another, ${held ? 'on a slow' : 'on a quick'} press`, async ({
+    sift,
+    page,
+  }) => {
+    await open(sift, '(pr)=>[{text:pr.title}]');
+    await box(sift).focus();
+    const other = sift.brief.getByRole('button', { name: /^Stay quiet/ });
+    if (held) {
+      // The box is left when the button goes down, and the format is there before it comes up.
+      await other.hover();
+      await page.mouse.down();
+      await expect(box(sift)).toHaveValue('(pr) => [{ text: pr.title }]');
+      await page.mouse.up();
+    } else await other.click();
+    // The checker answers in turn, so this comes after the format of the first.
+    await expect(status(sift)).toHaveText('No errors');
+    await sift.wait();
+    await expect(box(sift)).toHaveValue('() => []');
+    await expect(button(sift, 'Back to the example')).toHaveCount(0);
+    // What you wrote in the first is still there.
+    await sift.brief.getByRole('button', { name: /^Count files/ }).click();
+    await expect(box(sift)).toHaveValue(/pr\.title/);
+  });
+
+test('a save that ends after you opened another plugin is kept, and leaves you where you are', async ({ sift }) => {
+  await open(sift, "() => [{ text: 'late' }]");
+  await button(sift, 'Add').click();
+  await expect.poll(async () => (await sift.calls('save_plugin')).length).toBe(1);
+  const other = sift.brief.getByRole('button', { name: /^Stay quiet/ });
+  await other.click();
+  await sift.wait();
+  await expect(sift.toast).toContainText('Count files is on');
+  await expect(sift.brief.getByLabel('Turn on Count files')).toBeChecked();
+  await expect(other).toHaveAttribute('aria-pressed', 'true');
+  await expect(box(sift)).toHaveValue('() => []');
+});
+
 test('Tab moves lines, and Esc then Tab leaves the box', async ({ sift }) => {
   await open(sift, '() => {');
   await after(sift, '{');

@@ -3,7 +3,7 @@ import type { Plugin } from '../api';
 import { type Box, CodeBox } from '../typed/CodeBox';
 import { follow, lineOf } from '../typed/edit';
 import type { Fault } from '../typed/rules';
-import { useTyped } from '../typed/useTyped';
+import { type Typed, useCheck, useTyped } from '../typed/useTyped';
 import type { Plugins } from './usePlugins';
 import { useText } from './useText';
 
@@ -23,15 +23,21 @@ function stands(saved: Plugin | undefined, changed: boolean): string {
   return changed ? 'Not saved yet. The older one still runs.' : '';
 }
 
-/** The code of the plugin you are writing. */
+/** The code of the plugin you are writing. Each has a box of its own, so nothing that ends late lands in another. */
 export function PluginCode({ plugins }: { plugins: Plugins }) {
+  const typed = useTyped();
+  return <OneCode key={plugins.box.turn} plugins={plugins} typed={typed} />;
+}
+
+function OneCode({ plugins, typed }: { plugins: Plugins; typed: Typed }) {
+  const { ask, broken } = typed;
   const { box, save, remove } = plugins;
   const { writing, start, lastSaid, setSaid, saved } = box;
   const { name, was } = writing;
   const { text: source, write, flush } = useText(writing.source, (text) => box.write({ source: text }));
   /** Whether the box holds something else than the file or the example. */
   const changed = !!start && (start.source !== source || start.name !== name);
-  const { ask, broken } = useTyped(source, setSaid);
+  useCheck(typed, source, setSaid);
   const area = useRef<Box>(null);
   const help = useId();
   // One of these runs as it is until you change it, so nobody is told off for it.
@@ -80,7 +86,8 @@ export function PluginCode({ plugins }: { plugins: Plugins }) {
     box.write(start);
   };
   const count = faults.length;
-  const status = broken ?? (old ? 'Not checked' : !lastSaid ? 'The type checker is starting' : errors(count));
+  const status =
+    broken ?? (old ? 'Not checked' : !lastSaid ? (ask ? 'Checking' : 'The type checker is starting') : errors(count));
 
   return (
     <form
@@ -123,7 +130,6 @@ export function PluginCode({ plugins }: { plugins: Plugins }) {
         <p className="plugstand mid">{stands(saved, changed)}</p>
       </div>
       <CodeBox
-        key={box.turn}
         ref={area}
         label="Code of the plugin"
         describedBy={help}

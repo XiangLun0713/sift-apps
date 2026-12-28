@@ -7,8 +7,9 @@ const REST = 250;
 /** What the checker said, and about which text. */
 export type Said = Checked & { source: string };
 
-/** The type checker, for as long as the page is open, and what it says about this text. `ask` is null while there is none. */
-export function useTyped(source: string, onSaid: (said: Said) => void) {
+export type Typed = ReturnType<typeof useTyped>;
+/** The type checker, for as long as the page is open. `ask` is null while there is none. */
+export function useTyped() {
   const [running, setRunning] = useState<Running | null>(null);
   /** Why there is no checker any more. */
   const [broken, setBroken] = useState<string | null>(null);
@@ -17,15 +18,19 @@ export function useTyped(source: string, onSaid: (said: Said) => void) {
     setRunning(now);
     return now.stop;
   }, []);
+  return { ask: broken ? null : (running?.ask ?? null), broken, setBroken };
+}
+
+/** Asks what is wrong in this text, each time it rests. */
+export function useCheck({ ask, setBroken }: Typed, source: string, onSaid: (said: Said) => void) {
   useEffect(() => {
-    if (!running) return;
+    if (!ask) return;
     const t = setTimeout(() => {
-      running.ask('check', source).then(
+      ask('check', source).then(
         (said) => said && onSaid({ ...said, source }),
         (e) => setBroken((e as Error).message),
       );
     }, REST);
     return () => clearTimeout(t);
-  }, [running, source, onSaid]);
-  return { ask: broken ? null : (running?.ask ?? null), broken };
+  }, [ask, setBroken, source, onSaid]);
 }

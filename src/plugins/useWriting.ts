@@ -35,10 +35,17 @@ export function useWriting(yours: Plugin[], examples: Plugin[]) {
   const at: Which = kept && (drafts[kept] || savedOf(kept)) ? kept : `new ${examples[0]?.name ?? ''}`;
   const saved = savedOf(at);
   const writing = drafts[at] ?? saved ?? { name: '', source: '', was: null };
-  /** What the type checker said last. */
-  const [said, setSaid] = useState<Said | null>(null);
-  /** Goes up when another plugin comes into the box, but not when this one gets its file. */
-  const [turn, setTurn] = useState(0);
+  /**
+   * `turn` goes up when another plugin comes into the box, but not when this one gets its file. `said` is what the type
+   * checker said last, in this turn.
+   */
+  const [{ turn, said }, setSeen] = useState<{ turn: number; said: Said | null }>({ turn: 0, said: null });
+  const setSaid = useCallback(
+    (now: Said) => setSeen((seen) => (seen.turn === turn ? { turn, said: now } : seen)),
+    [turn],
+  );
+  /** Something that ends late never takes you back from a plugin you opened since. */
+  const stay = (k: Kept, to: Which) => (k.at === kept || k.at === at ? to : k.at);
   const drop = (which: Which) => (all: Kept['drafts']) =>
     Object.fromEntries(Object.entries(all).filter(([w]) => w !== which));
 
@@ -51,7 +58,7 @@ export function useWriting(yours: Plugin[], examples: Plugin[]) {
     lastSaid: said,
     setSaid,
     open: (which: Which) => {
-      setTurn((n) => n + 1);
+      setSeen((seen) => ({ turn: seen.turn + 1, said: null }));
       set((k) => ({ ...k, at: which }));
     },
     write: (next: Partial<Writing>) =>
@@ -59,7 +66,7 @@ export function useWriting(yours: Plugin[], examples: Plugin[]) {
         const now = { ...(k.drafts[at] ?? writing), ...next };
         const same = saved?.source === now.source && saved.name === now.name && saved.was === now.was;
         const rest = drop(at)(k.drafts);
-        return { at, drafts: same ? rest : { ...rest, [at]: now } };
+        return { at: stay(k, at), drafts: same ? rest : { ...rest, [at]: now } };
       }),
     /** What the file or the example says. */
     start: saved,
@@ -70,7 +77,7 @@ export function useWriting(yours: Plugin[], examples: Plugin[]) {
         const rest = drop(at)(k.drafts);
         const mine: Which = `mine ${name}`;
         const newer = now !== asked && now !== source;
-        return { at: mine, drafts: newer ? { ...rest, [mine]: { name, source: now, was: source } } : rest };
+        return { at: stay(k, mine), drafts: newer ? { ...rest, [mine]: { name, source: now, was: source } } : rest };
       }),
     /** The code stays in the box, so removing the wrong one costs nothing. */
     isRemoved: (name: string) =>

@@ -78,8 +78,12 @@ export const plugins: Part = (world, { keyOf }) => {
       if (was === null && old) throw `There is already a plugin called “${name}”. Choose another name.`;
       if (was !== null && (old?.source ?? old?.code) !== was)
         throw `The file of “${name}” has changed since you opened it.`;
-      write([...read().filter((p) => p.name !== name), { name, source, code }]);
-      return null;
+      const done = () => {
+        write([...read().filter((p) => p.name !== name), { name, source, code }]);
+        return null;
+      };
+      // One with "late" in its code takes three seconds, as it does to run.
+      return code.includes('late') ? new Promise((end) => setTimeout(() => end(done()), 3_000)) : done();
     },
     remove_plugin: (a) => {
       write(read().filter((p) => p.name !== a.name));

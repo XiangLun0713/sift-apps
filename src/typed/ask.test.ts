@@ -68,3 +68,10 @@ test('leaving stops it at once, but not before a save is done', async () => {
   expect(await one).toBe('made');
   expect(isGone()).toBe(true);
 });
+test('two saves right after each other are both done', async () => {
+  const { ask, asked, answer } = made();
+  const both = [ask('make', 'a', 0, 0), ask('make', 'b', 0, 0)] as Promise<unknown>[];
+  expect(asked).toHaveLength(2);
+  for (const q of asked) answer({ id: q.id, said: q.args[0] });
+  expect(await Promise.all(both)).toEqual(['a', 'b']);
+});

@@ -14,25 +14,27 @@ type Line = Pick<Worker, 'postMessage' | 'terminate' | 'addEventListener'>;
  * someone who types fast never waits for answers that nobody needs any more. `stop` gives its memory back.
  */
 export function startChecker(worker: Line = new Worker('/typed.js', { type: 'module' })): Running {
-  const running = new Map<keyof Checker, Waiting & { id: number }>();
+  const running = new Map<number, Waiting>();
+  const isRunning = (kind: keyof Checker) => [...running.values()].some((w) => w.question.ask === kind);
   const next = new Map<keyof Checker, Waiting>();
   let last = 0;
   let broken: Error | null = null;
   let leaving = false;
   /** A plugin you saved right before you left is still made. */
   const end = () => {
-    if (!running.has('make')) worker.terminate();
+    if (!isRunning('make')) worker.terminate();
   };
   const send = (w: Waiting) => {
     last += 1;
-    running.set(w.question.ask, { ...w, id: last });
+    running.set(last, w);
     worker.postMessage({ ...w.question, id: last } satisfies Question);
   };
   worker.addEventListener('message', (e) => {
     const said = (e as MessageEvent<Answer>).data;
-    const [kind, asked] = [...running].find(([, w]) => w.id === said.id) ?? [];
-    if (!kind || !asked) return;
-    running.delete(kind);
+    const asked = running.get(said.id);
+    if (!asked) return;
+    running.delete(said.id);
+    const kind = asked.question.ask;
     const newer = next.get(kind);
     next.delete(kind);
     if ('wrong' in said) asked.fail(new Error(said.wrong));
@@ -51,7 +53,8 @@ export function startChecker(worker: Line = new Worker('/typed.js', { type: 'mod
       new Promise((done, fail) => {
         if (broken) return fail(broken);
         const w: Waiting = { question: { ask, args }, done: done as Waiting['done'], fail };
-        if (!running.has(ask)) return send(w);
+        // Each save counts, also when you save another plugin right after it.
+        if (ask === 'make' || !isRunning(ask)) return send(w);
         next.get(ask)?.done(null);
         next.set(ask, w);
       }),
