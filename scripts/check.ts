@@ -1,52 +1,87 @@
-/** Everything that must hold before a change goes in. `--fast` leaves out the slow half, for the commit hook. `--web`, `--screens 1/3` and `--rust` are the parts CI runs. `--push` is for the push hook. */
-import { existsSync } from 'node:fs';
+/**
+ * What must hold before a change goes in. By itself it runs what the change needs, and names what it leaves to GitHub.
+ * `--all` runs everything, `--fast` is for the commit hook, and `--web`, `--screens 1/3`, `--speed` and `--rust` are the
+ * parts that GitHub runs.
+ */
 import { join } from 'node:path';
+import { here, type Pick, pick, since, soon } from './pick';
 
 const root = join(import.meta.dir, '..');
 const rust = ['--manifest-path', 'src-tauri/Cargo.toml'];
-type Job = [name: string, ...steps: string[][]];
+export type Job = { name: string; steps: string[][]; env?: Record<string, string> };
+const FORMAT: Job = { name: 'rust format', steps: [['cargo', 'fmt', ...rust, '--check']] };
 const FAST: Job[] = [
-  ['types', ['bunx', 'tsrs', '--noEmit']],
-  ['format', ['bun', 'fmt', '--check']],
-  ['lint', ['bun', 'scripts/lint.ts']],
-  ['rules', ['bun', 'scripts/rules.ts']],
-  ['unit tests', ['bun', 'test', 'src', 'scripts', './terminal']],
+  { name: 'types', steps: [['bunx', 'tsrs', '--noEmit']] },
+  { name: 'format', steps: [['bun', 'fmt', '--check']] },
+  { name: 'lint', steps: [['bun', 'scripts/lint.ts']] },
+  { name: 'rules', steps: [['bun', 'scripts/rules.ts']] },
+  { name: 'unit tests', steps: [['bun', 'test', 'src', 'scripts', './terminal']] },
 ];
-const SCREEN: Job = ['screen tests', ['bun', 'scripts/ui.ts', 'build'], ['bunx', 'playwright', 'test']];
+const BUILD = ['bun', 'scripts/ui.ts', 'build'];
+const PLAYWRIGHT = ['bunx', 'playwright', 'test'];
 /** Measures time, so it runs by itself once everything else is done. */
-const SPEED: Job = ['speed', ['bun', 'scripts/ui.ts', 'build'], ['bunx', 'playwright', 'test', '--project', 'speed']];
-const FORMAT: Job = ['rust format', ['cargo', 'fmt', ...rust, '--check']];
-/** Needs a Mac, because the app uses its alerts and menus. */
-const RUST: Job = [
-  'rust',
-  ['cargo', 'clippy', ...rust, '--all-targets', '--', '-D', 'warnings'],
-  ['cargo', 'test', ...rust],
-];
-/** CI runs the parts on different machines. Without a name, everything runs. */
-const PARTS: Record<string, Job[]> = {
-  '--fast': [...FAST, FORMAT],
-  '--web': [...FAST, SPEED],
-  '--rust': [FORMAT, RUST],
-};
+const SPEED: Job = { name: 'speed', steps: [BUILD, [...PLAYWRIGHT, '--project', 'speed']] };
 
-/** One share of the screen tests, such as `1/3`. Playwright cuts them so that each test is in exactly one. */
-export function screens(share = ''): Job[] {
-  const [, n, all] = /^(\d+)\/(\d+)$/.exec(share) ?? [];
-  if (!Number(n) || Number(n) > Number(all))
-    throw new Error(`“${share}” is not a share of the screen tests, such as 1/3`);
-  const [name, build, tests] = SCREEN as [string, string[], string[]];
-  return [[`${name} ${share}`, build, [...tests, `--shard=${share}`]]];
+/** How long the screen tests of a check here may take, in seconds of all four workers together. GitHub runs the rest. */
+const SOON = 60;
+
+const clippy = (...more: string[]) => ['cargo', 'clippy', ...rust, '--all-targets', ...more, '--', '-D', 'warnings'];
+const TESTS = ['cargo', 'test', ...rust];
+/** Linux tests with stand-ins for what macOS alone can do (`src-tauri/src/linux/`), and Clippy still reads the Mac code. */
+export function rustJobs(mac: boolean): Job[] {
+  if (mac) return [{ name: 'rust', steps: [clippy(), TESTS] }];
+  const empty = join(root, 'scripts/empty-cc.sh');
+  const target = 'aarch64_apple_darwin';
+  const env = { [`CC_${target}`]: empty, [`CXX_${target}`]: empty, [`AR_${target}`]: empty };
+  return [
+    { name: 'clippy for the Mac', steps: [clippy('--target', 'aarch64-apple-darwin')], env },
+    { name: 'rust tests', steps: [TESTS] },
+  ];
 }
 
-/** A Mac runs everything before a push. Elsewhere the Rust side cannot be built, so what is left to GitHub is said out loud. */
-export function forPush(mac: boolean, webkit: boolean): { jobs: Job[]; left: string[] } {
-  if (mac) return { jobs: [...FAST, FORMAT, RUST, SCREEN, SPEED], left: [] };
+/** Screen tests, all or some of them, and one share of those, such as `1/3`. Each test is in exactly one share. */
+export function screens(specs: string[] = [], share?: string): Job {
+  const [, n, all] = /^(\d+)\/(\d+)$/.exec(share ?? '1/1') ?? [];
+  if (!Number(n) || Number(n) > Number(all))
+    throw new Error(`“${share}” is not a share of the screen tests, such as 1/3`);
+  const wrong = specs.find((s) => !/^e2e\/[\w-]+\.spec\.ts$/.test(s));
+  if (wrong) throw new Error(`“${wrong}” is not a screen test`);
+  const tests = [...PLAYWRIGHT, ...specs, ...(share ? [`--shard=${share}`] : [])];
+  return { name: ['screen tests', share].filter(Boolean).join(' '), steps: [BUILD, tests] };
+}
+
+/** What can run on this machine. */
+export type Can = { mac: boolean; webkit: boolean; tauri: boolean };
+
+/** Each stage waits for the one before it, because a busy machine makes screen tests fail and says nothing about speed. */
+export function everything({ mac, webkit, tauri }: Can): { stages: Job[][]; left: string[] } {
+  const jobs = rustJobs(mac).filter((j) => mac || tauri || j.name !== 'rust tests');
   return {
-    jobs: webkit ? [...FAST, FORMAT, SCREEN, SPEED] : [...FAST, FORMAT],
+    stages: [[...FAST, FORMAT, ...jobs], ...(webkit ? [[screens()], [SPEED]] : [])],
     left: [
-      'Clippy',
-      'the Rust tests',
+      ...(mac ? [] : ['the Rust tests on a real Mac, after the merge']),
+      ...(mac || tauri ? [] : ['the Rust tests, because the libraries of Tauri are not installed']),
       ...(webkit ? [] : ['the screen tests and the speed test, because WebKit is not installed']),
+    ],
+  };
+}
+
+/** `now` and `later` are the screen tests the change needs. */
+export function needed(can: Can, { rust, web }: Pick, now: string[], later: string[]) {
+  const all = everything(can);
+  const [first, ...rest] = all.stages as [Job[], ...Job[][]];
+  const without = rustJobs(can.mac).map((j) => j.name);
+  return {
+    stages: [
+      rust ? first : first.filter((j) => !without.includes(j.name)),
+      ...(rest.length && now.length ? [[screens(now)]] : []),
+    ],
+    left: [
+      ...all.left.filter((what) => (what.startsWith('the Rust') ? rust : web)),
+      ...(web && can.webkit ? ['the speed test'] : []),
+      ...(can.webkit && later.length
+        ? [`${later.length} more screen test files: ${later.map((s) => s.slice(4, -8)).join(', ')}`]
+        : []),
     ],
   };
 }
@@ -55,10 +90,15 @@ export function forPush(mac: boolean, webkit: boolean): { jobs: Job[]; left: str
 export const withoutGit = (env: Record<string, string | undefined>) =>
   Object.fromEntries(Object.entries(env).filter(([k]) => !k.startsWith('GIT_')));
 
-async function run([name, ...steps]: Job) {
+async function run({ name, steps, env }: Job) {
   const from = Date.now();
   for (const step of steps) {
-    const p = Bun.spawn(step, { cwd: root, env: withoutGit(process.env), stdout: 'pipe', stderr: 'pipe' });
+    const p = Bun.spawn(step, {
+      cwd: root,
+      env: { ...withoutGit(process.env), ...env },
+      stdout: 'pipe',
+      stderr: 'pipe',
+    });
     const [out, err, code] = await Promise.all([
       new Response(p.stdout).text(),
       new Response(p.stderr).text(),
@@ -73,20 +113,60 @@ async function run([name, ...steps]: Job) {
   return true;
 }
 
+async function able(): Promise<Can> {
+  const { existsSync } = await import('node:fs');
+  const { webkit } = await import('@playwright/test');
+  const mac = process.platform === 'darwin';
+  const tauri = mac || (Bun.which('pkg-config') && Bun.spawnSync(['pkg-config', '--exists', 'webkit2gtk-4.1']).success);
+  return { mac, webkit: existsSync(webkit.executablePath()), tauri: Boolean(tauri) };
+}
+
+/** The branch this one goes into: of those at GitHub that a pull request can go into, the one it has gone away from least. */
+function base(): string | null {
+  const git = (...args: string[]) =>
+    Bun.spawnSync(['git', ...args], { cwd: root })
+      .stdout.toString()
+      .trim();
+  const names = git('for-each-ref', '--format=%(refname)', 'refs/remotes/origin/main', 'refs/remotes/origin/testing');
+  const away = (name: string) => Number(git('rev-list', '--count', `${name}..HEAD`));
+  return (
+    names
+      .split('\n')
+      .filter(Boolean)
+      .sort((a, b) => away(a) - away(b))[0] ?? null
+  );
+}
+
+async function plan(part: string | undefined): Promise<{ stages: Job[][]; left: string[] }> {
+  const github = (process.env.SPECS ?? '').split(' ').filter(Boolean);
+  if (part === '--fast') return { stages: [[...FAST, FORMAT]], left: [] };
+  if (part === '--web') return { stages: [FAST], left: [] };
+  if (part === '--rust') return { stages: [[FORMAT, ...rustJobs(process.platform === 'darwin')]], left: [] };
+  if (part === '--speed') return { stages: [[SPEED]], left: [] };
+  if (part === '--screens') return { stages: [[screens(github, process.argv[3])]], left: [] };
+  if (part === '--all') return everything(await able());
+  if (part) throw new Error(`There is no ${part}, only --all, --fast, --web, --rust, --speed and --screens`);
+  const to = base();
+  const changes = to && since(to);
+  if (!changes) return everything(await able());
+  const { ran, all } = here();
+  const wanted = pick(changes, ran, all);
+  const { now, later } = soon(
+    wanted.specs,
+    ran,
+    changes.map((c) => c.path),
+    SOON,
+  );
+  return needed(await able(), wanted, now, later);
+}
+
 if (import.meta.main) {
-  const part = process.argv[2];
-  if (part && !['--push', '--screens'].includes(part) && !(part in PARTS))
-    throw new Error(`There is no ${part}, only ${[...Object.keys(PARTS), '--screens', '--push'].join(', ')}`);
-  let jobs = part && part in PARTS ? PARTS[part]! : [...FAST, FORMAT, RUST, SCREEN, SPEED];
-  let left: string[] = [];
-  if (part === '--screens') jobs = screens(process.argv[3]);
-  if (part === '--push') {
-    // Loaded only here, because CI's Mac half runs without the packages.
-    const { webkit } = await import('@playwright/test');
-    ({ jobs, left } = forPush(process.platform === 'darwin', existsSync(webkit.executablePath())));
+  const { stages, left } = await plan(process.argv[2]);
+  let good = true;
+  for (const jobs of stages) {
+    if (good) good = !(await Promise.all(jobs.map(run))).includes(false);
+    else console.log(`! not run, because of the above: ${jobs.map((j) => j.name).join(', ')}`);
   }
-  const done = await Promise.all(jobs.filter((j) => j !== SPEED).map(run));
-  if (jobs.includes(SPEED)) done.push(await run(SPEED));
-  for (const what of left) console.log(`! not run here: ${what}. The check on the pull request runs it`);
-  if (done.includes(false)) process.exit(1);
+  for (const what of left) console.log(`! left to GitHub: ${what}`);
+  if (!good) process.exit(1);
 }

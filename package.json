@@ -13,6 +13,7 @@
     "test": "bun test scripts src ./terminal && cargo test --manifest-path src-tauri/Cargo.toml",
     "lint": "bun scripts/lint.ts",
     "check": "bun scripts/check.ts",
+    "record": "bun scripts/record.ts",
     "fix": "bun fmt && bun lint --no-script --fix --quiet ; cargo fmt --manifest-path src-tauri/Cargo.toml",
     "test:ui": "bun scripts/ui.ts build && playwright test",
     "tokens": "bun scripts/tokens.ts",

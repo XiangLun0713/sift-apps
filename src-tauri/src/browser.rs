@@ -2,31 +2,20 @@
 //! It then passes everything else on to the browser you had. Off until you turn it on.
 
 use crate::{app::log, feature};
-use block2::RcBlock;
-use objc2::rc::Retained;
-use objc2_app_kit::NSWorkspace;
-use objc2_foundation::{NSBundle, NSError, NSString, NSURL};
-use std::{fs, path::PathBuf, process::Command, sync::mpsc, time::Duration};
+use mac::{give, owner, place, sift};
+use std::{fs, path::PathBuf, process::Command};
 use tauri::{AppHandle, Manager};
 
 feature![takes_links, take_links];
+
+#[cfg_attr(not(target_os = "macos"), path = "linux/browser.rs")]
+mod mac;
 
 /// Always there, for when the browser you had is gone.
 const SAFARI: &str = "com.apple.Safari";
 
 /// macOS can give Sift one of these and not the other.
 const KINDS: [&str; 2] = ["http", "https"];
-
-/// The app that macOS gives a link like this.
-fn owner(scheme: &str) -> Option<String> {
-    let link = NSURL::URLWithString(&NSString::from_str(&format!("{scheme}://example.com")))?;
-    let app = NSWorkspace::sharedWorkspace().URLForApplicationToOpenURL(&link)?;
-    Some(
-        NSBundle::bundleWithURL(&app)?
-            .bundleIdentifier()?
-            .to_string(),
-    )
-}
 
 fn me(app: &AppHandle) -> &str {
     &app.config().identifier
@@ -72,28 +61,6 @@ pub fn open(app: &AppHandle, url: &str) -> Result<(), String> {
         .ok_or_else(|| "The browser did not open".into())
 }
 
-/// macOS asks you first, so this waits for your answer.
-fn give(app: &NSURL, scheme: &str) -> Result<(), String> {
-    let (tell, answer) = mpsc::channel();
-    let done = RcBlock::new(move |e: *mut NSError| {
-        let _ = tell.send(e.is_null());
-    });
-    NSWorkspace::sharedWorkspace()
-        .setDefaultApplicationAtURL_toOpenURLsWithScheme_completionHandler(
-            app,
-            &NSString::from_str(scheme),
-            Some(&done),
-        );
-    match answer.recv_timeout(Duration::from_secs(120)) {
-        Ok(true) => Ok(()),
-        _ => Err("macOS did not change it. Try again and choose the new one when it asks.".into()),
-    }
-}
-
-fn place(id: &str) -> Option<Retained<NSURL>> {
-    NSWorkspace::sharedWorkspace().URLForApplicationWithBundleIdentifier(&NSString::from_str(id))
-}
-
 /// One kind is enough: you must be able to turn that off too.
 #[tauri::command(async)]
 fn takes_links(app: AppHandle) -> bool {
@@ -108,7 +75,7 @@ fn take_links(app: AppHandle, on: bool) -> Result<(), String> {
         if let Some(now) = now.find(|o| o != me(&app)) {
             fs::write(file(&app)?, now).map_err(|e| e.to_string())?;
         }
-        NSBundle::mainBundle().bundleURL()
+        sift()
     } else {
         place(&target(None, before(&app), me(&app)))
             .or_else(|| place(SAFARI))

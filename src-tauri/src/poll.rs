@@ -24,6 +24,7 @@ use times::Last;
 pub use times::{Later, Times};
 
 pub mod limit;
+#[cfg_attr(not(target_os = "macos"), path = "linux/poll.rs")]
 mod mac;
 mod times;
 

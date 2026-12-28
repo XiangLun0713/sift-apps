@@ -4,8 +4,13 @@ Sift is a Mac app for clearing a pull request queue. Agents write most of its co
 
 ## The one command
 
-`bun run check` must pass before you say a change is done. It runs everything: types, lint, the repository's own rules, unit tests, screen tests in WebKit, and Rust formatting, Clippy and tests. It takes about 45 seconds. A commit runs the quick half and a push runs all of it. Away from a Mac, a push runs what it can and names what it left to GitHub.
+`bun run check` must pass before you say a change is done. It runs what your change needs: types, lint, the repository's own rules and unit tests always, the Rust side when it changed, and the screen tests that ran the functions you touched. It works on Linux too. It ends with a list of what it left to GitHub. A commit runs the quick part of it, and a push runs all of it.
 
+- A pull request runs every screen test that the change is known to reach, and the Rust tests on Linux. After a merge, everything runs, also on a Mac. When that fails, mend it before anything else goes in.
+- The tests of the wall around plugins, and a few others, run only on a Mac. So a pull request does not run them: when you change that code, say so in its text, and look at the `mac` job after the merge.
+- `bun run check --all` runs everything here, and a release does the same.
+- `quality/ran.json` says which screen test ran which function. What it does not know runs more tests, not fewer. `bun run record` makes it again in about 8 minutes: do that before a release, in a pull request of its own.
+- Rust that only macOS has goes in a `mac.rs`, with a stand-in for the tests in `src-tauri/src/linux/`.
 - `bun run fix` formats and does the simple lint fixes.
 - `bun run pictures` makes the README pictures again, in light and dark. Run it when a screen in them changes. The story in them is made up, in `scripts/pictures/story.ts`.
 - `bun run pets` draws every pet, part and pose on one page. Read `src/pet/DESIGN.md` before you change how a pet looks or moves.
