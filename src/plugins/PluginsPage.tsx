@@ -99,7 +99,8 @@ function Wrong({ plugin, prs }: { plugin: Plugin; prs: Pr[] }) {
   if (!first) return null;
   return (
     <small className="wrong">
-      {called(first.key)}: {first.what}
+      {first.key && `${called(first.key)}: `}
+      {first.what}
       {more > 0 && ` The same or more on ${more} other ${more === 1 ? 'PR' : 'PRs'}.`}
     </small>
   );

@@ -1,7 +1,7 @@
 //! What plugins said, kept with the other documents. So a plugin runs again only when its code or the PR changed.
 
 use super::{
-    engine::{Answer, Runner, VERSION, is_final},
+    engine::{Answer, Runner, VERSION, is_final, ran_out},
     shape::{Adds, Place},
 };
 use crate::{claude::hash, github, pr::PrRef, store::Store};
@@ -17,6 +17,9 @@ use std::{
 /// For all PRs together. The rest of them can have a round of their own.
 pub const ROUND: Duration = Duration::from_secs(20);
 const NO_CODE: &str = "Sift does not have the code of this PR yet. Open it again in a moment.";
+/// After so many PRs in a row that ran out of time, a plugin is not run ahead any more. Each can cost three seconds.
+const GIVE_UP: usize = 3;
+const GAVE_UP: &str = "It took too long on 3 PRs in a row, so Sift no longer runs it ahead of time. Change its code, or start Sift again, to have it tried once more.";
 const NOT_THE_SAME: &str =
     "It named other places in fills than it did before. They have to be the same every time.";
 
@@ -34,14 +37,28 @@ pub struct Asked {
 #[derive(Deserialize)]
 struct Changed {
     path: String,
+    #[serde(default)]
+    add: u64,
+    #[serde(default)]
+    del: u64,
     patch: Option<String>,
 }
 
 #[derive(Debug, PartialEq, Serialize)]
 #[serde(untagged)]
 pub enum Said {
-    Adds { adds: Adds },
-    Problem { problem: String },
+    Adds {
+        adds: Adds,
+    },
+    /// Sift gave up on this plugin, so it did not run. The words are the same for each PR.
+    #[serde(rename_all = "camelCase")]
+    GaveUp {
+        problem: &'static str,
+        gave_up: bool,
+    },
+    Problem {
+        problem: String,
+    },
 }
 
 impl From<Answer> for Said {
@@ -93,8 +110,10 @@ impl Asked {
         let text = store.get(&github::files_key_of(&self.pr, &self.commit))?;
         let files: Vec<Changed> = serde_json::from_str(&text).ok()?;
         let files = files.iter().map(|f| {
-            let (added, at, removed) = lines_of(f.patch.as_deref().unwrap_or_default());
-            json!({ "path": f.path, "added": added, "addedAt": at, "removed": removed })
+            let patch = f.patch.as_deref().unwrap_or_default();
+            let (added, at, removed) = lines_of(patch);
+            let missing = patch.is_empty() && f.add + f.del > 0;
+            json!({ "path": f.path, "added": added, "addedAt": at, "removed": removed, "linesMissing": missing })
         });
         let mut all = self.head();
         all["files"] = files.collect();
@@ -113,6 +132,22 @@ impl Asked {
         let lines = github::known_code(store, &raw)?;
         let given = hash(&[code, &self.head().to_string(), &lines]);
         Some(format!("plugin:{VERSION}:{given}"))
+    }
+}
+
+/// The code of some plugins, by its hash. It is forgotten when Sift closes.
+struct Codes(Mutex<BTreeSet<String>>);
+impl Codes {
+    const fn none() -> Self {
+        Self(Mutex::new(BTreeSet::new()))
+    }
+    fn has(&self, code: &str) -> bool {
+        self.0.lock().is_ok_and(|all| all.contains(&hash(&[code])))
+    }
+    fn add(&self, code: &str) {
+        if let Ok(mut all) = self.0.lock() {
+            all.insert(hash(&[code]));
+        }
     }
 }
 
@@ -153,17 +188,13 @@ pub fn fills_of(
     program: impl Fn() -> Result<Command, String>,
 ) -> Vec<Place> {
     /// Those that were stopped. The list is read each time you come back to Sift, and must not wait for them again.
-    static STOPPED: Mutex<BTreeSet<String>> = Mutex::new(BTreeSet::new());
-    let name = hash(&[code]);
-    let stopped = |s: &Mutex<BTreeSet<String>>| s.lock().is_ok_and(|all| all.contains(&name));
-    if stopped(&STOPPED) {
+    static STOPPED: Codes = Codes::none();
+    if STOPPED.has(code) {
         return vec![Place::Panel];
     }
     let said = fills(store, code, true, &mut Runner::new(code, program));
-    if !is_final(&said)
-        && let Ok(mut all) = STOPPED.lock()
-    {
-        all.insert(name);
+    if !is_final(&said) {
+        STOPPED.add(code);
     }
     said.unwrap_or_else(|_| vec![Place::Panel])
 }
@@ -210,35 +241,52 @@ pub fn all(
     program: impl Fn() -> Result<Command, String>,
     time: Duration,
 ) -> Vec<Option<Said>> {
+    static GIVEN_UP: Codes = Codes::none();
     let start = Instant::now();
     let mut plugin = Runner::new(code, program);
     let mut places: Option<Kept<Vec<Place>>> = None;
-    let mut answer = |asked: &Asked| -> Option<Answer> {
+    let mut slow = 0;
+    let mut given_up = GIVEN_UP.has(code);
+    let mut answer = |asked: &Asked| -> Option<Said> {
         if let Err(no) = may(asked) {
-            return Some(Err(no));
+            return Some(Err(no).into());
         }
         let Some(key) = asked.key(store, code) else {
-            return Some(Err(NO_CODE.into()));
+            return Some(Err(NO_CODE.into()).into());
         };
-        if let Some(said) = known(store, &key) {
-            return Some(said);
+        if let Some(said) = known::<Adds>(store, &key) {
+            return Some(said.into());
+        }
+        if given_up {
+            let problem = GAVE_UP;
+            return Some(Said::GaveUp {
+                problem,
+                gave_up: true,
+            });
         }
         if start.elapsed() > time {
             return None;
         }
         let Some(seen) = asked.seen(store) else {
-            return Some(Err(NO_CODE.into()));
+            return Some(Err(NO_CODE.into()).into());
         };
         // One that cannot say this says nothing about any PR either.
-        let places = match places.get_or_insert_with(|| fills(store, code, true, &mut plugin)) {
-            Ok(places) => places,
-            Err(why) => return Some(Err(why.clone())),
+        let said = match places.get_or_insert_with(|| fills(store, code, true, &mut plugin)) {
+            Ok(places) => {
+                let said = run(&mut plugin, places, &seen);
+                keep(store, &key, &said);
+                said
+            }
+            Err(why) => Err(why.clone()),
         };
-        let said = run(&mut plugin, places, &seen);
-        keep(store, &key, &said);
-        Some(said)
+        slow = if ran_out(&said) { slow + 1 } else { 0 };
+        if slow == GIVE_UP {
+            given_up = true;
+            GIVEN_UP.add(code);
+        }
+        Some(said.into())
     };
-    prs.iter().map(|p| answer(p).map(Said::from)).collect()
+    prs.iter().map(&mut answer).collect()
 }
 
 #[cfg(test)]

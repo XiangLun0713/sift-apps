@@ -67,7 +67,7 @@ Then it asks which repositories to show, and when Claude may read them. You can 
 - A fast lane for low-risk changes with green checks and no bugs found by a second read.
 - Sort by who it unblocks, or fit the list into 10 or 20 minutes. In focus mode, Sift takes you through them one at a time.
 - Snooze until tomorrow or the next push. The menu bar shows how many are waiting.
-- `⌘K` finds any pull request in your repositories, every action, and any line in the diffs of your lists. Narrow it with `risk:high`, `from:kim`, `checks:failing` or `file:auth`, or ask in plain words and Claude writes the filters.
+- `⌘K` finds any pull request in your repositories, every action, and any line in the diffs of your lists. Narrow it with `risk:high`, `from:kim`, `checks:failing`, `file:auth` or `tag:big`, or ask in plain words and Claude writes the filters.
 
 **Reviewing**
 

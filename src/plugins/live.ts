@@ -6,7 +6,8 @@ import { makeRuns } from './runs';
 
 /**
  * The plugins that are on, and what they have said. Rows, lines and panels each listen for themselves, so an answer
- * draws only what it changes. Nothing that sorts, filters, rates or approves may read this: `only-add.test.ts` looks.
+ * draws only what it changes. Nothing that sorts, rates or approves may read this, and only the search that you type may
+ * filter by it: `only-add.test.ts` looks.
  */
 const heard = new Set<() => void>();
 const tell = () => {
@@ -81,9 +82,17 @@ export function useSaid(code: string, pr: Pr, keep: boolean): Said | null {
   return last.current;
 }
 
+/** The words that plugins put on the row of this PR, as they are now. */
+export const wordsOn = (pr: Pr): string[] => fillers('list').flatMap((p) => addsOf(p.code, pr)?.list ?? []);
+
 /** What went wrong with a plugin on these PRs: the first of it, and on how many more PRs something did. */
 export const useWrong = (code: string, prs: Pr[]) =>
   useSaying(() => {
+    // Said once, in place of what went wrong on each PR.
+    for (const pr of prs) {
+      const said = runs.saidOn(code, pr);
+      if (said && 'gaveUp' in said) return { first: { key: null, what: said.problem }, more: 0 };
+    }
     const all = prs.flatMap((pr) => {
       const said = runs.saidOn(code, pr);
       const what = said && ('problem' in said ? said.problem : said.adds.problems[0]);

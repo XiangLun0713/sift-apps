@@ -40,6 +40,13 @@ test('filters are read out of what you type, and the rest stays as it was', () =
     expect(toQuery(code)).toMatchObject({ text: code, narrow: false });
   expect(toQuery('risk:banana').hint).toBe('Risk is low, medium or high.');
   expect(toQuery('risk:hi').hint).toBe('');
+  // Only Sift knows a tag, so GitHub is not asked. One of two words stands in quotes.
+  expect(toQuery('tag:"No tests" tag:big menu')).toMatchObject({
+    tag: ['"no tests"', 'big'],
+    text: 'menu',
+    here: true,
+  });
+  expect(toQuery('the tag: "x"')).toMatchObject({ text: 'the tag: "x"', narrow: false });
 });
 
 test('different filters must all fit, and the same one twice means either', () => {

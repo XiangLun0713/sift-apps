@@ -77,13 +77,15 @@ fn a_plugin_sees_the_changed_lines_and_nothing_it_could_act_with() {
         &store,
         &pr,
         &json!([{ "path": "a.ts", "status": "modified", "add": 2, "del": 2, "patch": patch },
-            { "path": "big.ts", "status": "modified", "add": 900, "del": 0, "patch": null }]),
+            { "path": "big.ts", "status": "modified", "add": 900, "del": 0, "patch": null },
+            { "path": "moved.ts", "status": "renamed", "add": 0, "del": 0, "patch": null }]),
     );
     assert_eq!(
         pr.seen(&store).unwrap(),
         json!({ "id": 7, "repo": "acme/web", "title": "Change 7", "by": "kim", "risk": "low", "files": [
-            { "path": "a.ts", "added": [" three\r", "++i;"], "addedAt": [2, 3], "removed": ["two", "--j;"] },
-            { "path": "big.ts", "added": [], "addedAt": [], "removed": [] },
+            { "path": "a.ts", "added": [" three\r", "++i;"], "addedAt": [2, 3], "removed": ["two", "--j;"], "linesMissing": false },
+            { "path": "big.ts", "added": [], "addedAt": [], "removed": [], "linesMissing": true },
+            { "path": "moved.ts", "added": [], "addedAt": [], "removed": [], "linesMissing": false },
         ] })
     );
 }
@@ -153,6 +155,71 @@ fn one_that_hangs_or_fails_costs_only_its_own_answer() {
     // A mistake is kept. What took too long is tried again.
     assert_eq!(round.run(&code, &prs[5..]).1, 0);
     assert_eq!(round.run(&code, &prs[2..3]).1, 1);
+}
+
+#[test]
+fn a_plugin_that_runs_out_of_time_three_times_in_a_row_is_given_up() {
+    let (store, mut prs) = queue(9);
+    let round = Round::on(&store);
+    // The second PR in between is fine, so the first two do not count.
+    let code =
+        "pr => { if (pr.id === 2 || pr.id > 3) while (true) {} return [{ text: pr.title }]; }";
+    let (said, _) = round.run(code, &prs);
+    assert_eq!((parts(&said[0]).len(), parts(&said[2]).len()), (1, 1));
+    for i in [1, 3, 4, 5] {
+        assert!(problem(&said[i]).contains("took too long"), "{i}");
+    }
+    for said in &said[6..] {
+        let json = serde_json::to_value(said).unwrap();
+        assert_eq!(json, json!({ "problem": GAVE_UP, "gaveUp": true }));
+    }
+    // From here on nothing starts for it, also not on a new version of a PR. What it has said stays.
+    prs[8].commit = "two".into();
+    put(&store, &prs[8], &json!([]));
+    let (again, started) = round.run(code, &prs);
+    assert_eq!(started, 0);
+    assert_eq!(again[0], said[0]);
+    assert!(matches!(again[1], Some(Said::GaveUp { .. })));
+    // Opening a PR still tries that one, and other code is another plugin.
+    assert!(one(&store, code, &prs[0], true, as_child).is_ok());
+    assert!(
+        one(&store, code, &prs[8], true, as_child)
+            .unwrap_err()
+            .contains("took too long")
+    );
+    assert_eq!(round.run(&code.replace("true", "false"), &prs[6..]).1, 1);
+}
+
+#[test]
+fn eighty_prs_are_tagged_in_one_round_and_only_a_changed_one_again() {
+    let store = Store::memory();
+    let mut prs: Vec<Asked> = (1..=80).map(asked).collect();
+    let line = "+  const total = rows.filter((r) => r.open).map((r) => r.size);\n";
+    let patch = format!("@@ -1 +1,60 @@\n{}", line.repeat(60));
+    let files: Vec<Value> = (0..12)
+        .map(|i| json!({ "path": format!("src/part{i}.ts"), "add": 60, "del": 0, "patch": patch }))
+        .collect();
+    for a in &prs {
+        put(&store, a, &json!(files));
+    }
+    let round = Round::on(&store);
+    let code = include_str!("../../plugins/tagging.js");
+    let tags = |said: &Option<Said>| match said {
+        Some(Said::Adds { adds }) => adds.list.clone(),
+        other => panic!("{other:?}"),
+    };
+    let (said, started) = round.run(code, &prs);
+    assert_eq!(started, 1);
+    assert!(said.iter().all(|s| tags(s) == ["big", "no tests"]));
+    prs[40].commit = "two".into();
+    put(
+        &store,
+        &prs[40],
+        &json!([{ "path": "a.md", "add": 1, "del": 0, "patch": "@@ -1 +1 @@\n+x" }]),
+    );
+    let (said, started) = round.run(code, &prs);
+    assert_eq!((tags(&said[40]), started), (vec!["docs".to_string()], 1));
+    assert_eq!(round.run(code, &prs).1, 0);
 }
 
 #[test]
