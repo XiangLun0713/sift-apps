@@ -3,7 +3,7 @@
 use crate::{
     after, alerts, allowed,
     app::{Shared, config, log, may_read, update},
-    clash,
+    changes, clash,
     claude::Reader,
     config::{Config, Reading},
     find, github, notify, repos, scars,
@@ -110,6 +110,7 @@ pub fn poll(app: &AppHandle) {
     let _ = app.emit("status", ());
     let started = Instant::now();
     limit::forget();
+    let before = app.state::<Store>().get("queue");
     let found = github::sync(&app.state::<Store>(), &config, seconds());
     log(
         app,
@@ -132,6 +133,18 @@ pub fn poll(app: &AppHandle) {
         limit::over();
     }
     done(app, found.err());
+    if let Some(now) = &queue {
+        let noted = changes::note(
+            &app.state::<Store>(),
+            &config,
+            before.as_deref(),
+            now,
+            changes::ask,
+        );
+        if let Err(e) = noted {
+            log(app, &format!("changes not all noted: {e}"));
+        }
+    }
     let quiet = quiet(app);
     if reached && !quiet {
         alert(app);
