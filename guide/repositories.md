@@ -5,6 +5,7 @@ group: Start
 place: page:allowed/repositories
 keys: [settings]
 needs: [sign-in]
+words: [add a repo, organisation, project, permissions, access]
 ---
 When Sift should show another repository, or stop touching one.
 

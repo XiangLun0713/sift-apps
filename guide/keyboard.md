@@ -5,6 +5,7 @@ group: Make it yours
 place: page:keyboard/keys
 keys: [help, settings]
 needs: []
+words: [shortcuts, hotkeys, vim, rebind]
 ---
 When a key does not suit your hand.
 

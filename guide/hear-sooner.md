@@ -5,6 +5,7 @@ group: Make it yours
 place: page:settings/sync
 keys: [settings]
 needs: [sync-times]
+words: [notifications, email, faster, instant]
 ---
 When a review request should not wait for the next check.
 

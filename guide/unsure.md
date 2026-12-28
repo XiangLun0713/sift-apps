@@ -5,6 +5,7 @@ group: Review
 place: none
 keys: [github]
 needs: []
+words: [self review, ask for help, flag, doubt]
 ---
 When you want your reviewer to look hard at one line of your own pull request.
 

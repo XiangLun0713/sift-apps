@@ -4,6 +4,7 @@ import { RepoPicker } from './allowed/RepoPicker';
 import { countOf, withRepos } from './allowed/repos';
 import { api } from './api';
 import { type Config, READING, type Reading, type SetupState } from './config';
+import { claudeDecided } from './start/kept';
 
 const Command = ({ children }: { children: string }) => <code className="cmd">{children}</code>;
 const Link = ({ to, children }: { to: string; children: string }) => (
@@ -84,7 +85,7 @@ function SignIn({ onDone }: { onDone(): void }) {
   );
 }
 
-const Gh = ({ s, onSignedIn }: { s: SetupState; onSignedIn(): void }) =>
+export const Gh = ({ s, onSignedIn }: { s: SetupState; onSignedIn(): void }) =>
   s.gh === 'missing' ? (
     <p>
       Sift uses GitHub's own command line tool, <Link to="https://cli.github.com">gh</Link>. Install it with{' '}
@@ -130,7 +131,10 @@ export function ReadingChoice({
             key={r}
             aria-pressed={value === r}
             disabled={!ready && r !== 'off'}
-            onClick={() => onChange(r)}
+            onClick={() => {
+              claudeDecided();
+              onChange(r);
+            }}
           >
             {READING[r].name}
           </button>
@@ -147,7 +151,7 @@ export function ReadingChoice({
 }
 
 /** Shown until you have chosen your repositories. */
-export function Setup({ config, onDone }: { config: Config; onDone(next: Config): Promise<void> }) {
+export function Setup({ config, onDone }: { config: Config; onDone(next: Config, look: boolean): Promise<void> }) {
   const [state, setState] = useState<SetupState>();
   const [next, setNext] = useState(config);
   const [error, setError] = useState('');
@@ -162,9 +166,12 @@ export function Setup({ config, onDone }: { config: Config; onDone(next: Config)
   const signedIn = state?.gh === 'ready' && !state.problem;
   const chosen = next.repos ?? [];
   const claude = state?.claude === 'ready';
+  const ready = signedIn && chosen.length > 0;
   const reading: Reading = claude ? next.reading : 'off';
-  const start = () => {
-    onDone({ ...next, reading }).catch((e) => setError(String(e)));
+  const start = (look: boolean) => {
+    // The choice stood here with its note. Without Claude Code there was none to make.
+    if (claude) claudeDecided();
+    onDone({ ...next, reading }, look).catch((e) => setError(String(e)));
   };
   return (
     <main className="setup scroll">
@@ -172,8 +179,7 @@ export function Setup({ config, onDone }: { config: Config; onDone(next: Config)
       <div className="in">
         <h1>Welcome to Sift</h1>
         <p className="mid">
-          It lists the pull requests that need you, says how risky each one is and what to read, and drafts reviews that
-          you check before anything is posted.
+          It lists the pull requests that need you and says what to read first. Nothing is posted without you.
         </p>
         {!state && !error && (
           <p className="mid">
@@ -186,7 +192,7 @@ export function Setup({ config, onDone }: { config: Config; onDone(next: Config)
               <Gh s={state} onSignedIn={ask} />
             </Step>
             <Step done={chosen.length > 0} title="Which repositories">
-              <p className="mid">Sift never looks at or posts to any other. {countOf(chosen.length)} chosen.</p>
+              <p className="mid">Sift never touches any other. {countOf(chosen.length)} chosen.</p>
               <RepoPicker ready={signedIn} chosen={chosen} onChange={(repos) => setNext((o) => withRepos(o, repos))} />
             </Step>
             <Step done={claude} title="Claude">
@@ -201,19 +207,24 @@ export function Setup({ config, onDone }: { config: Config; onDone(next: Config)
           </p>
         )}
         <p className="go1">
-          <button type="button" className="btn main" disabled={!signedIn || !chosen.length} onClick={start}>
-            Start
+          <button type="button" className="btn main" disabled={!ready} onClick={() => start(false)}>
+            Start reviewing
           </button>
-          <button
-            type="button"
-            className="btn bare"
-            onClick={() => {
-              setError('');
-              look();
-            }}
-          >
-            Check again
+          <button type="button" className="btn" disabled={!ready} onClick={() => start(true)}>
+            Look around first
           </button>
+          {!(signedIn && claude) && (
+            <button
+              type="button"
+              className="btn bare"
+              onClick={() => {
+                setError('');
+                look();
+              }}
+            >
+              Check again
+            </button>
+          )}
         </p>
       </div>
     </main>

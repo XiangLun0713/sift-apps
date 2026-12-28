@@ -1,0 +1,77 @@
+.facts4 {
+  margin: var(--space-4) 0 var(--space-6);
+}
+.facts4 li {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: var(--space-3);
+  align-items: baseline;
+  padding: var(--space-3) 0;
+  border-top: 1px solid var(--line);
+}
+.facts4 li > i {
+  width: 0.7em;
+  height: 0.7em;
+  border-radius: var(--radius-round);
+  box-shadow: inset 0 0 0 1.5px var(--dim);
+}
+.facts4 .ok > i {
+  background: var(--low);
+  box-shadow: none;
+}
+.ownai h2 {
+  margin-bottom: var(--space-2);
+}
+.ownai .go1 {
+  align-items: center;
+  flex-wrap: wrap;
+}
+.ownai details {
+  margin: var(--space-3) 0;
+}
+.ownai pre {
+  max-height: 40vh;
+  overflow: auto;
+  margin: var(--space-2) 0 0;
+  padding: var(--space-3);
+  border-radius: var(--radius-medium);
+  background: var(--src);
+  font-size: var(--type-note-size);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.ownai .field {
+  width: 100%;
+}
+.setupcame {
+  display: grid;
+  gap: var(--space-3);
+  justify-items: start;
+  margin-top: var(--space-3);
+}
+.oldnew {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-1) var(--space-4);
+  width: 100%;
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--hair);
+}
+.oldnew h4 {
+  grid-column: 1 / -1;
+  margin: 0;
+}
+.oldnew small {
+  display: block;
+  color: var(--dim);
+}
+.oldnew .mini {
+  width: 7em;
+}
+.ownai summary {
+  gap: var(--space-2);
+  justify-content: flex-start;
+}
+.ownai [open] .chev {
+  transform: rotate(90deg);
+}

@@ -5,6 +5,7 @@ group: Your PRs
 place: page:own/given
 keys: [settings]
 needs: []
+words: [statistics, balance, fair share, how many]
 ---
 When you wonder whether you review as much as you ask for.
 

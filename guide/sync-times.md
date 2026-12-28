@@ -5,6 +5,7 @@ group: Make it yours
 place: page:settings/sync
 keys: [settings, sync]
 needs: []
+words: [refresh, notifications, do not disturb, schedule, weekend, interval]
 ---
 When you want quiet evenings, or news sooner.
 

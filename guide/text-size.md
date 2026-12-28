@@ -5,6 +5,7 @@ group: Make it yours
 place: page:settings/appearance
 keys: [larger, smaller, resetText, settings]
 needs: []
+words: [zoom, font size, bigger, compact, spacing, accessibility]
 ---
 When the words or the code are hard to read.
 

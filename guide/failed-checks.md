@@ -5,6 +5,7 @@ group: Review
 place: panels/log
 keys: [log, rerun]
 needs: []
+words: [ci, build, test failure, github actions, retry]
 ---
 When the checks of a pull request are red.
 

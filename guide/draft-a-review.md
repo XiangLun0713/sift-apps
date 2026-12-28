@@ -5,6 +5,7 @@ group: Review
 place: none
 keys: [draft, keep, drop, edit, confirm]
 needs: [claude]
+words: [automatic, ai review, suggestions, bugs]
 ---
 When you want a second pair of eyes that reads the whole code.
 

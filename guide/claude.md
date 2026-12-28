@@ -5,6 +5,7 @@ group: Start
 place: page:settings/claude
 keys: [settings]
 needs: []
+words: [artificial intelligence, privacy, tokens, cost, turn off]
 ---
 When you want summaries and places to read from Claude, or nothing sent to it.
 

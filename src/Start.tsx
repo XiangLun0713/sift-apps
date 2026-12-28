@@ -5,6 +5,7 @@ import { useEsc } from './app/useKeys';
 import { type Config, withOwner } from './config';
 import { startNews } from './news/useNews';
 import { Setup } from './Setup';
+import { begin } from './start/kept';
 import { useChoices } from './useChoices';
 import { loadDrafts } from './work';
 
@@ -44,9 +45,10 @@ export function Start() {
   useEffect(() => {
     api.settings().then(enter, (e) => setError({ of: 'its settings', why: String(e) }));
   }, [enter]);
-  const setUp = async (next: Config) => {
+  const setUp = async (next: Config, look: boolean) => {
     await api.saveSettings(next);
     startNews();
+    begin(look);
     await enter(next);
   };
   if (error)

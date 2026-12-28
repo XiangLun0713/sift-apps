@@ -4,24 +4,8 @@ use crate::{
     alerts::{Said, is_bot, said},
     github,
     pr::PrRef,
-    store::Store,
 };
 use serde_json::Value;
-
-/// GitHub's news comes a little after what it is about, and its clock is not this Mac's.
-const LATE: u64 = 300;
-
-/// The time from which something counts as new, as GitHub writes it. `before` is when GitHub last answered.
-pub fn fresh(store: &Store, before: u64) -> Result<String, String> {
-    store
-        .db()
-        .query_row(
-            "select strftime('%Y-%m-%dT%H:%M:%SZ', ?, 'unixepoch')",
-            [before.saturating_sub(LATE) as i64],
-            |r| r.get(0),
-        )
-        .map_err(|e| e.to_string())
-}
 
 #[derive(Debug, PartialEq)]
 pub struct Asked {
@@ -173,14 +157,5 @@ mod tests {
         talk["reviews"] = json!({ "nodes": [by("lee", "User", "@acme/web please", 7)] });
         assert_eq!(who(&talk, None), Some((at(3), 7)));
         assert_eq!(who(&talk, Some("acme")), Some((at(7), 16)));
-    }
-
-    #[test]
-    fn what_counts_as_new_starts_a_little_before_the_last_answer() {
-        let store = Store::memory();
-        assert_eq!(
-            fresh(&store, 1_767_571_200).unwrap(),
-            "2026-01-04T23:55:00Z"
-        );
     }
 }

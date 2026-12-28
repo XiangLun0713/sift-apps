@@ -4,6 +4,7 @@
 use crate::{
     alerts::quote,
     app::{config, log, ours},
+    changes,
     config::Config,
     feature, github, notify,
     poll::{self, limit},
@@ -13,7 +14,7 @@ use crate::{
 };
 use ask::{About, Heard, Listener, News};
 use serde::{Deserialize, Serialize};
-use serde_json::Value;
+use serde_json::{Value, json};
 use std::sync::{
     LazyLock, Mutex,
     atomic::{AtomicBool, Ordering::SeqCst},
@@ -25,6 +26,9 @@ mod place;
 mod why;
 
 feature![can_hear];
+
+/// GitHub's news comes a little after what it is about, and its clock is not this Mac's.
+const LATE: u64 = 300;
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(default)]
@@ -128,7 +132,7 @@ fn follow(app: &AppHandle, config: &Config, news: &[News], before: u64) {
     // The first check of all has not come through yet, and it brings everything.
     let Some(queue) = stored(&store) else { return };
     let me = queue["me"].as_str().unwrap_or_default();
-    let Ok(fresh) = why::fresh(&store, before) else {
+    let Ok(fresh) = store.time_of(before.saturating_sub(LATE) as i64) else {
         return;
     };
     let (mut changed, mut own) = (false, false);
@@ -141,7 +145,7 @@ fn follow(app: &AppHandle, config: &Config, news: &[News], before: u64) {
         if ours(app, &pr).is_err() {
             continue;
         }
-        match look(&store, &pr, reason) {
+        match look(&store, config, &pr, reason) {
             Ok(Some(raw)) => {
                 changed = true;
                 if raw["author"]["login"] == me {
@@ -164,7 +168,7 @@ fn follow(app: &AppHandle, config: &Config, news: &[News], before: u64) {
 }
 
 /// Asks for this one PR and puts it in the queue as it is now.
-fn look(store: &Store, pr: &PrRef, reason: &str) -> Result<Option<Value>, String> {
+fn look(store: &Store, config: &Config, pr: &PrRef, reason: &str) -> Result<Option<Value>, String> {
     let mut raw = github::one(pr)?;
     if raw.is_null() {
         return Ok(None);
@@ -176,12 +180,23 @@ fn look(store: &Store, pr: &PrRef, reason: &str) -> Result<Option<Value>, String
     if since::changed(store, &raw, &files) {
         raw["changedSince"] = true.into();
     }
-    if let Some(mut queue) = stored(store)
-        && place::put(&mut queue, &raw, reason)
-    {
-        store.put("queue", &queue.to_string())?;
-    }
+    take_in(store, config, &raw, reason)?;
     Ok(Some(raw))
+}
+
+/// What changed is noted here, because the next check compares with the queue as this leaves it.
+fn take_in(store: &Store, config: &Config, raw: &Value, reason: &str) -> Result<(), String> {
+    let Some(before) = store.get("queue") else {
+        return Ok(());
+    };
+    let mut queue = serde_json::from_str(&before).map_err(|e| e.to_string())?;
+    if !place::put(&mut queue, raw, reason) {
+        return Ok(());
+    }
+    store.put("queue", &queue.to_string())?;
+    // What became of it is known, and of the others the next check asks.
+    let known = |_: &[String]| Ok(json!([{ "id": raw["id"], "state": raw["state"] }]));
+    changes::note(store, config, Some(&before), &queue, known)
 }
 
 /// GitHub keeps the reason of the first news for all that follows on a PR, so each one is looked up before it is told.
@@ -223,4 +238,53 @@ fn tell(
     let subtitle = raw["title"].as_str().unwrap_or_default();
     let shown = notify::show(pr, &title, subtitle, &body);
     log(app, &format!("alert {pr} {title}: {shown:?}"));
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn one_pr_is_taken_in_and_what_changed_on_it_is_noted_once() {
+        let store = Store::memory();
+        let config = Config {
+            owners: vec!["acme".into()],
+            ..Config::default()
+        };
+        store.save_door("Codex", &["acme".into()], false).unwrap();
+        let pr = |n: u64, commit: &str, state: &str| {
+            json!({ "id": format!("P{n}"), "repository": { "name": "web", "owner": { "login": "acme" } }, "number": n,
+                "title": "Retry uploads", "headRefOid": commit, "state": state })
+        };
+        let queue = json!({ "me": "robin", "asked": [pr(1, "one", "OPEN"), pr(2, "one", "OPEN")], "mine": [], "agents": [] });
+        store.put("queue", &queue.to_string()).unwrap();
+        let noted = || -> Vec<String> {
+            let all = store.changes(0).unwrap();
+            let kind = |c: &crate::store::Change| c.facts["changes"][0]["kind"].to_string();
+            all.iter()
+                .map(|c| format!("{} {}", c.pr, kind(c)))
+                .collect()
+        };
+        take_in(&store, &config, &pr(1, "two", "OPEN"), "comment").unwrap();
+        take_in(&store, &config, &pr(1, "two", "OPEN"), "comment").unwrap();
+        assert_eq!(noted(), [r#"acme/web#1 "pushed""#]);
+        take_in(&store, &config, &pr(2, "one", "MERGED"), "comment").unwrap();
+        assert_eq!(noted().len(), 2);
+        assert!(noted().contains(&r#"acme/web#2 "merged""#.to_string()));
+        assert_eq!(
+            stored(&store).unwrap()["asked"],
+            json!([pr(1, "two", "OPEN")])
+        );
+    }
+
+    #[test]
+    fn it_is_off_at_first_and_failed_checks_are_told_as_before() {
+        let old: Hear = serde_json::from_str("{}").unwrap();
+        assert!(!old.on && old.asked && old.mentioned && old.tells_failed());
+        let quiet = Hear {
+            failed: false,
+            ..old
+        };
+        assert!(quiet.tells_failed() && !Hear { on: true, ..quiet }.tells_failed());
+    }
 }

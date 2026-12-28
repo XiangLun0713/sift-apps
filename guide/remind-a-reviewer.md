@@ -5,6 +5,7 @@ group: Your PRs
 place: own/nudge
 keys: [mine]
 needs: []
+words: [ping, chase, follow up, stuck, slow]
 ---
 When a pull request of yours has waited a day for its review.
 

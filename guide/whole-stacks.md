@@ -5,6 +5,7 @@ group: Review
 place: stack/layers
 keys: [search, go]
 needs: []
+words: [stacked, chain, dependent, series, layers]
 ---
 When several pull requests stand on each other and you want to see what they do together.
 
