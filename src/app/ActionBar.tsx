@@ -13,7 +13,7 @@ type Props = { sift: Sift; features: Features; start: Arranged['bar'] };
 /** What you can do now, always in the same place at the foot of the window, whatever the layout. */
 export function ActionBar({ sift, features, start }: Props) {
   const style = { marginLeft: start.margin, paddingLeft: start.pad };
-  const { queue, rows, own, review, drafting, moves } = sift;
+  const { queue, rows, own, review, drafting, moves, pins } = sift;
   const { pr, stack } = rows;
   const { draft, writes, stale } = review;
   const extra = features.at(rows.selected);
@@ -69,9 +69,16 @@ export function ActionBar({ sift, features, start }: Props) {
       {pr && !draft && (
         <>
           <span className="sp" />
-          <button type="button" className="btn bare spare" onClick={sift.github}>
-            GitHub <Key id="github" />
-          </button>
+          {rows.view === 'queue' && pins.has('snooze') && (
+            <button type="button" className="btn bare spare" onClick={sift.snooze.askSnooze}>
+              Snooze <Key id="snooze" />
+            </button>
+          )}
+          {pins.has('github') && (
+            <button type="button" className="btn bare spare" onClick={sift.github}>
+              GitHub <Key id="github" />
+            </button>
+          )}
         </>
       )}
       {stack && (
@@ -83,7 +90,7 @@ export function ActionBar({ sift, features, start }: Props) {
   );
 }
 
-function OwnActions({ sift: { own }, pr }: { sift: Sift; pr: Pr }) {
+function OwnActions({ sift: { own, pins }, pr }: { sift: Sift; pr: Pr }) {
   return (
     <>
       <button
@@ -93,20 +100,22 @@ function OwnActions({ sift: { own }, pr }: { sift: Sift; pr: Pr }) {
       >
         {pr.raw.isDraft ? 'Mark ready' : merging(pr.raw) ? 'Stop merging' : 'Merge'} <Key id="merge" />
       </button>
-      <button
-        type="button"
-        className="btn"
-        title="Open Claude Code on this PR, in your own checkout"
-        onClick={own.handOff}
-      >
-        Fix in Claude Code <Key id="handOff" />
-      </button>
+      {pins.has('handOff') && (
+        <button
+          type="button"
+          className="btn"
+          title="Open Claude Code on this PR, in your own checkout"
+          onClick={own.handOff}
+        >
+          Fix in Claude Code <Key id="handOff" />
+        </button>
+      )}
     </>
   );
 }
 
 function Decide({ sift }: { sift: Sift }) {
-  const { claude, config, review, answers, drafting, layout, rows } = sift;
+  const { claude, config, review, answers, drafting, layout, rows, pins } = sift;
   const open = answers.left.length;
   const asks = claude.ai && !drafting.step;
   return (
@@ -127,7 +136,7 @@ function Decide({ sift }: { sift: Sift }) {
           Approve <Key id="approve" />
         </HoldButton>
       )}
-      {asks && (
+      {asks && pins.has('draft') && (
         <button
           type="button"
           className="btn"

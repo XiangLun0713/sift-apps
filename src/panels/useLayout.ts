@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import type { Notices } from '../app/useNotices';
 import type { RemarkState } from '../app/useRemarks';
 import type { Rows } from '../app/useRows';
+import { cleanPins, type Pins } from '../home/tools';
 import { read, useSetting } from '../settings';
 import { isPage } from '../shell/slots';
 import type { Shell } from '../shell/useShell';
@@ -113,6 +114,8 @@ export function useLayout(
     names: Object.fromEntries(
       extrasOf(base).map((id) => [id, nameOf(id) ?? own?.names[id] ?? id.slice(id.indexOf('/') + 1)]),
     ),
+    // One of your own that says nothing about pins, like one from an older code, keeps saying nothing.
+    pins: own ? own.pins : (cleanPins(read<unknown>('pins', [])) ?? []),
   };
   const [removed, setRemoved] = useState<{ at: number; layout: Saved; usual: boolean } | null>(null);
   const add = (layout: Shared) => {
@@ -204,6 +207,8 @@ export function useLayout(
         ...kept,
         saved: saved.map((s) => (s.id === own?.id ? { ...s, name: cleanName(name) || s.name } : s)),
       }),
+    /** What stays on screen in the one of your own that you are in. */
+    setPins: (pins: Pins) => all.change({ ...kept, saved: saved.map((s) => (s.id === own?.id ? { ...s, pins } : s)) }),
     removed: removed?.layout,
     remove: (id = own?.id) => {
       const layout = saved.find((s) => s.id === id);

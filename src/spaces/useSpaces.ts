@@ -4,6 +4,7 @@ import type { Notices } from '../app/useNotices';
 import type { PanelState } from '../app/usePanel';
 import type { Config } from '../config';
 import { sheetOf } from '../feature';
+import { cleanPins } from '../home/tools';
 import { OLD_IDS } from '../market/moved';
 import { freeName, type Mine, shelfOf, type Taken } from '../market/store';
 import { toCode as fromLayout } from '../panels/code';
@@ -137,10 +138,16 @@ export function useSpaces({ config, chosen, onConfig }: Choices, { suggest, setP
     if (l) {
       const own = l.saved.find((s) => s.id === l.at);
       const name = own?.name ?? PRESETS[isLayout(l.at) ? l.at : 'today'].name;
-      shared.layout = cleanShared({ name, line: toLine(layoutOf(l)), names: { ...l.names, ...own?.names } })!;
+      shared.layout = cleanShared({
+        name,
+        line: toLine(layoutOf(l)),
+        names: { ...l.names, ...own?.names },
+        pins: own?.pins,
+      })!;
     }
     if (holds('plugins'))
       shared.plugins = { on: texts(get('plugins')), off: texts(get('off')), order: texts(get('order')) };
+    if (holds('tools')) shared.tools = cleanPins(get('pins')) ?? [];
     if (holds('sync')) shared.sync = timesIn(id);
     if (holds('density')) shared.density = get('density') === 'compact' ? 'compact' : 'comfortable';
     if (holds('looks')) {
@@ -208,7 +215,7 @@ export function useSpaces({ config, chosen, onConfig }: Choices, { suggest, setP
   };
   /** Has a workspace hold what came from someone else. A plugin you do not have is left out, so that it can't come on later. */
   const fill = async (id: string, name: string, shared: Shared) => {
-    const { layout, plugins, sync, density, looks, pets } = shared;
+    const { layout, plugins, tools, sync, density, looks, pets } = shared;
     const there = await pluginsNow();
     const values: Record<string, unknown> = {};
     if (layout) {
@@ -219,6 +226,7 @@ export function useSpaces({ config, chosen, onConfig }: Choices, { suggest, setP
       const { on, off, order } = plugins;
       Object.assign(values, { plugins: on.filter((p) => there.includes(p)), off, order, only: kept.limitsFor(id) });
     }
+    if (tools) values.pins = tools;
     if (density) values.density = density;
     if (looks) values.looks = await withLooks(looks);
     if (pets) Object.assign(values, { pet: pets.shown, 'pet.out': pets.out, ...(await withPets(pets.looks)) });

@@ -16,6 +16,7 @@ export const PARTS = {
     about: 'What is on, in which order and where',
     keys: ['plugins', 'off', 'order', 'only'],
   },
+  tools: { name: 'Pinned tools', about: 'What stays on screen', keys: ['pins'] },
   // The times are in the settings that the Rust side reads, so `useSpaces` changes them there.
   sync: { name: 'Sync times', about: 'When Sift checks GitHub by itself', keys: [] },
   density: { name: 'Density', about: 'Comfortable or compact', keys: ['density'] },
@@ -40,6 +41,7 @@ export const STARTS: Record<string, (get: (key: string) => unknown) => unknown> 
   off: () => [],
   order: () => [],
   only: () => ({}),
+  pins: () => [],
   density: () => 'comfortable',
   looks: () => ({ own: [], light: OWN.light.id, dark: OWN.dark.id }),
   pet: () => false,

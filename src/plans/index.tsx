@@ -41,7 +41,7 @@ export const plans = feature({
     </button>
   ),
   actions: (_, own) => [
-    { name: 'Ask before the code', group: 'act', also: 'plan idea propose', run: own.write },
+    { name: 'Ask before the code', tool: 'plans', group: 'act', also: 'plan idea propose', run: own.write },
     ...own.toAnswer
       .filter((p) => !own.doneTo(p))
       .map((p) => ({

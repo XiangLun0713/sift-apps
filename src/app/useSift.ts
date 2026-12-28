@@ -1,6 +1,8 @@
 import type { StoredDrafts } from '../api';
 import { useClashes } from '../clash/useClashes';
 import type { Config } from '../config';
+import { useHome } from '../home/useHome';
+import { usePins } from '../home/usePins';
 import { useGuess } from '../judgement/useGuess';
 import { useScripts } from '../judgement/useScripts';
 import { useScriptStop } from '../judgement/useScriptStop';
@@ -56,9 +58,11 @@ export function useSift(choices: Choices, stored: StoredDrafts) {
   const clashes = useClashes(queue, notices);
   const guess = useGuess(queue, notices);
   const rows = useRows(queue, guess);
+  const home = useHome(queue, rows);
   const news = useNews(rows.selected);
   const remarks = useRemarks(queue, rows, notices);
   const layout = useLayout(rows, shell, remarks, notices, look.text, config.terminal ? [] : [TERMINAL]);
+  const pins = usePins(shell, layout);
   const claude = useClaude(ai, queue, rows);
   const drafts = useDrafts(stored, notices);
   const scroll = useScroll();
@@ -69,7 +73,21 @@ export function useSift(choices: Choices, stored: StoredDrafts) {
   const questions = useQuestions(ai, queue, rows, drafts, scroll);
   const reading = useReading(queue, rows, layout, drafts, questions, pane, scroll, trail, notices);
   const threads = useThreads(queue, rows, reading, own, remarks, notices);
-  const moves = useMoves(queue, rows, shell, layout, scroll, pane, trail, reading, remarks, threads, sheet, notices);
+  const moves = useMoves(
+    queue,
+    rows,
+    home,
+    shell,
+    layout,
+    scroll,
+    pane,
+    trail,
+    reading,
+    remarks,
+    threads,
+    sheet,
+    notices,
+  );
   const uses = useUses(shell, rows, layout, trail, notices);
   const review = useReview(
     config,
@@ -116,8 +134,10 @@ export function useSift(choices: Choices, stored: StoredDrafts) {
     clashes,
     guess,
     rows,
+    home,
     news,
     layout,
+    pins,
     claude,
     drafts,
     scroll,

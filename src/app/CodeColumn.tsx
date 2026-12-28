@@ -76,6 +76,7 @@ function Code({ sift, pr }: { sift: Sift; pr: Pr }) {
       onFold={reading.onFold}
       onViewed={reading.onViewed}
       onHop={reading.hop}
+      onward={!sift.pins.has('back')}
       only={reading.only}
       since={reading.since}
       whole={reading.whole}
