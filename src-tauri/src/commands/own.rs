@@ -105,13 +105,12 @@ fn hand_off(
     app: AppHandle,
     store: State<'_, Store>,
     pr: PrRef,
-    branch: String,
     blockers: Vec<String>,
 ) -> Result<String, String> {
     ours(&app, &pr)?;
     let folder =
         checkouts(&app)?.ok_or("Choose the folder with your checkouts in Settings first")?;
-    let done = handoff::open(&store, &folder, &pr, &branch, &blockers);
+    let done = handoff::open(&store, &folder, &pr, &blockers);
     log(&app, &format!("hand-off of {pr}: {done:?}"));
     done
 }

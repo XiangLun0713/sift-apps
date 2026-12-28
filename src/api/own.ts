@@ -38,6 +38,6 @@ export const own = {
     invoke<void>('merge', { pr, way, method, commit, under }),
   setDraft: (pr: PrRef, draft: boolean) => invoke<void>('set_draft', { pr, draft }),
   setOpen: (pr: PrRef, open: boolean) => invoke<void>('set_open', { pr, open }),
-  handOff: (pr: PrRef, branch: string, blockers: string[]) => invoke<string>('hand_off', { pr, branch, blockers }),
+  handOff: (pr: PrRef, blockers: string[]) => invoke<string>('hand_off', { pr, blockers }),
   askedAndGiven: (since: string) => invoke<Given>('asked_and_given', { since }),
 };

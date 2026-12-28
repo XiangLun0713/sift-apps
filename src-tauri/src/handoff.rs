@@ -1,33 +1,16 @@
 //! Opens Claude Code on one of your PRs, in your own checkout of the repository: in a Rex tab when Rex is
 //! installed, otherwise in a Terminal window.
 
-use crate::{ai, pr::PrRef, repos, store::Store};
+use crate::{about::about, ai, pr::PrRef, repos, store::Store};
 use serde_json::Value;
+use start::{SCRIPT, Start};
 use std::{
     fs,
     path::{Path, PathBuf},
     process::Command,
 };
 
-/// Runs in the tab, so you see it work. When git fails, the tab stays open as a normal shell.
-/// The values come in as arguments and are never part of the script.
-const SCRIPT: &str = r#"
-stay() { printf '\nClaude Code was not started, because the branch could not be set up.\n'; exec "${SHELL:-/bin/zsh}" -l; }
-where=$1 branch=$2 name=$3 ask=$4 claude=$5
-if [ ! -d "$where" ]; then
-  git fetch origin "+refs/heads/$branch:refs/remotes/origin/$branch" || stay
-  if git show-ref --verify --quiet "refs/heads/$branch"
-  then git worktree add "$where" "$branch" || stay
-  else
-    # A checkout that follows only one branch refuses --track.
-    git worktree add --no-track -b "$branch" "$where" "origin/$branch" || stay
-    git config "branch.$branch.remote" origin
-    git config "branch.$branch.merge" "refs/heads/$branch"
-  fi
-fi
-cd "$where" || stay
-exec "$claude" --name "$name" "$ask"
-"#;
+mod start;
 
 fn run(program: &Path, args: &[&str]) -> Result<String, String> {
     let out = Command::new(program)
@@ -66,6 +49,14 @@ fn now_called(store: &Store, owner: &str, repo: &str) -> Option<String> {
     let name = repos::repo_name(owner, repo).ok()?;
     let _ = store.put(&key, &name);
     Some(name)
+}
+
+/// The branch a folder is on, or the commit when it is on none.
+pub fn branch(folder: &Path) -> String {
+    let said = |args: &[&str]| git(folder, args).map(|s| s.trim().to_string());
+    said(&["symbolic-ref", "--short", "-q", "HEAD"])
+        .or_else(|_| said(&["rev-parse", "--short", "HEAD"]).map(|c| format!("commit {c}")))
+        .unwrap_or_default()
 }
 
 /// Your own checkout of the repository of a PR.
@@ -137,48 +128,23 @@ fn terminal(folder: &str, work: &[&str]) -> Result<(), String> {
     run(Path::new("/usr/bin/open"), &["-a", "Terminal", &file]).map(|_| ())
 }
 
-/// Facts only. What people wrote on the PR is left for Claude to read there, so it cannot act as an order.
-fn ask(pr: &PrRef, blockers: &[String]) -> String {
-    let list: String = blockers.iter().map(|b| format!("- {b}\n")).collect();
-    let state = if list.is_empty() {
-        String::from("Sift found nothing that blocks it.")
-    } else {
-        format!("What blocks it now:\n{list}")
-    };
-    format!(
-        "This is my pull request https://github.com/{}/{}/pull/{}, and you are in a checkout of its branch.\n\n{state}\n\nFirst check that the checkout has the newest commit of the PR. Then look at each point with gh and in the code, and tell me what you would change. Don't change code, push, or post on GitHub until I say so.",
-        pr.owner, pr.repo, pr.number
-    )
-}
-
 /// Says where it opened.
 pub fn open(
     store: &Store,
     folder: &Path,
     pr: &PrRef,
-    branch: &str,
     blockers: &[String],
 ) -> Result<String, String> {
-    if branch.starts_with('-') || git(folder, &["check-ref-format", "--branch", branch]).is_err() {
-        return Err("The branch has an unusual name".into());
-    }
     let claude = ai::claude::program()?;
-    let claude = claude.to_string_lossy();
     let repo = checkout(store, folder, pr)?;
-    let known = has_branch(&git(&repo, &["worktree", "list", "--porcelain"])?, branch)
-        .filter(|d| d.is_dir());
-    let place = known.unwrap_or_else(|| {
-        repo.join(".claude/worktrees")
-            .join(format!("pr-{}", pr.number))
-    });
+    let start = Start::of(&repo, pr, &about(store, pr))?;
     let label = repo.file_name().unwrap_or_default().to_string_lossy();
     let tab = format!("#{}", pr.number);
-    let (repo, place) = (repo.to_string_lossy(), place.to_string_lossy());
-    let name = format!("{tab} {branch}");
-    let ask = ask(pr, blockers);
-    let work = [
-        "--", "/bin/sh", "-c", SCRIPT, "sift", &place, branch, &name, &ask, &claude,
-    ];
+    let args = start.args(pr, blockers, &claude);
+    let repo = repo.to_string_lossy();
+    let work: Vec<&str> = (["--", "/bin/sh", "-c", SCRIPT, "sift"].into_iter())
+        .chain(args.iter().map(String::as_str))
+        .collect();
     let Some(rex) = rex() else {
         terminal(&repo, &work[1..])?;
         return Ok("Terminal".into());
@@ -252,56 +218,5 @@ mod tests {
         let tabs = serde_json::json!({ "windows": [{ "window_id": "w1", "label": "#12" }, { "window_id": "w2", "label": "#1" }] });
         assert_eq!(tab_called(&tabs, "#1").as_deref(), Some("w2"));
         assert_eq!(tab_called(&tabs, "#2"), None);
-    }
-
-    /// Runs the real script with a stand-in for Claude Code.
-    #[test]
-    fn the_script_sets_up_the_branch_and_passes_text_as_it_is() {
-        use std::os::unix::fs::PermissionsExt;
-        let root = std::env::temp_dir().join(format!("sift-handoff-{}", std::process::id()));
-        let _ = fs::remove_dir_all(&root);
-        let (origin, repo, bin) = (root.join("origin"), root.join("repo"), root.join("bin"));
-        for d in [&origin, &bin] {
-            fs::create_dir_all(d).unwrap();
-        }
-        let who = ["-c", "user.name=a", "-c", "user.email=a@example.com"];
-        git(&origin, &["init", "-q", "-b", "main"]).unwrap();
-        git(
-            &origin,
-            &[&who[..], &["commit", "-q", "--allow-empty", "-m", "x"]].concat(),
-        )
-        .unwrap();
-        git(&origin, &["branch", "feat/a"]).unwrap();
-        let (from, to) = (origin.to_string_lossy(), repo.to_string_lossy());
-        git(&root, &["clone", "-q", "--single-branch", &from, &to]).unwrap();
-        let fake = bin.join("claude");
-        fs::write(
-            &fake,
-            "#!/bin/sh\npwd\ngit branch --show-current\nprintf '%s|' \"$@\"\n",
-        )
-        .unwrap();
-        fs::set_permissions(&fake, fs::Permissions::from_mode(0o755)).unwrap();
-        let place = repo.join(".claude/worktrees/pr-1");
-        let text = "it's $(touch hacked) `id`\n\"two\"";
-        // The second time, the folder is already there.
-        for _ in 0..2 {
-            let out = Command::new("/bin/sh")
-                .current_dir(&repo)
-                .env("PATH", format!("{}:/usr/bin:/bin", bin.display()))
-                .args(["-c", SCRIPT, "sift"])
-                .arg(&place)
-                .args(["feat/a", "#1 a", text])
-                .arg(&fake)
-                .output()
-                .unwrap();
-            let said = String::from_utf8_lossy(&out.stdout);
-            assert!(
-                said.ends_with(&format!("/pr-1\nfeat/a\n--name|#1 a|{text}|")),
-                "{said}{}",
-                String::from_utf8_lossy(&out.stderr)
-            );
-        }
-        assert!(!repo.join("hacked").exists() && !place.join("hacked").exists());
-        fs::remove_dir_all(&root).unwrap();
     }
 }
