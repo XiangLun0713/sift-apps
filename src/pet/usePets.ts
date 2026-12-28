@@ -77,8 +77,11 @@ export function usePets() {
   const update = (to: (k: Kept) => Kept) => setKept((k) => to(cleanKept(k)));
   const change = (look: Look) =>
     update((k) => ({ ...k, own: k.own.map((p) => (p.id === pet.id ? { ...look, id: p.id } : p)) }));
+  /** The last number given, because several can be added before Sift is drawn again. */
+  const given = useRef(0);
   const newId = () => {
-    const id = nextId(removed ? [...own, removed.pet] : own);
+    const id = Math.max(nextId(removed ? [...own, removed.pet] : own), given.current + 1);
+    given.current = id;
     // The number of one you removed is used again.
     isOwn('pets', id);
     return id;

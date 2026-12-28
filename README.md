@@ -116,9 +116,10 @@ Then it asks which repositories to show, and when Claude may read them. You can 
 - Every part is a panel. Drag it by its name to the left, the middle, the right or the bottom, or use the menu beside the name. Start from one of six layouts under `L`, keep your own under a name, and share one as a code. What you move while you are in a PR is kept for its repository and comes back when you go into one again. Going past PRs in the list moves nothing.
 - Every key can be changed, or start from Vim or Gmail keys.
 - Plugins: one function that gets a pull request and gives back what to show, in a panel of its own, in the list, in the code or in the brief. It has no network, no files and no way to act, and macOS itself holds it to that.
-- A marketplace of plugins, layouts and pets that others made. You read all of a plugin's code before you add it, it starts off, and nothing updates by itself.
+- A workspace is a name for the way you work: layout, plugins, sync times, density and pet. Save what you have now as one in `⌘K`, and go from one to another in a single press. Sift never switches by itself, and a workspace can't hold what lets Sift do more, such as the repositories you allow.
+- A marketplace of plugins, layouts, pets and workspaces that others made. You read all of a plugin's code before you add it, it starts off, and nothing updates by itself.
 - Send in your own, once you turn that on. You see every letter first, and Sift refuses keys and names from your pull requests.
-- A pet, if you want one. It tells you what is worth stopping for, in Sift or on the desktop, and you can design your own.
+- A pet, if you want one. It tells you what is worth stopping for, in Sift or on the desktop, and you can design your own. Up to three more can go out with it.
 
 ## Keys
 

@@ -1,0 +1,111 @@
+import { isPart, isRecord, KEYS, MIXED, PART_IDS, type PartId, partOf, PARTS, STARTS } from './parts';
+
+/** What you have without any workspace of your own. Its settings are where they always were, so an older Sift finds them. */
+export const USUAL = 'usual';
+export type Space = { id: string; name: string; holds: PartId[] };
+/** With Usual. */
+export const MOST = 20;
+/** `unsaved` holds the sync times that Sift still goes by, when those of the workspace you are in could not be saved. */
+export type Index = { at: string; all: Space[]; unsaved: unknown };
+
+const INDEX = 'sift.spaces';
+const placeOf = (id: string, key: string) => (id === USUAL ? `sift.${key}` : `sift.space.${id}.${key}`);
+const parse = (text: string | null): unknown => {
+  if (text === null) return undefined;
+  try {
+    return JSON.parse(text);
+  } catch {
+    return undefined;
+  }
+};
+const get = (id: string, key: string) => parse(localStorage.getItem(placeOf(id, key)));
+/** Keeps what belongs to this workspace alone, as it is. */
+export const put = (id: string, key: string, value: unknown) =>
+  localStorage.setItem(placeOf(id, key), JSON.stringify(value));
+
+function toIndex(raw: unknown): Index {
+  const { at, all, unsaved } = isRecord(raw) ? raw : {};
+  const spaces = (Array.isArray(all) ? all : []).flatMap((s: unknown) =>
+    isRecord(s) && typeof s.id === 'string' && s.id !== USUAL && typeof s.name === 'string' && Array.isArray(s.holds)
+      ? [{ id: s.id, name: s.name, holds: s.holds.filter(isPart) }]
+      : [],
+  );
+  return { at: spaces.some((s) => s.id === at) ? (at as string) : USUAL, all: spaces, unsaved: unsaved ?? null };
+}
+let last: { text: string | null; index: Index } | undefined;
+/** Your own workspaces, and the one you are in. */
+export function index(): Index {
+  const text = localStorage.getItem(INDEX);
+  if (last?.text !== text) last = { text, index: toIndex(parse(text)) };
+  return last!.index;
+}
+export const setIndex = (next: Partial<Index>) => localStorage.setItem(INDEX, JSON.stringify({ ...index(), ...next }));
+
+/** The workspace whose word counts for this part: `id` itself, or Usual when it leaves the part out. */
+export const holderOf = (id: string, part: PartId) =>
+  index().all.some((s) => s.id === id && s.holds.includes(part)) ? id : USUAL;
+const usualOf = (key: string) => get(USUAL, key) ?? STARTS[key]?.((k) => get(USUAL, k));
+
+/** A setting as the workspace you are in has it, or another one. Undefined when nothing was kept that can be read. */
+export function load(key: string, id = index().at): unknown {
+  const part = partOf(key);
+  const holder = part ? holderOf(id, part) : USUAL;
+  if (holder === USUAL) return get(USUAL, key);
+  const mine = get(holder, key);
+  const mixed = MIXED[key];
+  return mixed ? mixed.join(usualOf(key), mine) : mine;
+}
+/** The same, and what Sift starts with when there is nothing. */
+export const valueOf = (key: string, id: string) => load(key, id) ?? usualOf(key);
+
+export function store(key: string, value: unknown, id = index().at) {
+  const part = partOf(key);
+  const holder = part ? holderOf(id, part) : USUAL;
+  const mixed = MIXED[key];
+  if (holder === USUAL || !mixed) return put(holder, key, value);
+  const usual = usualOf(key);
+  const next = mixed.split(usual, value, get(holder, key));
+  if (JSON.stringify(next.usual) !== JSON.stringify(usual)) put(USUAL, key, next.usual);
+  put(holder, key, next.mine);
+}
+
+/** The sync times of a workspace while you are in another one. */
+export const timesOf = (id: string) => get(id, 'sync-of-space');
+export const keepTimes = (id: string, times: unknown) => put(id, 'sync-of-space', times);
+
+const ownKeys = (id: string) => [...KEYS, 'sync-of-space'].map((k) => placeOf(id, k));
+/** Has `to` hold the same as `from` in all that it holds. */
+export function copyInto(from: string, to: string) {
+  for (const part of PART_IDS.filter((p) => holderOf(to, p) === to)) {
+    const holder = holderOf(from, part);
+    for (const key of PARTS[part].keys) {
+      const value = holder === USUAL ? usualOf(key) : get(holder, key);
+      const mixed = holder === USUAL && MIXED[key];
+      put(to, key, mixed ? mixed.split(value, value, {}).mine : value);
+    }
+  }
+}
+/** Everything kept for one workspace, taken away. Gives back what puts it there again. */
+export function takeAway(id: string) {
+  const was = ownKeys(id).map((k) => [k, localStorage.getItem(k)] as const);
+  for (const [k] of was) localStorage.removeItem(k);
+  return () => {
+    for (const [k, text] of was) if (text !== null) localStorage.setItem(k, text);
+  };
+}
+/** A plugin whose file is gone is off in every other workspace too, or a later file of that name could run unasked. */
+export function dropPlugins(there: string[]) {
+  for (const { id } of [{ id: USUAL }, ...index().all]) {
+    if (id === holderOf(index().at, 'plugins') || holderOf(id, 'plugins') !== id) continue;
+    const on = get(id, 'plugins');
+    const only = get(id, 'only');
+    if (Array.isArray(on) && on.some((p) => !there.includes(p)))
+      put(
+        id,
+        'plugins',
+        on.filter((p) => there.includes(p)),
+      );
+    if (isRecord(only) && Object.keys(only).some((p) => !there.includes(p)))
+      put(id, 'only', Object.fromEntries(Object.entries(only).filter(([p]) => there.includes(p))));
+  }
+}
