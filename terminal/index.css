@@ -10,8 +10,8 @@ body {
   margin: 0;
 }
 body {
-  display: grid;
-  grid-template-rows: auto minmax(0, 1fr);
+  display: flex;
+  flex-direction: column;
   overflow: hidden;
   background: var(--src);
   color: var(--ink);
@@ -49,12 +49,12 @@ button {
 
 #top {
   display: flex;
-  /* In a narrow panel, whose code you run still has to be there in full. */
+  /* In a narrow panel, whose code you run still has to be there in full. As a row of a grid it was cut off on a Mac. */
+  flex: none;
   flex-wrap: wrap;
   align-items: center;
   gap: var(--space-half) var(--space-3);
   min-height: 2.2rem;
-  overflow: hidden;
   font-size: var(--type-note-size);
   white-space: nowrap;
 }
@@ -103,6 +103,7 @@ button {
 
 #room {
   position: relative;
+  flex: 1;
   min-height: 0;
 }
 .screen {

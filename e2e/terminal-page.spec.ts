@@ -186,6 +186,18 @@ test('what a program writes opens no link, takes no clipboard and names no windo
   expect(await page.evaluate(() => (window as { wrong?: string }).wrong)).toBeUndefined();
 });
 
+test('whose code you run is there in full, however narrow the panel gets', async ({ sift, page }) => {
+  await started(sift, page);
+  const author = page.locator('#author');
+  for (const width of [1100, 450, 700, 320]) {
+    await page.setViewportSize({ width, height: 250 });
+    await expect(author).toHaveText('kim wrote this PR. Its code runs with your rights.');
+    const [line, room] = await Promise.all([author.boundingBox(), page.locator('#room').boundingBox()]);
+    expect(line!.y + line!.height, `${width} wide`).toBeLessThanOrEqual(room!.y + 1);
+    expect(await author.evaluate((e) => e.scrollWidth <= e.clientWidth), `${width} wide`).toBe(true);
+  }
+});
+
 test('it follows the look of Sift, and fits its box', async ({ sift, page }) => {
   await started(sift, page);
   const cols = async () => ((await sift.calls('terminal_size')).at(-1)?.size as { cols: number }).cols;
