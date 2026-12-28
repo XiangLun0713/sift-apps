@@ -3,6 +3,7 @@
 mod engine;
 mod kept;
 mod shape;
+mod wall;
 
 use crate::{
     app::{config_file, log, ours},

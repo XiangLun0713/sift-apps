@@ -239,6 +239,18 @@ fn the_places_are_read_once_for_each_version_of_the_code() {
     assert_eq!(started.get(), 1);
 }
 
+/// The wall may stand once Sift is opened again, so this must not be kept.
+#[cfg(target_os = "macos")]
+#[test]
+fn places_that_a_missing_wall_hid_are_asked_for_again() {
+    use crate::plugins::engine::tests::walled_already;
+    let store = Store::memory();
+    let said = fills(&store, WORD, true, &mut Runner::new(WORD, walled_already));
+    assert!(said.unwrap_err().contains("did not lock the plugin in"));
+    let said = fills(&store, WORD, true, &mut Runner::new(WORD, as_child));
+    assert_eq!(said, Ok(vec![Place::List]));
+}
+
 #[test]
 fn a_plugin_cannot_change_its_places_from_one_time_to_the_next() {
     let (store, prs) = queue(1);
