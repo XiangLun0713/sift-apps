@@ -313,6 +313,24 @@ test('one you remove comes back whole with Undo, until you leave the page', asyn
   await expect(line(sift, 'Beta')).toHaveCount(0);
 });
 
+test('the list stays where it is when the preview below it gets shorter', async ({ sift, page }) => {
+  await sift.open();
+  await sift.settings('Plugins');
+  const quiet = line(sift, 'sift/Stay quiet');
+  await expect(sift.brief).toContainText('And 3 more');
+  await quiet.locator('button.what').click();
+  // At the end of the page, where a shorter page has less to scroll.
+  await sift.brief.evaluate((e) => {
+    e.scrollTop = e.scrollHeight;
+  });
+  const top = () => quiet.evaluate((e) => e.getBoundingClientRect().top);
+  const before = await top();
+  await expect(sift.brief).toContainText('And 3 more');
+  await page.clock.runFor(1_000);
+  await expect(sift.brief).toContainText('It has nothing to say about this PR');
+  expect(await top()).toBe(before);
+});
+
 test('a plugin that works in one repository shows and runs nowhere else', async ({ sift, page }) => {
   const says = {
     all: { panel: [{ text: 'Panel' }], list: ['word'], code: [{ path: 'src/other.ts', line: 2, text: 'Mark' }] },

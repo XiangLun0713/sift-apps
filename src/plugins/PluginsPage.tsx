@@ -66,6 +66,16 @@ export function PluginList({ plugins, sift }: Props) {
   );
 }
 
+/** The preview never gets shorter while the page is open. At the end of the page that would pull the list down under the mouse. */
+function keepRoom(box: HTMLElement | null) {
+  if (!box) return;
+  const grown = new ResizeObserver(() => {
+    box.style.minHeight = `${box.getBoundingClientRect().height}px`;
+  });
+  grown.observe(box);
+  return () => grown.disconnect();
+}
+
 /** Runs what you are writing, once you stop typing for a moment. */
 function Try({ plugins: { box }, pr }: { plugins: Plugins; pr: Pr }) {
   const { writing, said, saved } = box;
@@ -78,8 +88,14 @@ function Try({ plugins: { box }, pr }: { plugins: Plugins; pr: Pr }) {
     const t = setTimeout(() => setStill(code), 300);
     return () => clearTimeout(t);
   }, [code]);
-  if (!writing.source.trim()) return <p className="mid">Write a function first.</p>;
-  if (still === undefined) return <p className="mid">Getting it ready</p>;
-  if (still === null) return <p className="mid">This cannot be read yet. The errors stand under the code.</p>;
-  return <Tried key={pr.key} code={still} pr={pr} />;
+  const shown = !writing.source.trim() ? (
+    <p className="mid">Write a function first.</p>
+  ) : still === undefined ? (
+    <p className="mid">Getting it ready</p>
+  ) : still === null ? (
+    <p className="mid">This cannot be read yet. The errors stand under the code.</p>
+  ) : (
+    <Tried key={pr.key} code={still} pr={pr} />
+  );
+  return <div ref={keepRoom}>{shown}</div>;
 }
