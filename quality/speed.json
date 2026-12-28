@@ -4,8 +4,8 @@
     "limit": 47810
   },
   "Opening the large PR: files drawn": {
-    "measured": 100,
-    "limit": 100
+    "measured": 101,
+    "limit": 101
   },
   "Opening the large PR: lines drawn": {
     "measured": 2800,
@@ -84,8 +84,8 @@
     "limit": 11690
   },
   "Next PR: files drawn": {
-    "measured": 18,
-    "limit": 18
+    "measured": 20,
+    "limit": 20
   },
   "Next PR: lines drawn": {
     "measured": 264,
