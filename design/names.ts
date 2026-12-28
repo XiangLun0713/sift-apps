@@ -1,8 +1,7 @@
 import base from '../src/tokens/base.tokens.json';
 import compact from '../src/tokens/compact.tokens.json';
 import { contrast, over } from '../src/tokens/contrast';
-import dark from '../src/tokens/dark.tokens.json';
-import light from '../src/tokens/light.tokens.json';
+import { NAMES, SIFT, WORDS } from '../src/tokens/own';
 
 export type Named = { name: string; light: string; dark: string; use: string };
 type Group = { [name: string]: unknown };
@@ -10,10 +9,8 @@ type Group = { [name: string]: unknown };
 /** As scripts/tokens.ts writes a value. That one needs Bun, and this runs in the page. A test holds them together. */
 function text(value: unknown): string {
   if (Array.isArray(value)) return value.map((f: string) => (f.includes(' ') ? `"${f}"` : f)).join(', ');
-  const v = value as { hex?: string; alpha?: number; value?: number; unit?: string };
-  if (!v.hex) return `${v.value}${v.unit}`;
-  const alpha = Math.round((v.alpha ?? 1) * 255);
-  return alpha < 255 ? `${v.hex}${alpha.toString(16).padStart(2, '0')}` : v.hex;
+  const v = value as { value: number; unit: string };
+  return `${v.value}${v.unit}`;
 }
 function walk(group: Group, path: string[]): [name: string, value: string, use: string][] {
   if (group.$value !== undefined)
@@ -25,12 +22,11 @@ function walk(group: Group, path: string[]): [name: string, value: string, use: 
 const same = (group: Group, path: string[]): Named[] =>
   walk(group, path).map(([name, value, use]) => ({ name, light: value, dark: value, use }));
 
-const night = new Map(walk(dark.color, []).map(([name, value]) => [name, value]));
-export const COLOURS: Named[] = walk(light.color, []).map(([name, value, use]) => ({
-  name,
-  light: value,
-  dark: night.get(name) ?? '',
-  use,
+export const COLOURS: Named[] = NAMES.map((n) => ({
+  name: `--${n}`,
+  light: SIFT.light[n],
+  dark: SIFT.dark[n],
+  use: WORDS[n],
 }));
 const close = new Map(walk(compact.space, ['space']).map(([name, value]) => [name, value]));
 /** What each space is in compact. */

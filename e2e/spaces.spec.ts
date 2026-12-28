@@ -436,3 +436,49 @@ for (const text of [10, 18])
     await page.getByRole('menuitem', { name: /^Workspace:/ }).click();
     await expect(sheet(sift)).toBeVisible();
   });
+
+test('a workspace has its own two looks, and one you make is there in all of them', async ({ sift, page }) => {
+  const ground = () => page.evaluate(() => getComputedStyle(document.body).backgroundColor);
+  const usual = 'rgb(25, 25, 27)';
+  const pandan = 'rgb(18, 32, 26)';
+  const tile = (name: string) => sift.brief.locator('.looks .tiles').getByRole('button', { name });
+  await sift.open();
+  await save(sift, 'Night');
+  await sift.settings('Appearance');
+  await tile('Pandan').click();
+  expect(await ground()).toBe(pandan);
+  await goTo(sift, 'Usual');
+  expect(await ground()).toBe(usual);
+  await sift.brief.getByRole('button', { name: 'Make your own' }).click();
+  await sift.brief.getByRole('textbox', { name: 'Name of the look' }).fill('Sea');
+  // One you are making stays when you go to another workspace.
+  await goTo(sift, 'Night');
+  await expect(sift.brief.getByRole('textbox', { name: 'Name of the look' })).toHaveValue('Sea');
+  await goTo(sift, 'Usual');
+  await sift.brief.getByRole('button', { name: 'Save', exact: true }).click();
+  await expect(tile('Sea')).toHaveAttribute('aria-pressed', 'true');
+  await goTo(sift, 'Night');
+  await expect(tile('Pandan')).toHaveAttribute('aria-pressed', 'true');
+  await expect(tile('Sea')).toBeVisible();
+  await restart(page);
+  expect(await ground()).toBe(pandan);
+});
+
+test('the looks of a workspace from a code are added once, and used when you go there', async ({ sift, page }) => {
+  const look = (theme: 'light' | 'dark', win: string) => ({ name: 'Sea', for: theme, colours: { win } });
+  const sea = toCode({ name: 'Sea', looks: { light: look('light', '#e0f0ff'), dark: look('dark', '#102030') } });
+  await sift.open();
+  await act(sift, 'Save as a workspace');
+  for (const name of ['Sea', 'Sea 2']) {
+    await button(sift, 'Add one from a code').click();
+    await codeBox(sift).fill(sea);
+    await expect(sheet(sift).locator('.came')).toContainText('Looks Sea and Sea');
+    await button(sift, 'Add').click();
+    await expect(sheet(sift).locator('.spacelist b', { hasText: name }).last()).toHaveText(name);
+  }
+  await sheet(sift).locator('.spacelist b', { hasText: 'Sea 2' }).click();
+  await expect.poll(() => page.evaluate(() => getComputedStyle(document.body).backgroundColor)).toBe('rgb(16, 32, 48)');
+  const kept = await page.evaluate(() => JSON.parse(localStorage.getItem('sift.looks')!));
+  expect(kept.own.map((l: { name: string }) => l.name)).toEqual(['Sea', 'Sea 2']);
+  expect(kept.dark).toBe('sift-dark');
+});

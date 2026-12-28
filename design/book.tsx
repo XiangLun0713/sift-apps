@@ -1,8 +1,9 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import '../src/tokens/tokens.css';
+import { BUILT, OWN } from '../src/themes/built';
 import './book.css';
-import { type At, read, TEXT, WIDTH, write } from './address';
+import { type At, read, ROOM, TEXT, WIDTH, write } from './address';
 import { PARTS } from './stories';
 import type { Part, Story } from './story';
 
@@ -114,6 +115,29 @@ function Book() {
             <option value="light">Light</option>
             <option value="dark">Dark</option>
           </select>
+        </label>
+        <label>
+          Look
+          <select value={at.look} onChange={(e) => look({ look: e.target.value })}>
+            <option value="">Sift's own</option>
+            {BUILT.filter((l) => l !== OWN[l.for]).map((l) => (
+              <option key={l.id} value={l.id}>
+                {l.name}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label>
+          Room
+          <input
+            type="range"
+            min={ROOM.least}
+            max={ROOM.most}
+            step={5}
+            value={at.room}
+            onChange={(e) => look({ room: Number(e.target.value) })}
+          />
+          <output>{at.room} %</output>
         </label>
         <label>
           Density

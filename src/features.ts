@@ -21,6 +21,7 @@ import { readingAids } from './reading-aids/feature';
 import { service } from './service';
 import { spaces } from './spaces';
 import { stack } from './stack';
+import { themes } from './themes';
 
 /**
  * One line for each feature. A feature itself imports from `feature.ts`, never from here, or neither could load.
@@ -48,6 +49,7 @@ export const FEATURES: Feature[] = [
   doors,
   allowed,
   pages,
+  themes,
   news,
   readingAids,
   service,

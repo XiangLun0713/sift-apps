@@ -16,6 +16,14 @@ Change a value in the JSON files of `src/tokens/`, then run `bun run tokens`. `b
 - Text has a contrast of at least 4.5 to 1 on every ground it stands on (WCAG 2.2, level AA). `src/tokens/contrast.test.ts` holds the list of grounds.
 - A rule that paints `--sel`, `--addn` or `--deln` also sets `--dim: var(--mid)`, or small notes on it are too pale.
 
+## Looks
+
+A look is a short list of values for the names in `src/tokens/`, and a backdrop. `src/themes/look.ts` says what it can hold, and drops the rest. `src/themes/solve.ts` works out what it leaves out, and mends what could not be read.
+
+- A new colour name needs a line in `src/tokens/stands.ts` when text is written in it or on it. Then every look is held to it.
+- Only the title bar, the list, the panels and the code let the backdrop through. Paint a new ground with `--win`, `--side`, `--src` or `--raise`, and it is solid.
+- Look at your part with `&look=pasar-malam&room=125` in the design book.
+
 ## Type
 
 - Sans for Sift, mono for code. Serif means that Claude wrote it.

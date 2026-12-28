@@ -206,6 +206,7 @@ mod tests {
         "permissions",
         "answer_permission",
         "weighed",
+        "wants_solid",
     ];
 
     fn args(command: &str, repo: &str) -> Value {

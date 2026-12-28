@@ -8,6 +8,8 @@ import { PetArt } from '../pet/PetArt';
 import { useSetting } from '../settings';
 import { fromCode as toSpace } from '../spaces/code';
 import { SpaceHolds } from '../spaces/SpaceHolds';
+import { fromCode as toTheme } from '../themes/code';
+import { LookPic } from '../themes/LookPic';
 import { differs } from './differs';
 import type { Item } from './item';
 import type { Kind } from './kinds';
@@ -23,6 +25,10 @@ const Layout = ({ code }: { code: string }) => {
   return layout && <Holds layout={layout} />;
 };
 
+const Theme = ({ code }: { code: string }) => {
+  const look = toTheme(code);
+  return look && <LookPic look={look} />;
+};
 const Workspace = ({ code }: { code: string }) => {
   const space = toSpace(code);
   return space && <SpaceHolds space={space} />;
@@ -42,6 +48,11 @@ const LOOKS: Record<Kind, (text: string) => ReactNode> = {
   layouts: (text) => (
     <div className="itemlook lays">
       <Layout code={text} />
+    </div>
+  ),
+  themes: (text) => (
+    <div className="itemlook">
+      <Theme code={text} />
     </div>
   ),
   pets: (text) => (

@@ -162,4 +162,6 @@ fn a_code_that_cannot_be_opened_stays_here() {
     ] {
         assert!(in_code(text).is_empty(), "{text}");
     }
+    let real = include_str!("../../../marketplace/themes/hujan/code.txt");
+    assert_eq!(look(&names(), "Title", real), []);
 }
