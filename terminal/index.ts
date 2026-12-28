@@ -173,6 +173,10 @@ addEventListener('focus', () => {
   focus();
 });
 addEventListener('keydown', key, true);
+// Beside a button there is nothing to press, and the cursor would leave the shell.
+addEventListener('mousedown', (e) => {
+  if (e.target instanceof Element && e.target.closest('#top') && !e.target.closest('button')) e.preventDefault();
+});
 // What an input method writes comes without a key.
 addEventListener('beforeinput', (e) => !shows && e.preventDefault(), true);
 addEventListener(

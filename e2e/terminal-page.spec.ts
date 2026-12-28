@@ -41,6 +41,7 @@ const started = async (sift: Sift, page: Page) => {
 
 test('Tab, esc and A belong to the shell, and two keys lead back to Sift', async ({ sift, page }) => {
   await started(sift, page);
+  await page.locator('#author').click();
   await page.clock.runFor(300);
   for (const key of ['a', 'Tab', 'Escape', 'Control+c']) await sift.press(key);
   await expect.poll(() => typed(sift)).toBe('a\t\u001b\u0003');
