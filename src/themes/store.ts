@@ -1,0 +1,148 @@
+import { listen } from '@tauri-apps/api/event';
+import { useSyncExternalStore } from 'react';
+import { read } from '../settings';
+import { BUILT, isBuilt, nameOfNew, OWN } from './built';
+import { clean, cleanSaved, type Look, MOST, plainLook, type Saved } from './look';
+import { paint } from './paint';
+import { type Choice, cleanChoice, type Theme, themeOf } from './theme';
+
+const THEME = 'theme';
+const LOOKS = 'looks';
+/** Your own looks, and the one for a light and for a dark Sift. */
+export type Looks = { own: Saved[]; light: string; dark: string };
+/** One you are making or changing. Without an id it is new. */
+export type Draft = { id: string | null; look: Look };
+
+/** Always something that can be shown: a look that is gone gives Sift's own. */
+export function cleanLooks(raw: unknown): Looks {
+  const { own, light, dark } = (raw && typeof raw === 'object' ? raw : {}) as Record<string, unknown>;
+  const saved = cleanSaved(own);
+  const pick = (id: unknown, theme: Theme) =>
+    [...BUILT, ...saved].find((l) => l.id === id && l.for === theme)?.id ?? OWN[theme].id;
+  return { own: saved, light: pick(light, 'light'), dark: pick(dark, 'dark') };
+}
+
+let choice: Choice = 'dark';
+let mac: Theme = 'dark';
+let looks: Looks = cleanLooks(null);
+let draft: Draft | null = null;
+let count = 0;
+const heard = new Set<() => void>();
+
+export const looksNow = () => looks;
+export const draftNow = () => draft;
+export const allLooks = () => [...BUILT, ...looks.own];
+const find = (id: string) => allLooks().find((l) => l.id === id);
+export const themeNow = (): Theme => draft?.look.for ?? themeOf(choice, mac);
+export const lookNow = (): Saved => find(looks[themeNow()]) ?? OWN[themeNow()];
+/** What is on screen: the one you are making, or else the one you chose. */
+export const shownNow = (): Look => draft?.look ?? lookNow();
+
+let painted: Look | undefined;
+/** The one place that decides. It paints before anyone is told, so nothing is drawn in the colours of before. */
+function decide() {
+  document.documentElement.dataset.theme = themeNow();
+  const look = shownNow();
+  if (look !== painted) paint(look);
+  painted = look;
+  count++;
+  for (const f of heard) f();
+}
+const macIs = (theme: Theme) => {
+  if (theme === mac) return;
+  mac = theme;
+  decide();
+};
+
+/** Called once, before anything is drawn. */
+export function startTheme() {
+  const night = matchMedia('(prefers-color-scheme: dark)');
+  choice = cleanChoice(read<unknown>(THEME, null));
+  looks = cleanLooks(read<unknown>(LOOKS, null));
+  mac = night.matches ? 'dark' : 'light';
+  decide();
+  night.addEventListener('change', (e) => macIs(e.matches ? 'dark' : 'light'));
+  // A page that nobody sees may not be told by the browser until it is drawn again, and the pet outside follows it.
+  void listen<Theme>('tauri://theme-changed', (e) => macIs(e.payload)).catch(() => {});
+}
+
+const keep = (key: string, value: unknown) => localStorage.setItem(`sift.${key}`, JSON.stringify(value));
+export function chooseTheme(next: Choice) {
+  keep(THEME, next);
+  choice = next;
+  draft = null;
+  decide();
+}
+/** The other one of what you see, which is then a choice of your own. */
+export const flipTheme = () => chooseTheme(themeNow() === 'dark' ? 'light' : 'dark');
+
+/** Keeps it first: when that fails, nothing on screen says that it was kept. */
+export function setLooks(next: Looks) {
+  keep(LOOKS, next);
+  looks = next;
+  draft = null;
+  decide();
+}
+export const chooseLook = ({ id, for: theme }: Saved) => setLooks({ ...looks, [theme]: id });
+/** Chooses it and shows it, also when Sift is light and it is a dark one. */
+export function wear(look: Saved) {
+  chooseLook(look);
+  if (themeNow() !== look.for) chooseTheme(look.for);
+}
+export const backToOwn = () => setLooks({ ...looks, light: OWN.light.id, dark: OWN.dark.id });
+
+export const isFull = () => looks.own.length >= MOST;
+const newId = () => `own-${crypto.randomUUID()}`;
+/** A new one starts from the one you use. Changing one that comes with Sift makes a copy. */
+export function startDraft(from: Saved, change: boolean) {
+  const same = change && !isBuilt(from.id);
+  draft = { id: same ? from.id : null, look: same ? plainLook(from) : { ...plainLook(from), name: nameOfNew(from) } };
+  decide();
+}
+export function setDraft(part: Partial<Look>) {
+  if (!draft) return;
+  draft = { ...draft, look: clean({ ...draft.look, ...part }) ?? draft.look };
+  decide();
+}
+/** The name while you type it, which may be empty or end in a space until it is saved. */
+export function nameDraft(name: string) {
+  if (!draft) return;
+  draft = { ...draft, look: { ...draft.look, name } };
+  decide();
+}
+/** Goes on with one that was cancelled. */
+export function resume(was: Draft) {
+  draft = was;
+  decide();
+}
+export function dropDraft() {
+  draft = null;
+  decide();
+}
+export function saveDraft() {
+  const look = draft && clean(draft.look);
+  if (!draft || !look) return;
+  const { id } = draft;
+  if (id) return setLooks({ ...looks, own: looks.own.map((l) => (l.id === id ? { ...look, id } : l)) });
+  add(look, true);
+}
+/** Keeps one more. It is not used until you choose it, unless it is one you made here. */
+export function add(look: Look, use = false): Saved {
+  if (isFull()) throw new Error(`${MOST} looks of your own is the most. Remove one first.`);
+  const saved = { ...look, id: newId() };
+  setLooks({ ...looks, own: [...looks.own, saved], ...(use && { [look.for]: saved.id }) });
+  return saved;
+}
+export const removeLook = (id: string) => setLooks(cleanLooks({ ...looks, own: looks.own.filter((l) => l.id !== id) }));
+
+export const subscribe = (f: () => void) => {
+  heard.add(f);
+  return () => void heard.delete(f);
+};
+export function useTheme() {
+  const theme = useSyncExternalStore(subscribe, themeNow);
+  const chosen = useSyncExternalStore(subscribe, () => choice);
+  return { theme, chosen };
+}
+/** Draws again when anything about how Sift looks is another. */
+export const useLooks = () => useSyncExternalStore(subscribe, () => count);

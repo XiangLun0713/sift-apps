@@ -1,6 +1,6 @@
 import { useEffect } from 'react';
 import { useSetting } from '../settings';
-import { chooseTheme, flipTheme, useTheme } from '../themes/theme';
+import { chooseTheme, flipTheme, useTheme } from '../themes/store';
 
 /** How Sift looks on this Mac: sizes, theme, and what is folded away. */
 export function useLook() {

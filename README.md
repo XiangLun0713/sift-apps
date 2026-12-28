@@ -114,9 +114,10 @@ Then it asks which repositories to show, and when Claude may read them. You can 
 **Made yours**
 
 - Every part is a panel. Drag it by its name to the left, the middle, the right or the bottom, or use the menu beside the name. Start from one of six layouts under `L`, keep your own under a name, and share one as a code. What you move while you are in a PR is kept for its repository and comes back when you go into one again. Going past PRs in the list moves nothing.
+- Light, dark, or the same as your Mac, each with a look of its own: change the colours, corners, fonts and room, and put a gradient, a drawing, emoji or a picture behind the panels. Whatever you pick, text stays readable and red still means high risk. Share a look as a code.
 - Every key can be changed, or start from Vim or Gmail keys.
 - Plugins: one function that gets a pull request and gives back what to show, in a panel of its own, in the list, in the code or in the brief. It has no network, no files and no way to act, and macOS itself holds it to that.
-- A marketplace of plugins, layouts and pets that others made. You read all of a plugin's code before you add it, it starts off, and nothing updates by itself.
+- A marketplace of plugins, layouts, looks and pets that others made. You read all of a plugin's code before you add it, it starts off, and nothing updates by itself.
 - A pet, if you want one. It tells you what is worth stopping for, in Sift or on the desktop, and you can design your own.
 
 ## Keys

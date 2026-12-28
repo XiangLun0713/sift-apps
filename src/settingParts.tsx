@@ -42,20 +42,30 @@ export const Pick = <T extends string>({ value, names, onPick }: PickProps<T>) =
   </span>
 );
 
-type SizeProps = { value: number; min: number; name: string; onSize(n: number): void };
-export const Size = ({ value, min, name, onSize }: SizeProps) => (
+type SizeProps = {
+  value: number;
+  min: number;
+  max?: number;
+  step?: number;
+  unit?: string;
+  name: string;
+  onSize(n: number): void;
+};
+export const Size = ({ value, min, max = 18, step = 0.5, unit = 'px', name, onSize }: SizeProps) => (
   <>
     <input
       type="range"
       aria-label={name}
       min={min}
-      max={18}
-      step={0.5}
+      max={max}
+      step={step}
       value={value}
-      style={{ '--p': `${((value - min) / (18 - min)) * 100}%` } as React.CSSProperties}
+      style={{ '--p': `${((value - min) / (max - min || 1)) * 100}%` } as React.CSSProperties}
       onChange={(e) => onSize(Number(e.target.value))}
     />
-    <output>{value} px</output>
+    <output>
+      {value} {unit}
+    </output>
   </>
 );
 

@@ -1,0 +1,142 @@
+/* The backdrop stands behind everything, and the panels let a little of it through. Sheets, menus and messages stay solid. */
+#backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+}
+.backing {
+  position: absolute;
+  inset: 0;
+}
+:root[data-backdrop] :is(#bar, .panel:not([data-area='over']) > #list) {
+  background: var(--lit-side);
+}
+:root[data-backdrop] .panel:is([data-panel='brief'], [data-place]:not([data-panel='list'], [data-panel='code'])) {
+  background: var(--lit-win);
+}
+:root[data-backdrop] :is(#diff, .panel[data-place='bottom'] .placed) {
+  background: var(--lit-src);
+}
+
+/* A heading that stays in sight needs a ground of its own, and that would be a bar across the backdrop. */
+:root[data-backdrop] #list .grp {
+  position: relative;
+  background: none;
+}
+
+/* a look in small */
+.lookpic {
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  overflow: hidden;
+  border-radius: var(--radius-medium);
+  background: var(--win);
+  color: var(--ink);
+  font: var(--type-small-size) / 1.45 var(--sans);
+  text-align: start;
+  white-space: nowrap;
+}
+.lookpic > :not(.backing) {
+  position: relative;
+  display: grid;
+  gap: var(--space-half);
+  padding: var(--space-2);
+}
+.lpbrief {
+  background: var(--lit-win);
+}
+.lpfacts {
+  display: flex;
+  gap: var(--space-2);
+}
+.lpfacts > .high {
+  display: inline-flex;
+  gap: var(--space-1);
+  align-items: center;
+  color: var(--high);
+}
+.lpok {
+  color: var(--low);
+}
+.lpsaid {
+  font-family: var(--serif);
+}
+.lpcode {
+  background: var(--lit-src);
+  font-family: var(--mono);
+}
+.lpcode i {
+  color: var(--kw);
+  font-style: normal;
+}
+.lpadd {
+  background: var(--addbg);
+}
+.lpdel {
+  background: var(--delbg);
+}
+
+/* the page */
+.lays.looks {
+  width: auto;
+  max-height: none;
+  overflow: visible;
+  padding-bottom: var(--space-4);
+}
+.setrow.wide .ctl .tiles .mid {
+  margin-top: 0;
+}
+.looks .tiles {
+  width: 100%;
+  margin-top: 0;
+  grid-template-columns: repeat(auto-fill, minmax(12rem, 1fr));
+}
+.looks .came {
+  grid-template-columns: 13rem minmax(0, 1fr) auto;
+}
+.itemlook .lookpic {
+  width: 14rem;
+}
+.colourfield {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+.setrow .ctl .colourfield .field {
+  width: 6.5em;
+}
+.colourfield [aria-invalid='true'] {
+  border-color: var(--high);
+}
+.colourfield input[type='color'] {
+  width: 2.2rem;
+  height: 2.2rem;
+  padding: 0;
+  border: 0;
+  background: none;
+}
+.backpart .ctl {
+  max-width: 100%;
+}
+.backpart.drop {
+  outline: 2px dashed var(--ink);
+}
+.allcolours > summary {
+  padding: var(--space-3) 0;
+  border-top: 1px solid var(--hair);
+  font-weight: 600;
+}
+.lookmended {
+  display: block;
+}
+.lookacts {
+  position: sticky;
+  bottom: -28px;
+  display: flex;
+  gap: var(--space-2);
+  padding: var(--space-3) 0;
+  border-top: 1px solid var(--line);
+  background: var(--win);
+}

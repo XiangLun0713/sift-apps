@@ -4,6 +4,8 @@ import { fromCode as toLayout } from '../panels/code';
 import { Holds } from '../panels/OwnLayouts';
 import { fromCode as toPet } from '../pet/code';
 import { PetArt } from '../pet/PetArt';
+import { fromCode as toTheme } from '../themes/code';
+import { LookPic } from '../themes/LookPic';
 import { differs } from './differs';
 import type { Item } from './item';
 import type { Kind } from './kinds';
@@ -15,6 +17,11 @@ const Pet = ({ code }: { code: string }) => {
 const Layout = ({ code }: { code: string }) => {
   const layout = toLayout(code);
   return layout && <Holds layout={layout} />;
+};
+
+const Theme = ({ code }: { code: string }) => {
+  const look = toTheme(code);
+  return look && <LookPic look={look} />;
 };
 
 /** The thing itself, before it is yours. A plugin is all of its code, and it does not run. */
@@ -31,6 +38,11 @@ const LOOKS: Record<Kind, (text: string) => ReactNode> = {
   layouts: (text) => (
     <div className="itemlook lays">
       <Layout code={text} />
+    </div>
+  ),
+  themes: (text) => (
+    <div className="itemlook">
+      <Theme code={text} />
     </div>
   ),
   pets: (text) => (

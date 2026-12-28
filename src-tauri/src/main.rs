@@ -39,6 +39,7 @@ mod same;
 mod scars;
 mod setup;
 mod since;
+mod solid;
 mod stacks;
 mod store;
 mod taste;

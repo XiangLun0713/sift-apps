@@ -69,8 +69,8 @@ export function MarketPage({ own }: { own: MarketState }) {
     <div className="market">
       <h1>Marketplace</h1>
       <p className="mid">
-        Plugins, layouts and pets that others made. A maintainer of Sift let each of them in. Nothing you add is turned
-        on or chosen until you do that.
+        Plugins, layouts, looks and pets that others made. A maintainer of Sift let each of them in. Nothing you add is
+        turned on or chosen until you do that.
       </p>
       <Pick
         value={kind}

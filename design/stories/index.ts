@@ -1,6 +1,7 @@
 import type { Part } from '../story';
 import { CONTROLS } from './controls';
 import { LISTS } from './lists';
+import { LOOKS } from './looks';
 import { MARKET } from './market';
 import { MARKS } from './marks';
 import { OVERLAYS } from './overlays';
@@ -16,6 +17,7 @@ export const PARTS: Part[] = [
   ...SETTINGS,
   ...MARKS,
   ...LISTS,
+  ...LOOKS,
   ...PLUGINS,
   ...MARKET,
   ...OVERLAYS,

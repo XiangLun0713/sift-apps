@@ -13,7 +13,7 @@ export const market = feature<MarketState>({
     {
       name: 'Browse the marketplace',
       group: 'act',
-      also: 'plugins layouts pets others add share',
+      also: 'plugins layouts looks themes pets others add share',
       run: () => moves.openPage(PAGE),
     },
   ],
