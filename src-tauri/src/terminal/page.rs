@@ -1,6 +1,6 @@
 //! What the page of the terminal can ask for. No other window has these commands, see `who.rs`.
 
-use super::{News, Terminal, folder, is_on, shells, stand, tell};
+use super::{News, Terminal, folder, is_on, settle, shells, stand, tell};
 use crate::{app::ours, feature};
 use serde::{Deserialize, Serialize};
 use shells::{Shell, Size};
@@ -29,6 +29,7 @@ fn terminal_hear(app: AppHandle, terminal: State<'_, Terminal>, out: Channel<New
     terminal.end_all();
     terminal.now().hears(out);
     tell(&app);
+    let _ = settle(&app);
 }
 
 /// Your copy can be there by now, or on another branch.

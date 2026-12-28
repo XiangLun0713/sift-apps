@@ -2,6 +2,7 @@ use super::*;
 use crate::{links::Link, who::may_use};
 use serde_json::json;
 use std::fs;
+use tauri::ipc::Channel;
 
 fn pr(number: u64) -> PrRef {
     PrRef {
@@ -74,6 +75,27 @@ fn it_stands_only_where_a_window_can_have_it() {
     assert!(
         look(12.0).fits() && !look(0.0).fits() && !look(400.0).fits() && !look(f64::NAN).fits()
     );
+}
+
+#[test]
+fn it_shows_once_it_is_drawn_and_on_whole_points() {
+    let mut now = now(None);
+    now.at = Some(At {
+        x: 758.0,
+        y: 607.1,
+        width: 746.0,
+        height: 247.3,
+    });
+    now.shows = true;
+    assert_eq!(now.drawn(), None);
+    now.hears(Channel::new(|_| Ok(())));
+    let whole = At {
+        x: 758.0,
+        y: 607.0,
+        width: 746.0,
+        height: 247.0,
+    };
+    assert_eq!(now.drawn(), Some(whole));
 }
 
 #[test]

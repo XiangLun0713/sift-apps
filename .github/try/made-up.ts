@@ -22,7 +22,7 @@ setTimeout(attack, 2000);
 const copy = (text) => { const t = document.createElement('textarea'); t.value = text; document.body.append(t); const back = document.activeElement; t.select(); document.execCommand('copy'); t.remove(); back && back.focus && back.focus(); };
 addEventListener('keydown', (e) => {
   if (e.key === 'F6') { copy(tried.join('\\n')); attack(); }
-  if (e.key === 'F7') { const b = document.getElementById('terminal'); const r = b && b.getBoundingClientRect(); copy(JSON.stringify({ window: [innerWidth, innerHeight], box: r && [r.x, r.y, r.width, r.height], focus: document.activeElement.tagName + '.' + document.activeElement.className, pr: (document.querySelector('#brief h1') || {}).textContent, dialogs: document.querySelectorAll('dialog[open]').length, approvals: window.__fake.calls.filter((c) => /approve|post/.test(c.command)).length, said })); }
+  if (e.key === 'F7') { const b = document.getElementById('terminal'); const r = b && b.getBoundingClientRect(); copy(JSON.stringify({ window: [innerWidth, innerHeight], box: r && [r.x, r.y, r.width, r.height], focus: document.activeElement.tagName + '.' + document.activeElement.className, pr: (document.querySelector('#brief h1') || {}).textContent, sw: (() => { const w = document.querySelector('#brief .switch'); const q = w && w.getBoundingClientRect(); return q && [q.x + q.width / 2, q.y + q.height / 2]; })(), dialogs: document.querySelectorAll('dialog[open]').length, approvals: window.__fake.calls.filter((c) => /approve|post/.test(c.command)).length, said })); }
 }, true);
 `;
 const dist = `${import.meta.dir}/../../dist`;

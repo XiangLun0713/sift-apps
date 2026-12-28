@@ -20,6 +20,16 @@ impl At {
             .iter()
             .all(|n| n.is_finite() && (0.0..20_000.0).contains(n))
     }
+    /// On whole points. In between, macOS draws a pale line where the page only half covers a pixel.
+    pub(super) fn whole(&self) -> Self {
+        let (x, y) = (self.x.round(), self.y.round());
+        Self {
+            x,
+            y,
+            width: (self.x + self.width).round() - x,
+            height: (self.y + self.height).round() - y,
+        }
+    }
 }
 
 /// The look of Sift, so that the terminal does not stand out from it.
@@ -131,5 +141,11 @@ impl Now {
     }
     pub(super) fn visible(&self) -> Option<At> {
         self.at.filter(|_| self.shows)
+    }
+    /// Where the page is put. It stays out of sight until it is drawn, because an empty one is white.
+    pub(super) fn drawn(&self) -> Option<At> {
+        (self.visible())
+            .filter(|_| self.out.is_some())
+            .map(|at| at.whole())
     }
 }

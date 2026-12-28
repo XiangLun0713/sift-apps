@@ -149,7 +149,7 @@ fn settle(app: &AppHandle) -> Result<(), String> {
     let state = app.state::<Terminal>();
     let (page, at, gone) = {
         let now = state.now();
-        (now.page, now.visible(), now.at.is_none())
+        (now.page, now.drawn(), now.at.is_none())
     };
     if page != Page::Stands {
         return Ok(());
