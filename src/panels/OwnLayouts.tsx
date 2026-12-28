@@ -1,4 +1,4 @@
-import { type KeyboardEvent, useEffect, useRef, useState } from 'react';
+import { type KeyboardEvent, type ReactNode, useEffect, useMemo, useRef, useState } from 'react';
 import { Copy } from '../own/Copy';
 import { fromCode, LONGEST_CODE, START, toCode } from './code';
 import { fromLine, LONGEST_NAME, type Shared } from './layouts';
@@ -7,32 +7,36 @@ import { hasPanel, type LayoutState } from './useLayout';
 
 type Open = 'save' | 'rename' | 'code' | 'share';
 
-function Name({ start, onSave }: { start: string; onSave(name: string): void }) {
+type NameProps = { label?: string; start: string; onSave(name: string): void; children?: ReactNode };
+/** A box for a name, with all of it picked. What stands below it is part of the question. */
+export function Name({ label = 'Name of the layout', start, onSave, children }: NameProps) {
   const [text, setText] = useState(start);
   const box = useRef<HTMLInputElement>(null);
   useEffect(() => box.current?.select(), []);
   return (
     <form
-      className="ask1"
       onSubmit={(e) => {
         e.preventDefault();
         if (text.trim()) onSave(text);
       }}
     >
-      <input
-        ref={box}
-        type="text"
-        className="field"
-        aria-label="Name of the layout"
-        maxLength={LONGEST_NAME}
-        spellCheck={false}
-        autoComplete="off"
-        value={text}
-        onChange={(e) => setText(e.target.value)}
-      />
-      <button type="submit" className="btn sm" disabled={!text.trim()}>
-        Save
-      </button>
+      <div className="ask1">
+        <input
+          ref={box}
+          type="text"
+          className="field"
+          aria-label={label}
+          maxLength={LONGEST_NAME}
+          spellCheck={false}
+          autoComplete="off"
+          value={text}
+          onChange={(e) => setText(e.target.value)}
+        />
+        <button type="submit" className="btn sm" disabled={!text.trim()}>
+          Save
+        </button>
+      </div>
+      {children}
     </form>
   );
 }
@@ -55,21 +59,20 @@ export function Holds({ layout }: { layout: Shared }) {
   );
 }
 
-/** What a pasted code holds. You see it before it is yours. */
-const Came = ({ layout }: { layout: Shared }) => (
-  <div className="came">
-    <Holds layout={layout} />
-    <button type="submit" className="btn sm">
-      Add
-    </button>
-  </div>
-);
-
-function FromCode({ onAdd }: { onAdd(layout: Shared): void }) {
+type CodeProps<T> = {
+  /** What it is the code of. */
+  one: string;
+  start: string;
+  read(text: string): T | null;
+  /** What a pasted code holds. You see it before it is yours. */
+  look(came: T): ReactNode;
+  onAdd(came: T): void;
+};
+export function FromCode<T>({ one, start, read, look, onAdd }: CodeProps<T>) {
   const [text, setText] = useState('');
   const box = useRef<HTMLInputElement>(null);
   useEffect(() => box.current?.focus(), []);
-  const came = fromCode(text);
+  const came = useMemo(() => read(text), [read, text]);
   return (
     <form
       onSubmit={(e) => {
@@ -82,17 +85,24 @@ function FromCode({ onAdd }: { onAdd(layout: Shared): void }) {
           ref={box}
           type="text"
           className="field mono"
-          aria-label="Code of a layout"
-          placeholder={START}
+          aria-label={`Code of a ${one}`}
+          placeholder={start}
           spellCheck={false}
           autoComplete="off"
           value={text}
           onChange={(e) => setText(e.target.value)}
         />
       </div>
-      {came && <Came layout={came} />}
+      {came && (
+        <div className="came">
+          {look(came)}
+          <button type="submit" className="btn sm">
+            Add
+          </button>
+        </div>
+      )}
       <output className="mid">
-        {text.trim() && !came ? `That is not the code of a layout. Copy all of it, from “${START}” to the end.` : ''}
+        {text.trim() && !came ? `That is not the code of a ${one}. Copy all of it, from “${start}” to the end.` : ''}
       </output>
     </form>
   );
@@ -186,7 +196,15 @@ export function OwnLayouts({ layout, toChosen }: { layout: LayoutState; toChosen
           />
         </div>
       )}
-      {open === 'code' && <FromCode onAdd={(l) => done(() => layout.add(l))} />}
+      {open === 'code' && (
+        <FromCode
+          one="layout"
+          start={START}
+          read={fromCode}
+          look={(l) => <Holds layout={l} />}
+          onAdd={(l) => done(() => layout.add(l))}
+        />
+      )}
       <output className="mid">{said}</output>
     </div>
   );

@@ -92,6 +92,9 @@ export function LayoutSheet({ sift, onClose }: { sift: Sift; onClose(): void }) 
       {layout.own && <Newer sift={sift} kind="layouts" id={layout.own.id} />}
       <div className="also">
         <ToMarket sift={sift} kind="layouts" />
+        <button type="button" className="btn sm" onClick={() => sift.spaces.open('save')}>
+          Save as a workspace
+        </button>
       </div>
       {(changed || hidden.length > 0) && (
         <div className="also">
