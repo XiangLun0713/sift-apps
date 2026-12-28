@@ -3,12 +3,12 @@ import { api, type Plugin } from '../api';
 import type { Sift } from '../app/useSift';
 import { startOrder } from '../panels/parts';
 import { lineUp, moveBeside, PLUGIN, SHIPPED } from '../panels/places';
+import type { Made } from '../typed/checker';
 import { type On, runs, stateOf, subscribe, turnOn } from './live';
 import { useAhead } from './useAhead';
+import { useWriting } from './useWriting';
 import { worksOn } from './where';
 
-/** What you are writing. `was` is the code in its file, or null when it has none yet. */
-export type Writing = { name: string; code: string; was: string | null };
 /** A plugin on its page. The id of one of yours is its name. One that comes with Sift can have the same name. */
 export type Listed = Plugin & { id: string; shipped: boolean };
 /** One you removed, with what comes back when you undo that. */
@@ -16,14 +16,6 @@ type Gone = { plugin: Listed; wasOn: boolean; only: string[] | undefined };
 
 const yours = (p: Plugin): Listed => ({ ...p, id: p.name, shipped: false });
 const shipped = (p: Plugin): Listed => ({ ...p, id: SHIPPED + p.name, shipped: true });
-/** To write in one that comes with Sift is to write a copy of it. */
-function copyOf({ name, code }: Plugin, all: Plugin[]): Writing {
-  const free = (n: number): string => {
-    const copy = `${name} copy${n > 1 ? ` ${n}` : ''}`;
-    return all.some((p) => p.name.toLowerCase() === copy.toLowerCase()) ? free(n + 1) : copy;
-  };
-  return { name: free(1), code, was: null };
-}
 
 export type Plugins = ReturnType<typeof usePlugins>;
 /** The plugins that come with Sift and those in your folder, what is on, and the one you are writing. */
@@ -32,11 +24,8 @@ export function usePlugins(sift: Sift) {
   const { parts } = sift.shell;
   const [files, setFiles] = useState<{ yours: Plugin[]; examples: Plugin[] }>({ yours: [], examples: [] });
   const [gone, setGone] = useState<Gone[]>([]);
-  const [writing, setWriting] = useState<Writing | null>(null);
-  /** The line on the page that you pressed last. */
-  const [picked, setPicked] = useState<string | null>(null);
-  const [first] = files.examples;
-  const at = writing ?? (first ? copyOf(first, files.yours) : { name: '', code: '', was: null });
+  const box = useWriting(files.yours, files.examples);
+  const { forget: forgetDrafts } = box;
   /** The PR you try it on, by its key. Null is the first one. */
   const [triedOn, tryOn] = useState<string | null>(null);
   const load = useCallback(() => api.plugins().then(setFiles, say), [say]);
@@ -60,7 +49,7 @@ export function usePlugins(sift: Sift) {
   const lines = order.flatMap((id) => all.filter((p) => PLUGIN + p.id === id));
   const isGone = (id: string) => gone.some((g) => g.plugin.id === id) && !files.yours.some((p) => p.name === id);
 
-  const isOn = (p: Listed) => parts.on.includes(p.id) && !p.problem && !isGone(p.id);
+  const isOn = (p: Listed) => parts.on.includes(p.id) && !!p.code && !isGone(p.id);
   const toOn = ({ id, name, code, fills }: Listed): On => ({ id, name, code, fills, only: parts.only[id] });
   // In the order of someone who never moved one, because the brief puts them in yours.
   const shown = all.filter(isOn).map(toOn);
@@ -74,19 +63,23 @@ export function usePlugins(sift: Sift) {
   );
   useAhead(sift, shown, runs);
 
-  const save = async () => {
-    const { was, code } = at;
-    const name = at.name.trim();
+  /** Only what the type checker found no fault in goes over the good one. `asked` is what it was asked about. */
+  const save = async ({ source, code, faults }: Made, asked: string) => {
+    const { was } = box.writing;
+    const name = box.writing.name.trim();
+    if (faults.length || code === null) {
+      const n = faults.length === 1 ? 'There is 1 error' : `There are ${faults.length} errors`;
+      return say(`Not saved. ${n} in it.${box.saved?.code ? ' The older one still runs.' : ''}`);
+    }
     try {
-      await api.savePlugin(name, code, was);
+      await api.savePlugin(name, source, code, was);
     } catch (e) {
       return say(e);
     }
-    setWriting({ name, code, was: code });
-    setPicked(name);
     // A new one is shown at once. One that you turned off stays off.
     if (was === null) parts.turnPlugin(name, true);
     await load();
+    box.isSaved(name, source, asked);
     setGone((o) => o.filter((g) => g.plugin.id !== name));
     say(was === null ? `${name} is on` : `${name} is saved`);
   };
@@ -107,23 +100,22 @@ export function usePlugins(sift: Sift) {
     }
     parts.turnPlugin(name, false);
     parts.setOnly(name, undefined);
-    // The code stays in the box too.
-    setWriting((w) => (w?.name === name ? { ...w, was: null } : w));
+    box.isRemoved(name);
     await load();
     say(`${name} is removed. Undo is in its line until you leave the page.`);
   };
   const undo = async (name: string) => {
     const back = gone.find((g) => g.plugin.id === name);
     if (!back) return;
-    const { code } = back.plugin;
+    const { source, code, state } = back.plugin;
     try {
-      await api.savePlugin(name, code, null);
+      await api.bringBackPlugin(name, source, code, state);
     } catch (e) {
       return say(e);
     }
     parts.turnPlugin(name, back.wasOn);
     parts.setOnly(name, back.only);
-    setWriting((w) => (w?.name === name && w.was === null ? { ...w, was: code } : w));
+    box.isBack(name, source);
     await load();
     setGone((o) => o.filter((g) => g !== back));
     say(`${name} is back`);
@@ -148,20 +140,21 @@ export function usePlugins(sift: Sift) {
       move(id, next.id, by > 0);
       say(`${lines[i]!.name} is now ${i + by + 1} of ${lines.length} plugins`);
     },
-    picked: picked ?? (first ? SHIPPED + first.name : null),
-    pick: (p: Listed) => {
-      setPicked(p.id);
-      setWriting(p.shipped ? copyOf(p, files.yours) : { name: p.name, code: p.code, was: p.code });
-    },
-    writing: at,
-    setWriting,
+    /** The line whose code stands in the box. */
+    picked: box.at.startsWith('mine ') ? box.at.slice(5) : SHIPPED + box.at.slice(4),
+    pick: (p: Listed) => box.open(p.shipped ? `new ${p.name}` : `mine ${p.name}`),
+    box,
+    say,
     triedOn,
     tryOn,
     save,
     remove,
     undo,
     /** You left the page, so what you removed is gone for good. */
-    forget: useCallback(() => setGone([]), []),
+    forget: useCallback(() => {
+      setGone([]);
+      forgetDrafts();
+    }, [forgetDrafts]),
     openFolder: () => void api.openPlugins().catch(say),
   };
 }

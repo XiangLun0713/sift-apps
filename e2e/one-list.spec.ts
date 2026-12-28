@@ -297,11 +297,9 @@ test('one you remove comes back whole with Undo, until you leave the page', asyn
   await expect(line(sift, 'Beta').locator('.switch')).toBeChecked();
   await expect(line(sift, 'Beta').getByRole('button', { name: 'Beta Yours' })).toBeFocused();
   await expect(line(sift, 'Beta')).toContainText('Works in acme/web');
-  expect((await sift.calls('save_plugin')).at(-1)).toEqual({
-    name: 'Beta',
-    code: 'pr => [{ big: 1 }] // Beta',
-    was: null,
-  });
+  // As it was, so one that was never checked is not checked now either.
+  expect((await sift.calls('bring_back_plugin')).at(-1)).toMatchObject({ name: 'Beta', state: 'unchecked' });
+  await expect(line(sift, 'Beta')).toContainText('Not checked');
   await out(sift);
   await expect(sift.in('right')).toContainText('Beta');
   await sift.settings('Plugins');

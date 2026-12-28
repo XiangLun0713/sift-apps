@@ -3,8 +3,19 @@ import type { PrRef } from './ref';
 
 /** Where a plugin can add something. */
 export type PluginPlace = 'panel' | 'brief' | 'comments' | 'log' | 'list' | 'code';
-/** One file in the plugins folder. `problem` says why it cannot be used. */
-export type Plugin = { name: string; code: string; fills: PluginPlace[]; problem: string | null };
+/** One plugin in its folder. */
+export type Plugin = {
+  name: string;
+  /** What you write, with its types. */
+  source: string;
+  /** The plain JavaScript that runs. Empty for a source that was never checked. */
+  code: string;
+  /** `unchecked` is one from before Sift knew types, and `elsewhere` one whose files another app changed. */
+  state: 'checked' | 'unchecked' | 'elsewhere';
+  fills: PluginPlace[];
+  /** Why it cannot be used. */
+  problem: string | null;
+};
 /** A line in this PR, by its number in the new file. */
 export type At = { path: string; line: number };
 /** What a plugin gave back, already checked by Rust. All of it is plain text and numbers. */
@@ -30,8 +41,12 @@ export type Asked = PrRef & { commit: string; title: string; by: string; risk: s
 /** Plugins only read. None of these can be called by one. */
 export const plugins = {
   plugins: () => invoke<{ yours: Plugin[]; examples: Plugin[] }>('plugins'),
-  /** `was` is the code you started from, or null for a new plugin. */
-  savePlugin: (name: string, code: string, was: string | null) => invoke<void>('save_plugin', { name, code, was }),
+  /** `code` is what the type checker made of `source`. `was` is the source you started from, or null for a new plugin. */
+  savePlugin: (name: string, source: string, code: string, was: string | null) =>
+    invoke<void>('save_plugin', { name, source, code, was }),
+  /** Puts the files of one you removed back as they were. */
+  bringBackPlugin: (name: string, source: string, code: string, state: Plugin['state']) =>
+    invoke<void>('bring_back_plugin', { name, source, code, state }),
   removePlugin: (name: string) => invoke<void>('remove_plugin', { name }),
   /** `keep` is false for code you are still writing. */
   runPlugin: (pr: Asked, code: string, keep: boolean) => invoke<Adds>('run_plugin', { pr, code, keep }),

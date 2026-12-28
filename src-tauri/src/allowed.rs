@@ -161,6 +161,7 @@ mod tests {
         "clashes",
         "plugins",
         "save_plugin",
+        "bring_back_plugin",
         "remove_plugin",
         "open_plugins",
         "your_repos",

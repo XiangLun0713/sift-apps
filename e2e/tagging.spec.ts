@@ -43,7 +43,7 @@ test('a plugin that never ends is given up, which its page says once, until its 
   await sift.brief.getByRole('button', { name: /^Endless/ }).click();
   await sift.diff
     .getByLabel('Code of the plugin')
-    .fill(`({ fills: ['list'], run: 0 }) /* says {"all":{"list":["well"]}} */`);
+    .fill(`({ fills: ['list'], run: () => ({ list: ['well'] }) }) /* says {"all":{"list":["well"]}} */`);
   await sift.diff.getByRole('button', { name: 'Save', exact: true }).click();
   await ahead(page);
   await expect(wrong).toHaveCount(0);

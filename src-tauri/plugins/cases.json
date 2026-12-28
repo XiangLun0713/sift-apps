@@ -1,0 +1,49 @@
+[
+  {
+    "why": "each kind of part",
+    "fits": true,
+    "gives": {
+      "panel": [
+        { "text": "a" },
+        { "big": 1 },
+        { "big": "1", "label": "b" },
+        { "list": ["a", 2] },
+        { "bars": [["a", 1.5]] }
+      ]
+    }
+  },
+  {
+    "why": "a part that leads to a line",
+    "fits": true,
+    "gives": {
+      "brief": [{ "text": "a", "at": { "path": "a.ts", "line": 1 } }],
+      "comments": [{ "list": [], "at": { "path": "a.ts", "line": 1 } }],
+      "log": [{ "bars": [], "at": { "path": "a.ts", "line": 1 } }]
+    }
+  },
+  {
+    "why": "words and marks",
+    "fits": true,
+    "gives": { "list": ["no tests", 3], "code": [{ "path": "a.ts", "line": 1, "text": "Look" }] }
+  },
+  { "why": "nothing", "fits": true, "gives": {} },
+  { "why": "parts that are not a list", "fits": false, "gives": { "panel": { "text": "a" } } },
+  { "why": "a part with nothing to show", "fits": false, "gives": { "panel": [{ "label": "a" }] } },
+  { "why": "a part that is only words", "fits": false, "gives": { "panel": ["a"] } },
+  { "why": "text that is not words", "fits": false, "gives": { "brief": [{ "text": true }] } },
+  { "why": "a big one that is not words", "fits": false, "gives": { "brief": [{ "big": ["a"] }] } },
+  { "why": "a label that is not words", "fits": false, "gives": { "log": [{ "big": 1, "label": ["a"] }] } },
+  { "why": "a row that is not words", "fits": false, "gives": { "comments": [{ "list": [["a"]] }] } },
+  { "why": "a bar without a size", "fits": false, "gives": { "panel": [{ "bars": [["a"]] }] } },
+  { "why": "a bar whose size is words", "fits": false, "gives": { "panel": [{ "bars": [["a", "1"]] }] } },
+  { "why": "a place without a line", "fits": false, "gives": { "panel": [{ "text": "a", "at": { "path": "a.ts" } }] } },
+  {
+    "why": "a line that is words",
+    "fits": false,
+    "gives": { "panel": [{ "text": "a", "at": { "path": "a.ts", "line": "1" } }] }
+  },
+  { "why": "a word for the list that is not words", "fits": false, "gives": { "list": [null] } },
+  { "why": "words that are not a list", "fits": false, "gives": { "list": "no tests" } },
+  { "why": "a mark without text", "fits": false, "gives": { "code": [{ "path": "a.ts", "line": 1 }] } },
+  { "why": "a mark without a place", "fits": false, "gives": { "code": [{ "text": "Look" }] } }
+]

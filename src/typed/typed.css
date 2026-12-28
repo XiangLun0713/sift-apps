@@ -1,0 +1,159 @@
+.typed {
+  position: relative;
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto;
+  gap: var(--space-1);
+  min-width: 0;
+  min-height: 0;
+}
+.tscroll {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  min-width: 0;
+  min-height: 0;
+  overflow: auto;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-medium);
+  background: var(--src);
+}
+.tscroll:has(textarea:focus-visible) {
+  outline: 2px solid var(--ink);
+  outline-offset: 1px;
+}
+.typed pre,
+.ttext textarea {
+  margin: 0;
+  padding: var(--space-2) var(--space-3);
+  border: 0;
+  font: var(--code) / 1.6 var(--mono);
+  letter-spacing: normal;
+  tab-size: 2;
+  white-space: pre;
+  overflow-wrap: normal;
+}
+.typed .tlines {
+  position: sticky;
+  left: 0;
+  z-index: 1;
+  padding-right: 0;
+  background: var(--src);
+  color: var(--dim);
+  text-align: right;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.ttext {
+  position: relative;
+  width: max-content;
+  min-width: 100%;
+  min-height: 100%;
+}
+.ttext > textarea {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  color: transparent;
+}
+.ttext u {
+  text-decoration: underline wavy var(--high);
+  text-decoration-skip-ink: none;
+  text-underline-offset: 0.2em;
+}
+/* What is missing at the end of a line. */
+.ttext u:empty {
+  display: inline-block;
+  width: 1ch;
+  border-bottom: 2px dotted var(--high);
+}
+.ttext > textarea {
+  resize: none;
+  overflow: hidden;
+  background: none;
+  caret-color: var(--ink);
+  outline: 0;
+}
+.ttext > textarea::selection {
+  background: var(--sel);
+  --dim: var(--mid);
+  color: transparent;
+}
+.tcard {
+  position: absolute;
+  z-index: 2;
+  width: max-content;
+  max-width: min(100%, 34rem);
+  max-height: 14rem;
+  overflow: auto;
+  padding: var(--space-1);
+  border-radius: var(--radius-medium);
+  background: var(--raise);
+  box-shadow: var(--shadow);
+}
+.ttip {
+  padding: var(--space-2) var(--space-3);
+  overflow-wrap: anywhere;
+  pointer-events: none;
+}
+.typed .ttip p {
+  margin: var(--space-1) 0;
+}
+.typed code {
+  font: var(--code) / 1.5 var(--mono);
+  white-space: pre-wrap;
+}
+.offers button {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-5);
+  width: 100%;
+  min-height: 24px;
+  padding: var(--space-half) var(--space-2);
+  border-radius: var(--radius-small);
+  font: var(--code) / 1.5 var(--mono);
+  white-space: nowrap;
+}
+.offers button:hover {
+  background: var(--hover);
+}
+.offers [aria-selected='true'] {
+  background: var(--sel);
+  --dim: var(--mid);
+}
+.offers b {
+  flex: none;
+  font-weight: 500;
+}
+.offers span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: var(--mid);
+}
+/* Two lines from the start, so that nothing moves when a type is a long one. */
+.plugcode .tcursor {
+  height: 3em;
+  margin: 0;
+  overflow: auto;
+  overflow-wrap: anywhere;
+}
+.tfound {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  gap: var(--space-1);
+  height: 8.5rem;
+}
+.tfound ul {
+  overflow: auto;
+}
+.tfound li button {
+  width: 100%;
+  min-height: 24px;
+  padding: var(--space-half) var(--space-2);
+  border-radius: var(--radius-small);
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+.tfound li button:hover {
+  background: var(--hover);
+}
