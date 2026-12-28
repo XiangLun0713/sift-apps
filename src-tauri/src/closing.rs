@@ -1,6 +1,7 @@
 //! Closing the window only hides it, so the count in the menu bar goes on. In full screen it has to leave full screen
 //! first: macOS keeps the desktop of a full-screen window that is hidden, and all you see is black.
 
+#[cfg_attr(not(target_os = "macos"), path = "linux/closing.rs")]
 mod mac;
 
 use std::sync::atomic::{AtomicBool, Ordering::SeqCst};

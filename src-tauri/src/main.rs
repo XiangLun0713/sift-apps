@@ -1,3 +1,9 @@
+// Linux only runs the tests, with stand-ins for what macOS alone can do. What just they leave unused is no mistake.
+#![cfg_attr(
+    not(target_os = "macos"),
+    allow(dead_code, unused_imports, reason = "used on a Mac")
+)]
+
 mod about;
 mod after;
 mod ai;
@@ -26,6 +32,7 @@ mod live;
 mod market;
 mod mcp;
 mod menu;
+#[cfg_attr(not(target_os = "macos"), path = "linux/notify.rs")]
 mod notify;
 mod open;
 mod own;
@@ -150,6 +157,7 @@ fn main() {
         .build(tauri::generate_context!())
         .expect("Sift could not start")
         .run(|app, event| {
+            #[cfg(target_os = "macos")]
             if let tauri::RunEvent::Reopen { .. } = event {
                 reveal(app);
             }

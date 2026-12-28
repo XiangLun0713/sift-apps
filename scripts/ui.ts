@@ -1,4 +1,4 @@
-/** The interface, with Bun alone. `dev` serves it while you work, `build` fills dist/, `show <port>` serves dist/ to the tests, and `slots <port>` serves Sift with a made-up feature in every slot. */
+/** The interface, with Bun alone. `dev` serves it while you work, `build` fills dist/, `marked` fills it for `bun run record`, `show <port>` serves dist/ to the tests, and `slots <port>` serves Sift with a made-up feature in every slot. */
 import { cpSync, rmSync } from 'node:fs';
 import { basename, join } from 'node:path';
 import type { BunPlugin } from 'bun';
@@ -55,17 +55,18 @@ export async function build(outdir = dist, plugins: BunPlugin[] = []) {
     cssTarget: 'safari26',
   });
   cpSync(PICTURES, join(outdir, 'notes'), { recursive: true });
-  return [...outputs, ...(await buildTyped(outdir)), ...(await buildTerminal(join(outdir, 'terminal')))];
+  return [...outputs, ...(await buildTyped(outdir)), ...(await buildTerminal(join(outdir, 'terminal'), plugins))];
 }
 
 /** The terminal is a page of its own, so Sift does not carry it along. The Rust side serves these three files by name. */
-async function buildTerminal(outdir: string) {
+async function buildTerminal(outdir: string, plugins: BunPlugin[]) {
   const { outputs } = await Bun.build({
     entrypoints: [join(root, 'terminal/index.html')],
     outdir,
     naming: { entry: '[name].[ext]', chunk: '[name].[ext]', asset: '[name].[ext]' },
     minify: true,
     publicPath: './',
+    plugins,
     cssTarget: 'safari26',
   });
   return outputs;
@@ -88,13 +89,15 @@ export function show(port: number, from = dist) {
 if (import.meta.main) {
   const [what, port] = process.argv.slice(2);
   if (what === 'dev') await dev();
-  else if (what === 'build')
-    for (const { path, size } of await build())
+  else if (what === 'build' || what === 'marked')
+    // Marked for `bun run record`, so each function says when it runs. Loaded only then, because it takes a while.
+    for (const { path, size } of await build(dist, what === 'marked' ? [(await import('./functions')).marks] : []))
       console.log(`${path.slice(dist.length + 1)}  ${Math.ceil(size / 1024)} KB`);
   else if (what === 'show') show(Number(port));
   else if (what === 'slots') {
     const made = join(root, 'node_modules/.cache/slots');
-    await build(made, [slots]);
+    // The recording asks for marks here too.
+    await build(made, process.env.SIFT_RECORD ? [slots, (await import('./functions')).marks] : [slots]);
     show(Number(port), made);
-  } else throw new Error('Say dev, build, show <port> or slots <port>');
+  } else throw new Error('Say dev, build, marked, show <port> or slots <port>');
 }

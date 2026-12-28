@@ -20,4 +20,4 @@ For a release, raise the version and run `bun scripts/news.ts`. It moves the ent
 
 ## The release note
 
-Most people read only the note: six pictures and a few words, in `src/news/notes.ts`. For a new version, add one at the top. Draw its pictures in `scripts/pictures/notes.ts`, run `bun run pictures`, then `bun scripts/notes.ts`, which writes the same note to `docs/releases/` for the release on GitHub.
+Most people read only the note: six pictures and a few words, in `src/news/notes.ts`. For a new version, add one at the top. Draw its pictures in `scripts/pictures/notes.ts`, run `bun run pictures`, then `bun scripts/notes.ts` with the version, such as `1.1.0`. It writes the same note to `docs/releases/`, and the release on GitHub takes it from there.

@@ -27,6 +27,7 @@ mod now;
 pub mod page;
 pub mod serve;
 mod shells;
+#[cfg_attr(not(target_os = "macos"), path = "linux/stand.rs")]
 mod stand;
 
 feature![stand_terminal, go_to_terminal];

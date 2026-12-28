@@ -1,18 +1,15 @@
 //! Whether you used the mouse. macOS counts that for everyone who asks and wants no permission for it, because it says
 //! only how often, and never where or in which app.
 
-use objc2_app_kit::NSEvent;
 use std::{
     sync::atomic::{AtomicU32, Ordering},
     thread,
     time::{Duration, Instant},
 };
 
-#[link(name = "CoreGraphics", kind = "framework")]
-unsafe extern "C-unwind" {
-    /// How often something happened since you signed in.
-    fn CGEventSourceCounterForEventType(state: i32, event: u32) -> u32;
-}
+#[cfg_attr(not(target_os = "macos"), path = "../linux/mouse.rs")]
+mod mac;
+use mac::{count, down};
 
 const LEFT_DOWN: u32 = 1;
 /// The left button down and up, the right one down, and moves without and with a button.
@@ -26,10 +23,6 @@ const LONGEST: Duration = Duration::from_secs(5);
 static USED: AtomicU32 = AtomicU32::new(0);
 static PRESSED: AtomicU32 = AtomicU32::new(0);
 
-fn count(event: u32) -> u32 {
-    // SAFETY: it takes two numbers and gives one. The first stands for all of this session.
-    unsafe { CGEventSourceCounterForEventType(0, event) }
-}
 fn used() -> u32 {
     USES.into_iter().map(count).fold(0, u32::wrapping_add)
 }
@@ -50,7 +43,7 @@ fn until(done: impl Fn() -> bool, longest: Duration) {
 pub fn pressed() -> bool {
     USED.store(used(), Ordering::Relaxed);
     let presses = count(LEFT_DOWN);
-    PRESSED.swap(presses, Ordering::Relaxed) != presses || NSEvent::pressedMouseButtons() != 0
+    PRESSED.swap(presses, Ordering::Relaxed) != presses || down()
 }
 
 #[cfg(test)]
