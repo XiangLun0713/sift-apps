@@ -18,6 +18,7 @@ import { plans } from './plans';
 import { plugins } from './plugins';
 import { questions } from './questions/feature';
 import { readingAids } from './reading-aids/feature';
+import { report } from './report';
 import { service } from './service';
 import { spaces } from './spaces';
 import { stack } from './stack';
@@ -53,6 +54,7 @@ export const FEATURES: Feature[] = [
   pages,
   themes,
   news,
+  report,
   readingAids,
   service,
 ];

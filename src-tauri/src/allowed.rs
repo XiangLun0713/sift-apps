@@ -218,6 +218,11 @@ mod tests {
         "terminal_pass",
         "weighed",
         "wants_solid",
+        "check_sift",
+        "crashes",
+        "crashes_told",
+        "stands_at",
+        "page_crashed",
     ];
 
     fn args(command: &str, repo: &str) -> Value {

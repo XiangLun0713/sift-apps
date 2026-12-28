@@ -44,6 +44,7 @@ mod poll;
 mod pr;
 mod questions;
 mod read;
+mod report;
 mod repos;
 mod said;
 mod same;
@@ -102,6 +103,7 @@ fn main() {
             }
         })
         .setup(|app| {
+            report::start(app.handle());
             let dir = app.path().app_data_dir()?;
             std::fs::create_dir_all(&dir)?;
             let store = Store::open(&dir.join("sift.db"))?;
