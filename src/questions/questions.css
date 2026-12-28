@@ -35,6 +35,9 @@
   background: var(--ink);
   color: var(--win);
 }
+.ways p.seen {
+  white-space: normal;
+}
 .ways p.all {
   flex-wrap: wrap;
 }
