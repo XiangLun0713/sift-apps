@@ -73,7 +73,6 @@ export function loose({ path, text: all }: Source): Record<string, string[]> {
           if (Number.parseFloat(v) !== 0) (out[`${path} ${kind}`] ??= []).push(v);
   return out;
 }
-/** The phone gets a page of its own, with its own few colours. */
 const COUNTED = /^src\/(?!tokens\/).*\.css$/;
 const looseIn = (files: Source[]): Record<string, string[]> =>
   Object.assign({}, ...files.filter((f) => COUNTED.test(f.path)).map(loose)) as Record<string, string[]>;

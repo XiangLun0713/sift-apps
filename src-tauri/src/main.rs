@@ -17,6 +17,7 @@ mod github;
 mod given;
 mod guess;
 mod handoff;
+mod leftovers;
 mod links;
 #[cfg(test)]
 mod live;
@@ -26,7 +27,6 @@ mod notify;
 mod open;
 mod own;
 mod pet;
-mod phone;
 mod plans;
 mod plugins;
 mod poll;
@@ -75,7 +75,6 @@ fn main() {
         .manage(Shared::default())
         .manage(Reader::default())
         .manage(code::Trees::default())
-        .manage(phone::Phones::default())
         .manage(pet::Now::default())
         .invoke_handler(commands::run)
         .on_window_event(|window, event| {
@@ -90,6 +89,11 @@ fn main() {
             std::fs::create_dir_all(&dir)?;
             let store = Store::open(&dir.join("sift.db"))?;
             store.forget_older_than(30);
+            match leftovers::clear(&store, &dir) {
+                Ok(None) => {}
+                Ok(Some(done)) => log(app.handle(), &done),
+                Err(e) => log(app.handle(), &format!("phone: not all is removed, {e}")),
+            }
             app.manage(store);
             if let Ok(file) = config_file(app.handle()) {
                 ai::settings_in(file);
@@ -108,7 +112,6 @@ fn main() {
             let handle = app.handle().clone();
             notify::setup(move |pr, later| from_alert(&handle, pr, later));
             poll::start(app.handle().clone());
-            phone::settle(app.handle());
             mcp::watch(app.handle().clone());
             let has = |arg: &str| std::env::args().any(|a| a == arg);
             log(

@@ -13,7 +13,6 @@ import { own } from './own';
 import { pages } from './pages';
 import { panels } from './panels/feature';
 import { pet } from './pet';
-import { phone } from './phone';
 import { plans } from './plans';
 import { plugins } from './plugins';
 import { questions } from './questions/feature';
@@ -39,7 +38,6 @@ export const FEATURES: Feature[] = [
   why,
   panels,
   pet,
-  phone,
   plugins,
   doors,
   allowed,

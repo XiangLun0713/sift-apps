@@ -7,7 +7,7 @@ const setting = (sift: Sift, name: string) => sift.brief.locator(`[data-setting=
 const PAGES = {
   Experience: ['Appearance', 'Pet', 'Keyboard', "What's new"],
   Work: ['Repositories', 'Sync and alerts', 'Risk', 'Comments', 'Your judgement', 'Asked and given'],
-  Connections: ['Claude', 'AI sessions', 'Plugins', 'Phone', 'Links'],
+  Connections: ['Claude', 'AI sessions', 'Plugins', 'Links'],
 };
 
 test('every page opens from ⌘, in three groups, and ⌘, comes back to the last one', async ({ sift, page }) => {
@@ -268,6 +268,17 @@ test('a reply you are writing is still there after a look at the settings, and i
   expect(await sift.calls('reply')).toEqual([]);
   await sift.press('Escape');
   await expect(page.locator('textarea')).toHaveValue('Because it is');
+});
+
+test('an update takes away the yes to approving from a watch, and keeps the rest', async ({ sift, page }) => {
+  await page.addInitScript(() => {
+    localStorage.setItem('sift.watchApproves', 'true');
+    localStorage.setItem('sift.text', '15');
+  });
+  await sift.open();
+  const kept = (key: string) => page.evaluate((k) => localStorage.getItem(k), `sift.${key}`);
+  expect(await kept('watchApproves')).toBeNull();
+  expect(await kept('text')).toBe('15');
 });
 
 test('nothing is cut off at the smallest window and any text size', async ({ sift, page }) => {
