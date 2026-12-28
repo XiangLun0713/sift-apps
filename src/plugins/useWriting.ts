@@ -96,6 +96,8 @@ export function useWriting(yours: Plugin[], examples: Plugin[]) {
         const last = k.drafts[mine] ?? savedOf(mine);
         return last ? { ...k, drafts: { ...k.drafts, [mine]: { ...last, was: null } } } : k;
       }),
+    /** Another one has this name now. What you wrote in the one before must not stand in for it. */
+    isNew: (name: string) => set((k) => ({ ...k, drafts: drop(`mine ${name}`)(k.drafts) })),
     /** Its files are there again. What you wrote since then stays. */
     isBack: (name: string, source: string) =>
       set((k) => {

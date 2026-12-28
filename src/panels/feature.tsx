@@ -7,12 +7,16 @@ import { hiddenIn, LayoutButton, LayoutSheet } from './LayoutSheet';
 import { FOLDS, numberOf } from './numbers';
 import { choicesOf, SIDES } from './PanelMenu';
 import { hasPictures, Pictures } from './Pictures';
+import { useMarketed } from './useMarketed';
 import { useWriting } from './useWriting';
 
 /** Sift's own folded sections. The names in `places.ts` are theirs. */
 export const panels = feature({
   id: 'panels',
-  use: useWriting,
+  use: (sift) => {
+    useWriting(sift);
+    useMarketed(sift);
+  },
   keys: ({ sheet }) => ({ layouts: () => sheet.setPanel(sheetOf('panels')) }),
   strip: (sift) => <LayoutButton sift={sift} />,
   Sheet: LayoutSheet,

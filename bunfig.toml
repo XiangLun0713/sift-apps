@@ -5,6 +5,8 @@ bun = true
 # The rules are the ones Biome had, by their ESLint names. quality/lint.json counts what was there before them.
 [lint]
 typeAware = true
+# A plugin is one expression, which is no whole file. The type checker of Sift looks at each in src/market/item.test.ts.
+ignorePatterns = ["marketplace"]
 reportUnusedDisableDirectives = "error"
 
 [lint.rules]
@@ -210,4 +212,13 @@ globals = { chrome = "readonly" }
 printWidth = 120
 singleQuote = true
 sortImports = { newlinesBetween = false }
-ignorePatterns = [".github", "src-tauri/prompts", "src/app.css", "quality", "mockup", "index.html", "*.md"]
+ignorePatterns = [
+  ".github",
+  "src-tauri/prompts",
+  "src/app.css",
+  "quality",
+  "mockup",
+  "index.html",
+  "*.md",
+  "marketplace",
+]
