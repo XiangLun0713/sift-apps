@@ -1,6 +1,0 @@
-*{box-sizing:border-box}body{margin:0;height:100vh;display:grid;grid-template-columns:200px 1fr;font:13px system-ui;background:#fff;color:#222;overflow:hidden}
-#list{background:#f3f3f3;padding:50px 12px}#right{display:grid;grid-template-rows:1fr 8px var(--h,240px);min-height:0}
-#code{padding:44px 16px 0;overflow:hidden;white-space:pre;font:12px ui-monospace}#edge{background:#ddd;cursor:row-resize}
-#box{background:#ffd400;margin-left:20px;position:relative}#mark{position:absolute;left:-20px;top:0;width:20px;height:20px;background:#f0f}
-#sheet{position:fixed;inset:60px 150px 60px 250px;background:#fff;border:2px solid #06c;border-radius:10px;padding:20px;box-shadow:0 10px 40px #0006;z-index:9;height:480px;display:none}
-#sheet.on{display:block}input{font:13px system-ui;width:170px}
