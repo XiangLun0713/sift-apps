@@ -32,7 +32,7 @@ export function PluginList({ plugins, sift }: Props) {
       </p>
       <ul className="plugs" aria-label="Parts of Sift and plugins">
         {Object.keys(PARTS).map((id) => (
-          <PartLine key={id} id={id} parts={sift.shell.parts} />
+          <PartLine key={id} id={id} parts={sift.shell.parts} moves={sift.moves} />
         ))}
         {lines.map((p) => (
           <PluginLine key={p.id} plugin={p} plugins={plugins} sift={sift} prs={prs} sort={sort} />

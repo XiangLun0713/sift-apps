@@ -1,7 +1,7 @@
 //! What the interface can ask for. Each feature lists its own commands with `feature!`, in the file that
 //! holds them, and has one line here.
 
-use crate::allowed;
+use crate::{allowed, terminal, who};
 use tauri::{Manager, Wry, ipc::Invoke};
 
 mod checks;
@@ -56,6 +56,8 @@ const FEATURES: &[Feature] = &[
     crate::setup::FEATURE,
     crate::solid::FEATURE,
     crate::stacks::FEATURE,
+    terminal::FEATURE,
+    terminal::page::FEATURE,
     crate::update::FEATURE,
 ];
 
@@ -78,13 +80,12 @@ pub fn names() -> Vec<&'static str> {
 /// False for a command that no feature has, or that this window may not use. Tauri then refuses it.
 pub fn run(invoke: Invoke<Wry>) -> bool {
     let name = invoke.message.command();
-    if !crate::pet::may_use(invoke.message.webview_ref().label(), name) {
+    if !who::may_use(invoke.message.webview_ref().label(), name) {
         return false;
     }
-    if let Some(why) = allowed::refusal(
-        invoke.message.webview_ref().app_handle(),
-        invoke.message.payload(),
-    ) {
+    let app = invoke.message.webview_ref().app_handle();
+    let why = allowed::refusal(app, invoke.message.payload());
+    if let Some(why) = why.or_else(|| terminal::refusal(app, name)) {
         invoke.resolver.reject(why);
         return true;
     }

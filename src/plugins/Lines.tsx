@@ -27,19 +27,24 @@ const Mark = ({ children }: { children: string }) => <small className="kind">{ch
 
 const NAMES: Record<string, string> = { ...CORE, ...SECTIONS };
 /** A part of Sift itself. It has its fixed place in the list, and can't be removed. */
-export function PartLine({ id, parts }: { id: string; parts: Parts }) {
+export function PartLine({ id, parts, moves }: { id: string; parts: Parts; moves: Sift['moves'] }) {
   const name = NAMES[id]!;
+  const { does, page } = PARTS[id]!;
   return (
     <li data-part={id}>
       <div className="line">
         <div className="what">
           <b>{name}</b> <Mark>Built in</Mark>
           <small className="mid">
-            {PARTS[id]!.does} {fillsWords(['panel'])}.
+            {does} {fillsWords(['panel'])}.
           </small>
         </div>
         {canTurnOff(id) ? (
           <Switch name={`Turn on ${name}`} on={!parts.isOff(id)} onChange={(to) => parts.turnPart(id, to)} />
+        ) : page ? (
+          <button type="button" className="btn sm" onClick={() => moves.openPage(page)}>
+            Open its settings
+          </button>
         ) : (
           <small className="mid">Always on</small>
         )}

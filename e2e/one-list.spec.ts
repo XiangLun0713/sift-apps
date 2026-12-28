@@ -36,15 +36,16 @@ test('the parts of Sift stand first, and only those that never warn you can be t
   await sift.open();
   await sift.settings('Plugins');
   const lines = sift.brief.locator('.plugs > li');
-  await expect(lines).toHaveCount(13 + 3);
+  await expect(lines).toHaveCount(14 + 3);
   await expect(lines.nth(0)).toContainText('Pull requests Built in');
   await expect(lines.nth(0)).toContainText('Always on');
-  await expect(lines.nth(12)).toHaveAttribute('data-part', 'service/said');
+  await expect(lines.nth(13)).toHaveAttribute('data-part', 'service/said');
   // A name can't make a plugin look built in.
-  await expect(lines.nth(13)).toContainText('Check log Yours');
-  await expect(lines.nth(14)).toContainText('Count files Comes with Sift');
+  await expect(lines.nth(14)).toContainText('Check log Yours');
+  await expect(lines.nth(15)).toContainText('Count files Comes with Sift');
   await expect(sift.brief.locator('[data-part] .switch')).toHaveCount(5);
-  await expect(sift.brief.locator('[data-part] button')).toHaveCount(0);
+  // The terminal is turned on where it says what that means.
+  await expect(sift.brief.locator('[data-part] button')).toHaveText(['Open its settings']);
 });
 
 test('a part of Sift that is off is gone everywhere, and comes back to its place', async ({ sift, page }) => {

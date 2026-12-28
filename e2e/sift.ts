@@ -20,6 +20,14 @@ export class Sift {
     await this.page.addInitScript({ content: fakeScript(world) });
     await this.page.goto('/#pet');
   }
+  /** Opens only the page of the terminal, which stands in a window of its own. */
+  async openTerminal(change: (w: World) => void = () => {}) {
+    const world = structuredClone(start);
+    change(world);
+    await this.page.addInitScript({ content: fakeScript(world) });
+    await this.page.goto('/terminal/');
+    await expect(this.page.locator('#top')).toBeVisible();
+  }
   /** Changes the world while the app runs, as if GitHub had news. */
   async news(change: (w: World) => void) {
     await this.page.evaluate(`(${change.toString()})(window.__fake.world); window.__fake.fire('changed')`);

@@ -1,9 +1,11 @@
+import { pageOf } from '../shell/slots';
 import { SECTIONS } from './places';
 
-type Part = { does: string; always?: true };
+type Part = { does: string; always?: true; page?: string };
 /**
  * What Sift is made of, in the order of the page of plugins, which is also the order in the brief of someone who never
- * moved a section. A part is `always` on when it can hold a PR back or warns you of harm.
+ * moved a section. A part is `always` on when it can hold a PR back or warns you of harm. One with a `page` is turned on
+ * there, where it says what that means.
  */
 export const PARTS: Record<string, Part> = {
   // Nothing can be reviewed without these three.
@@ -18,6 +20,10 @@ export const PARTS: Record<string, Part> = {
   'own/nudge': { does: 'A reminder for a reviewer who has had your PR for a day.' },
   // Your scripts can hold a PR back, and this says why.
   'judgement/found': { does: 'What your own scripts found in a PR.', always: true },
+  'terminal/panel': {
+    does: 'A shell in your copy of the repository. Off until you turn it on.',
+    page: pageOf('terminal', 'terminal'),
+  },
   // The description has the same pictures.
   'panels/pictures': { does: 'The pictures of the description, side by side.' },
   // It says why a check failed, and a log you open stands in it.
@@ -32,7 +38,7 @@ export const PARTS: Record<string, Part> = {
   'service/said': { does: 'What a review service of your own said about a PR.' },
 };
 /** Whether a part of Sift can be turned off at all. One that this list does not know can't. */
-export const canTurnOff = (id: string) => Object.hasOwn(PARTS, id) && !PARTS[id]!.always;
+export const canTurnOff = (id: string) => Object.hasOwn(PARTS, id) && !PARTS[id]!.always && !PARTS[id]!.page;
 
 /** Every section there can be, in the order of someone who never moved one. Plugins stand behind Sift's own panels, as in `features.ts`. */
 export function startOrder(plugins: string[]): string[] {

@@ -22,6 +22,7 @@ import { sift } from './api/sift';
 import { solid } from './api/solid';
 import { stack } from './api/stack';
 import { talking } from './api/talking';
+import { terminal } from './api/terminal';
 import { uses } from './api/uses';
 import { weigh } from './api/weigh';
 import { work } from './api/work';
@@ -73,6 +74,7 @@ export const api = {
   ...solid,
   ...stack,
   ...talking,
+  ...terminal,
   ...uses,
   ...weigh,
   ...work,

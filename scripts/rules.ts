@@ -98,9 +98,13 @@ export function doubles({ path, text }: Source): string[] {
 }
 
 const RISKY: [RegExp, RegExp, string][] = [
-  [/^src\/.*\.tsx?$/, /\beval\(|new Function\(|\.innerHTML\s*=/, 'runs or inserts text as code'],
-  [/^src\/.*\.tsx?$/, /\bfetch\(|XMLHttpRequest|WebSocket\(/, 'talks to the network. Only the Rust side does'],
-  [/^src\/(?!api\/).*\.tsx?$/, /@tauri-apps\/api\/core/, 'calls Rust itself. Only src/api/ does'],
+  [/^(?:src|terminal)\/.*\.tsx?$/, /\beval\(|new Function\(|\.innerHTML\s*=/, 'runs or inserts text as code'],
+  [
+    /^(?:src|terminal)\/.*\.tsx?$/,
+    /\bfetch\(|XMLHttpRequest|WebSocket\(/,
+    'talks to the network. Only the Rust side does',
+  ],
+  [/^(?:src\/(?!api\/)|terminal\/).*\.tsx?$/, /@tauri-apps\/api\/core/, 'calls Rust itself. Only src/api/ does'],
   [
     /\.(ts|tsx|js)$/,
     /(?<!['"`])\/[/*]\s*(?:eslint |(?:eslint|oxlint)-(?:disable|enable)(?!-next-line \S+(?:, \S+)* -- \S))/,

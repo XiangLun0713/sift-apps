@@ -30,3 +30,13 @@ test('only built files can be asked for', async () => {
   expect((await get('/package.json')).status).toBe(404);
   expect((await get('/..%2fpackage.json')).status).toBe(404);
 });
+test('the terminal is a page of its own, and Sift does not carry its code along', async () => {
+  const html = await (await get('/terminal/')).text();
+  const asked = [...html.matchAll(/(?:src|href)="\.\/([^"]+)"/g)].map((m) => m[1]!);
+  // The Rust side serves these by name.
+  expect(asked.sort()).toEqual(['index.css', 'index.js']);
+  expect(html).not.toMatch(/<style[\s>]/);
+  expect(await (await get('/terminal/index.js')).text()).toContain('xterm-helper');
+  for (const path of new Bun.Glob('*.{js,css}').scanSync(out))
+    expect(await Bun.file(join(out, path)).text()).not.toContain('xterm-helper');
+});

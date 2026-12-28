@@ -1,4 +1,5 @@
 import type { Section } from '../shell/slots';
+import { TERMINAL } from '../terminal/place';
 
 /** The section with the log of a check. It stands at the bottom for as long as you have a log open, unless you gave it a place. */
 export const LOG = 'panels/log';
@@ -21,6 +22,7 @@ export const SECTIONS: Record<string, string> = {
   'judgement/found': 'Found by your scripts',
   'reading-aids/uses': 'Who else uses it',
   'reading-aids/guards': 'Guarded lines',
+  [TERMINAL]: 'Terminal',
   'service/said': 'Your own service',
 };
 

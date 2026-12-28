@@ -48,7 +48,20 @@ export async function build(outdir = dist, plugins: BunPlugin[] = []) {
     publicPath: '/',
     cssTarget: 'safari26',
   });
-  return [...outputs, ...(await buildTyped(outdir))];
+  return [...outputs, ...(await buildTyped(outdir)), ...(await buildTerminal(join(outdir, 'terminal')))];
+}
+
+/** The terminal is a page of its own, so Sift does not carry it along. The Rust side serves these three files by name. */
+async function buildTerminal(outdir: string) {
+  const { outputs } = await Bun.build({
+    entrypoints: [join(root, 'terminal/index.html')],
+    outdir,
+    naming: { entry: '[name].[ext]', chunk: '[name].[ext]', asset: '[name].[ext]' },
+    minify: true,
+    publicPath: './',
+    cssTarget: 'safari26',
+  });
+  return outputs;
 }
 
 /** Only files the build made can be asked for, so no path in a request reaches the disk. */

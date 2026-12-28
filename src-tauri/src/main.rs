@@ -44,11 +44,13 @@ mod solid;
 mod stacks;
 mod store;
 mod taste;
+mod terminal;
 mod threads;
 mod tone;
 mod update;
 mod uses;
 mod weigh;
+mod who;
 mod write;
 
 use app::{Shared, config, config_file, follow_link, from_alert, log, reveal, test_alert_now};
@@ -79,6 +81,8 @@ fn main() {
         .manage(Reader::default())
         .manage(code::Trees::default())
         .manage(pet::Now::default())
+        .manage(terminal::Terminal::default())
+        .register_uri_scheme_protocol(terminal::WINDOW, terminal::serve::page)
         .invoke_handler(commands::run)
         .on_window_event(|window, event| {
             // Closing the window keeps the menu bar count running.
@@ -145,6 +149,10 @@ fn main() {
         .run(|app, event| {
             if let tauri::RunEvent::Reopen { .. } = event {
                 reveal(app);
+            }
+            // Nothing that was started in the terminal outlives Sift.
+            if let tauri::RunEvent::Exit = event {
+                terminal::end_all(app);
             }
         });
 }

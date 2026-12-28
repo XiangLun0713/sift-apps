@@ -42,21 +42,29 @@ const isIn = (setting: 'plugins' | 'off', id: string) => {
   const all = read<unknown>(setting, []);
   return Array.isArray(all) && all.includes(id);
 };
-/** Whether this Sift can fill a panel: one of its own that you did not turn off, or a plugin that you turned on. */
+/** Whether this Sift can fill a panel, as far as the switches in the list of parts and plugins say. */
 export const hasPanel = (id: string) =>
   id.startsWith(PLUGIN)
     ? isIn('plugins', id.slice(PLUGIN.length))
     : NAMES.has(id) && !(canTurnOff(id) && isIn('off', id));
-/** Whether you turned a panel off, or never turned its plugin on. */
-export const isOff = (id: string) => (id.startsWith(PLUGIN) || NAMES.has(id)) && !hasPanel(id);
 const newId = () => `own-${crypto.getRandomValues(new Uint32Array(2)).join('-')}`;
 
 export type LayoutState = ReturnType<typeof useLayout>;
 /**
  * Which panel stands where. Only you change it: a repository gets back what you left there, and only once you are in one
- * of its PRs. `text` is the text size.
+ * of its PRs. `text` is the text size, and `off` the panels that another setting turns off.
  */
-export function useLayout(rows: Rows, { openSection }: Shell, { saying }: RemarkState, notices: Notices, text: number) {
+export function useLayout(
+  rows: Rows,
+  { openSection }: Shell,
+  { saying }: RemarkState,
+  notices: Notices,
+  text: number,
+  off: string[],
+) {
+  const has = (id: string) => !off.includes(id) && hasPanel(id);
+  /** Whether you turned a panel off, or never turned it on. */
+  const isOff = (id: string) => (id.startsWith(PLUGIN) || NAMES.has(id)) && !has(id);
   const { selected, running } = rows;
   /** The panel in front where the middle shows one at a time. */
   const [last, setTab] = useState('brief');
@@ -90,8 +98,8 @@ export function useLayout(rows: Rows, { openSection }: Shell, { saying }: Remark
   };
   const nameOf = (id: string): string | undefined => {
     // A panel that is off keeps its place, but does not stand there empty.
-    if (id.startsWith(PLUGIN)) return hasPanel(id) ? pluginName(id) : undefined;
-    if (NAMES.has(id)) return hasPanel(id) ? NAMES.get(id) : undefined;
+    if (id.startsWith(PLUGIN)) return has(id) ? pluginName(id) : undefined;
+    if (NAMES.has(id)) return has(id) ? NAMES.get(id) : undefined;
     return Object.hasOwn(kept.names, id) ? kept.names[id] : undefined;
   };
   const shared: Shared = {
@@ -220,6 +228,7 @@ export function useLayout(rows: Rows, { openSection }: Shell, { saying }: Remark
     putBack: () => isLayout(seen.at) && all.putBack(preset(seen.at, base.size)),
     /** What a panel is called, also on a PR that does not have it. Undefined for one that Sift does not know. */
     nameOf,
+    isOff,
     move: (id: string, name: string, to: Place, near?: { id: string; after: boolean }) => {
       // The list has the room that is left when the code is beside it.
       const shares = id === 'code' && [to, placeOf(mine, id)].includes(home);

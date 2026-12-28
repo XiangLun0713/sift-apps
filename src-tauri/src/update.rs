@@ -1,7 +1,7 @@
 //! New versions of Sift, from its releases on GitHub. Each download must carry the signature of the key in
 //! `tauri.conf.json`, so a changed file is refused.
 
-use crate::feature;
+use crate::{feature, terminal};
 use tauri::AppHandle;
 use tauri_plugin_updater::UpdaterExt;
 
@@ -25,5 +25,6 @@ async fn install_update(app: AppHandle) -> Result<(), String> {
         .download_and_install(|_, _| {}, || {})
         .await
         .map_err(|e| e.to_string())?;
+    terminal::end_all(&app);
     app.restart()
 }

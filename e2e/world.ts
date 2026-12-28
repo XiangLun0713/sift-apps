@@ -14,6 +14,7 @@ import type {
   Weighed,
 } from '../src/api';
 import type { Question } from '../src/api/questions';
+import type { Here, Look } from '../src/api/shell';
 import type { Config, SetupState } from '../src/config';
 import type { Address, Spot } from '../src/links/address';
 import type { ChangedFile, RawPr } from '../src/model';
@@ -137,6 +138,7 @@ export const config: Config = {
   language: 'English',
   code: '~/code',
   risk: null,
+  terminal: false,
   service: '',
   sync: { quick: START, week: weekOf(START), away: 15 },
   send: false,
@@ -170,6 +172,23 @@ export const world = {
     at_login: false,
     reading: 0,
     missing: null as number | null,
+  },
+  /** What the terminal's own page is told. */
+  terminal: {
+    shows: true,
+    look: { dark: true, code: 12, text: 13 } as Look,
+    here: {
+      n: 1,
+      repo: 'acme/web',
+      number: 7,
+      author: 'kim',
+      known: true,
+      yours: { folder: '~/code/web', branch: 'main' },
+      own: null,
+      problem: null,
+    } as Here | null,
+    /** Set by the made-up shell: what its last one writes by itself. */
+    says: undefined as ((text: string) => void) | undefined,
   },
   /** What there is to choose from. */
   repos: { repos: ['acme/web', 'globex/web', 'acme/secret', 'robin/notes'], more: false },

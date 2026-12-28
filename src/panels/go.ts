@@ -6,8 +6,8 @@ import { enter, focusIn, panelOf } from './follow';
 import { isCore, type Place, placeOf } from './layouts';
 import { frontOf, isHidden } from './narrow';
 import { AT, SIDES } from './PanelMenu';
+import { PARTS } from './parts';
 import { LOG, PLUGIN, pluginName, SECTIONS } from './places';
-import { isOff } from './useLayout';
 
 /** Where you were before you went to a panel with its number: what had the cursor, its panel, and the tab in front. */
 type Before = { at: Element | null; panel?: string; tab?: string };
@@ -44,7 +44,7 @@ function whyNot(sift: Sift, features: Features, id: string) {
   if (isPage(rows.selected)) return `Close the settings to go to ${name}`;
   // First, because a comment you are writing shows also while the comments are off.
   if (section?.body) return '';
-  if (isOff(id)) return `${name} is turned off`;
+  if (sift.layout.isOff(id)) return `${name} is turned off`;
   return rows.pr ? `${name}: nothing for this PR` : `Select a PR to go to ${name}`;
 }
 
@@ -55,7 +55,9 @@ function whyNot(sift: Sift, features: Features, id: string) {
 const wayBack = ({ shell, moves }: Sift, id: string) =>
   id.startsWith(PLUGIN)
     ? { name: 'Open Plugins', run: () => moves.openPage(pageOf('plugins', 'plugins')) }
-    : { name: 'Turn it on', run: () => shell.parts.turnPart(id, true) };
+    : PARTS[id]?.page
+      ? { name: 'Open its settings', run: () => moves.openPage(PARTS[id]!.page!) }
+      : { name: 'Turn it on', run: () => shell.parts.turnPart(id, true) };
 
 /** What the number of a panel does. In a panel other than the list, the brief and the code, it goes back to where you were. */
 export function goPanel(sift: Sift, features: Features, id: string) {
@@ -63,9 +65,11 @@ export function goPanel(sift: Sift, features: Features, id: string) {
   if (panelOf(id)?.contains(at)) return isCore(id) ? undefined : goBack(sift, id);
   const why = whyNot(sift, features, id);
   if (why) {
-    if (!isOff(id) || isPage(sift.rows.selected)) return sift.notices.say(why);
+    if (!sift.layout.isOff(id) || isPage(sift.rows.selected)) return sift.notices.say(why);
     return sift.notices.suggest(why, wayBack(sift, id));
   }
+  const into = features.sections.find((s) => s.id === id)?.enter;
+  if (into) return into();
   const { shown, tab } = sift.layout;
   const front = shown.tabs.find((x) => !isHidden(shown, tab, x));
   before.set(id, { at, panel: at?.closest<HTMLElement>('.panel')?.dataset.panel, tab: front });

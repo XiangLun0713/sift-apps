@@ -35,9 +35,9 @@ export function useFeatures(sift: Sift, all = FEATURES) {
       (f.pages?.(sift, f.own) ?? []).filter((p) => !!p).map((p) => ({ ...p, id: pageOf(f.id, p.id) })),
     ),
   );
-  const goSection = ({ id, go }: Section) => {
+  const goSection = ({ id, go, enter }: Section) => {
     const { layout, pane } = sift;
-    if (go) return go();
+    if (go ?? enter) return (go ?? enter)!();
     // A log you opened stands at the bottom, also when you gave it no place.
     if (id === LOG && pane.log && !placeOf(layout.now, id)) layout.turn('code');
     else layout.show(id);

@@ -115,6 +115,7 @@ mod tests {
         "set_open",
         "hand_off",
         "decided",
+        "stand_terminal",
         "set_truer",
     ];
     /// With one as GitHub gives it.
@@ -205,6 +206,16 @@ mod tests {
         "decide_suggestion",
         "permissions",
         "answer_permission",
+        "go_to_terminal",
+        "terminal_hear",
+        "terminal_look",
+        "terminal_start",
+        "terminal_write",
+        "terminal_size",
+        "terminal_took",
+        "terminal_branch",
+        "terminal_end",
+        "terminal_pass",
         "weighed",
         "wants_solid",
     ];

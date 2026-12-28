@@ -1,0 +1,10 @@
+/* The terminal is a page of its own on top of this box. In its colour, so that nothing flashes while that page follows. */
+#terminal {
+  height: 100%;
+  /* The edges you drag reach a little into the panel. */
+  margin: 0 var(--space-2);
+  background: var(--src);
+}
+:root[data-terminal] #toast {
+  bottom: calc(var(--terminal) + var(--space-3));
+}

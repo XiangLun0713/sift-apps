@@ -21,6 +21,7 @@ import { readingAids } from './reading-aids/feature';
 import { service } from './service';
 import { spaces } from './spaces';
 import { stack } from './stack';
+import { terminal } from './terminal';
 import { themes } from './themes';
 
 /**
@@ -39,6 +40,7 @@ export const FEATURES: Feature[] = [
   questions,
   keyboard,
   judgement,
+  terminal,
   links,
   why,
   panels,

@@ -33,6 +33,8 @@ export type Section = {
   fill?: boolean;
   /** You are writing in it, so it shows also when you turned it off. */
   keep?: boolean;
+  /** Puts the keyboard in it, when that takes more than a focus on this page. */
+  enter?(): void;
   body?(): ReactNode;
 };
 export const PAGE_GROUPS = ['Experience', 'Work', 'Connections'] as const;
