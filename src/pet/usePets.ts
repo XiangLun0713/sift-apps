@@ -1,6 +1,21 @@
-import { useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useSetting } from '../settings';
-import { type Built, cleanPets, DUCK, INKS, type Look, PART_IDS, PARTS, type Pet, STARTERS } from './look';
+import {
+  type Built,
+  cleanKept,
+  cleanName,
+  DUCK,
+  fromOldPets,
+  INKS,
+  isBuiltIn,
+  type Kept,
+  type Look,
+  nextId,
+  PART_IDS,
+  PARTS,
+  type Pet,
+  STARTERS,
+} from './look';
 
 /** Main colours to choose from. Any other can be picked too. */
 export const COATS = {
@@ -32,32 +47,44 @@ const PLAIN: Omit<Built, 'kind'> = {
 /** The colours of a drawing, and the rubber. */
 export const TOOLS = { ...Object.fromEntries(Object.entries(INKS).map(([k, i]) => [k, i.name])), '.': 'Rubber' };
 
-/** The pets you keep on this Mac, and which of them you have now. */
+/** The pets that come with Sift, then your own, and which of them you have now. */
 export function usePets() {
-  const [stored, setPets] = useSetting<Pet[]>('pets', STARTERS);
-  const pets = useMemo(() => cleanPets(stored), [stored]);
-  const [id, pick] = useSetting('pet.id', 1);
-  const pet = pets.find((p) => p.id === id) ?? pets[0]!;
+  // Where Sift 1.0 kept them. Only read, so going back to it still shows them.
+  const [old] = useSetting<unknown>('pets', STARTERS);
+  const [oldId] = useSetting<unknown>('pet.id', STARTERS[0]!.id);
+  const carried = useMemo(() => fromOldPets(old, oldId), [old, oldId]);
+  const [stored, setKept] = useSetting<Kept>('pets.kept', carried);
+  // Kept from the first start, so a later look of a built-in pet is not taken for a change you made.
+  useEffect(() => setKept((k) => k), [setKept]);
+
+  const kept = useMemo(() => cleanKept(stored), [stored]);
+  const { own } = kept;
+  const pets = [...STARTERS, ...own];
+  const pet = pets.find((p) => p.id === kept.id)!;
+  const builtIn = isBuiltIn(pet.id);
   const [removed, setRemoved] = useState<{ at: number; pet: Pet } | null>(null);
   /** The drawing of a pet made of parts, and the other way round, so changing your mind loses neither. */
   const other = useRef(new Map<number, Look>());
 
+  const update = (to: (k: Kept) => Kept) => setKept((k) => to(cleanKept(k)));
   const change = (look: Look) =>
-    setPets((all) => cleanPets(all).map((p) => (p.id === pet.id ? { ...look, id: p.id } : p)));
+    update((k) => ({ ...k, own: k.own.map((p) => (p.id === pet.id ? { ...look, id: p.id } : p)) }));
   const add = (look: Look) => {
-    const next = Math.max(0, removed?.pet.id ?? 0, ...pets.map((p) => p.id)) + 1;
-    setPets([...pets, { ...look, id: next }]);
-    pick(next);
+    const id = nextId(removed ? [...own, removed.pet] : own);
+    update((k) => ({ own: [...k.own, { ...look, id }], id }));
   };
   return {
     pets,
     pet,
-    pick,
+    /** It comes with Sift, so it can only be copied. */
+    builtIn,
+    pick: (id: number) => update((k) => ({ ...k, id })),
     change,
     add,
     addNew: () => add({ name: 'New pet', kind: 'parts', ...PLAIN }),
+    copy: () => add({ ...pet, name: cleanName(`${pet.name} copy`) }),
     turnInto: (kind: Look['kind']) => {
-      if (kind === pet.kind) return;
+      if (builtIn || kind === pet.kind) return;
       const before = other.current.get(pet.id);
       other.current.set(pet.id, pet);
       const { name } = pet;
@@ -66,16 +93,15 @@ export function usePets() {
     },
     removed: removed?.pet,
     remove: () => {
-      if (pets.length < 2) return;
-      const at = pets.indexOf(pet);
-      setRemoved({ at, pet });
-      setPets(pets.filter((p) => p !== pet));
-      pick((pets[at - 1] ?? pets[at + 1])!.id);
+      if (builtIn) return;
+      setRemoved({ at: own.indexOf(pet), pet });
+      // The one before it. The built-in ones are always there.
+      const { id } = pets[pets.indexOf(pet) - 1]!;
+      update((k) => ({ own: k.own.filter((p) => p.id !== pet.id), id }));
     },
     putBack: () => {
       if (!removed) return;
-      setPets([...pets.slice(0, removed.at), removed.pet, ...pets.slice(removed.at)]);
-      pick(removed.pet.id);
+      update((k) => ({ own: k.own.toSpliced(removed.at, 0, removed.pet), id: removed.pet.id }));
       setRemoved(null);
     },
   };

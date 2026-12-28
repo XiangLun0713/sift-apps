@@ -1,3 +1,4 @@
+import type { PetNow } from '../src/api';
 import { expect, type Sift, test } from './sift';
 
 const maker = (sift: Sift) => sift.diff;
@@ -9,6 +10,78 @@ async function openPage(sift: Sift) {
   await sift.page.locator('#strip').getByRole('button', { name: 'Pet' }).click();
   await expect(sift.brief.locator('h1')).toHaveText('Pet');
 }
+
+const copyKopi = async (sift: Sift) => {
+  await openPage(sift);
+  await button(sift, 'Make a copy').click();
+};
+const kept = (sift: Sift, key: string) => sift.page.evaluate((k) => localStorage.getItem(`sift.${k}`), key);
+
+test('a pet that comes with Sift is only copied, and stays as it was', async ({ sift, page }) => {
+  await sift.open();
+  await openPage(sift);
+  await expect(chosen(sift)).toHaveText('Kopi');
+  const code = await maker(sift).getByLabel('Code of this pet').inputValue();
+  await expect(button(sift, 'Copy')).toBeVisible();
+  await expect(button(sift, 'Wave')).toBeVisible();
+  await expect(maker(sift).getByLabel('Name of the pet')).toHaveCount(0);
+  await expect(maker(sift).getByRole('region', { name: 'Ears' })).toHaveCount(0);
+  for (const name of ['Draw it yourself', 'Build it from parts', 'Remove Kopi'])
+    await expect(button(sift, name)).toHaveCount(0);
+
+  await button(sift, 'Make a copy').click();
+  await expect(chosen(sift)).toHaveText('Kopi copy');
+  await expect(maker(sift).getByLabel('Name of the pet')).toBeFocused();
+  await page.keyboard.type('Teh');
+  await button(sift, 'Coral').click();
+  await page.reload();
+  await openPage(sift);
+  await expect(chosen(sift)).toHaveText('Teh');
+  await expect(button(sift, 'Coral')).toHaveAttribute('aria-pressed', 'true');
+  await expect(sift.brief.locator('.pets .petname')).toHaveText(['Kopi', 'Mochi', 'Bolt', 'Bebek', 'Teh']);
+  await sift.brief.getByRole('button', { name: 'Kopi', exact: true }).click();
+  await expect(maker(sift).getByLabel('Code of this pet')).toHaveValue(code);
+});
+
+test('a pet you changed in Sift 1.0 is yours now, and what it kept is left alone', async ({ sift, page }) => {
+  const old = JSON.stringify([
+    {
+      ...{ id: 1, name: 'Teh', kind: 'parts', body: '#7cc9a2', mark: '#fff1cf' },
+      ...{ ears: 'cat', tail: 'curl', coat: 'plain', eyes: 'dot', wear: 'hat' },
+    },
+  ]);
+  await sift.open();
+  await page.evaluate((pets) => {
+    localStorage.clear();
+    localStorage.setItem('sift.pets', pets);
+    localStorage.setItem('sift.pet.id', '1');
+    localStorage.setItem('sift.pet', 'true');
+  }, old);
+  for (let start = 0; start < 2; start++) {
+    await page.reload();
+    await expect(page.locator('.petw')).toContainText('Teh');
+    await openPage(sift);
+    await expect(chosen(sift)).toHaveText('Teh');
+    await expect(button(sift, 'Mint')).toHaveAttribute('aria-pressed', 'true');
+    await expect(sift.brief.locator('.pets .petname')).toHaveText(['Kopi', 'Mochi', 'Bolt', 'Bebek', 'Teh']);
+  }
+  await button(sift, 'Coral').click();
+  await button(sift, 'Remove Teh').click();
+  expect(await kept(sift, 'pets')).toBe(old);
+  expect(await kept(sift, 'pet.id')).toBe('1');
+});
+
+test('on the desktop it is the pet you chose, with your changes', async ({ sift }) => {
+  await sift.open();
+  await copyKopi(sift);
+  await button(sift, 'Coral').click();
+  await sift.brief.getByLabel('Show the pet').check();
+  await sift.brief.getByLabel('On the desktop').check();
+  const outside = async () => ((await sift.calls('set_pet')).at(-1)?.pet as PetNow | undefined)?.look;
+  await expect.poll(outside).toMatchObject({ name: 'Kopi copy', body: '#f08a72' });
+  await sift.brief.getByRole('button', { name: 'Bolt', exact: true }).click();
+  await expect.poll(outside).toMatchObject({ name: 'Bolt', body: '#8b97a6' });
+});
 
 test('a new pet is made from parts, named, and lives in the window at once', async ({ sift, page }) => {
   await sift.open();
@@ -31,7 +104,7 @@ test('a new pet is made from parts, named, and lives in the window at once', asy
 
 test('a pet is drawn with the keyboard alone, and undone', async ({ sift }) => {
   await sift.open();
-  await openPage(sift);
+  await copyKopi(sift);
   await button(sift, 'Draw it yourself').click();
   await button(sift, 'Clear').click();
   await button(sift, 'Blue').click();
@@ -50,7 +123,7 @@ test('a pet is drawn with the keyboard alone, and undone', async ({ sift }) => {
 
 test('the mouse draws a line without gaps, and the rubber takes it away', async ({ sift, page }) => {
   await sift.open();
-  await openPage(sift);
+  await copyKopi(sift);
   await button(sift, 'Draw it yourself').click();
   await button(sift, 'Clear').click();
   const g = (await grid(sift).boundingBox())!;
@@ -70,7 +143,7 @@ test('the mouse draws a line without gaps, and the rubber takes it away', async 
 
 test('changing between parts and a drawing loses neither', async ({ sift }) => {
   await sift.open();
-  await openPage(sift);
+  await copyKopi(sift);
   await button(sift, 'Coral').click();
   await button(sift, 'Draw it yourself').click();
   await button(sift, 'Clear').click();
@@ -97,15 +170,14 @@ test('a pet goes to someone else as a code, and anything else is refused', async
   await expect(maker(sift).getByLabel('Code of this pet')).toHaveValue(code);
 });
 
-test('a removed pet can be put back, and the last one stays', async ({ sift }) => {
+test('a removed pet can be put back, also when it was the only one of your own', async ({ sift }) => {
   await sift.open();
-  await openPage(sift);
-  await button(sift, 'Remove Kopi').click();
-  await expect(sift.brief.locator('.pets')).not.toContainText('Kopi');
-  await button(sift, 'Put Kopi back').click();
-  await expect(chosen(sift)).toHaveText('Kopi');
-  for (const name of ['Kopi', 'Mochi', 'Bolt']) await button(sift, `Remove ${name}`).click();
-  await expect(button(sift, 'Remove Bebek')).toBeDisabled();
+  await copyKopi(sift);
+  await button(sift, 'Remove Kopi copy').click();
+  await expect(sift.brief.locator('.pets')).not.toContainText('Kopi copy');
+  await expect(chosen(sift)).toHaveText('Bebek');
+  await button(sift, 'Put Kopi copy back').click();
+  await expect(chosen(sift)).toHaveText('Kopi copy');
 });
 
 test('the designer fits at every text size', async ({ sift, page }) => {
@@ -115,6 +187,9 @@ test('the designer fits at every text size', async ({ sift, page }) => {
     await page.reload();
     await openPage(sift);
     const wide = (e: Element) => e.scrollWidth - e.clientWidth;
+    await sift.brief.getByRole('button', { name: 'Mochi', exact: true }).click();
+    expect(await maker(sift).evaluate(wide)).toBe(0);
+    await button(sift, 'Make a copy').click();
     for (const kind of ['Draw it yourself', 'Build it from parts']) {
       await button(sift, kind).click();
       expect(await maker(sift).evaluate(wide)).toBe(0);
