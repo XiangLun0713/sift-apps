@@ -1,6 +1,7 @@
 import { Fragment } from 'react';
 import { sheetOf } from '../feature';
 import { FEATURES } from '../features';
+import { SECTION_TOOLS, STRIP_TOOLS } from '../home/tools';
 import { follow } from '../panels/follow';
 import { placeOf } from '../panels/layouts';
 import { numberOf } from '../panels/numbers';
@@ -55,6 +56,7 @@ export function useFeatures(sift: Sift, all = FEATURES) {
         group: 'go' as const,
         key: numberOf(sift.layout.mine, s.id),
         also: 'section',
+        tool: SECTION_TOOLS[s.id],
         run: () => goSection(s),
       })),
       ...pages.map((p) => ({
@@ -78,7 +80,12 @@ export function useFeatures(sift: Sift, all = FEATURES) {
     groups,
     sections,
     pages,
-    strip: live.map((f) => f.strip && <Fragment key={f.id}>{f.strip(sift, f.own)}</Fragment>),
+    /** Only what is there now, so that a foot without anything on it is not drawn. */
+    strip: live.flatMap((f) => {
+      const tool = STRIP_TOOLS[f.id];
+      const own = (!tool || sift.pins.has(tool)) && f.strip?.(sift, f.own);
+      return own ? [<Fragment key={f.id}>{own}</Fragment>] : [];
+    }),
     over: live.map((f) => f.over && <Fragment key={f.id}>{f.over(sift, f.own)}</Fragment>),
     sheets: live.map(
       ({ id, Sheet, own }) =>

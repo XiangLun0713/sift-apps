@@ -19,6 +19,7 @@ export const pet = feature<PetState>({
   actions: (_, own) => [
     {
       name: own.shown ? 'Hide the pet' : 'Show the pet',
+      tool: 'pet',
       group: 'act',
       key: 'pet',
       also: 'animal avatar',

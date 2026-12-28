@@ -49,6 +49,7 @@ const ci =
         at={null}
         onLog={nothing}
         onRerun={error ? null : nothing}
+        still={false}
       />
     </dl>
   );

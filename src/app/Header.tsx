@@ -35,7 +35,7 @@ function BarButton({ name, id, icon, run, open, news }: BarItem) {
 
 /** The bar at the top. In focus mode it shows how far you are instead. */
 export function Header({ sift, synced }: { sift: Sift; synced: string }) {
-  const { queue, rows, moves, sheet, news, spaces, updates } = sift;
+  const { queue, rows, moves, sheet, news, spaces, updates, pins } = sift;
   const { status, count } = queue;
   const { text } = sift.look;
   const tight = useBelow(barNeeds(text) + (spaces.many ? 12 * text : 0));
@@ -56,11 +56,20 @@ export function Header({ sift, synced }: { sift: Sift; synced: string }) {
   const said = status?.syncing ? 'Syncing' : next && (!stuck || later.limited) ? next : last;
   const why = later && later.limited ? 'GitHub was asked too often and says to wait' : stuck && status.problem;
   const tip = [why, next && last, next && said !== next && next, `Sync now ${keyLabel('sync')}`];
-  const buttons: BarItem[] = [
+  /** Yours is a place to go to once you have one. */
+  const views = pins.has('views') || queue.mine.length > 0 || rows.view === 'mine';
+  // A warning is never put away, so the button stands there when something went wrong.
+  const wrong = stuck || (later && later.limited);
+  const all: (BarItem | false)[] = [
     ...(tight && spaces.many ? [{ name: `Workspace: ${spaces.name}`, run: () => spaces.open(null) }] : []),
-    { name: 'Focus mode', id: 'focus', icon: <FocusIcon />, run: moves.startFocus },
-    { name: 'Keyboard shortcuts', id: 'help', icon: <KeysIcon />, run: () => sheet.setPanel('help') },
-    {
+    pins.has('focus') && { name: 'Focus mode', id: 'focus', icon: <FocusIcon />, run: moves.startFocus },
+    pins.has('keys') && {
+      name: 'Keyboard shortcuts',
+      id: 'help',
+      icon: <KeysIcon />,
+      run: () => sheet.setPanel('help'),
+    },
+    pins.has('settings') && {
       name: 'Settings',
       id: 'settings',
       icon: <GearIcon />,
@@ -69,32 +78,35 @@ export function Header({ sift, synced }: { sift: Sift; synced: string }) {
       news: news.fresh ? "See what's new" : undefined,
     },
   ];
+  const buttons = all.filter((b) => !!b);
   return (
     <header id="bar" className={tight ? 'tight' : undefined} data-tauri-drag-region>
       <div className="lights" data-tauri-drag-region>
-        <div className="seg">
-          {(
-            [
-              ['queue', 'To review', count],
-              ['mine', 'Yours', queue.mine.length],
-            ] as const
-          ).map(([v, name, n]) => (
-            <button
-              type="button"
-              key={v}
-              aria-pressed={rows.view === v && !isPage(rows.selected)}
-              title={`${v === 'queue' ? 'PRs to review' : 'Your PRs'} ${keyLabel(v)}`}
-              onClick={() => moves.show(v)}
-            >
-              {name}
-              <b>{n}</b>
-            </button>
-          ))}
-        </div>
+        {views && (
+          <div className="seg">
+            {(
+              [
+                ['queue', 'To review', count],
+                ['mine', 'Yours', queue.mine.length],
+              ] as const
+            ).map(([v, name, n]) => (
+              <button
+                type="button"
+                key={v}
+                aria-pressed={rows.view === v && !isPage(rows.selected)}
+                title={`${v === 'queue' ? 'PRs to review' : 'Your PRs'} ${keyLabel(v)}`}
+                onClick={() => moves.show(v)}
+              >
+                {name}
+                <b>{n}</b>
+              </button>
+            ))}
+          </div>
+        )}
       </div>
       <button type="button" id="find" onClick={() => sheet.setPanel('search')}>
         <SearchIcon />
-        <span>Search or jump to a PR</span>
+        <span>{pins.all ? 'Search or jump to a PR' : 'Search, or see all tools'}</span>
         <Key id="search" />
       </button>
       <div className="right">
@@ -111,17 +123,25 @@ export function Header({ sift, synced }: { sift: Sift; synced: string }) {
             <span>{spaces.name}</span>
           </BarMenu>
         )}
-        <button
-          type="button"
-          className={`btn bare sync${status?.syncing ? ' on' : ''}`}
-          aria-label="Sync with GitHub"
-          data-tip={tip.filter(Boolean).join(' · ')}
-          onClick={queue.sync}
-        >
-          <SyncIcon />
-          <span className={stuck ? 'minus' : ''}>{said}</span>
-        </button>
-        {tight ? <BarMenu items={buttons} /> : buttons.map((b) => <BarButton key={b.name} {...b} />)}
+        {pins.has('sync') || wrong ? (
+          <button
+            type="button"
+            className={`btn bare sync${status?.syncing ? ' on' : ''}`}
+            aria-label="Sync with GitHub"
+            data-tip={tip.filter(Boolean).join(' · ')}
+            onClick={queue.sync}
+          >
+            <SyncIcon />
+            <span className={stuck ? 'minus' : ''}>{said}</span>
+          </button>
+        ) : (
+          <span className="synced">{said}</span>
+        )}
+        {!buttons.length ? null : tight ? (
+          <BarMenu items={buttons} />
+        ) : (
+          buttons.map((b) => <BarButton key={b.name} {...b} />)
+        )}
       </div>
     </header>
   );

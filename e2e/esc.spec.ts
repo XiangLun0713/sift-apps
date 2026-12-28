@@ -34,7 +34,11 @@ test.beforeEach(async ({ page }) => {
 test('esc closes each sheet and page, and is always kept from macOS', async ({ sift, page }) => {
   await sift.open();
   await sift.pick('Change sign-in');
+  // With nothing else open it goes Home, and Enter comes back.
   await esc(sift);
+  await expect(sift.brief.locator('h1')).toHaveText('Go on with “Change sign-in”');
+  await esc(sift);
+  await sift.press('Enter');
   await expect(sift.brief.locator('h1')).toHaveText('Change sign-in');
   for (const [key, name] of [
     ['?', 'Keys'],
