@@ -3,6 +3,8 @@ import type { Sift } from '../app/useSift';
 import { sheetOf } from '../feature';
 import { LayoutIcon } from '../Icons';
 import { type KeyId, keyLabel, pressed } from '../keys';
+import { Newer, ToMarket } from '../market/open';
+import { useOrigin } from '../market/store';
 import { Sheet } from '../Sheet';
 import { follow } from './follow';
 import { fromLine, LAYOUT_IDS, preset, PRESETS } from './layouts';
@@ -19,6 +21,10 @@ export const hiddenIn = ({ now, nameOf }: LayoutState) =>
     const name = nameOf(id);
     return name ? [[id, name] as const] : [];
   });
+
+const Origin = ({ id }: { id: string }) => (
+  <span className="mid">{useOrigin('layouts', id) ? 'From the marketplace' : 'Your own'}</span>
+);
 
 /** The names of the layouts, each with a drawing of it. Its number, or the arrows and ⏎, picks one. */
 export function LayoutSheet({ sift, onClose }: { sift: Sift; onClose(): void }) {
@@ -78,11 +84,15 @@ export function LayoutSheet({ sift, onClose }: { sift: Sift; onClose(): void }) 
           <button type="button" key={id} aria-pressed={layout.chosen === id} onClick={() => pick(id)}>
             <Mini layout={fromLine(line)!} />
             <b className="own">{name}</b>
-            <span className="mid">Your own</span>
+            <Origin id={id} />
           </button>
         ))}
       </div>
       <OwnLayouts layout={layout} toChosen={toChosen} />
+      {layout.own && <Newer sift={sift} kind="layouts" id={layout.own.id} />}
+      <div className="also">
+        <ToMarket sift={sift} kind="layouts" />
+      </div>
       {(changed || hidden.length > 0) && (
         <div className="also">
           {changed && (

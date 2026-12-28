@@ -5,8 +5,10 @@ import { minutes } from '../focus';
 import { ACTIVE, groupOf, sortItems } from '../groups';
 import { called, type Pr } from '../model';
 import { useSetting } from '../settings';
+import { pageOf } from '../shell/slots';
 import { type Kind, type Level, type News, newsOf, type Standing, standing } from './news';
 import { useDesk } from './useDesk';
+import { useMarketed } from './useMarketed';
 import { usePets } from './usePets';
 
 export const PLACES = { list: 'List', brief: 'Brief', code: 'Code', float: 'Floating' };
@@ -35,6 +37,7 @@ export function usePet({ queue, own, moves, look }: Sift) {
     other: 'count',
   });
   const pets = usePets();
+  useMarketed(pets, () => moves.openPage(pageOf('pet', 'pet')));
 
   const [said, setSaid] = useState<Said | null>(null);
   /** Goes up each time it speaks, also when the words are the same. */

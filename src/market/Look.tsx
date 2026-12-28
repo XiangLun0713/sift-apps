@@ -1,0 +1,82 @@
+import type { ReactNode } from 'react';
+import { keyed } from '../keyed';
+import { fromCode as toLayout } from '../panels/code';
+import { Holds } from '../panels/OwnLayouts';
+import { fromCode as toPet } from '../pet/code';
+import { PetArt } from '../pet/PetArt';
+import { differs } from './differs';
+import type { Item } from './item';
+import type { Kind } from './kinds';
+
+const Pet = ({ code }: { code: string }) => {
+  const look = toPet(code);
+  return look && <PetArt look={look} />;
+};
+const Layout = ({ code }: { code: string }) => {
+  const layout = toLayout(code);
+  return layout && <Holds layout={layout} />;
+};
+
+/** The thing itself, before it is yours. A plugin is all of its code, and it does not run. */
+const LOOKS: Record<Kind, (text: string) => ReactNode> = {
+  plugins: (text) => (
+    <>
+      <h2>Its code</h2>
+      <p className="mid">
+        This is all of it. A plugin gets no network, no files and nothing it could act with. It starts off.
+      </p>
+      <pre className="itemcode">{text}</pre>
+    </>
+  ),
+  layouts: (text) => (
+    <div className="itemlook lays">
+      <Layout code={text} />
+    </div>
+  ),
+  pets: (text) => (
+    <div className="itemlook">
+      <span className="petpic">
+        <Pet code={text} />
+      </span>
+    </div>
+  ),
+};
+export const Look = ({ item }: { item: Item }) => LOOKS[item.kind](item.text);
+
+/** What a newer version changes in yours. */
+export function Differs({ item, mine }: { item: Item; mine: string }) {
+  if (item.kind !== 'plugins')
+    return (
+      <div className="itemtwo">
+        <section>
+          <h3>Yours</h3>
+          {LOOKS[item.kind](mine)}
+        </section>
+        <section>
+          <h3>The newer one</h3>
+          <Look item={item} />
+        </section>
+      </div>
+    );
+  return (
+    <section className="itemcode" aria-label="What differs">
+      {keyed(differs(mine, item.text), (r) => r.key).map(([key, r]) => {
+        if ('gap' in r)
+          return (
+            <div className="mid" key={key}>
+              {r.gap === 1 ? '1 line' : `${r.gap} lines`} the same
+            </div>
+          );
+        const Tag = r.sign === '+' ? 'ins' : r.sign === '-' ? 'del' : 'div';
+        return (
+          <Tag key={key}>
+            <span className="sign" aria-hidden="true">
+              {r.sign}
+            </span>
+            {r.text}
+          </Tag>
+        );
+      })}
+    </section>
+  );
+}

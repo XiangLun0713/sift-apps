@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { isOwn } from '../market/store';
 import { useSetting } from '../settings';
 import { cleanDesign, type Design } from './design';
 import {
@@ -72,20 +73,43 @@ export function usePets() {
   const update = (to: (k: Kept) => Kept) => setKept((k) => to(cleanKept(k)));
   const change = (look: Look) =>
     update((k) => ({ ...k, own: k.own.map((p) => (p.id === pet.id ? { ...look, id: p.id } : p)) }));
-  const add = (look: Look) => {
+  const newId = () => {
     const id = nextId(removed ? [...own, removed.pet] : own);
+    // The number of one you removed is used again.
+    isOwn('pets', id);
+    return id;
+  };
+  const add = (look: Look) => {
+    const id = newId();
     update((k) => ({ own: [...k.own, { ...look, id }], id }));
   };
   return {
     design,
     setDesign,
     pets,
+    own,
     pet,
     /** It comes with Sift, so it can only be copied. */
     builtIn,
     pick: (id: number) => update((k) => ({ ...k, id })),
     change,
     add,
+    /** Adds one, and the pet you have stays. */
+    keep: (look: Look) => {
+      const id = newId();
+      update((k) => ({ ...k, own: [...k.own, { ...look, id }] }));
+      return id;
+    },
+    /** Puts another look in place of one of yours. With `copy`, the one before stays under that name. */
+    swap: (id: number, look: Look, copy: string | null) => {
+      const next = copy ? newId() : 0;
+      update((k) => ({
+        ...k,
+        own: k.own.flatMap((p) =>
+          p.id === id ? [{ ...look, id }, ...(copy ? [{ ...p, name: cleanName(copy), id: next }] : [])] : [p],
+        ),
+      }));
+    },
     addNew: () => add({ name: 'New pet', kind: 'parts', ...PLAIN }),
     copy: () => add({ ...pet, name: cleanName(`${pet.name} copy`) }),
     turnInto: (kind: Look['kind']) => {

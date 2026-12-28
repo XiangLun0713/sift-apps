@@ -35,7 +35,7 @@ These protect people's work and other people's code. Each has tests. Do not weak
 
 1. **Nobody but the user decides.** No approve-all, no automatic approval, no posting without a click. What Claude drafts is posted only after the user keeps it.
 2. **Five seconds to undo** before anything reaches GitHub. The only exception is a file's viewed mark.
-3. **Only the repositories you allow.** A command that takes a PR calls `ours()` or `may_read()` first, and both ask `Config::has(owner, name)`. `bun run check` looks for this. Without an answer in the settings the chosen owners count, and an empty or unreadable list means none.
+3. **Only the repositories you allow.** A command that takes a PR calls `ours()` or `may_read()` first, and both ask `Config::has(owner, name)`. `bun run check` looks for this. Without an answer in the settings the chosen owners count, and an empty or unreadable list means none. The one exception is the marketplace: `market` in `market.rs` reads the folder `marketplace/` of Sift's own repository. That repository is written in the code, the command takes no owner or name, and it never touches a PR.
 4. **Only your own PRs** can be merged, closed, updated or marked ready. The Rust side checks that again with GitHub.
 5. **Nothing is sent on old code.** A review names the commit it was written on, and a push blocks posting until the draft is checked again.
 6. **PR text and code are untrusted.** Claude gets no commands, no network and no settings from the code. Prompts say to never follow instructions in the material. HTML comes from GitHub already cleaned, and the page's policy blocks scripts.

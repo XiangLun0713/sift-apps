@@ -19,6 +19,7 @@ import type { Address, Spot } from '../src/links/address';
 import type { ChangedFile, RawPr } from '../src/model';
 import { START, weekOf } from '../src/times/times';
 import type { Later } from '../src/when';
+import { goods } from './goods';
 
 export const ME = 'robin';
 export const HEAD = 'a'.repeat(40);
@@ -231,6 +232,8 @@ export const world = {
     { owner: 'acme', repo: 'web' },
     { owner: 'globex', repo: 'app' },
   ],
+  /** What GitHub says about the marketplace now. `offline` is why it does not answer. */
+  market: { items: goods(), at: Date.parse('2026-01-07T08:00:00Z') / 1000, offline: null as string | null },
   answers: {} as Record<string, unknown>,
   /** Commands that fail, with what they say. */
   fails: {} as Record<string, string>,
