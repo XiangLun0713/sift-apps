@@ -110,7 +110,7 @@ test('every tool is in the search with its pin, and one that is pinned later joi
 /** What you see once you have gone to a tool that is not pinned. */
 const SHOWS: Partial<Record<ToolId, (sift: Sift) => Locator>> = {
   focus: (s) => s.dialog('Focus mode'),
-  keys: (s) => s.dialog('Keys'),
+  keys: (s) => s.dialog('Help'),
   settings: (s) => s.page.locator('#rows').getByRole('button', { name: 'Plugins', exact: true }),
   snooze: (s) => s.dialog('Snooze'),
   checks: (s) => s.brief.locator('[data-fact=CI] button').first(),
@@ -136,7 +136,7 @@ test('the keys of tools work without a pin', async ({ sift, page }) => {
   await sift.pick('Change sign-in');
   for (const [key, name] of [
     ['f', 'Focus mode'],
-    ['?', 'Keys'],
+    ['?', 'Help'],
     ['l', 'Layout'],
     ['s', 'Snooze'],
   ] as const) {
