@@ -20,10 +20,12 @@ mod on_a_mac {
     const TRY: &str = "SIFT_TEST_TRY";
     const BEHIND: &str = "SIFT_TEST_BEHIND";
     const WITH: &str = "SIFT_TEST_WITH";
+    const LEFT_OPEN: i32 = 9;
     const DONE: &str = "tried: done";
 
     /// What macOS says when it refuses, from `sys/errno.h` and `bootstrap.h`.
     const EPERM: i32 = 1;
+    const EBADF: i32 = 9;
     const ENOMEM: i32 = 12;
     const EMFILE: i32 = 24;
     const EAGAIN: i32 = 35;
@@ -112,6 +114,7 @@ mod on_a_mac {
         let stands = match env::var(BEHIND).unwrap().as_str() {
             "sandbox" => mac::sandbox(),
             "limits" => mac::limits(),
+            "closed" => mac::close_the_rest(),
             _ => true,
         };
         assert!(stands);
@@ -122,7 +125,13 @@ mod on_a_mac {
     }
 
     fn tries(what: &str, with: &str, behind: &str) -> String {
-        let out = Command::new(env::current_exe().unwrap())
+        // The shell leaves a file open for whatever it starts.
+        let out = Command::new("/bin/sh")
+            .args([
+                "-c",
+                &format!("exec {LEFT_OPEN}</etc/hosts; exec \"$0\" \"$@\""),
+            ])
+            .arg(env::current_exe().unwrap())
             .args([
                 "--exact",
                 "plugins::wall::tests::on_a_mac::the_one_who_tries",
@@ -182,5 +191,15 @@ mod on_a_mac {
         refused("read a file", "/etc/hosts", "limits", EMFILE);
         refused("fork", "", "limits", EAGAIN);
         refused("take a gigabyte", "", "limits", ENOMEM);
+    }
+
+    #[test]
+    fn what_sift_left_open_is_closed() {
+        refused(
+            "read a file",
+            &format!("/dev/fd/{LEFT_OPEN}"),
+            "closed",
+            EBADF,
+        );
     }
 }

@@ -10,6 +10,24 @@ fn main() {
     if plugins::engine::ran_as_child() { return; }
     let me = std::env::args().nth(1).unwrap_or("plain".into());
     if me == "fds" { for e in std::fs::read_dir("/dev/fd").unwrap() { print!("{:?} ", e.unwrap().file_name()); } println!(); return; }
+    if me == "bench" {
+        let small: serde_json::Value = serde_json::from_str(r#"{"title":"x","files":[{"path":"a.ts","added":["const n = 1;"],"removed":[]}]}"#).unwrap();
+        for prs in [1, 80] {
+            let mut took = [vec![], vec![]];
+            for i in 0..200 {
+                for which in [i % 2, 1 - i % 2] {
+                    let t = std::time::Instant::now();
+                    let mut r = plugins::engine::Runner::new("pr => [{ big: pr.files.length }]", || { let mut c = std::process::Command::new(["./without", "./with"][which]); c.current_dir("/"); c = std::process::Command::new(std::fs::canonicalize(["./without", "./with"][which]).unwrap()); c.arg("--run-plugin"); Ok(c) });
+                    for _ in 0..prs { r.run(&small).unwrap(); }
+                    took[which].push(t.elapsed().as_micros());
+                }
+            }
+            for t in &mut took { t.sort(); }
+            println!("BENCH {prs} PRs: without median {} p25 {}, with median {} p25 {} us", took[0][100], took[0][50], took[1][100], took[1][50]);
+        }
+        return;
+    }
+    if me == "stages" { plugins::wall::stages(); return; }
     let mut p = serde_json::json!({"title":"x","files":[]});
     p["files"] = (0..40).map(|i| serde_json::json!({"path":format!("a{i}.ts"),"added":vec!["const a = 1;";200],"removed":[]})).collect();
     for code in ["pr => [{ text: [new Date(0).toString(), new Date(1.8e12).toString(), Math.random() > 2, pr.files.flatMap(f => f.added).length].join() }]",

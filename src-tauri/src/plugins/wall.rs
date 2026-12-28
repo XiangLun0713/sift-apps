@@ -9,7 +9,7 @@
 #[cfg(target_os = "macos")]
 pub fn up() -> bool {
     mac::know_the_time_zone();
-    mac::sandbox() && mac::limits()
+    mac::close_the_rest() && mac::sandbox() && mac::limits()
 }
 
 /// Only a Mac has the wall. The tests of the engine itself still run elsewhere.
@@ -22,6 +22,7 @@ pub fn up() -> bool {
 mod mac {
     use std::{
         ffi::{CStr, c_char, c_int},
+        fs,
         ptr::null_mut,
     };
 
@@ -47,11 +48,27 @@ mod mac {
         fn setrlimit(what: c_int, to: *const Limit) -> c_int;
         fn getrlimit(what: c_int, now: *mut Limit) -> c_int;
         fn tzset();
+        fn close(file: c_int) -> c_int;
     }
 
     /// The time zone comes from a file, and without it every date in a plugin would be in UTC.
     pub fn know_the_time_zone() {
         unsafe { tzset() }
+    }
+
+    /// What Sift had open can come along by accident, and the wall does not stop the use of what is open already.
+    pub fn close_the_rest() -> bool {
+        let Ok(open) = fs::read_dir("/dev/fd") else {
+            return false;
+        };
+        let open: Vec<c_int> = open
+            .filter_map(|f| f.ok()?.file_name().to_str()?.parse().ok())
+            .collect();
+        for file in open.into_iter().filter(|f| *f > 2) {
+            // The list itself is among them and closed by now, so an error says nothing.
+            unsafe { close(file) };
+        }
+        true
     }
 
     pub fn sandbox() -> bool {
