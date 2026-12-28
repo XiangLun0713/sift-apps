@@ -138,6 +138,7 @@ export const config: Config = {
   language: 'English',
   code: '~/code',
   risk: null,
+  service: '',
   sync: { quick: START, week: weekOf(START), away: 15 },
 };
 export const setup: SetupState = {

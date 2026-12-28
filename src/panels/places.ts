@@ -16,6 +16,7 @@ export const SECTIONS: Record<string, string> = {
   'judgement/found': 'Found by your scripts',
   'reading-aids/uses': 'Who else uses it',
   'reading-aids/guards': 'Guarded lines',
+  'service/said': 'Your own service',
 };
 
 /** Your order, with each section you have never moved behind the one it follows by default. */

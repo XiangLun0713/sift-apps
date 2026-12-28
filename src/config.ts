@@ -15,6 +15,8 @@ export type Config = {
   language: string;
   code: string;
   risk: RiskRules | null;
+  /** The GitHub account of a service of your own that reviews PRs. Empty when you have none. */
+  service: string;
   /** When Sift checks GitHub by itself. */
   sync: Times;
 };
