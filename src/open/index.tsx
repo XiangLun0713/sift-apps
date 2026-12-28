@@ -43,6 +43,7 @@ export const open = feature({
       .filter((b) => !own.isSent(b))
       .map((b) => ({
         name: `Open a PR from ${b.at.branch}`,
+        group: 'act',
         also: 'new create branch pull request',
         run: () => own.go(b),
       })),

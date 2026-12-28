@@ -29,6 +29,7 @@ export const judgement = feature({
   actions: (sift, making) => [
     !!sift.rows.pr && {
       name: 'Never say it again: turn a comment into a script',
+      group: 'act',
       key: 'script',
       also: 'rule lint automate',
       run: making.fromComment,

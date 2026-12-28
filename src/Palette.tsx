@@ -1,12 +1,13 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { Fragment, useEffect, useId, useMemo, useRef, useState } from 'react';
 import { api, type FoundPr, type PrRef } from './api';
 import { Chevron, Grain } from './bits';
 import { Key } from './Key';
-import { HELP, type KeyId, keyLabel } from './keys';
+import { type KeyId, keyLabel } from './keys';
 import { isWrapped, pasted, type Spot, toAddress } from './links/address';
 import { nameOf } from './model';
 import type { Risk } from './risk';
 import { foundFits, holds, toQuery } from './search/filters';
+import { type Group, hopGroup, inGroups, type Part } from './search/groups';
 import { type Here, look } from './search/results';
 import { type Ask, useAsk } from './search/useAsk';
 import { Sheet } from './Sheet';
@@ -24,8 +25,10 @@ export type Command = {
   menu?: Command[];
   /** The name is code. */
   code?: boolean;
-  /** Listed only once you type, because there are many like it. */
-  quiet?: boolean;
+  /** What it is about, which says its heading. An action when it is left out. */
+  group?: Group;
+  /** Used in most reviews, so it is listed before you type. The rest is listed once you do. */
+  often?: boolean;
   /** The search stays open. */
   stays?: boolean;
   run?(): void;
@@ -49,12 +52,14 @@ export function Palette({ commands, prs, onPr, onAsk, onClose, onHelp }: Props) 
   const [query, setQuery] = useState('');
   const [at, setAt] = useState(0);
   const input = useRef<HTMLInputElement>(null);
+  const own = useId();
   const q = query.trim().toLowerCase();
   const byKey = (c: Command) => !!q && !!c.key && keyLabel(c.key).toLowerCase() === q;
   const asked = useMemo(() => toQuery(menu ? '' : query), [menu, query]);
-  const actions = (menu?.menu ?? commands)
-    .filter((c) => !asked.narrow && !(c.quiet && !q) && (byKey(c) || hits(c, q)))
-    .sort((a, b) => Number(byKey(b)) - Number(byKey(a)));
+  const actions = (menu?.menu ?? commands).filter(
+    (c) => !asked.narrow && (!!menu || !!q || c.often) && (byKey(c) || hits(c, q)),
+  );
+  const first = [...actions.filter(byKey), ...actions.filter((c) => !byKey(c) && c.name.toLowerCase() === q)];
   const linked = pasted(query);
   const local = useMemo(() => look(prs, asked), [prs, asked]);
   const [remote, setRemote] = useState<{ q: string; all: FoundPr[]; error: string }>({ q: '', all: [], error: '' });
@@ -100,9 +105,18 @@ export function Palette({ commands, prs, onPr, onAsk, onClose, onHelp }: Props) 
     setQuery(typed);
     setAt(0);
   });
-  const found = [...direct, ...actions, ...local.prs, ...local.lines, ...asks, ...others];
-  const firstLine = local.lines.length ? direct.length + actions.length + local.prs.length : -1;
-  const firstOther = others.length ? found.length - others.length : -1;
+  // The choices of a menu keep their order.
+  const parts: Part[] = menu
+    ? [{ title: null, rows: actions }]
+    : inGroups({
+        first,
+        prs: [...direct, ...local.prs],
+        commands: actions.filter((c) => !first.includes(c)),
+        lines: local.lines,
+        asks,
+        far: others,
+      });
+  const found = parts.flatMap((p) => p.rows);
   const enter = (next: Command | null) => {
     setMenu(next);
     setQuery('');
@@ -133,6 +147,7 @@ export function Palette({ commands, prs, onPr, onAsk, onClose, onHelp }: Props) 
           value={query}
           placeholder={menu ? menu.name : 'Any PR, code or action, or risk:high from:kim'}
           aria-label="Search"
+          aria-activedescendant={found[at] && `${own}${at}`}
           autoComplete="off"
           spellCheck={false}
           onChange={(e) => {
@@ -153,6 +168,11 @@ export function Palette({ commands, prs, onPr, onAsk, onClose, onHelp }: Props) 
               e.preventDefault();
               setAt((i) => (found.length ? (i + (e.key === 'ArrowDown' ? 1 : -1) + found.length) % found.length : 0));
             }
+            // A menu has no groups, so there Tab still reaches the way back.
+            if (e.key === 'Tab' && !menu) {
+              e.preventDefault();
+              if (parts.length) setAt(hopGroup(parts, at, e.shiftKey ? -1 : 1));
+            }
             if (e.key === 'Enter') {
               e.preventDefault();
               run(found[at]);
@@ -166,18 +186,29 @@ export function Palette({ commands, prs, onPr, onAsk, onClose, onHelp }: Props) 
         />
       </div>
       <div className="res scroll">
-        {found.map((c, i) => (
-          <div key={c.id ?? `${c.name}${c.note ?? ''}`}>
-            {c.line && <div className="hrl" />}
-            {i === firstLine && <p className="from2">In the code</p>}
-            {i === firstOther && <p className="from2">On GitHub</p>}
-            <button type="button" className={`o${i === at ? ' on' : ''}`} onClick={() => run(c)}>
-              <span className="ck">{c.risk !== undefined ? <Grain risk={c.risk} /> : c.on ? '✓' : ''}</span>
-              <span className={`z${c.code ? ' mono' : ''}`}>{c.name}</span>
-              {c.note && <span className="dim">{c.note}</span>}
-              {c.menu ? <Chevron /> : c.key && <Key id={c.key} />}
-            </button>
-          </div>
+        {parts.map(({ title, rows }) => (
+          <section key={title} aria-label={title ?? undefined}>
+            {title && <h3 className="from2">{title}</h3>}
+            {rows.map((c) => {
+              const i = found.indexOf(c);
+              return (
+                <Fragment key={c.id ?? `${c.name}${c.note ?? ''}`}>
+                  {c.line && <div className="hrl" />}
+                  <button
+                    type="button"
+                    id={`${own}${i}`}
+                    className={`o${i === at ? ' on' : ''}`}
+                    onClick={() => run(c)}
+                  >
+                    <span className="ck">{c.risk !== undefined ? <Grain risk={c.risk} /> : c.on ? '✓' : ''}</span>
+                    <span className={`z${c.code ? ' mono' : ''}`}>{c.name}</span>
+                    {c.note && <span className="dim">{c.note}</span>}
+                    {c.menu ? <Chevron /> : c.key && <Key id={c.key} />}
+                  </button>
+                </Fragment>
+              );
+            })}
+          </section>
         ))}
         {said?.missed && (
           <p className="because" style={{ padding: '4px 18px' }}>
@@ -204,34 +235,3 @@ export function Palette({ commands, prs, onPr, onAsk, onClose, onHelp }: Props) 
     </Sheet>
   );
 }
-
-const IN_LOG: KeyId[] = ['previousPlace', 'nextPlace', 'scroll', 'whole'];
-export const Help = ({ onClose }: { onClose(): void }) => (
-  <Sheet name="Keys" className="ask wide" onClose={onClose}>
-    <h3>Keys</h3>
-    <div className="keyset">
-      {HELP.map(([title, list]) => (
-        <section key={title}>
-          <h4>{title}</h4>
-          <ul>
-            {list.map(([what, ...ids]) => (
-              <li key={what}>
-                <span className="mid">{what}</span>
-                <span>
-                  {ids.map((id) => (
-                    <Key key={id} id={id} />
-                  ))}
-                </span>
-              </li>
-            ))}
-          </ul>
-        </section>
-      ))}
-    </div>
-    <p className="mid" style={{ marginTop: 12 }}>
-      Click a line number to comment on that line. Drag the edges between columns to resize them. Double-click an edge
-      to put it back. Drag a section of the brief by its name, or move it with ⌥↑ and ⌥↓. In an open log,{' '}
-      {IN_LOG.map(keyLabel).join(' ')} work on the log.
-    </p>
-  </Sheet>
-);

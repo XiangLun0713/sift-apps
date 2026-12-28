@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test';
-import { HELP, type KeyId, KEYS, pressed } from './keys';
+import { applyKeys, HELP, isYours, type KeyId, KEYS, PLAIN, pressed } from './keys';
 
 const press = (key: string, more: { metaKey?: boolean; shiftKey?: boolean } = {}) => ({
   key,
@@ -32,8 +32,16 @@ test('the snooze question has its own 1 and 2, and no other keys', () => {
   expect(pressed(press('v'), 'snooze')).toBeUndefined();
 });
 
-test('the sheet shows every key that is not explained where it is used', () => {
-  const shown = new Set(HELP.flatMap(([, rows]) => rows.flatMap(([, ...ids]) => ids)));
-  const left = (Object.keys(KEYS) as KeyId[]).filter((id) => !shown.has(id));
-  expect(left).toEqual(['resetText', 'go', 'untilMorning', 'untilPush']);
+test('every key stands in the sheet, in exactly one group', () => {
+  const shown = HELP.flatMap(([, rows]) => rows.flatMap(([, ...ids]) => ids));
+  expect(shown.toSorted()).toEqual((Object.keys(KEYS) as KeyId[]).toSorted());
+});
+
+test('a key is yours only when it is not the one Sift comes with', () => {
+  applyKeys({ ...PLAIN, approve: 'e', edit: 'a', nextPr: 'j' });
+  expect((['approve', 'edit', 'nextPr', 'comment', 'untilPush', 'search'] as const).map(isYours)).toEqual([
+    ...[true, true, true],
+    ...[false, false, false],
+  ]);
+  applyKeys(PLAIN);
 });
