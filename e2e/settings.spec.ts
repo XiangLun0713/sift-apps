@@ -282,12 +282,12 @@ test('an update takes away the yes to approving from a watch, and keeps the rest
   expect(await kept('text')).toBe('15');
 });
 
-test('nothing is cut off at the smallest window and any text size', async ({ sift, page }) => {
-  await page.setViewportSize({ width: 1100, height: 640 });
-  await sift.open((w) => {
-    w.repos.repos = ['acme/a-repository-with-quite-a-long-name-in-it', ...w.repos.repos];
-  });
-  for (const size of [10, 13, 18]) {
+for (const size of [10, 13, 18])
+  test(`nothing is cut off at the smallest window and text size ${size}`, async ({ sift, page }) => {
+    await page.setViewportSize({ width: 1100, height: 640 });
+    await sift.open((w) => {
+      w.repos.repos = ['acme/a-repository-with-quite-a-long-name-in-it', ...w.repos.repos];
+    });
     await page.evaluate((s) => localStorage.setItem('sift.text', String(s)), size);
     await page.reload();
     await expect(names(sift).first()).toBeVisible();
@@ -299,5 +299,4 @@ test('nothing is cut off at the smallest window and any text size', async ({ sif
           `${name} in ${column} at ${size}`,
         ).toBeLessThanOrEqual(0);
     }
-  }
-});
+  });
