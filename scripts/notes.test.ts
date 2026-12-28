@@ -6,13 +6,24 @@ import { markdown } from './notes';
 
 const docs = join(import.meta.dir, '../docs');
 
-test('each note has its pictures in light and dark, and the text for GitHub says the same', () => {
-  for (const note of NOTES) {
-    for (const { id } of note.cards)
-      for (const theme of ['light', 'dark']) expect(existsSync(join(docs, `notes/${id}-${theme}.png`)), id).toBe(true);
-    // After a change to a note: bun scripts/notes.ts
-    expect(readFileSync(join(docs, `releases/${note.version}.md`), 'utf8')).toBe(markdown(note));
-  }
+test('each note has its pictures in light and dark', () => {
+  for (const { id } of NOTES.flatMap((n) => n.cards))
+    for (const theme of ['light', 'dark']) expect(existsSync(join(docs, `notes/${id}-${theme}.png`)), id).toBe(true);
+});
+
+test('the release has the words of the notes, and pictures that stay as they are', () => {
+  // After a change to a note: bun scripts/notes.ts 1.1.0
+  const text = readFileSync(join(docs, 'releases/1.1.0.md'), 'utf8');
+  expect(text).toBe(markdown('1.1.0'));
+  for (const { title } of NOTES.flatMap((n) => n.cards)) expect(text).toContain(`<b>${title}</b>`);
+  expect(text).not.toContain('/main/docs/');
+  expect(() => markdown('9.9.0')).toThrow('no note for 9.9');
+});
+
+test('a release takes its own text, and is named like the one before it', async () => {
+  const release = await Bun.file(join(docs, '../.github/workflows/release.yml')).text();
+  expect(release).toContain('docs/releases/$VERSION.md');
+  expect(release).toContain('--title "Sift $VERSION"');
 });
 
 test('a note stays short', () => {
