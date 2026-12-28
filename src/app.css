@@ -84,8 +84,9 @@ details{border-top:1px solid var(--line);margin-top:var(--space-5)}details+detai
 .vw{display:flex;gap:.4em;align-items:center;font-size:var(--type-note-size);color:var(--mid);white-space:nowrap}.vw input{accent-color:var(--ink);margin:0;width:1.05em;height:1.05em}
 .plus{color:var(--low)}.minus{color:var(--high)}
 .code{font:var(--code)/1.6 var(--mono);padding-bottom:6px;tab-size:4}
-.l2{display:grid;grid-template-columns:4em minmax(0,1fr) 4em minmax(0,1fr)}.l2>span{white-space:pre-wrap;overflow-wrap:anywhere;padding:0 var(--space-3) 0 min(10px + var(--in,0ch) + 2ch,50%);text-indent:-2ch}
-.l2>i{font-style:normal;text-align:right;padding-right:.75em;color:var(--dim);user-select:none;-webkit-user-select:none;font-size:.92em;line-height:1.74}.l2>i:nth-child(3){border-left:1px solid var(--line)}
+/* Four fixed widths. As a grid, WebKit takes more than twice as long for every line. */
+.l2{display:flex}.l2>*{flex:none}.l2>span{width:calc(50% - 4em);white-space:pre-wrap;overflow-wrap:anywhere;padding:0 var(--space-3) 0 min(10px + var(--in,0ch) + 2ch,50%);text-indent:-2ch}
+.l2>i{width:calc(4em / .92);font-style:normal;text-align:right;padding-right:.75em;color:var(--dim);user-select:none;-webkit-user-select:none;font-size:.92em;line-height:1.74}.l2>i:nth-child(3){border-left:1px solid var(--line)}
 .l2 .a{background:var(--addbg)}.l2 i.a{background:var(--addn);--dim:var(--mid)}.l2 .d{background:var(--delbg)}.l2 i.d{background:var(--deln);--dim:var(--mid)}.l2 .e{background:var(--hair)}
 .l2.r>i:nth-child(3){box-shadow:inset 3px 0 var(--ink)}.l2.hs.at{box-shadow:inset 0 0 0 1.5px var(--ink)}
 .ask-line [data-line]:hover{background:var(--ink)!important;color:var(--win)}.ask-line [data-line]:hover::before{content:"+ "}

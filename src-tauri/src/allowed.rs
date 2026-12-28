@@ -160,6 +160,9 @@ mod tests {
         "set_waiting",
         "clashes",
         "market",
+        "may_send",
+        "look_over",
+        "send_in",
         "plugins",
         "save_plugin",
         "bring_back_plugin",
@@ -203,6 +206,7 @@ mod tests {
         "permissions",
         "answer_permission",
         "weighed",
+        "wants_solid",
     ];
 
     fn args(command: &str, repo: &str) -> Value {

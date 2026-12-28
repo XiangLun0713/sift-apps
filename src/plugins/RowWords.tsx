@@ -1,6 +1,6 @@
 import { memo } from 'react';
 import type { Pr } from '../model';
-import { versionOf } from './asked';
+import { sameVersion } from './asked';
 import { By } from './By';
 import { useWords, type Word } from './live';
 import './plugins.css';
@@ -27,6 +27,5 @@ export const RowWords = memo(
       </span>
     );
   },
-  // A refresh makes every PR anew, also when nothing in it changed.
-  (a, b) => a.pr === b.pr || versionOf(a.pr) === versionOf(b.pr),
+  (a, b) => sameVersion(a.pr, b.pr),
 );
