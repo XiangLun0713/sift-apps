@@ -62,6 +62,8 @@ test('⌘K finds a page, and a single setting by its words with the cursor on it
     ['keep descriptions', 'Appearance', 'Keep descriptions open'],
     ['start at login', 'Sync and alerts', 'Start at login'],
     ['sync minutes', 'Sync and alerts', 'Sync with GitHub'],
+    ['timetable', 'Sync and alerts', 'When Sift checks GitHub'],
+    ['background', 'Sync and alerts', 'Out of sight'],
     ['notifications', 'Sync and alerts', 'Alerts for your own PRs'],
     ['high risk rules', 'Risk', 'What makes a change high risk'],
     ['put in front', 'Comments', 'Put in front of a comment'],

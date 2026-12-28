@@ -1,6 +1,6 @@
 //! Everything Sift asks GitHub, through the `gh` login.
 
-use crate::{claude, config::Config, pr::PrRef, repos, since, store::Store};
+use crate::{claude, config::Config, poll::limit, pr::PrRef, repos, since, store::Store};
 use base64::{Engine, engine::general_purpose::STANDARD};
 use serde::Deserialize;
 use serde_json::{Value, json};
@@ -51,6 +51,27 @@ fn read(out: Output) -> Result<String, String> {
 
 pub fn gh(args: &[&str]) -> Result<String, String> {
     read(command(args)?.output().map_err(|e| e.to_string())?)
+}
+
+/// Like `gh`, for what a check asks in large numbers. The headers alone say how long to wait once that was too much.
+fn asked(args: &[&str]) -> Result<String, String> {
+    let mut command = command(args)?;
+    let out = command.arg("--include").output();
+    let out = out.map_err(|e| e.to_string())?;
+    let said = String::from_utf8_lossy(&out.stdout).into_owned();
+    let (head, body) = headed(&said);
+    match read(out) {
+        Ok(_) => Ok(body.into()),
+        Err(e) => {
+            limit::note(head, &e);
+            Err(e)
+        }
+    }
+}
+
+/// The headers and the answer. `gh` puts an empty line between them.
+fn headed(said: &str) -> (&str, &str) {
+    said.split_once("\r\n\r\n").unwrap_or(("", said))
 }
 
 /// A picture for a comment or a description, which shows it as `![…](./name)`.
@@ -163,7 +184,7 @@ pub fn graphql(query: &str, vars: &[(&str, &str)]) -> Result<Value, String> {
             format!("{k}={v}"),
         ]);
     }
-    let out = gh(&args.iter().map(String::as_str).collect::<Vec<_>>())?;
+    let out = asked(&args.iter().map(String::as_str).collect::<Vec<_>>())?;
     serde_json::from_str(&out).map_err(|e| e.to_string())
 }
 
@@ -289,7 +310,7 @@ pub fn files(store: &Store, pr: &Value) -> Result<String, String> {
             s(&pr["repository"]["name"]),
             pr["number"]
         );
-        let out = gh(&[
+        let out = asked(&[
             "api",
             &url,
             "--jq",
@@ -577,6 +598,14 @@ pub fn description(store: &Store, pr: &PrRef) -> Result<String, String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn headers_are_taken_off_an_answer_that_has_them() {
+        let said = "HTTP/2.0 200 OK\nRetry-After: 60\r\nX: 1\r\n\r\n{\"a\":\"\\r\\n\"}\r\n\r\n";
+        let (head, body) = headed(said);
+        assert!(head.ends_with("X: 1") && body.starts_with("{\"a\"") && body.ends_with("\r\n\r\n"));
+        assert_eq!(headed("[]"), ("", "[]"));
+    }
 
     #[test]
     fn a_plan_without_rules_has_none_but_other_failures_stay() {

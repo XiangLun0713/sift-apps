@@ -1,4 +1,5 @@
 import { type RiskRules, RULES } from './risk';
+import type { Times } from './times/times';
 
 export type Reading = 'all' | 'opened' | 'off';
 export type TagStyle = 'letters' | 'words' | 'none';
@@ -14,6 +15,8 @@ export type Config = {
   language: string;
   code: string;
   risk: RiskRules | null;
+  /** When Sift checks GitHub by itself. */
+  sync: Times;
 };
 export type Tool = 'ready' | 'missing' | 'out';
 /** `owners` holds your organisations first, then your own account. */

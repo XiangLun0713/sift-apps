@@ -30,6 +30,8 @@ export const pages = feature({
       finds: [
         ['Start at login', 'open launch'],
         ['Sync with GitHub', 'refresh minutes'],
+        ['When Sift checks GitHub', 'hours timetable schedule weekdays quiet night every'],
+        ['Out of sight', 'background covered closed'],
         ['Alerts for your own PRs', 'notifications test'],
       ],
       brief: () => <Sync sift={sift} />,
