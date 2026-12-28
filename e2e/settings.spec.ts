@@ -48,6 +48,57 @@ test('the menu of macOS opens settings, also over a sheet', async ({ sift, page 
   await expect(title(sift)).toHaveText('Tidy the docs');
 });
 
+/** Words you may type for a setting, by its page. */
+const WORDS: Record<string, [words: string, name: string][]> = {
+  Appearance: [
+    ['text size', 'Text size'],
+    ['theme', 'Theme'],
+    ['code size', 'Code size'],
+    ['keep descriptions', 'Keep descriptions open'],
+  ],
+  'Sync and alerts': [
+    ['start at login', 'Start at login'],
+    ['sync minutes', 'Sync with GitHub'],
+    ['timetable', 'When Sift checks GitHub'],
+    ['background', 'Out of sight'],
+    ['notifications', 'Alerts for your own PRs'],
+  ],
+  Risk: [['high risk rules', 'What makes a change high risk']],
+  Comments: [
+    ['put in front', 'Put in front of a comment'],
+    ['writing style', 'Your writing style'],
+    ['learn from', 'Learn from your past comments'],
+  ],
+  Claude: [
+    ['when claude reads', 'When Claude reads a pull request'],
+    ['about you', 'About you'],
+    ['language', 'Language'],
+    ['checkouts', 'Folder with your checkouts'],
+  ],
+  Pet: [
+    ['on the desktop', 'On the desktop'],
+    ['where it shows', 'Where it shows'],
+    ['its window', 'Its window'],
+    ['movement', 'Movement'],
+  ],
+  Links: [
+    ['other apps', 'Open PR links from other apps here'],
+    ['ask what for', 'Ask what for before opening GitHub'],
+  ],
+};
+for (const [on, all] of Object.entries(WORDS))
+  test(`⌘K finds each setting on the page ${on} by its words, and shows it`, async ({ sift }) => {
+    await sift.open();
+    for (const [words, name] of all) {
+      await sift.press('Meta+k');
+      await sift.type(words);
+      await sift.dialog('Search').locator('.o', { hasText: name }).filter({ hasText: on }).last().click();
+      await expect(title(sift)).toHaveText(on);
+      // A click with the mouse takes the cursor off a button, so the box or the setting on screen is what counts.
+      await expect(setting(sift, name)).toBeInViewport();
+    }
+  });
+
 test('⌘K finds a page, and a single setting by its words with the cursor on it', async ({ sift, page }) => {
   await sift.open();
   await sift.press('Meta+k');
@@ -55,38 +106,6 @@ test('⌘K finds a page, and a single setting by its words with the cursor on it
   await sift.type('Settings: Risk');
   await sift.press('Enter');
   await expect(title(sift)).toHaveText('Risk');
-  for (const [words, on, name] of [
-    ['text size', 'Appearance', 'Text size'],
-    ['theme', 'Appearance', 'Theme'],
-    ['code size', 'Appearance', 'Code size'],
-    ['keep descriptions', 'Appearance', 'Keep descriptions open'],
-    ['start at login', 'Sync and alerts', 'Start at login'],
-    ['sync minutes', 'Sync and alerts', 'Sync with GitHub'],
-    ['timetable', 'Sync and alerts', 'When Sift checks GitHub'],
-    ['background', 'Sync and alerts', 'Out of sight'],
-    ['notifications', 'Sync and alerts', 'Alerts for your own PRs'],
-    ['high risk rules', 'Risk', 'What makes a change high risk'],
-    ['put in front', 'Comments', 'Put in front of a comment'],
-    ['writing style', 'Comments', 'Your writing style'],
-    ['learn from', 'Comments', 'Learn from your past comments'],
-    ['when claude reads', 'Claude', 'When Claude reads a pull request'],
-    ['about you', 'Claude', 'About you'],
-    ['language', 'Claude', 'Language'],
-    ['checkouts', 'Claude', 'Folder with your checkouts'],
-    ['on the desktop', 'Pet', 'On the desktop'],
-    ['where it shows', 'Pet', 'Where it shows'],
-    ['its window', 'Pet', 'Its window'],
-    ['movement', 'Pet', 'Movement'],
-    ['other apps', 'Links', 'Open PR links from other apps here'],
-    ['ask what for', 'Links', 'Ask what for before opening GitHub'],
-  ] as const) {
-    await sift.press('Meta+k');
-    await sift.type(words);
-    await sift.dialog('Search').locator('.o', { hasText: name }).filter({ hasText: on }).last().click();
-    await expect(title(sift)).toHaveText(on);
-    // A click with the mouse takes the cursor off a button, so the box or the setting on screen is what counts.
-    await expect(setting(sift, name)).toBeInViewport();
-  }
   await sift.press('Meta+k');
   await sift.type('text size');
   await sift.press('Enter');
