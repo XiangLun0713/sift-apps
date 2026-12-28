@@ -267,7 +267,7 @@ test('a look from the marketplace is added, and used only once you choose it', a
   await press(sift, 'Browse looks by others');
   await expect(sift.brief.locator('h1')).toHaveText('Marketplace');
   await press(sift, 'Add Hujan');
-  await expect(sift.brief.getByRole('listitem').filter({ hasText: 'Hujan' })).toContainText('Added');
+  await expect(sift.brief.getByRole('listitem').filter({ hasText: 'Hujan' })).toContainText('Installed');
   expect(await ground(page)).toBe(DARK);
   await sift.settings('Appearance');
   await expect(tile(sift, 'Hujan')).toContainText('From the marketplace');
@@ -313,7 +313,7 @@ test('a look you are making stays when one from the marketplace is added', async
   await field(sift, 'Ground').fill('#102030');
   await sift.settings('Marketplace');
   await press(sift, 'Add Hujan');
-  await expect(sift.brief.getByRole('listitem').filter({ hasText: 'Hujan' })).toContainText('Added');
+  await expect(sift.brief.getByRole('listitem').filter({ hasText: 'Hujan' })).toContainText('Installed');
   await sift.settings('Appearance');
   await expect(field(sift, 'Ground')).toHaveValue('#102030');
   expect(await ground(page)).toBe('rgb(16, 32, 48)');

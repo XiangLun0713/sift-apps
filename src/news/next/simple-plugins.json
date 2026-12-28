@@ -1,5 +1,5 @@
 {
   "kind": "better",
-  "what": "See the plugins you installed apart from what comes with Sift, each on one line with a switch.",
+  "what": "See the plugins you installed apart from what comes with Sift, and remove again what you added from the marketplace.",
   "where": "Settings, Plugins"
 }

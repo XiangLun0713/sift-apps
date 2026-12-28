@@ -458,7 +458,7 @@ test('one of the marketplace is added without going there', async ({ sift }) => 
   await sift.brief.getByRole('button', { name: 'Add Late' }).click();
   await expect(sift.toast).toContainText('Late is added');
   await expect(inBar(sift)).toHaveText('Usual');
-  await expect(sift.brief.getByRole('listitem').filter({ hasText: 'Late' })).toContainText('Added');
+  await expect(sift.brief.getByRole('listitem').filter({ hasText: 'Late' })).toContainText('Installed');
   await sift.brief.locator('.what', { hasText: 'Late' }).click();
   await sift.diff.getByRole('button', { name: 'Choose it in Workspaces' }).click();
   await expect(line(sift, 'Late')).toContainText('From the marketplace');

@@ -6,7 +6,7 @@ A plugin is one function. It gets a pull request and gives back what to show. It
 
 1. Write it in Sift, on the page **Plugins**: the box checks types as you go and shows what it gives for a real pull request.
 2. `src-tauri/plugins/plugin.d.ts` is all that it gets and all that it can give. `marketplace/plugins/long-lines/plugin.ts` is a small one.
-3. To give it to others, put it in [the marketplace](../../marketplace/README.md).
+3. To give it to others, put it in [the marketplace](../../marketplace/README.md). An example belongs there too, not in the app.
 
 A plugin that comes with Sift is in `src-tauri/plugins/`, and has its line in `src-tauri/src/plugins.rs`. `scripts/plugins.test.ts` runs each one.
 
