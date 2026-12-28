@@ -50,3 +50,7 @@
   color: var(--dim);
   font-size: var(--type-note-size);
 }
+/* A path or an address in it has no space to break at. */
+.setpage > .said {
+  overflow-wrap: anywhere;
+}

@@ -16,6 +16,7 @@
     "fix": "bun fmt && bun lint --no-script --fix --quiet ; cargo fmt --manifest-path src-tauri/Cargo.toml",
     "test:ui": "bun scripts/ui.ts build && playwright test",
     "tokens": "bun scripts/tokens.ts",
+    "design": "bun scripts/design.ts",
     "prepare": "git config core.hooksPath .githooks || true",
     "pictures": "bun scripts/ui.ts build && bun scripts/pictures/take.ts"
   },

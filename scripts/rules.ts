@@ -1,6 +1,7 @@
 /** Rules of this repository that no linter knows. Each says what is wrong and what to do instead. */
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { untold } from './design';
 import type { Counts } from './lint';
 import { news } from './news';
 import { COUNTS, css, MADE, named, pale, themes } from './tokens';
@@ -148,6 +149,7 @@ if (import.meta.main) {
     ...named(files, JSON.parse(read(COUNTS)) as Counts, read(MADE)),
     ...pale(files),
     ...news(files, (JSON.parse(read('package.json')) as { version: string }).version),
+    ...untold(files),
     ...(read(MADE) === css(await themes()) ? [] : [`${MADE} is not what its files say. Run: bun run tokens`]),
   ];
   if (wrong.length) {
