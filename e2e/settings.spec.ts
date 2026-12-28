@@ -282,25 +282,23 @@ test('an update takes away the yes to approving from a watch, and keeps the rest
   expect(await kept('text')).toBe('15');
 });
 
-test('nothing is cut off at the smallest window and any text size', async ({ sift, page }) => {
-  await page.setViewportSize({ width: 1100, height: 640 });
-  await sift.open((w) => {
-    w.repos.repos = ['acme/a-repository-with-quite-a-long-name-in-it', ...w.repos.repos];
-  });
-  for (const size of [10, 13, 18]) {
-    await page.evaluate((s) => localStorage.setItem('sift.text', String(s)), size);
-    await page.reload();
+for (const size of [10, 13, 18])
+  test(`nothing is cut off at the smallest window and text size ${size}`, async ({ sift, page }) => {
+    await page.setViewportSize({ width: 1100, height: 640 });
+    await page.addInitScript((s) => localStorage.setItem('sift.text', String(s)), size);
+    await sift.open((w) => {
+      w.repos.repos = ['acme/a-repository-with-quite-a-long-name-in-it', ...w.repos.repos];
+    });
     await expect(names(sift).first()).toBeVisible();
     for (const name of Object.values(PAGES).flat()) {
       await sift.settings(name);
       for (const column of ['#rows', '#brief', '#diff'])
         expect(
           await page.locator(column).evaluate((e) => e.scrollWidth - e.clientWidth),
-          `${name} in ${column} at ${size}`,
+          `${name} in ${column}`,
         ).toBeLessThanOrEqual(0);
     }
-  }
-});
+  });
 
 test('Space turns a switch on and off when you reached it with the keyboard', async ({ sift }) => {
   await sift.open();

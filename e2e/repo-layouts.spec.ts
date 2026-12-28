@@ -319,6 +319,8 @@ test('a held A approves nothing across a switch, and code out of sight is shown 
   await goIn(sift, ACME);
   await expect(sift.panel('code')).toBeVisible();
   await sift.pick(GLOBEX);
+  // Or on a slow machine the hold is over, and approves, before the switch.
+  await page.clock.pauseAt(new Date('2026-01-07T10:00:00Z'));
   await page.clock.runFor(1_000);
   await page.keyboard.down('a');
   await page.clock.runFor(200);

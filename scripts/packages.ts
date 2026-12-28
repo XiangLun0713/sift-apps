@@ -39,14 +39,14 @@ export const ofRust = (tree: string): Counts => ({
   rust: new Set(tree.split('\n').filter((l) => /^\S+ v\S+/.test(l) && !l.includes('(/'))).size,
 });
 
-/** What an app for a Mac is built from, on any machine. */
+/** What an app for a Mac is built from. Macros run while building and bring other packages on a Mac than on Linux. */
 const TREE = [
   'tree',
   '--locked',
   '--target',
   'aarch64-apple-darwin',
   '-e',
-  'normal',
+  'normal,no-proc-macro',
   '--prefix',
   'none',
   '--no-dedupe',
