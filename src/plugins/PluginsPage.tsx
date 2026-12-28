@@ -62,6 +62,16 @@ export function PluginList({ plugins, sift }: Props) {
   );
 }
 
+/** The preview never gets shorter while the page is open. At the end of the page that would pull the list down under the mouse. */
+function keepRoom(box: HTMLElement | null) {
+  if (!box) return;
+  const grown = new ResizeObserver(() => {
+    box.style.minHeight = `${Math.ceil(box.getBoundingClientRect().height)}px`;
+  });
+  grown.observe(box);
+  return () => grown.disconnect();
+}
+
 /** Runs what you are writing, once you stop typing for a moment. */
 function Try({ plugins, pr }: { plugins: Plugins; pr: Pr }) {
   const { code } = plugins.writing;
@@ -70,7 +80,11 @@ function Try({ plugins, pr }: { plugins: Plugins; pr: Pr }) {
     const t = setTimeout(() => setStill(code), 300);
     return () => clearTimeout(t);
   }, [code]);
-  return still.trim() ? <Tried key={pr.key} code={still} pr={pr} /> : <p className="mid">Write a function first.</p>;
+  return (
+    <div ref={keepRoom}>
+      {still.trim() ? <Tried key={pr.key} code={still} pr={pr} /> : <p className="mid">Write a function first.</p>}
+    </div>
+  );
 }
 
 /** The code of the plugin you are writing. */
