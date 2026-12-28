@@ -228,5 +228,7 @@ export const world = {
   answers: {} as Record<string, unknown>,
   /** Commands that fail, with what they say. */
   fails: {} as Record<string, string>,
+  /** Commands that take a while, in milliseconds of the fake clock. */
+  slow: {} as Record<string, number>,
 };
 export type World = typeof world;

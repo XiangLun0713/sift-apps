@@ -7,7 +7,7 @@ import { ReadingChoice } from '../Setup';
 import { SettingPage, type Tools } from './SettingPage';
 
 /** Asked each time, because you may have signed in to Claude Code since. */
-function When({ sift: { config }, save, tell }: { sift: Sift } & Tools) {
+function When({ config, save, tell }: Tools) {
   const [state, setState] = useState<SetupState>();
   useEffect(() => void api.setupState().then(setState, tell), [tell]);
   return (
@@ -21,13 +21,12 @@ function When({ sift: { config }, save, tell }: { sift: Sift } & Tools) {
 
 /** When Claude reads, and what it should know about you. */
 export const Claude = ({ sift }: { sift: Sift }) => {
-  const { config } = sift;
   return (
     <SettingPage sift={sift} name="Claude">
-      {({ save, tell }) => (
+      {({ config, save, tell }) => (
         <>
           <Row wide name="When Claude reads a pull request">
-            <When sift={sift} save={save} tell={tell} />
+            <When config={config} save={save} tell={tell} />
           </Row>
           <Row wide name="About you" note="Helps Claude judge what matters to you">
             <Field

@@ -37,8 +37,10 @@ import { useSnooze } from './useSnooze';
 import { useThreads } from './useThreads';
 
 export type Sift = ReturnType<typeof useSift>;
+type Choices = { config: Config; chosen: Config; onConfig(next: Config): Promise<void> };
 /** All of Sift's state, one part for each job. A part may only use the ones above it. */
-export function useSift(config: Config, onConfig: (next: Config) => Promise<void>, stored: StoredDrafts) {
+export function useSift(choices: Choices, stored: StoredDrafts) {
+  const { config } = choices;
   const ai = config.reading !== 'off';
   const look = useLook();
   const shell = useShell();
@@ -90,8 +92,7 @@ export function useSift(config: Config, onConfig: (next: Config) => Promise<void
   useLinks(config, moves, notices);
   const why = useWhy(rows, sheet, notices);
   return {
-    config,
-    onConfig,
+    ...choices,
     look,
     shell,
     notices,
