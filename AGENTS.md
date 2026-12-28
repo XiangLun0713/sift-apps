@@ -16,7 +16,7 @@ Sift is a Mac app for clearing a pull request queue. Agents write most of its co
 - `bun run pets` draws every pet, part and pose on one page. Read `src/pet/DESIGN.md` before you change how a pet looks or moves.
 - One screen test: `bun run test:ui -g "words from its name"`. One Rust test: `cargo test --manifest-path src-tauri/Cargo.toml name`.
 - The speed test runs alone, after the rest: `bun run test:ui -g "speed"`. Its limits in `quality/speed.json` may only go down.
-- Never pass `--no-verify`, skip a test, raise a number in `quality/lint.json`, or loosen a rule to get past a failure. If a rule is wrong, change it in its own pull request and say why.
+- Never pass `--no-verify`, skip a test, raise a number in `quality/lint.json` or `quality/packages.json`, or loosen a rule to get past a failure. If a rule is wrong, change it in its own pull request and say why.
 - Report what you ran and what it said. If you could not run something, say that.
 
 ## Where things are
@@ -32,6 +32,7 @@ Sift is a Mac app for clearing a pull request queue. Agents write most of its co
 | `scripts/`           | The checks, the install and the Chrome extension.                                                                                              |
 | `bunfig.toml`        | How Bun runs, and every lint and format rule.                                                                                                  |
 | `quality/lint.json`  | Lint findings from before the rules. They only go down.                                                                                        |
+| `quality/packages.json` | How many packages by others Sift stands on. They only go down. `bun scripts/packages.ts --lower` writes the lower ones. |
 | `src/tokens/`        | Every space, corner, text size, time and colour by name. `bun run tokens` writes `tokens.css` and lowers the counts in `quality/styles.json`.  |
 | `design/`            | The design book: every shared part in every state. `bun run design` opens it. `DESIGN.md` says how Sift looks and how to add a story.          |
 
