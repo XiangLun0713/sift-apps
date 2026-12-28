@@ -83,7 +83,7 @@ test('a link to a comment on a line lands on its thread, each time', async ({ si
     await follow(sift, 21, { kind: 'line comment', id: '9' });
     await expect(sift.brief.locator('h1')).toHaveText('My ready change');
     await expect(page.locator('#T1.at')).toBeInViewport();
-    await sift.press('1');
+    await sift.press('Meta+1');
     await sift.pick('Tidy the docs');
   }
   expect((await sift.calls('link_place'))[0]).toEqual({

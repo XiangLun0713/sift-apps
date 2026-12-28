@@ -36,25 +36,6 @@ export async function build(outdir = dist, plugins: BunPlugin[] = []) {
     publicPath: '/',
     cssTarget: 'safari26',
   });
-  return [...outputs, ...(await buildPhone(join(outdir, 'phone')))];
-}
-
-/** The page a phone gets from the Mac. The Rust side serves these five files by name, so the names are fixed. */
-async function buildPhone(outdir: string) {
-  const from = join(root, 'phone');
-  const { outputs } = await Bun.build({
-    entrypoints: [join(from, 'index.html'), join(from, 'sw.ts')],
-    outdir,
-    naming: { entry: '[name].[ext]', chunk: '[name].[ext]', asset: '[name].[ext]' },
-    minify: true,
-    publicPath: './',
-    cssTarget: 'safari17',
-  });
-  await Bun.write(join(outdir, 'icon.png'), Bun.file(join(root, 'src-tauri/icons/128x128@2x.png')));
-  // Added here, or the build would give the icon a name of its own.
-  const page = Bun.file(join(outdir, 'index.html'));
-  const icon = '<link rel="icon" href="icon.png"><link rel="apple-touch-icon" href="icon.png">';
-  await Bun.write(page, (await page.text()).replace('</head>', `${icon}</head>`));
   return outputs;
 }
 

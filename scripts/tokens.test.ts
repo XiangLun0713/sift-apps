@@ -11,16 +11,35 @@ const theme = (ink: string, line: number) => ({
   color: { $type: 'color', ink: colour(ink), line: colour('#000000', line) },
 });
 
+const compact = {};
+
 test('the files become names, one for both themes', () => {
-  expect(css({ base, light: theme('#1b1b1d', 0.102), dark: theme('#ededee', 0.2) })).toContain(
+  expect(css({ base, light: theme('#1b1b1d', 0.102), dark: theme('#ededee', 0.2), compact })).toContain(
     ':root {\n  --space-2: 8px;\n  --ink: light-dark(#1b1b1d, #ededee);\n  --line: light-dark(#0000001a, #00000033);\n}',
   );
 });
 
 test('a colour that only one theme has is an error', () => {
   const dark = { color: { $type: 'color', ink: colour('#ededee') } };
-  expect(() => css({ base, light: theme('#1b1b1d', 1), dark })).toThrow('Only one theme has --line');
-  expect(() => css({ base, light: dark, dark: theme('#1b1b1d', 1) })).toThrow('Only one theme has --line');
+  expect(() => css({ base, light: theme('#1b1b1d', 1), dark, compact })).toThrow('Only one theme has --line');
+  expect(() => css({ base, light: dark, dark: theme('#1b1b1d', 1), compact })).toThrow('Only one theme has --line');
+});
+
+test('compact changes spaces under an attribute, and nothing else', async () => {
+  const both = { light: theme('#1b1b1d', 1), dark: theme('#ededee', 1) };
+  const less = { $type: 'dimension', $value: { value: 4, unit: 'px' } };
+  expect(css({ base, ...both, compact: { space: { '2': less } } })).toEndWith(
+    ":root[data-density='compact'] {\n  --space-2: 4px;\n}\n",
+  );
+  for (const [compact, name] of [
+    [{ space: { '9': less } }, '--space-9'],
+    [{ radius: { small: less } }, '--radius-small'],
+  ] as const)
+    expect(() => css({ base, ...both, compact })).toThrow(name);
+  const { base: wide, compact: close } = await themes();
+  const size = (t: { value: unknown }) => (t.value as { value: number }).value;
+  const start = new Map(tokens(wide).map((t) => [t.path.join(), size(t)]));
+  for (const t of tokens(close)) expect(size(t), t.path.join()).toBeLessThan(start.get(t.path.join())!);
 });
 
 test('each colour says the same as numbers and as hex', async () => {
@@ -63,7 +82,7 @@ test('a loose value more is refused, and the message says where, what and which 
   expect(named([style('.b{color:#123456}', 'src/new.css')], allowed, made)[0]).toBe(
     'src/new.css colour: 1 loose, 0 allowed. Look for #123456. Use a colour from src/tokens/tokens.css',
   );
-  expect(named([style('.b{padding:8px}', 'phone/a.css'), ...before], allowed, made)).toEqual([]);
+  expect(named([style('.b{padding:8px}', 'design/a.css'), ...before], allowed, made)).toEqual([]);
 });
 
 test('a loose value less must be kept, and only lowers the count', () => {

@@ -28,6 +28,8 @@ export const PARTS: Record<string, Part> = {
   'reading-aids/uses': { does: 'Where else the names are used that a PR changes.' },
   // A guarded line stops you before you approve.
   'reading-aids/guards': { does: 'The lines you guard, and which of them a PR changes.', always: true },
+  // What it says never counts for the risk or an approval.
+  'service/said': { does: 'What a review service of your own said about a PR.' },
 };
 /** Whether a part of Sift can be turned off at all. One that this list does not know can't. */
 export const canTurnOff = (id: string) => Object.hasOwn(PARTS, id) && !PARTS[id]!.always;

@@ -94,13 +94,14 @@ export function KeyBoard({ keys, busy }: { keys: Keyboard; busy: boolean }) {
           <div key={row} style={{ '--in': i % ROWS.length } as React.CSSProperties}>
             {[...row].map((k) => {
               const id = holderOf(map, k);
+              const free = k >= '1' && k <= '9' ? 'Go to a panel' : 'Free';
               return (
                 <button
                   type="button"
                   key={k}
                   className={id ? 'has' : ''}
-                  title={id ? nameOf(id) : 'Free'}
-                  aria-label={`${written(k)}, ${id ? nameOf(id) : 'free'}`}
+                  title={id ? nameOf(id) : free}
+                  aria-label={`${written(k)}, ${id ? nameOf(id) : free.toLowerCase()}`}
                   aria-pressed={!!picked && id === picked}
                   onClick={() => (picked ? set(picked, k) : id && pick(id))}
                 >

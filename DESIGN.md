@@ -6,6 +6,8 @@
 
 A 4-point grid, with 8 as the usual step. The names are in `src/tokens/tokens.css`: `--space-1` is 4, `--space-2` is 8. `--space-half` is 2 and only for the inside of a small part, such as a key. Corners are 4, 8, 12 or fully round.
 
+Compact is a second set of values for these spaces, in `compact.tokens.json`, and nothing else. A part never asks which one is on. What can be pressed stays at least 24 by 24.
+
 Change a value in the JSON files of `src/tokens/`, then run `bun run tokens`. `bun run check` refuses a new space, corner, text size, time or colour that has no name.
 
 ## Colour

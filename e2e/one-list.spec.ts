@@ -36,14 +36,14 @@ test('the parts of Sift stand first, and only those that never warn you can be t
   await sift.open();
   await sift.settings('Plugins');
   const lines = sift.brief.locator('.plugs > li');
-  await expect(lines).toHaveCount(12 + 3);
+  await expect(lines).toHaveCount(13 + 3);
   await expect(lines.nth(0)).toContainText('Pull requests Built in');
   await expect(lines.nth(0)).toContainText('Always on');
-  await expect(lines.nth(11)).toHaveAttribute('data-part', 'reading-aids/guards');
+  await expect(lines.nth(12)).toHaveAttribute('data-part', 'service/said');
   // A name can't make a plugin look built in.
-  await expect(lines.nth(12)).toContainText('Check log Yours');
-  await expect(lines.nth(13)).toContainText('Count files Comes with Sift');
-  await expect(sift.brief.locator('[data-part] .switch')).toHaveCount(4);
+  await expect(lines.nth(13)).toContainText('Check log Yours');
+  await expect(lines.nth(14)).toContainText('Count files Comes with Sift');
+  await expect(sift.brief.locator('[data-part] .switch')).toHaveCount(5);
   await expect(sift.brief.locator('[data-part] button')).toHaveCount(0);
 });
 
@@ -110,6 +110,65 @@ test('a comment you are writing shows also while the comments are off, and is no
   await expect(box).toHaveValue('Half a thought');
   await turn(false);
   await expect(box).toHaveValue('Half a thought');
+});
+
+/** Comments and a plugin that comes with Sift stand on the right, and both are off. */
+const offOnTheRight = (page: Page) =>
+  start(page, [], {
+    off: ['panels/comments'],
+    panels: {
+      at: 'today',
+      own: {
+        today:
+          'left=list|middle=brief,code|right=panels%2Fcomments,plugins%2Fsift%2FCount files|way=beside|size=300,450,450,',
+      },
+      names: {},
+      saved: [],
+    },
+  });
+
+test('the number of a panel that is off says so, and offers the way back', async ({ sift, page }) => {
+  await offOnTheRight(page);
+  await sift.open();
+  await sift.pick('Change sign-in');
+  await sift.press('5');
+  await expect(sift.toast).toContainText('Count files is turned off');
+  await sift.toast.getByRole('button', { name: 'Open Plugins' }).click();
+  await expect(sift.brief.locator('h1')).toHaveText('Plugins');
+  await sift.press('4');
+  await expect(sift.toast).toContainText('Close the settings to go to Comments');
+  await sift.press('Escape');
+  await sift.press('4');
+  await expect(sift.toast).toContainText('Comments is turned off');
+  await sift.toast.getByRole('button', { name: 'Turn it on' }).click();
+  await expect(sift.panel('panels/comments')).toHaveAttribute('data-place', 'right');
+  await expect(sift.panel('panels/comments').locator('.pname kbd')).toHaveText('4');
+});
+
+test('in a narrow window a part that is off takes no tab, but a comment you are writing does', async ({
+  sift,
+  page,
+}) => {
+  await page.setViewportSize({ width: 1000, height: 640 });
+  await offOnTheRight(page);
+  await sift.open();
+  await sift.yours();
+  await sift.pick('My ready change');
+  await expect(sift.diff).toBeVisible();
+  await expect(page.locator('#tabs')).toHaveCount(0);
+  await sift.press('c');
+  const box = sift.panel('panels/comments').getByLabel('Comment on the whole PR');
+  await expect(box).toBeFocused();
+  await sift.type('Half a thought');
+  await sift.press('Escape');
+  await page.locator('#tabs').getByRole('button', { name: 'Brief' }).click();
+  await expect(box).toBeHidden();
+  // Its number still brings it to the front.
+  await sift.press('4');
+  await expect(box).toBeVisible();
+  await expect(box).toHaveValue('Half a thought');
+  await sift.pick('My draft');
+  await expect(page.locator('#tabs')).toHaveCount(0);
 });
 
 test('a link to a comment says that the comments are off, and offers to turn them on', async ({ sift, page }) => {

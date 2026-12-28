@@ -18,6 +18,7 @@ test('what holds a PR back or warns you can never be turned off', () => {
     'panels/pictures',
     'panels/comments',
     'reading-aids/uses',
+    'service/said',
   ]);
   expect(canTurnOff('stack/layers')).toBe(false);
   expect(canTurnOff('constructor')).toBe(false);

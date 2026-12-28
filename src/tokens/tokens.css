@@ -57,3 +57,12 @@
   --foundnow: light-dark(#ff9f1a, #ff9f1a);
   --foundnowink: light-dark(#000000, #000000);
 }
+:root[data-density='compact'] {
+  --space-1: 2px;
+  --space-2: 4px;
+  --space-3: 8px;
+  --space-4: 12px;
+  --space-5: 16px;
+  --space-6: 16px;
+  --space-8: 24px;
+}

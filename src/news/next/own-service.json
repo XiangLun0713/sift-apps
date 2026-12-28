@@ -1,0 +1,5 @@
+{
+  "kind": "new",
+  "what": "See what your own AI service said about a pull request, and whether it looked at the present code.",
+  "where": "Settings, Claude"
+}

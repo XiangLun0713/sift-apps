@@ -14,7 +14,7 @@ const WORDS: Record<string, string> = { list: 'the list', brief: 'the brief', co
 
 /** How large the panels of a place are on screen. The code is no measure: it has what is left. */
 const seenIn = (place: Place) => {
-  const e = document.querySelector<HTMLElement>(`.panel[data-place=${place}]:not([data-panel=code])`);
+  const e = document.querySelector<HTMLElement>(`.panel[data-place=${place}]:not([data-panel=code], [data-away])`);
   return e && Math.round(e.getBoundingClientRect()[place === 'bottom' ? 'height' : 'width']);
 };
 

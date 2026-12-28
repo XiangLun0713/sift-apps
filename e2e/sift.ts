@@ -33,7 +33,7 @@ export class Sift {
     await expect(this.brief.locator('h1')).toHaveText(title);
   }
   async yours() {
-    await this.page.keyboard.press('2');
+    await this.page.keyboard.press('Meta+2');
   }
   /** Opens a page of the settings, as you would. */
   async settings(page: string) {
