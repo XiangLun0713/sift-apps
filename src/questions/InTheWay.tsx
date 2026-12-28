@@ -42,9 +42,9 @@ export function InTheWay({ sift, pr }: { sift: Sift; pr: Pr }) {
       </h2>
       <div className="ways">
         {ways}
-        {/* Always one line, because it changes while you scroll the code. */}
+        {/* The names stay on one line, because they change while you scroll the code. */}
         {files.length > 0 && (
-          <p className={all && unopened.length ? 'all' : ''}>
+          <p className={!unopened.length ? 'seen' : all ? 'all' : ''}>
             {unopened.length ? 'Not opened:' : 'Every changed file has been on your screen.'}
             {names.map((path) => (
               <button type="button" key={path} title={path} onClick={() => reading.jump(path, 0)}>

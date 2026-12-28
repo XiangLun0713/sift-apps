@@ -1,4 +1,5 @@
 import type { Page } from '@playwright/test';
+import { faults } from './faults';
 import { expect, type Sift, test } from './sift';
 
 const COMMENTS = 'panels/comments';
@@ -131,6 +132,8 @@ test('a changed layout says so and can be put back, and a hidden panel comes bac
   const sheet = sift.dialog('Layout');
   await expect(sheet.getByRole('button', { name: /^Today/ })).toContainText('Changed by you');
   await sheet.getByRole('button', { name: 'Show Comments' }).click();
+  // The cursor follows it a moment later, and would take the next key away.
+  await expect(page.locator(':focus')).toContainText('Comments');
   await expect(sift.brief.getByRole('button', { name: /^Comments/ })).toHaveAttribute('aria-expanded', 'true');
   await sift.choose('Check log', 'Right');
   // Each layout keeps its own changes.
@@ -245,3 +248,21 @@ test('an open menu keeps its keys to itself', async ({ sift, page }) => {
   await expect(page.getByRole('menu')).toHaveCount(0);
   await expect(page.getByRole('button', { name: 'Move Comments' })).toBeFocused();
 });
+
+for (const text of [10, 13, 18])
+  test(`nothing is cut off beside the code in the smallest window at text size ${text}`, async ({ sift, page }) => {
+    await page.setViewportSize({ width: 1100, height: 640 });
+    await page.addInitScript((t) => localStorage.setItem('sift.text', String(t)), text);
+    await sift.open();
+    await sift.pick('Change sign-in');
+    await expect(sift.brief).toContainText('Every changed file has been on your screen.');
+    const look = async (at: string) => expect(await faults(page), at).toEqual([]);
+    await sift.choose('Comments', 'Right');
+    await look('the comments on the right');
+    await sift.choose('Check log', 'Right');
+    await look('the log and the comments on the right');
+    await sift.choose('Check log', 'Middle');
+    await look('the log on one side, the comments on the other');
+    await sift.choose('Comments', 'Middle');
+    await look('both in the middle');
+  });
