@@ -39,6 +39,8 @@ test('a word of a plugin stands on the row of a PR, in the room that was there, 
   await on(page, { 'Test watch': { fills: ['list'], says: { 13: { list: ['no tests'] } } } });
   await sift.open();
   const high = () => page.locator('#rows .row').evaluateAll((all) => all.map((e) => e.getBoundingClientRect().height));
+  // A row is made anew when its rating arrives, and the old one has no height.
+  await expect(row(sift, 'Tidy the docs').locator('.s')).toContainText('docs');
   const before = await high();
   await expect(words(sift, 'Change sign-in')).toHaveCount(0);
   await ahead(page);
