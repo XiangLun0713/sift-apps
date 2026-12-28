@@ -3,6 +3,8 @@ import type { Sift } from '../app/useSift';
 import { tally } from '../checks';
 import { LogView } from '../LogView';
 import type { Pr } from '../model';
+import { Added } from '../plugins/Added';
+import { useFillers } from '../plugins/live';
 import type { SectionState } from '../shell/slots';
 
 const WORDS = { failing: 'Failed', passing: 'Passed', running: 'Running', none: 'None' } as const;
@@ -17,8 +19,20 @@ export function stateOf({ checked: { checks, error }, pane }: Sift): SectionStat
   return checks.all.length ? undefined : 'empty';
 }
 
+/** The log, and what plugins add under it. */
+export function CheckLog(props: { sift: Sift; pr: Pr }) {
+  const log = <Log {...props} />;
+  if (!useFillers('log').length) return log;
+  return (
+    <div className="logadd">
+      {log}
+      <Added key={`added ${props.pr.key}`} place="log" {...props} />
+    </div>
+  );
+}
+
 /** The log you opened, or that of the first check that failed. */
-export function CheckLog({ sift, pr }: { sift: Sift; pr: Pr }) {
+function Log({ sift, pr }: { sift: Sift; pr: Pr }) {
   const { checked, pane, scroll, notices } = sift;
   const { checks, error, failing } = checked;
   const check = pane.log ?? failing.find((c) => c.job);

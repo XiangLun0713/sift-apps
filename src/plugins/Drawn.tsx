@@ -1,9 +1,12 @@
-import { useEffect, useState } from 'react';
-import type { Part, Said } from '../api';
+import { Fragment } from 'react';
+import type { At, Part, Said } from '../api';
+import type { Sift } from '../app/useSift';
 import { num } from '../bits';
 import type { Pr } from '../model';
 import { unseen } from './asked';
-import type { Runs } from './useRuns';
+import { goTo } from './goTo';
+import { useSaid } from './live';
+import './plugins.css';
 
 const More = ({ n }: { n: number }) => (n ? <p className="mid">And {num(n)} more</p> : null);
 
@@ -48,33 +51,25 @@ function Drawing({ part }: { part: Part }) {
   return <p>{part.text}</p>;
 }
 
-/** `writing` is for code that is not in a file yet, whose answers are not kept. */
-type Props = { runs: Runs; code: string; pr: Pr; writing?: boolean };
-/** What a plugin says about this PR. The last answer stays until the next one is there. */
-export function Drawn({ runs: { run, known }, code, pr, writing = false }: Props) {
-  const [last, setLast] = useState<Said | null>(null);
-  // An answer from before you came here is drawn at once.
-  const said = known(code, pr) ?? last;
+type Go = (at: At) => void;
+type Props = { said: Said | null; parts: Part[]; pr: Pr; onGo?: Go };
+/** Some of what a plugin says about this PR, or why it says nothing. Without `onGo` a place is only named. */
+export function Parts({ said, parts, pr, onGo }: Props) {
   const missing = unseen(pr);
-  useEffect(() => {
-    if (!pr.files) return;
-    let live = true;
-    void run(code, pr, !writing).then((r) => {
-      if (live) setLast(r);
-    });
-    return () => {
-      live = false;
-    };
-  }, [run, code, pr, writing]);
   return (
     <div className="drawn">
       {!said ? (
         <p className="mid">{pr.files ? 'Running' : 'Waiting for the files of this PR'}</p>
       ) : 'problem' in said ? (
         <p className="wrong">{said.problem}</p>
-      ) : said.parts.length ? (
-        // eslint-disable-next-line react/no-array-index-key -- parts have no name, and none of them has state
-        said.parts.map((p, i) => <Drawing key={i} part={p} />)
+      ) : parts.length ? (
+        parts.map((p, i) => (
+          // eslint-disable-next-line react/no-array-index-key -- parts have no name, and none of them has state
+          <Fragment key={i}>
+            <Drawing part={p} />
+            {p.at && <Where at={p.at} onGo={onGo} />}
+          </Fragment>
+        ))
       ) : (
         <p className="mid">It has nothing to say about this PR.</p>
       )}
@@ -85,4 +80,21 @@ export function Drawn({ runs: { run, known }, code, pr, writing = false }: Props
       )}
     </div>
   );
+}
+
+/** Where a part leads. The place is written out, so its words cannot promise another one. */
+function Where({ at, onGo }: { at: At; onGo?: Go }) {
+  const words = `${at.path}:${at.line}`;
+  if (!onGo) return <p className="where">{words}</p>;
+  return (
+    <button type="button" className="where" onClick={() => onGo(at)}>
+      {words}
+    </button>
+  );
+}
+
+/** What a plugin says in its own panel. */
+export function Drawn({ sift, code, pr }: { sift: Sift; code: string; pr: Pr }) {
+  const said = useSaid(code, pr, true);
+  return <Parts said={said} parts={said && 'adds' in said ? said.adds.panel : []} pr={pr} onGo={goTo(sift, pr)} />;
 }

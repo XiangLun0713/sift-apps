@@ -1,7 +1,7 @@
 import type { Page } from '@playwright/test';
 import limits from '../quality/speed.json' with { type: 'json' };
 import { type Measured, median, slower, table } from '../scripts/speed';
-import { LARGE, large, PLACES, small } from './large';
+import { LARGE, large, PLACES, ROWS, small } from './large';
 import { expect, Sift, test as base } from './sift';
 
 /** One for each place in the large PR, so the tries of every run go to the same places. */
@@ -132,7 +132,15 @@ const test = base.extend<{ real: Sift }>({
 test('speed: Sift draws no more and takes no longer than quality/speed.json allows', async ({ real: sift, page }) => {
   test.setTimeout(90_000);
   await page.addInitScript(measure, KINDS);
+  // Three plugins that fill the list, because their words stand on every row.
+  await page.addInitScript(() => {
+    const names = ['One', 'Two', 'Three'];
+    const code = (name: string) => `({ fills: ['list'], run: 0 }) /* says {"all":{"list":["${name}","word"]}} */`;
+    sessionStorage.setItem('fake.plugins', JSON.stringify(names.map((name) => ({ name, code: code(name) }))));
+    localStorage.setItem('sift.plugins', JSON.stringify(names));
+  });
   await sift.open(large);
+  await expect(page.locator('#rows .pwords')).toHaveCount(ROWS);
   const other = await page.context().newPage();
   for (let i = 0; i < 3; i++) await fixedWork(other);
   const work = (act: Act, counting = false) =>
