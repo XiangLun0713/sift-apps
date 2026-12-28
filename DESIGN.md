@@ -1,0 +1,35 @@
+# How Sift looks
+
+`bun run design` shows every part of Sift on one page, in light and dark, at every text size and in any width. `bun run design build` puts the same page in `dist-design/`, which opens without a server. The page shows the real parts and never a copy, and nothing of it is in the app.
+
+## Space
+
+A 4-point grid, with 8 as the usual step. The names are in `src/tokens/tokens.css`: `--space-1` is 4, `--space-2` is 8. `--space-half` is 2 and only for the inside of a small part, such as a key. Corners are 4, 8, 12 or fully round.
+
+Change a value in the JSON files of `src/tokens/`, then run `bun run tokens`. `bun run check` refuses a new space, corner, text size, time or colour that has no name.
+
+## Colour
+
+- Colour means risk or status, and is never the only sign of it.
+- Text has a contrast of at least 4.5 to 1 on every ground it stands on (WCAG 2.2, level AA). `src/tokens/contrast.test.ts` holds the list of grounds.
+- A rule that paints `--sel`, `--addn` or `--deln` also sets `--dim: var(--mid)`, or small notes on it are too pale.
+
+## Type
+
+- Sans for Sift, mono for code. Serif means that Claude wrote it.
+- Sizes are in rem, so all of them follow the text size that the user picked, from 10 to 18. A height is a least height, so a part grows with its text.
+
+## Which part to take
+
+Each part in the book says when to use it and when not. One main button in a view. A switch for what works at once, a choice for a few names, a button for what happens now.
+
+## Add a story
+
+A part that three files or more use is shared, and `bun run check` fails until it has a story.
+
+1. Find the file in `design/stories/` that fits, or add one to `design/stories/index.ts`.
+2. Import the real part and give it made-up data from `design/made-up.ts`.
+3. Write a story for each state it has: rest, hover, focus, pressed, off, error, empty and very long text. `state` holds a state as a pointer or a key would, `begin` opens something first, and `tall` gives a fixed height to what lies over the window.
+4. Say in `use` and `not` when to take it.
+
+A part that needs all of Sift to be drawn goes in `LEFT_OUT` in `scripts/design.ts`, with the reason.

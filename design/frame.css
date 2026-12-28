@@ -1,0 +1,86 @@
+/* app.css styles the whole window of Sift. Here a part stands alone, so the page only holds it. */
+body.alone {
+  display: block;
+  height: auto;
+  min-height: 0;
+  overflow: auto;
+  background: var(--win);
+}
+.alone #stage {
+  padding: var(--space-6);
+}
+.alone #stage.tall {
+  height: 100vh;
+}
+.alone .beside {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  align-items: center;
+}
+.alone .column {
+  display: grid;
+  gap: var(--space-2);
+}
+
+/* In Sift it stands below the header of the diff. */
+.alone .fh {
+  top: 0;
+}
+
+.tokens {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--type-note-size);
+}
+.tokens :is(th, td) {
+  padding: var(--space-2);
+  border-bottom: 1px solid var(--line);
+  text-align: start;
+  vertical-align: middle;
+  overflow-wrap: break-word;
+}
+.tokens th {
+  color: var(--mid);
+  font-weight: 500;
+}
+.tokens code {
+  font-family: var(--mono);
+}
+.tokens i {
+  display: block;
+}
+.tokens .length {
+  height: var(--space-3);
+  background: var(--ink);
+}
+.tokens .corner {
+  width: var(--space-8);
+  height: var(--space-8);
+  border: 1px solid var(--mid);
+  background: var(--key);
+}
+.tokens .swatch {
+  width: var(--space-8);
+  height: var(--space-6);
+  border-radius: var(--radius-small);
+  box-shadow: inset 0 0 0 1px var(--line);
+}
+.tokens .pair {
+  display: flex;
+  gap: var(--space-2);
+  align-items: center;
+  padding: var(--space-1);
+  border-radius: var(--radius-small);
+  background: var(--win);
+  color: var(--ink);
+}
+.tokens .time {
+  width: var(--space-3);
+  height: var(--space-3);
+  border-radius: var(--radius-round);
+  background: var(--ink);
+}
+.tokens tr:hover .time {
+  transform: translateX(var(--space-8));
+}

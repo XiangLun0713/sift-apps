@@ -27,6 +27,7 @@ Sift is a Mac app for clearing a pull request queue. Agents write most of its co
 | `bunfig.toml`        | How Bun runs, and every lint and format rule.                                                                                                  |
 | `quality/lint.json`  | Lint findings from before the rules. They only go down.                                                                                        |
 | `src/tokens/`        | Every space, corner, text size, time and colour by name. `bun run tokens` writes `tokens.css` and lowers the counts in `quality/styles.json`.  |
+| `design/`            | The design book: every shared part in every state. `bun run design` opens it. `DESIGN.md` says how Sift looks and how to add a story.          |
 
 ## What must always hold
 

@@ -3,6 +3,8 @@ import { defineConfig, devices } from '@playwright/test';
 const PORT = 4188;
 /** Sift with a made-up feature in every slot, for `slots.spec.ts`. WebKit refuses some ports, such as 4190. */
 const SLOTS = 4187;
+/** The design book, for `design.spec.ts`. */
+const BOOK = 4186;
 /** It measures time, so it never runs beside other tests: only when it is asked for by name, as `bun run check` does. */
 const SPEED = /speed\.spec/;
 const safari = { ...devices['Desktop Safari'], viewport: { width: 1512, height: 945 } };
@@ -36,6 +38,11 @@ export default defineConfig({
     {
       command: `bun scripts/ui.ts slots ${SLOTS}`,
       url: `http://localhost:${SLOTS}`,
+      reuseExistingServer: false,
+    },
+    {
+      command: `bun scripts/design.ts show ${BOOK}`,
+      url: `http://localhost:${BOOK}`,
       reuseExistingServer: false,
     },
   ],
