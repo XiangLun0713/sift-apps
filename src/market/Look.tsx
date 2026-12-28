@@ -3,7 +3,7 @@ import { keyed } from '../keyed';
 import { fromCode as toLayout } from '../panels/code';
 import { Holds } from '../panels/OwnLayouts';
 import { fromCode as toPet } from '../pet/code';
-import { cleanDesign, type Design } from '../pet/design';
+import { cleanDesign, type Style } from '../pet/design';
 import { PetArt } from '../pet/PetArt';
 import { useSetting } from '../settings';
 import { fromCode as toSpace } from '../spaces/code';
@@ -15,11 +15,11 @@ import type { Item } from './item';
 import type { Kind } from './kinds';
 import { layoutNow, spaceNow } from './moved';
 
-/** In the design you chose for your own. */
+/** In its own style, or else in the one you chose for your own. */
 const Pet = ({ code }: { code: string }) => {
-  const [design] = useSetting<Design>('pet.design', 'classic');
+  const [design] = useSetting<Style>('pet.design', 'classic');
   const look = toPet(code);
-  return look && <PetArt look={look} design={cleanDesign(design)} />;
+  return look && <PetArt look={look} style={look.style ?? cleanDesign(design)} />;
 };
 const Layout = ({ code }: { code: string }) => {
   const layout = toLayout(code);

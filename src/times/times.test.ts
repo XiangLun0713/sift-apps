@@ -6,6 +6,7 @@ import {
   costWords,
   goneBy,
   hasRest,
+  isQuiet,
   minutesOf,
   quickOf,
   shortest,
@@ -83,4 +84,16 @@ test('says what checking often costs', () => {
   expect(costWords(5)).toBe('');
   expect(shortest([[0, 30], [5]])).toBe(5);
   expect(shortest([[0]])).toBe(0);
+});
+
+test('only an hour of a schedule is quiet', () => {
+  const times = {
+    by: 'schedule' as const,
+    quick: null,
+    week: weekOf({ ...START, from: 9, to: 18, rest: 0 }),
+    away: null,
+  };
+  const at = (hour: number) => new Date(2026, 0, 5, hour);
+  expect([isQuiet(times, at(8)), isQuiet(times, at(9))]).toEqual([true, false]);
+  expect([isQuiet({ ...times, by: 'back' }, at(8)), isQuiet({ ...times, by: 'off' }, at(8))]).toEqual([false, false]);
 });

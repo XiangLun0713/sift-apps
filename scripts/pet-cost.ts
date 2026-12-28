@@ -2,7 +2,8 @@
  * What a pet on the desktop costs: `bun scripts/pet-cost.ts . ../other-checkout` builds Sift from each folder and gives
  * the processor use of all of it without a pet, and while one walks, sits and sleeps. Only on a Mac, and it takes the
  * pointer lying still for some minutes. The Sift it builds has a name of its own, so yours is left alone. The pet has
- * the classic design, and the new one after `.#new`. `.#classic,4` lets four out, of which one walks at a time.
+ * the classic style, and any other after its name, such as `.#ink`. `.#classic,4` lets four out, of which one walks at a
+ * time. For more than four, first raise the number in `src/pet/most.json`.
  */
 import { cpSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -66,7 +67,7 @@ if (location.hash !== '#pet') {
     was = now;
     const look = { name: 'Kopi', kind: 'parts', body: '#f0b445', mark: '#fff1cf', ears: 'cat', tail: 'curl', coat: 'plain', eyes: 'dot', wear: 'none', id: 1 };
     const others = Array.from({ length: ${count - 1} }, () => look);
-    const pet = { look, others, stays: false, count: 0, says: 0, text: '', opens: false, theme: 'dark', size: 13, everywhere: true, windows: now.windows, design: '${design}' };
+    const pet = { look, others, stays: false, tells: [], by: 0, count: 0, says: 0, text: '', opens: false, theme: 'dark', size: 13, everywhere: true, windows: now.windows, design: '${design}' };
     window.__TAURI_INTERNALS__.invoke('set_pet', { pet: now.out ? pet : null });
   }, 500);
 }

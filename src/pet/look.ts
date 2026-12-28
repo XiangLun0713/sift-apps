@@ -1,3 +1,5 @@
+import { isStyle, type Style } from './design';
+
 /** How a pet can be put together. The first word is what is kept, the second what people read. */
 export const PARTS = {
   ears: { cat: 'Cat', round: 'Bear', long: 'Rabbit', floppy: 'Dog', antenna: 'Robot', none: 'None' },
@@ -29,8 +31,8 @@ export type Ink = keyof typeof INKS;
 
 export type Built = { kind: 'parts'; body: string; mark: string } & { [P in PartId]: keyof (typeof PARTS)[P] };
 export type Drawn = { kind: 'drawn'; cells: string };
-/** A pet is data only: a name, and either parts with two colours or a drawing. */
-export type Look = { name: string } & (Built | Drawn);
+/** A pet is data only: a name, and either parts with two colours or a drawing. Without a style it follows the setting. */
+export type Look = { name: string; style?: Style } & (Built | Drawn);
 export type Pet = Look & { id: number };
 
 export const DUCK = [
@@ -91,9 +93,11 @@ export function cleanLook(raw: unknown): Look | null {
   if (!raw || typeof raw !== 'object') return null;
   const from = raw as Record<string, unknown>;
   const name = cleanName(from.name);
+  if (from.style !== undefined && !isStyle(from.style)) return null;
+  const style = from.style && { style: from.style };
   if (from.kind === 'drawn') {
     const { cells } = from;
-    return typeof cells === 'string' && CELLS.test(cells) ? { name, kind: 'drawn', cells } : null;
+    return typeof cells === 'string' && CELLS.test(cells) ? { name, ...style, kind: 'drawn', cells } : null;
   }
   const { body, mark } = from;
   if (from.kind !== 'parts' || typeof body !== 'string' || typeof mark !== 'string') return null;
@@ -101,7 +105,7 @@ export function cleanLook(raw: unknown): Look | null {
   const known = PART_IDS.every((p) => typeof from[p] === 'string' && Object.hasOwn(PARTS[p], from[p]));
   if (!known) return null;
   const parts = Object.fromEntries(PART_IDS.map((p) => [p, from[p]])) as Pick<Built, PartId>;
-  return { name, kind: 'parts', body, mark, ...parts };
+  return { name, ...style, kind: 'parts', body, mark, ...parts };
 }
 
 /** The pets that can be read. The others are left out, and so is a second one with the same number. */

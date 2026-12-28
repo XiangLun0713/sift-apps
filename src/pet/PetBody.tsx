@@ -1,10 +1,12 @@
 import { type PointerEvent, type ReactNode, useEffect, useRef, useState } from 'react';
-import type { Design } from './design';
+import type { Style } from './design';
 import { gaze, type Watch, watchMouse } from './gaze';
 import { PET } from './ground';
+import type { Job, Sign } from './jobs';
 import type { Look } from './look';
 import { PetArt } from './PetArt';
 import { isStroked, NO_STROKE, stroke } from './stroke';
+import { useTics } from './tics';
 import type { Land } from './useGround';
 import {
   appear,
@@ -48,13 +50,16 @@ const PICKS_UP = 5;
 
 type Props = {
   look: Look;
-  /** Only the new one reacts to the pointer. */
-  design: Design;
+  /** All but the classic one react to the pointer. */
+  style: Style;
   stays: boolean;
   /** Stops where it is, because it speaks or you are at it. */
   waits?: boolean;
   /** News that it only counts. */
   count: number;
+  /** What it is there for, and what it holds up for that. */
+  job?: Job;
+  sign?: Sign | null;
   /** Goes up each time it has something to say, and then it hops and waves. */
   says: number;
   /** Without this it only greets you. */
@@ -67,13 +72,22 @@ type Props = {
   id?: string;
   children?: ReactNode;
 };
+const ASKS: Record<Job, string> = {
+  all: 'what to do first',
+  reviews: 'which reviews wait',
+  own: 'what your PRs need',
+  clashes: 'what clashes',
+  none: 'nothing',
+};
 /** The pet in its room, which is the element around it. It walks by itself, and can be pressed, picked up and thrown. */
 export function PetBody({
   look,
-  design,
+  style,
   stays,
   waits = false,
   count,
+  job = 'all',
+  sign,
   says,
   onPress,
   watch = watchMouse,
@@ -87,7 +101,8 @@ export function PetBody({
   const [near, setNear] = useState(false);
   /** How often you pressed one that has nothing to say. */
   const [greets, setGreets] = useState(0);
-  const reacts = design === 'new';
+  const reacts = style !== 'classic';
+  useTics(box, style, still);
   const stops = waits || (reacts && near);
   const waiting = useRef(stops);
   waiting.current = stops;
@@ -265,9 +280,7 @@ export function PetBody({
     <div className="pet" ref={box} data-id={id} data-waits={waits}>
       <button
         type="button"
-        aria-label={
-          onPress ? `Ask ${look.name} ${count ? 'what changed' : 'what to do first'}` : `Say hello to ${look.name}`
-        }
+        aria-label={onPress ? `Ask ${look.name} ${count ? 'what changed' : ASKS[job]}` : `Say hello to ${look.name}`}
         onPointerDown={pickUp}
         onPointerEnter={() => setNear(true)}
         onPointerLeave={() => setNear(false)}
@@ -278,7 +291,7 @@ export function PetBody({
           else setGreets((n) => n + 1);
         }}
       >
-        <PetArt look={look} design={design} />
+        <PetArt look={look} style={style} sign={sign} />
         {count > 0 && <b>{count}</b>}
       </button>
       {children}

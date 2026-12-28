@@ -8,6 +8,7 @@ import { type PetState, usePet } from './usePet';
 import './pet.css';
 import './pose.css';
 import './moves.css';
+import './pixels.css';
 import './classic.css';
 
 /** A pet that lives in Sift, for who wants one. It says what is worth your attention, and decides nothing. */
@@ -54,6 +55,8 @@ export const pet = feature<PetState>({
         ['Its window', 'pet place'],
         ['Movement', 'pet walks stays'],
         ['More pets', 'pet bring another several'],
+        ['Style', 'pet design drawn flat ink pixels clay classic'],
+        ['What each pet tells', 'pet job reviews clashes own PRs'],
       ],
       brief: () => <PetPage sift={sift} own={own} />,
       code: () => <PetMaker own={own.pets} />,

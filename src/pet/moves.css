@@ -21,23 +21,37 @@
   .pet > button:hover .ear.far {
     transform: rotate(7deg) scaleY(1.08);
   }
-  [data-does] .tail {
+  /* Resting, it is still. Now and then it does one small thing, for as long as `data-tic` says so. */
+  [data-tic='blink'] .open {
+    animation: pet-blink 0.38s;
+  }
+  [data-tic='look'] .face,
+  [data-tic='look'] .px-face {
+    animation: pet-look 1.8s ease-in-out;
+  }
+  [data-does='sit'][data-tic='twitch'] :is(.ear.far, .px-ear.far) {
+    animation: pet-twitch 0.7s;
+  }
+  [data-does='sit'][data-tic='wag'] .tail {
+    animation: pet-tail 0.45s ease-in-out 4 alternate;
+  }
+  [data-does='sit'][data-tic='stretch'] .all {
+    animation: pet-wake 1.1s ease-in-out;
+  }
+  [data-does='sleep'][data-tic='breathe'] .all {
+    animation: pet-snooze 1.6s ease-in-out 2 alternate;
+  }
+  [data-does='sleep'][data-tic='breathe'] .bubble {
+    animation: pet-bubble 3.2s ease-in-out;
+  }
+  [data-does='sleep'][data-tic='breathe'] .zz span {
+    animation: pet-doze 3.2s ease-in-out;
+  }
+  :is([data-does='walk'], [data-does='held'], [data-does='dizzy']) .tail {
     animation: pet-tail 0.9s ease-in-out infinite alternate;
   }
-  [data-does='sleep'] .tail {
-    animation-duration: 3s;
-  }
   :is([data-does='happy'], [data-does='wave']) .tail {
-    animation-duration: 0.18s;
-  }
-  [data-does] .open {
-    animation: pet-blink 4.2s infinite;
-  }
-  [data-does='sit'] .ear.far {
-    animation: pet-twitch 5.3s infinite;
-  }
-  [data-does='sit'] .all {
-    animation: pet-breathe 1.3s ease-in-out infinite alternate;
+    animation: pet-tail 0.18s ease-in-out infinite alternate;
   }
   [data-does='yawn'] .all {
     animation: pet-tire 1.8s ease-in-out both;
@@ -47,21 +61,6 @@
   }
   [data-does='wake'] .all {
     animation: pet-wake 1.1s ease-in-out both;
-  }
-  [data-does='sleep'] .all {
-    animation: pet-snooze 2.4s ease-in-out 0.7s infinite alternate;
-  }
-  [data-does='sleep'] .bubble {
-    animation: pet-bubble 4.8s ease-in-out 0.7s infinite both;
-  }
-  [data-does='sleep'] .zz span {
-    animation: pet-doze 3.6s ease-out 0.9s infinite both;
-  }
-  [data-does='sleep'] .zz span:nth-child(2) {
-    animation-delay: 1.5s;
-  }
-  [data-does='sleep'] .zz span:nth-child(3) {
-    animation-delay: 2.1s;
   }
   [data-does='walk'] .all {
     animation: pet-waddle 0.52s ease-in-out infinite;
@@ -131,32 +130,38 @@
 }
 @keyframes pet-blink {
   0%,
-  90%,
-  94%,
-  98%,
+  50%,
   100% {
     transform: none;
   }
-  92%,
-  96% {
+  25%,
+  75% {
     transform: scaleY(0.08);
+  }
+}
+@keyframes pet-look {
+  0%,
+  100% {
+    translate: none;
+  }
+  20%,
+  45% {
+    translate: -2.4% 0;
+  }
+  60%,
+  85% {
+    translate: 2.4% 0;
   }
 }
 @keyframes pet-twitch {
   0%,
-  86%,
-  92%,
+  50%,
   100% {
-    transform: none;
+    rotate: none;
   }
-  89%,
-  95% {
-    transform: rotate(-13deg);
-  }
-}
-@keyframes pet-breathe {
-  to {
-    transform: scale(1.025, 0.965);
+  25%,
+  75% {
+    rotate: -13deg;
   }
 }
 @keyframes pet-tire {
@@ -198,28 +203,18 @@
   }
 }
 @keyframes pet-bubble {
-  from {
-    transform: scale(0.1);
-  }
   50% {
-    transform: none;
-  }
-  to {
-    transform: scale(0.1);
+    transform: scale(0.35);
   }
 }
 @keyframes pet-doze {
-  from {
-    opacity: 0;
-    transform: translate(-7.29%, 11.84%);
-  }
-  35%,
-  60% {
-    opacity: 1;
-  }
-  to {
+  45% {
     opacity: 0;
     transform: translate(4.17%, -7.89%);
+  }
+  46% {
+    opacity: 0;
+    transform: translate(-7.29%, 11.84%);
   }
 }
 @keyframes pet-waddle {

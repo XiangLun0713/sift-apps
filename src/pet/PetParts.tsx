@@ -1,13 +1,11 @@
-import type { CSSProperties, ReactNode } from 'react';
+import type { ReactNode } from 'react';
+import { Cheeks, Head, INK, Light, Rope, Shape, Under } from './brush';
 import type { Built } from './look';
 import { Part } from './Part';
 
-const INK = '#2b2230';
 const SHADE = 'var(--shade)';
 const MARK = 'var(--mark)';
 const RED = '#e8574a';
-/** Every pet shows on every wallpaper, also a pale one on a pale ground. */
-const EDGE = { stroke: SHADE, strokeWidth: 2 };
 const BLUSH = 'color-mix(in srgb,#ff5f7e 45%,var(--pet))';
 
 /** Every part is drawn with these, or says otherwise. */
@@ -15,7 +13,7 @@ const ROUND = { strokeLinejoin: 'round', strokeLinecap: 'round', fill: 'var(--pe
 
 type EarProps = { hangs?: boolean; around: [x: number, y: number]; children: ReactNode };
 const Ear = ({ side, hangs, around, children }: EarProps & { side: 'near' | 'far' }) => (
-  <Part className={`ear ${side}${hangs ? ' hangs' : ''}`} around={around} {...ROUND} {...(hangs ? {} : EDGE)}>
+  <Part className={`ear ${side}${hangs ? ' hangs' : ''}`} around={around} {...ROUND}>
     {children}
   </Part>
 );
@@ -29,23 +27,16 @@ const Pair = (ear: EarProps) => (
   </>
 );
 
-/** A tail as one thick line, with an edge in the darker tone. */
-const Rope = ({ d, width }: { d: string; width: number }) => (
-  <g fill="none">
-    <path d={d} strokeWidth={width + 2} />
-    <path d={d} stroke="var(--pet)" strokeWidth={width} />
-  </g>
-);
 const TAILS: Record<Built['tail'], ReactNode> = {
   curl: <Rope d="M38 66C16 72 1 62 4 48C6 38 16 40 14 49" width={8.5} />,
   fluffy: (
     <>
-      <path d="M38 71C16 76 0 62 3 43C5 32 17 33 19 43C21 52 29 56 38 57Z" />
-      <path d="M3 45C4 31 17 32 19 43C14 48 8 49 3 45Z" fill={MARK} />
+      <Shape as="path" d="M38 71C16 76 0 62 3 43C5 32 17 33 19 43C21 52 29 56 38 57Z" />
+      <Shape as="path" d="M3 45C4 31 17 32 19 43C14 48 8 49 3 45Z" fill={MARK} />
     </>
   ),
   long: <Rope d="M38 66C26 66 14 58 9 46" width={7.5} />,
-  stub: <circle cx="28" cy="63" r="7.5" />,
+  stub: <Shape as="circle" cx={28} cy={63} r={7.5} />,
   none: null,
 };
 
@@ -53,31 +44,31 @@ const TAILS: Record<Built['tail'], ReactNode> = {
 const EARS: Record<Built['ears'], ReactNode> = {
   cat: (
     <Pair around={[32.1, 28]}>
-      <path d="M20 28C17 14 18 2 22-3C24-6 28-6 31-3C37 2 42 7 46 13Z" />
-      <path d="M25 19C23 11 24 5 26 2C31 5 34 9 37 13Z" fill={MARK} stroke="none" />
+      <Shape as="path" d="M20 28C17 14 18 2 22-3C24-6 28-6 31-3C37 2 42 7 46 13Z" />
+      <Shape as="path" flat d="M25 19C23 11 24 5 26 2C31 5 34 9 37 13Z" fill={MARK} />
     </Pair>
   ),
   round: (
     <Pair around={[27, 21.5]}>
-      <circle cx="27" cy="11" r="10.5" />
-      <circle cx="27.5" cy="12" r="5.5" fill={MARK} stroke="none" />
+      <Shape as="circle" cx={27} cy={11} r={10.5} />
+      <Shape as="circle" flat cx={27.5} cy={12} r={5.5} fill={MARK} />
     </Pair>
   ),
   long: (
     <Pair around={[34, 17.1]}>
-      <ellipse cx="36" cy="-3" rx="7.5" ry="19" transform="rotate(-9 36 10)" />
-      <ellipse cx="36" cy="-1" rx="3.6" ry="13" transform="rotate(-9 36 10)" fill={MARK} stroke="none" />
+      <Shape as="ellipse" cx={36} cy={-3} rx={7.5} ry={19} transform="rotate(-9 36 10)" />
+      <Shape as="ellipse" flat cx={36} cy={-1} rx={3.6} ry={13} transform="rotate(-9 36 10)" fill={MARK} />
     </Pair>
   ),
   antenna: (
     <>
       <Ear side="near" around={[50.2, 11]}>
-        <rect x="48" y="-6" width="4.5" height="17" rx="2" fill={SHADE} />
-        <circle cx="50.2" cy="-8" r="6" fill={MARK} />
+        <Shape as="rect" x={48} y={-6} width={4.5} height={17} rx={2} fill={SHADE} />
+        <Shape as="circle" cx={50.2} cy={-8} r={6} fill={MARK} />
       </Ear>
-      <Part {...ROUND} {...EDGE}>
-        <rect x="12" y="25" width="10" height="15" rx="4" fill={SHADE} />
-        <rect x="78" y="25" width="10" height="15" rx="4" fill={SHADE} />
+      <Part {...ROUND}>
+        <Shape as="rect" x={12} y={25} width={10} height={15} rx={4} fill={SHADE} />
+        <Shape as="rect" x={78} y={25} width={10} height={15} rx={4} fill={SHADE} />
       </Part>
     </>
   ),
@@ -87,19 +78,19 @@ const EARS: Record<Built['ears'], ReactNode> = {
 /** These hang over the face. */
 const FLOPPY = (
   <Pair hangs around={[30.6, 9]}>
-    <path d="M33 9C20 9 10 20 9 34C8 46 21 48 23 37C24 28 28 20 36 14Z" fill={SHADE} />
+    <Shape as="path" flat="new" d="M33 9C20 9 10 20 9 34C8 46 21 48 23 37C24 28 28 20 36 14Z" fill={SHADE} />
   </Pair>
 );
 
 const TUMMIES: Partial<Record<Built['coat'], ReactNode>> = {
   stripes: <path d="M33 57h7M33 64h6M67 57h-7M67 64h-6" fill="none" stroke={MARK} strokeWidth="3.6" />,
-  patch: <ellipse cx="39" cy="63" rx="6.5" ry="6" fill={MARK} />,
-  belly: <ellipse cx="51" cy="63" rx="10.5" ry="8.5" fill={MARK} />,
+  patch: <Shape as="ellipse" flat cx={39} cy={63} rx={6.5} ry={6} fill={MARK} />,
+  belly: <Shape as="ellipse" flat cx={51} cy={63} rx={10.5} ry={8.5} fill={MARK} />,
 };
 const FACES: Partial<Record<Built['coat'], ReactNode>> = {
   stripes: <path d="M42 12v5M51 11v9M60 12v5" fill="none" stroke={MARK} strokeWidth="4.4" />,
-  patch: <ellipse cx="66" cy="30" rx="12" ry="13" fill={MARK} />,
-  belly: <ellipse cx="53" cy="43" rx="15" ry="8.5" fill={MARK} />,
+  patch: <Shape as="ellipse" flat cx={66} cy={30} rx={12} ry={13} fill={MARK} />,
+  belly: <Shape as="ellipse" flat cx={53} cy={43} rx={15} ry={8.5} fill={MARK} />,
 };
 
 const EYES: Record<Built['eyes'], ReactNode> = {
@@ -164,8 +155,14 @@ const BLINKS: Record<Built['eyes'], number> = { dot: 32, big: 31, one: 27, happy
 const NECK: Partial<Record<Built['wear'], ReactNode>> = {
   scarf: (
     <>
-      <rect x="33" y="53" width="10" height="18" rx="4.5" fill="#bf3d35" transform="rotate(8 38 53)" />
-      <rect x="28" y="49.5" width="45" height="10" rx="5" fill={RED} />
+      <Shape
+        as="rect"
+        flat="new"
+        {...{ x: 33, y: 53, width: 10, height: 18, rx: 4.5 }}
+        fill="#bf3d35"
+        transform="rotate(8 38 53)"
+      />
+      <Shape as="rect" flat="new" x={28} y={49.5} width={45} height={10} rx={5} fill={RED} />
     </>
   ),
 };
@@ -180,21 +177,18 @@ const WORN: Partial<Record<Built['wear'], ReactNode>> = {
   phones: (
     <>
       <path d="M17 31C16-4 84-4 83 31" fill="none" stroke={INK} strokeWidth="4.6" />
-      <rect x="10" y="22" width="12" height="20" rx="6" fill={RED} />
-      <rect x="78" y="22" width="12" height="20" rx="6" fill={RED} />
+      <Shape as="rect" flat="new" x={10} y={22} width={12} height={20} rx={6} fill={RED} />
+      <Shape as="rect" flat="new" x={78} y={22} width={12} height={20} rx={6} fill={RED} />
     </>
   ),
   hat: (
     <g transform="rotate(7 52 12)">
-      <path d="M38 11L49-12Q51.5-16 54-12L65 11Q51.5 16 38 11Z" fill="#5b9bd8" />
+      <Shape as="path" flat="new" d="M38 11L49-12Q51.5-16 54-12L65 11Q51.5 16 38 11Z" fill="#5b9bd8" />
       <path d="M43.6 0L59 5.4L61.4 9.4L41.4 4.4Z" fill="#fff" />
-      <circle cx="51.5" cy="-14" r="5" fill="#f9cf4f" />
+      <Shape as="circle" flat="new" cx={51.5} cy={-14} r={5} fill="#f9cf4f" />
     </g>
   ),
 };
-
-const HEAD = 'M50 7C71 7 84 18 84 34C84 48 71 55 50 55C29 55 16 48 16 34C16 18 29 7 50 7Z';
-const LIT = 'M52 8.2C71 8.2 82.8 19 82.8 33C82.8 45 71 51 53 51C33 51 20 44 20 31C20 17.6 32 8.2 52 8.2Z';
 
 /** Its eyes when they are not open. One eye makes one line. */
 const TWO = {
@@ -216,36 +210,31 @@ const MOUTHS = (
 
 export function PetParts({ look }: { look: Built }) {
   const paws = look.coat === 'socks' ? MARK : SHADE;
-  const colours = {
-    '--pet': look.body,
-    '--mark': look.mark,
-    '--shade': 'color-mix(in srgb,var(--pet) 82%,#5b2a4c)',
-  };
-  const limb = { ...ROUND, ...EDGE, fill: paws };
   return (
-    <span className="all" style={colours as CSSProperties}>
-      <Part className="tail" around={[36, 65]} {...ROUND} {...EDGE}>
+    <span className="all">
+      <Part className="tail" around={[36, 65]} {...ROUND}>
         {TAILS[look.tail]}
       </Part>
-      <Part className="leg a" around={[41.5, 65]} {...limb}>
-        <rect x="34" y="65" width="15" height="10" rx="5" />
+      <Part className="leg a" around={[41.5, 65]} {...ROUND}>
+        <Shape as="rect" x={34} y={65} width={15} height={10} rx={5} fill={paws} />
       </Part>
-      <Part className="leg b" around={[61.5, 65]} {...limb}>
-        <rect x="54" y="65" width="15" height="10" rx="5" />
+      <Part className="leg b" around={[61.5, 65]} {...ROUND}>
+        <Shape as="rect" x={54} y={65} width={15} height={10} rx={5} fill={paws} />
       </Part>
       <Part className="trunk" around={[51, 72]} {...ROUND}>
-        <rect x="32" y="42" width="39" height="30" rx="14" {...EDGE} />
+        <Light />
+        <Shape as="rect" x={32} y={42} width={39} height={30} rx={14} />
         {TUMMIES[look.coat]}
-        <ellipse cx="51" cy="53" rx="17" ry="4.5" fill={SHADE} />
+        <Under />
       </Part>
-      <Part className="arm a" around={[31, 51]} {...limb}>
-        <rect x="26" y="51" width="10" height="15" rx="5" />
+      <Part className="arm a" around={[31, 51]} {...ROUND}>
+        <Shape as="rect" x={26} y={51} width={10} height={15} rx={5} fill={paws} />
       </Part>
-      <Part className="arm b" around={[72, 51]} {...limb}>
-        <rect x="67" y="51" width="10" height="15" rx="5" />
+      <Part className="arm b" around={[72, 51]} {...ROUND}>
+        <Shape as="rect" x={67} y={51} width={10} height={15} rx={5} fill={paws} />
       </Part>
       <Part className="paw" around={[70, 56]} {...ROUND}>
-        <rect x="64" y="27" width="12" height="31" rx="6" fill={paws} {...EDGE} />
+        <Shape as="rect" x={64} y={27} width={12} height={31} rx={6} fill={paws} />
         <circle cx="70" cy="33.5" r="3.2" fill={BLUSH} />
       </Part>
       {NECK[look.wear] && (
@@ -256,15 +245,13 @@ export function PetParts({ look }: { look: Built }) {
       <span className="head">
         {EARS[look.ears]}
         <Part {...ROUND}>
-          <path d={HEAD} fill={SHADE} />
-          <path d={LIT} />
+          <Head />
           {FACES[look.coat]}
         </Part>
         {look.ears === 'floppy' && FLOPPY}
         <span className="face">
           <Part {...ROUND}>
-            <ellipse cx="28.5" cy="42" rx="5.4" ry="3.5" fill={BLUSH} />
-            <ellipse cx="76" cy="41.5" rx="4.4" ry="3.2" fill={BLUSH} />
+            <Cheeks fill={BLUSH} />
           </Part>
           <Part className="open" around={[53, BLINKS[look.eyes]]} {...ROUND} fill={INK}>
             {EYES[look.eyes]}

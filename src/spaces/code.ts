@@ -4,6 +4,7 @@ import { cleanName, extrasOf, fromLine, type Shared as Layout } from '../panels/
 import { canTurnOff } from '../panels/parts';
 import { PLUGIN, SECTIONS } from '../panels/places';
 import { fromCode as toPet, toCode as fromPet } from '../pet/code';
+import { MOST_PETS } from '../pet/company';
 import type { Look } from '../pet/look';
 import { fromCode as toTheme, toCode as fromTheme } from '../themes/code';
 import type { Look as Theme } from '../themes/look';
@@ -11,9 +12,8 @@ import { quickOf, type Times, timesWords, toTimes, weekOf } from '../times/times
 import { isRecord } from './parts';
 
 export const START = 'space1-';
-/** Room for a large layout, two looks and four drawn pets, and no more. */
+/** Room for a large layout, two looks and a row of drawn pets, and no more. */
 export const LONGEST_CODE = 32 << 10;
-export const PETS = 4;
 
 /**
  * A workspace as it can be given away. A part that is not in it follows the Usual one of whoever adds it. There is no
@@ -92,7 +92,7 @@ export function cleanShared(raw: unknown): Shared | null {
   const [light, dark] = (Array.isArray(c) ? c : []).map((code: unknown) => typeof code === 'string' && toTheme(code));
   if (light && dark && light.for === 'light' && dark.for === 'dark') space.looks = { light, dark };
   if (isRecord(a)) {
-    const looks = (Array.isArray(a.looks) ? a.looks : []).slice(0, PETS);
+    const looks = (Array.isArray(a.looks) ? a.looks : []).slice(0, MOST_PETS);
     const pets = looks.flatMap((code: unknown) => (typeof code === 'string' && toPet(code)) || []);
     space.pets = { shown: a.shown === true && pets.length > 0, out: a.out === true, looks: pets };
   }
