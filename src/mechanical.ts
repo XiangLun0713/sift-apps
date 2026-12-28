@@ -9,10 +9,12 @@ export type Token = {
   text: string;
   kind: 'word' | 'text' | 'mark' /** Space before it on the same line, which counts next to JSX text. */;
   gap: boolean /** First on its line. */;
-  first: boolean;
+  first: boolean /** Where it starts and ends in the piece. */;
+  from: number;
+  to: number;
 };
 
-const CODE = /\.[cm]?[jt]sx?$/;
+export const CODE = /\.[cm]?[jt]sx?$/;
 /** Comments that tools obey. */
 const ORDER =
   /@ts-|@jsx|@flow|[@#]__|eslint|biome|oxlint|istanbul|c8 |v8 |webpack|@vite|prettier-ignore|sourceMappingURL/;
@@ -61,12 +63,13 @@ export function read(code: string): Token[] | null {
   let src = code;
   const doc = /^(?:[ \t]*\*(?!\/).*\n|[ \t]*\*\n)*[ \t]*\*\/.*(?:\n|$)/.exec(src);
   if (doc) src = src.slice(doc[0].length);
+  const cut = code.length - src.length;
   const out: Token[] = [];
   let i = 0;
   let gap = false;
   let first = true;
   const push = (text: string, kind: Token['kind']) => {
-    out.push({ text, kind, gap, first });
+    out.push({ text, kind, gap, first, from: cut + i, to: cut + i + text.length });
     gap = first = false;
   };
   while (i < src.length) {
