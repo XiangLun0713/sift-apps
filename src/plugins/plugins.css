@@ -1,5 +1,5 @@
 .plugs {
-  margin: 0 -10px 8px;
+  margin: 0 -10px var(--space-2);
 }
 .plugs li {
   display: flex;
@@ -10,8 +10,8 @@
 .plugs button {
   flex: 1;
   min-width: 0;
-  padding: 5px 10px;
-  border-radius: 8px;
+  padding: var(--space-1) 10px;
+  border-radius: var(--radius-medium);
   overflow-wrap: anywhere;
 }
 .plugs button:hover {
@@ -19,6 +19,7 @@
 }
 .plugs button[aria-pressed='true'] {
   background: var(--sel);
+  --dim: var(--mid);
 }
 .plugs small {
   display: block;
@@ -30,22 +31,22 @@
 .tryon {
   display: flex;
   align-items: center;
-  gap: 8px;
-  margin-bottom: 8px;
+  gap: var(--space-2);
+  margin-bottom: var(--space-2);
 }
 .tryon > select {
   flex: 1;
   min-width: 0;
   padding: 0.35em 0.6em;
   border: 1px solid var(--line);
-  border-radius: 7px;
+  border-radius: var(--radius-medium);
   background: var(--src);
   font: inherit;
   color: var(--ink);
 }
 .drawn {
   display: grid;
-  gap: 8px;
+  gap: var(--space-2);
   min-height: 3.4rem;
   align-content: start;
   overflow-wrap: anywhere;
@@ -59,16 +60,16 @@
   font-variant-numeric: tabular-nums;
 }
 .drawn .lines li {
-  padding: 4px 0;
+  padding: var(--space-1) 0;
   border-top: 1px solid var(--hair);
-  font: 0.92rem / 1.5 var(--mono);
+  font: var(--type-note-size) / 1.5 var(--mono);
 }
 .drawn .pbars li {
   display: grid;
   grid-template-columns: minmax(0, 9rem) minmax(0, 1fr) auto;
-  gap: 8px;
+  gap: var(--space-2);
   align-items: center;
-  padding: 2px 0;
+  padding: var(--space-half) 0;
 }
 .drawn .pbars span {
   overflow: hidden;
@@ -88,15 +89,15 @@
 .plugcode {
   display: grid;
   grid-template-rows: auto minmax(14rem, 1fr) auto;
-  gap: 12px;
+  gap: var(--space-3);
   height: 100%;
-  padding: 14px 24px 20px;
+  padding: 14px var(--space-6) var(--space-5);
 }
 .plughead {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 8px;
+  gap: var(--space-2);
   min-height: 2.4rem;
 }
 .plughead .btn {
@@ -109,9 +110,9 @@
 .plugcode textarea {
   width: 100%;
   resize: none;
-  padding: 10px 12px;
+  padding: 10px var(--space-3);
   border: 1px solid var(--line);
-  border-radius: 8px;
+  border-radius: var(--radius-medium);
   background: var(--src);
   font: var(--code) / 1.6 var(--mono);
   tab-size: 2;
@@ -119,7 +120,7 @@
   overflow: auto;
 }
 .plugcode p {
-  margin: 0 0 4px;
+  margin: 0 0 var(--space-1);
 }
 .plugcode code {
   font: 0.92em var(--mono);

@@ -7,9 +7,9 @@
 .selfcheck li,
 .selfcheck button {
   display: grid;
-  gap: 2px;
+  gap: var(--space-half);
   width: 100%;
-  padding: 7px 0;
+  padding: var(--space-2) 0;
   text-align: start;
   overflow-wrap: anywhere;
 }
@@ -17,7 +17,7 @@
   padding: 0;
 }
 .selfcheck .w {
-  font: 1.05rem / 1.4 var(--serif);
+  font: var(--type-claude-size) / 1.4 var(--serif);
 }
 .selfcheck button:hover .w {
   text-decoration: underline;
@@ -28,7 +28,7 @@
   color: var(--dim);
 }
 .onecommit {
-  padding: 3px 0;
+  padding: var(--space-1) 0;
   overflow-wrap: anywhere;
 }
 .bywhom {
@@ -44,11 +44,11 @@
 }
 .price {
   min-height: 1.45em;
-  margin-top: 12px;
+  margin-top: var(--space-3);
 }
 .owncheck .btn + p {
   margin-top: 6px;
 }
 .sheet .owncheck {
-  margin-top: 12px;
+  margin-top: var(--space-3);
 }
