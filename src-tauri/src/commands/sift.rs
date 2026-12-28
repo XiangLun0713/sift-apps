@@ -5,7 +5,7 @@ use crate::{
     browser,
     claude::Reader,
     config::{self, Config},
-    feature, notify,
+    feature, login, notify,
     poll::{self, Later, SYNCED, poll},
     setup,
     store::Store,
@@ -14,7 +14,6 @@ use crate::{
 use serde::Serialize;
 use std::thread;
 use tauri::{AppHandle, Emitter, Manager, State};
-use tauri_plugin_autostart::ManagerExt;
 
 feature![
     status,
@@ -54,7 +53,7 @@ fn status(app: AppHandle, shell: State<'_, Shared>, store: State<'_, Store>) -> 
             .state::<Reader>()
             .left
             .load(std::sync::atomic::Ordering::SeqCst),
-        at_login: app.autolaunch().is_enabled().unwrap_or(false),
+        at_login: app.path().home_dir().is_ok_and(|h| login::is_on(&h)),
     }
 }
 
@@ -110,7 +109,7 @@ fn test_alert() -> Result<(), String> {
 
 #[tauri::command(async)]
 fn set_at_login(app: AppHandle, on: bool) -> Result<(), String> {
-    let login = app.autolaunch();
     log(&app, &format!("start at login: {on}"));
-    if on { login.enable() } else { login.disable() }.map_err(|e| e.to_string())
+    let home = app.path().home_dir().map_err(|e| e.to_string())?;
+    login::set(&home, on)
 }

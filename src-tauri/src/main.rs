@@ -29,6 +29,7 @@ mod leftovers;
 mod links;
 #[cfg(test)]
 mod live;
+mod login;
 mod market;
 mod mcp;
 mod menu;
@@ -67,7 +68,6 @@ use claude::Reader;
 use std::{thread, time::Duration};
 use store::Store;
 use tauri::Manager;
-use tauri_plugin_autostart::MacosLauncher;
 use tauri_plugin_deep_link::DeepLinkExt;
 
 fn main() {
@@ -82,10 +82,6 @@ fn main() {
     tauri::Builder::default()
         .plugin(tauri_plugin_deep_link::init())
         .plugin(tauri_plugin_updater::Builder::new().build())
-        .plugin(tauri_plugin_autostart::init(
-            MacosLauncher::LaunchAgent,
-            Some(vec!["--at-login"]),
-        ))
         .manage(Shared::default())
         .manage(Reader::default())
         .manage(closing::Closing::default())
@@ -133,13 +129,13 @@ fn main() {
             let has = |arg: &str| std::env::args().any(|a| a == arg);
             log(
                 app.handle(),
-                if has("--at-login") {
+                if has(login::FLAG) {
                     "started at login"
                 } else {
                     "started"
                 },
             );
-            if !has("--at-login") {
+            if !has(login::FLAG) {
                 reveal(app.handle());
             }
             let test = has("--test-alert");
