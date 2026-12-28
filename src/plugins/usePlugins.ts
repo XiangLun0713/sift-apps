@@ -1,18 +1,17 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
-import { api, type Part, type Plugin, refOf } from '../api';
+import { useCallback, useEffect, useState } from 'react';
+import { api, type Plugin } from '../api';
 import type { Sift } from '../app/useSift';
-import { fileKey, type Pr } from '../model';
 import { useSetting } from '../settings';
-import { seenOf } from './seen';
+import { useAhead } from './useAhead';
+import { useRuns } from './useRuns';
 
-export type Result = { parts: Part[] } | { problem: string };
 /** What you are writing. `was` is the code in its file, or null when it has none yet. */
 export type Writing = { name: string; code: string; was: string | null };
-const KEPT = 60;
 
 export type Plugins = ReturnType<typeof usePlugins>;
 /** The plugins in your folder, which of them you turned on, and the one you are writing. */
-export function usePlugins({ notices: { say } }: Sift) {
+export function usePlugins(sift: Sift) {
+  const { say } = sift.notices;
   const [{ yours: all, examples }, setAll] = useState<{ yours: Plugin[]; examples: Plugin[] }>({
     yours: [],
     examples: [],
@@ -22,9 +21,6 @@ export function usePlugins({ notices: { say } }: Sift) {
   const at = writing ?? { name: examples[0]?.name ?? '', code: examples[0]?.code ?? '', was: null };
   /** The PR you try it on, by its key. Null is the first one. */
   const [triedOn, tryOn] = useState<string | null>(null);
-  /** The same code on the same version of a PR always says the same. */
-  const kept = useRef(new Map<string, Promise<Result>>());
-
   const load = useCallback(() => api.plugins().then(setAll, say), [say]);
   useEffect(() => {
     void load();
@@ -34,22 +30,9 @@ export function usePlugins({ notices: { say } }: Sift) {
     return () => removeEventListener('focus', back);
   }, [load]);
 
-  const run = useCallback((code: string, pr: Pr): Promise<Result> => {
-    const key = `${fileKey(pr.raw)}\n${pr.title}\n${pr.risk}\n${code}`;
-    const known = kept.current.get(key);
-    if (known) return known;
-    const said = api.runPlugin(refOf(pr.raw), code, seenOf(pr)).then(
-      (parts) => ({ parts }),
-      (e) => {
-        // A busy Mac can stop one that is fine, so it may try again.
-        kept.current.delete(key);
-        return { problem: String(e) };
-      },
-    );
-    kept.current.set(key, said);
-    if (kept.current.size > KEPT) kept.current.delete(kept.current.keys().next().value!);
-    return said;
-  }, []);
+  const shown = all.filter((p) => on.includes(p.name) && !p.problem);
+  const runs = useRuns();
+  useAhead(sift, shown, runs);
 
   const flip = (name: string, to: boolean) => setOn((o) => [...o.filter((x) => x !== name), ...(to ? [name] : [])]);
   const save = async () => {
@@ -81,14 +64,14 @@ export function usePlugins({ notices: { say } }: Sift) {
   return {
     all,
     examples,
-    shown: all.filter((p) => on.includes(p.name) && !p.problem),
+    shown,
     isOn: (name: string) => on.includes(name),
     flip,
     writing: at,
     setWriting,
     triedOn,
     tryOn,
-    run,
+    runs,
     save,
     remove,
     openFolder: () => void api.openPlugins().catch(say),

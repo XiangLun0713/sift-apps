@@ -140,7 +140,7 @@ mod tests {
         "take_back_plan",
     ];
     /// With a list.
-    const LISTS: &[&str] = &["phone_pack", "guesses"];
+    const LISTS: &[&str] = &["phone_pack", "guesses", "run_plugin_on_all"];
     /// These name no PR. What they give comes from `config.has`, or is about no PR at all.
     const NONE: &[&str] = &[
         "pushed_branches",

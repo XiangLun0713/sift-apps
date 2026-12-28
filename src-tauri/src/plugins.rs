@@ -1,24 +1,26 @@
 //! Your plugins: files in a folder on this Mac, and what one of them says about a PR.
 
 mod engine;
+mod kept;
 
 use crate::{
     app::{config_file, log, ours},
     feature,
-    pr::PrRef,
+    store::Store,
 };
-use engine::Part;
 pub use engine::ran_as_child;
+use engine::{Part, myself};
+use kept::{Asked, ROUND, Said};
 use serde::Serialize;
-use serde_json::Value;
 use std::{fs, io::Write, path::Path, path::PathBuf, process::Command};
-use tauri::AppHandle;
+use tauri::{AppHandle, State};
 
 feature![
     plugins,
     save_plugin,
     remove_plugin,
     run_plugin,
+    run_plugin_on_all,
     open_plugins
 ];
 
@@ -145,11 +147,32 @@ fn remove_plugin(app: AppHandle, name: String) -> Result<(), String> {
     fs::remove_file(file(&folder(&app)?, &name)?).map_err(|e| e.to_string())
 }
 
-/// `seen` is all the plugin gets to know about the PR.
+/// Runs it now, unless it has already spoken about this PR as it is. `keep` is false for code you are still writing.
 #[tauri::command(async)]
-fn run_plugin(app: AppHandle, pr: PrRef, code: String, seen: Value) -> Result<Vec<Part>, String> {
-    ours(&app, &pr)?;
-    engine::run(code, seen)
+fn run_plugin(
+    app: AppHandle,
+    store: State<'_, Store>,
+    pr: Asked,
+    code: String,
+    keep: bool,
+) -> Result<Vec<Part>, String> {
+    ours(&app, &pr.pr)?;
+    kept::one(&store, &code, &pr, keep, myself)
+}
+
+/// Runs one plugin on many PRs, one after another. Null stands for a PR whose turn did not come, so ask again for those.
+#[tauri::command(async)]
+fn run_plugin_on_all(
+    app: AppHandle,
+    store: State<'_, Store>,
+    prs: Vec<Asked>,
+    code: String,
+) -> Result<Vec<Option<Said>>, String> {
+    for asked in &prs {
+        ours(&app, &asked.pr)?;
+    }
+    let may = |asked: &Asked| ours(&app, &asked.pr);
+    Ok(kept::all(&store, &code, &prs, may, myself, ROUND))
 }
 
 #[tauri::command(async)]

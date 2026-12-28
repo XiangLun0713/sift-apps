@@ -1,9 +1,9 @@
 import { useEffect, useState } from 'react';
-import type { Part } from '../api';
+import type { Part, Said } from '../api';
 import { num } from '../bits';
 import type { Pr } from '../model';
-import { unseen } from './seen';
-import type { Plugins, Result } from './usePlugins';
+import { unseen } from './asked';
+import type { Runs } from './useRuns';
 
 const More = ({ n }: { n: number }) => (n ? <p className="mid">And {num(n)} more</p> : null);
 
@@ -48,21 +48,24 @@ function Drawing({ part }: { part: Part }) {
   return <p>{part.text}</p>;
 }
 
-type Props = { plugins: Plugins; code: string; pr: Pr };
+/** `writing` is for code that is not in a file yet, whose answers are not kept. */
+type Props = { runs: Runs; code: string; pr: Pr; writing?: boolean };
 /** What a plugin says about this PR. The last answer stays until the next one is there. */
-export function Drawn({ plugins: { run }, code, pr }: Props) {
-  const [said, setSaid] = useState<Result | null>(null);
+export function Drawn({ runs: { run, known }, code, pr, writing = false }: Props) {
+  const [last, setLast] = useState<Said | null>(null);
+  // An answer from before you came here is drawn at once.
+  const said = known(code, pr) ?? last;
   const missing = unseen(pr);
   useEffect(() => {
     if (!pr.files) return;
     let live = true;
-    void run(code, pr).then((r) => {
-      if (live) setSaid(r);
+    void run(code, pr, !writing).then((r) => {
+      if (live) setLast(r);
     });
     return () => {
       live = false;
     };
-  }, [run, code, pr]);
+  }, [run, code, pr, writing]);
   return (
     <div className="drawn">
       {!said ? (

@@ -1,0 +1,53 @@
+import { useEffect, useRef } from 'react';
+import type { Plugin } from '../api';
+import type { Sift } from '../app/useSift';
+import type { Runs } from './useRuns';
+
+/** You stayed on a PR this long, so nothing is waiting for the Mac. */
+const QUIET = 500;
+
+/** Whether you have this section open somewhere: in the brief, under the code or at the side. */
+const isOpen = ({ shell, layout }: Sift, id: string) =>
+  shell.opened.includes(id) || shell.under === id || layout.side === id;
+
+/** Runs the plugins you have open on the PRs in your lists, so that each is ready before you get there. */
+export function useAhead(sift: Sift, shown: Plugin[], { ran, runAll, busy }: Runs) {
+  const { items, mine, ready, status } = sift.queue;
+  const { selected } = sift.rows;
+  const open = shown.filter((p) => isOpen(sift, `plugins/${p.name}`)).map((p) => p.code);
+  const codes = JSON.stringify(open);
+  const quiet = ready && !status?.syncing;
+  /** One round at a time. */
+  const turn = useRef(Promise.resolve());
+  useEffect(() => {
+    if (!quiet || codes === '[]') return;
+    let live = true;
+    const prs = [...items, ...mine].flatMap((i) => i.prs).filter((p) => p.files);
+    const round = async () => {
+      for (const code of JSON.parse(codes) as string[]) {
+        for (let left = prs.length + 1; live;) {
+          const todo = prs.filter((p) => !ran(code, p));
+          // A round that got nowhere is not worth another one.
+          if (!todo.length || todo.length >= left) break;
+          left = todo.length;
+          await runAll(code, todo);
+        }
+      }
+    };
+    let t: ReturnType<typeof setTimeout>;
+    const wait = () => {
+      t = setTimeout(() => {
+        // The PR you are on goes first.
+        if (busy()) return wait();
+        // Without an answer now, each PR is asked for once you open it.
+        turn.current = turn.current.then(round).catch(() => {});
+      }, QUIET);
+    };
+    wait();
+    return () => {
+      live = false;
+      clearTimeout(t);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-effect-dependencies -- going to another PR starts the wait again
+  }, [codes, items, mine, quiet, selected, ran, runAll, busy]);
+}

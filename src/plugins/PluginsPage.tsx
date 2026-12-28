@@ -93,7 +93,7 @@ function Try({ plugins, pr }: { plugins: Plugins; pr: Pr }) {
     return () => clearTimeout(t);
   }, [code]);
   return still.trim() ? (
-    <Drawn key={pr.key} plugins={plugins} code={still} pr={pr} />
+    <Drawn key={pr.key} runs={plugins.runs} code={still} pr={pr} writing />
   ) : (
     <p className="mid">Write a function first.</p>
   );
