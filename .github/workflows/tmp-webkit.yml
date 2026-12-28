@@ -1,0 +1,26 @@
+name: tmp-webkit
+on:
+  push:
+    branches: [claude/project-thread-ps6psi]
+permissions:
+  contents: read
+jobs:
+  jump:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with: { persist-credentials: false }
+      - uses: oven-sh/setup-bun@v2
+      - run: bun install --frozen-lockfile
+      - run: bunx playwright install --with-deps webkit
+      - run: |
+          bun scripts/ui.ts build
+          t() { bunx playwright test --retries 0 "$@" 2>&1 | grep -E "LOG|Expected|Received|> +[0-9]+ \||[0-9]+ (passed|failed)" | sed 's/^ *//' | sort | uniq -c | sort -rn | head -25; }
+          echo "== old, 4 workers"; t tmp-jump --repeat-each 120 --workers 4
+          echo "== old, 8 workers"; t tmp-jump --repeat-each 120 --workers 8
+          echo "== new, 1 worker"; t in-view -g "a jump draws" --repeat-each 60 --workers 1
+          echo "== new, 4 workers"; t in-view -g "a jump draws" --repeat-each 120 --workers 4
+          echo "== new, 8 workers"; t in-view -g "a jump draws" --repeat-each 120 --workers 8
+          python3 scripts/tmp_mut.py; bun scripts/ui.ts build
+          echo "== new, all drawn at once"; t in-view -g "a jump draws" --repeat-each 10 --workers 4
