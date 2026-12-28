@@ -1,0 +1,5 @@
+{
+  "kind": "new",
+  "what": "Choose whether Sift checks GitHub on a schedule, when you come back to it, or only when you sync.",
+  "where": "Settings, Sync and alerts"
+}

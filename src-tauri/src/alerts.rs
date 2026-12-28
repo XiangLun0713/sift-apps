@@ -63,10 +63,10 @@ impl Alert {
     }
 }
 
-struct Said<'a> {
-    at: &'a str,
-    who: &'a str,
-    text: &'a str,
+pub struct Said<'a> {
+    pub at: &'a str,
+    pub who: &'a str,
+    pub text: &'a str,
 }
 
 fn s(v: &Value) -> &str {
@@ -77,7 +77,7 @@ fn nodes(v: &Value) -> impl Iterator<Item = &Value> {
     v["nodes"].as_array().into_iter().flatten()
 }
 
-fn said<'a>(v: &'a Value, time: &str) -> Said<'a> {
+pub fn said<'a>(v: &'a Value, time: &str) -> Said<'a> {
     Said {
         at: s(&v[time]),
         who: v["author"]["login"].as_str().unwrap_or("Someone"),
@@ -85,7 +85,7 @@ fn said<'a>(v: &'a Value, time: &str) -> Said<'a> {
     }
 }
 
-fn is_bot(v: &Value) -> bool {
+pub fn is_bot(v: &Value) -> bool {
     v["author"]["__typename"] == "Bot"
 }
 
@@ -99,7 +99,7 @@ fn changed(pr: &Value) -> String {
 }
 
 /// One line that fits an alert.
-fn quote(said: &Said) -> String {
+pub fn quote(said: &Said) -> String {
     const LIMIT: usize = 160;
     let text = said.text.split_whitespace().collect::<Vec<_>>().join(" ");
     let mut short: String = text.chars().take(LIMIT).collect();
@@ -164,7 +164,7 @@ fn news(was: &Seen, pr: &Value, me: &str, on_parent: bool) -> (Seen, Vec<(String
         now.failed = None;
     } else if !draft && now.failed != commit {
         now.failed = commit.clone();
-        out.push(("CI failed".into(), String::new()));
+        out.push((FAILED.into(), String::new()));
     }
 
     // Without a rule that asks for approval, GitHub calls a PR mergeable as soon as it is opened.
@@ -191,8 +191,11 @@ fn name(pr: &Value) -> String {
     format!("{}#{}", repo(pr), pr["number"])
 }
 
-/// The first check only remembers how things are, so it does not send an alert for everything at once.
-fn compare(memory: Option<Memory>, me: &str, prs: &[Value]) -> (Memory, Vec<Alert>) {
+const FAILED: &str = "CI failed";
+
+/// The first check only remembers how things are, so it does not send an alert for everything at once. Without `ci`,
+/// checks that failed are remembered and not told.
+fn compare(memory: Option<Memory>, me: &str, prs: &[Value], ci: bool) -> (Memory, Vec<Alert>) {
     let first = memory.is_none();
     let mut memory = memory.unwrap_or_default();
     let before = memory.newest.clone();
@@ -207,7 +210,8 @@ fn compare(memory: Option<Memory>, me: &str, prs: &[Value]) -> (Memory, Vec<Aler
             ..Seen::default()
         });
         let base = (repo(pr), s(&pr["baseRefName"]));
-        let (now, new) = news(&known, pr, me, heads.contains(&base));
+        let (now, mut new) = news(&known, pr, me, heads.contains(&base));
+        new.retain(|(what, _)| ci || what != FAILED);
         memory.prs.insert(name(pr), now);
         if s(&pr["updatedAt"]) > memory.newest.as_str() {
             memory.newest = s(&pr["updatedAt"]).into();
@@ -227,7 +231,7 @@ fn compare(memory: Option<Memory>, me: &str, prs: &[Value]) -> (Memory, Vec<Aler
             },
             title: format!("#{}: {what}", pr["number"]),
             subtitle: s(&pr["title"]).into(),
-            ci: new.iter().any(|(w, _)| w == "CI failed"),
+            ci: new.iter().any(|(w, _)| w == FAILED),
             body: std::iter::once(detail.clone())
                 .filter(|d| !d.is_empty())
                 .chain(also)
@@ -277,7 +281,8 @@ pub fn check(store: &Store, config: &Config) -> Result<Vec<Alert>, String> {
     let (me, mut prs) = repos::search(config, "is:pr is:open archived:false author:@me", PR)?;
     let memory: Option<Memory> = store.get(KEY).and_then(|m| serde_json::from_str(&m).ok());
     add_lines(memory.as_ref(), &mut prs, lines)?;
-    let (memory, mut alerts) = compare(memory, &me, &prs);
+    let ci = config.hear.tells_failed();
+    let (memory, mut alerts) = compare(memory, &me, &prs, ci);
     let text = serde_json::to_string(&memory).map_err(|e| e.to_string())?;
     store.put(KEY, &text)?;
     for a in alerts.iter_mut().filter(|a| a.ci) {
@@ -324,7 +329,7 @@ mod tests {
         checks
             .iter()
             .map(|prs| {
-                let (now, alerts) = compare(memory.take(), "me", prs);
+                let (now, alerts) = compare(memory.take(), "me", prs, true);
                 // Through JSON, as between two starts of the app.
                 memory = serde_json::from_str(&serde_json::to_string(&now).unwrap()).ok();
                 alerts.into_iter().map(|a| a.title).collect()
@@ -407,14 +412,14 @@ mod tests {
         let mut first = vec![at(1, json!({})), at(2, json!({})), at(3, json!({}))];
         assert_eq!(asked(None, &mut first), ["P1", "P2", "P3"]);
         let quiet = [1, 2, 3].map(|n| at(n, json!({})));
-        let (memory, _) = compare(None, "me", &quiet);
+        let (memory, _) = compare(None, "me", &quiet, true);
         let mut next = quiet.to_vec();
         assert_eq!(asked(Some(&memory), &mut next), [""; 0]);
         next[0]["updatedAt"] = "2026-01-09T00:00:00Z".into();
         next[1]["reviews"]["nodes"] = json!([by("lee", "User", "", 9)]);
         next[2]["commits"] = ci("FAILURE");
         assert_eq!(asked(Some(&memory), &mut next), ["P1", "P2"]);
-        let (_, alerts) = compare(Some(memory), "me", &next);
+        let (_, alerts) = compare(Some(memory), "me", &next, true);
         let titles: Vec<&str> = alerts.iter().map(|a| &*a.title).collect();
         assert_eq!(
             titles,
@@ -432,8 +437,8 @@ mod tests {
             1,
             json!({ "reviews": { "nodes": [review] }, "reviewThreads": thread, "commits": ci("FAILURE") }),
         );
-        let (memory, _) = compare(None, "me", &[pr(1, json!({}))]);
-        let (_, alerts) = compare(Some(memory), "me", &[after]);
+        let (memory, _) = compare(None, "me", &[pr(1, json!({}))], true);
+        let (_, alerts) = compare(Some(memory), "me", &[after], true);
         assert_eq!(alerts.len(), 1);
         assert_eq!(alerts[0].title, "#1: changes requested");
         assert_eq!(alerts[0].subtitle, "Add a page");
@@ -463,6 +468,20 @@ mod tests {
                 vec!["#1: CI failed"]
             ]
         );
+    }
+
+    #[test]
+    fn failed_ci_is_not_told_when_you_do_not_want_it_and_the_rest_still_is() {
+        let (memory, _) = compare(None, "me", &[pr(1, json!({}))], false);
+        let over = json!({ "commits": ci("FAILURE"), "comments": { "nodes": [by("lee", "User", "Hi", 3)] } });
+        let (memory, alerts) = compare(Some(memory), "me", &[pr(1, over.clone())], false);
+        assert_eq!(alerts.len(), 1);
+        assert_eq!(
+            (&*alerts[0].title, &*alerts[0].body),
+            ("#1: new comment", "lee: Hi")
+        );
+        // Wanted again, it does not bring up what is old.
+        assert_eq!(compare(Some(memory), "me", &[pr(1, over)], true).1, []);
     }
 
     #[test]

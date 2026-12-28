@@ -121,7 +121,7 @@ fn a_mistake_says_what_and_where() {
     }
 }
 
-/// One PR that gives each example something to say, and one that has nothing for them.
+/// One PR that gives each plugin that comes or came with Sift something to say, and one that has nothing for them.
 #[test]
 fn every_example_works() {
     let file = |path: &str, added: &[&str]| {
@@ -134,9 +134,10 @@ fn every_example_works() {
         file("package.json", &[]),
     ] });
     let none = json!({ "id": 8, "title": "Nothing", "files": [] });
+    use crate::plugins::{EXAMPLES, MOVED};
     use Place::*;
     let mut filled = Vec::new();
-    for (name, code, places) in crate::plugins::EXAMPLES {
+    for (name, code, places) in EXAMPLES.into_iter().chain(MOVED) {
         assert_eq!(run_here(code, NO_PR).unwrap().fills, places, "{name}");
         let said = run_here(code, &pr.to_string()).unwrap().fit(&pr);
         assert_eq!(said.problems, Vec::<String>::new(), "{name}");

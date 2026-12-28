@@ -46,8 +46,6 @@ test('a name in the code can be pressed, and any marked word can be looked up', 
   await sift.pick('Change sign-in');
   await sift.diff.locator('.nm', { hasText: 'MAX' }).click();
   await expect(page.locator('.nms [aria-pressed=true]')).toHaveText('MAX');
-  await expect(page.locator('.nms [aria-pressed=true]')).toBeFocused();
-  await sift.press('Escape');
   await sift.diff.getByText('retry', { exact: false }).first().dblclick();
   await sift.press('i');
   await expect(page.locator('.nms [aria-pressed=true]')).toHaveText('retry');

@@ -13,6 +13,7 @@ import { LookPic } from '../themes/LookPic';
 import { differs } from './differs';
 import type { Item } from './item';
 import type { Kind } from './kinds';
+import { layoutNow, spaceNow } from './moved';
 
 /** In the design you chose for your own. */
 const Pet = ({ code }: { code: string }) => {
@@ -22,7 +23,7 @@ const Pet = ({ code }: { code: string }) => {
 };
 const Layout = ({ code }: { code: string }) => {
   const layout = toLayout(code);
-  return layout && <Holds layout={layout} />;
+  return layout && <Holds layout={layoutNow(layout)} />;
 };
 
 const Theme = ({ code }: { code: string }) => {
@@ -31,7 +32,7 @@ const Theme = ({ code }: { code: string }) => {
 };
 const Workspace = ({ code }: { code: string }) => {
   const space = toSpace(code);
-  return space && <SpaceHolds space={space} />;
+  return space && <SpaceHolds space={spaceNow(space)} />;
 };
 
 /** The thing itself, before it is yours. A plugin is all of its code, and it does not run. */

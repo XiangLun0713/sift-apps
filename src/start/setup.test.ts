@@ -25,7 +25,7 @@ const [light, dark] = [plainLook(BUILT[0]!), plainLook(BUILT[2]!)];
 const full: Shared = {
   name: 'Mine',
   layout: layoutOf('deep'),
-  sync: { quick: QUICK, week: weekOf(QUICK), away: null },
+  sync: { by: 'schedule', quick: QUICK, week: weekOf(QUICK), away: null },
   density: 'compact',
   looks: { light, dark },
 };
@@ -35,7 +35,7 @@ test('each field in the guide is one that Sift reads, and none is missing', () =
   const fields = rows('The code').map((r) => r[1]!);
   expect(fields).toEqual(['n', 'l', 't', 'd', 'c', ...Object.keys(QUICK)]);
   expect(Object.keys(made).toSorted()).toEqual(['c', 'd', 'l', 'n', 't']);
-  expect(Object.keys(made.t).toSorted()).toEqual(['away', 'quick']);
+  expect(Object.keys(made.t).toSorted()).toEqual(['away', 'by', 'quick']);
 });
 
 test('the guide has each layout and look of Sift, with the code it has today', () => {

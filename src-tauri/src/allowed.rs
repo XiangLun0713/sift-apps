@@ -196,6 +196,7 @@ mod tests {
         "save_settings",
         "setup_state",
         "check_now",
+        "can_hear",
         "browse",
         "test_alert",
         "set_at_login",

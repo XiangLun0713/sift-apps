@@ -43,8 +43,10 @@ export const pages = feature({
       finds: [
         ['Start at login', 'open launch'],
         ['Sync with GitHub', 'refresh minutes'],
-        ['When Sift checks GitHub', 'hours timetable schedule weekdays quiet night every'],
+        ['When Sift checks GitHub', 'hours timetable schedule weekdays quiet night every off manual come back'],
         ['Out of sight', 'background covered closed'],
+        ['Hear sooner from GitHub', 'notifications news signal at once asked mentioned checks failed'],
+        ['Outlook rule', 'email inbox folder mailbox'],
         ['Alerts for your own PRs', 'notifications test'],
       ],
       ...beside(

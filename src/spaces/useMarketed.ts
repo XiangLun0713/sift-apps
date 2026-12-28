@@ -1,12 +1,13 @@
 import { useMemo, useRef } from 'react';
 import type { Sift } from '../app/useSift';
+import { spaceNow } from '../market/moved';
 import { type Mine, useShelf } from '../market/store';
 import { fromCode, type Shared } from './code';
 
 function read(text: string): Shared {
   const space = fromCode(text);
   if (!space) throw new Error('This is not the code of a workspace');
-  return space;
+  return spaceNow(space);
 }
 
 /** Lets the marketplace add workspaces. You stay in the one you are in. */
@@ -39,5 +40,6 @@ export function useMarketed({ spaces, moves }: Sift) {
       await spaces.fill(id, name, read(text));
       return { ...mineOf(id), name };
     },
+    remove: ({ id }) => spaces.take(id),
   });
 }

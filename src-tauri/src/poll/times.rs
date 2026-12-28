@@ -11,11 +11,28 @@ const AWAY: u16 = 15;
 const MOST: u16 = 720;
 /// After a check that failed, such as when the network is not back yet.
 const RETRY: u64 = 30;
+/// Coming back to Sift checks nothing again so soon after the last check.
+const FRESH: u64 = 5 * 60;
 const HOUR: i64 = 3600;
 const DAY: i64 = 24 * HOUR;
 
+/// What makes Sift check GitHub by itself.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum By {
+    /// The week.
+    #[default]
+    Schedule,
+    /// You, by coming back to its window.
+    Back,
+    /// Nothing.
+    Off,
+}
+
 #[derive(Clone, Debug, PartialEq, Serialize)]
 pub struct Times {
+    /// The week and `away` stay as they were while this is something else, for the way back. Ask `by()` instead.
+    by: By,
     /// The quick choice that the week is made from, unless you set single hours. Only the interface reads it.
     pub quick: Value,
     pub week: Week,
@@ -26,6 +43,7 @@ pub struct Times {
 impl Default for Times {
     fn default() -> Self {
         Self {
+            by: By::Schedule,
             // The interface starts with a choice that gives the same week.
             quick: Value::Null,
             week: [[START; 24]; 7],
@@ -42,6 +60,8 @@ impl<'de> Deserialize<'de> for Times {
         let minutes = |v: &Value| u16::try_from(v.as_u64()?).ok().filter(|m| *m <= MOST);
         let week = Week::deserialize(&said["week"]).ok();
         Ok(Self {
+            // Sift 1.1 did not have it, and always went by the week.
+            by: By::deserialize(&said["by"]).unwrap_or_default(),
             quick: said["quick"].clone(),
             week: week
                 .filter(|w| w.iter().flatten().all(|m| *m <= MOST))
@@ -65,13 +85,21 @@ pub struct Last {
 /// The next check, when it is not simply a few minutes away.
 #[derive(Clone, Debug, PartialEq, Serialize)]
 pub struct Later {
-    /// In seconds. Nothing when no hour of the week has checks.
+    /// In seconds. Nothing when checks are off.
     pub at: Option<u64>,
     /// GitHub said that it was asked too often.
     pub limited: bool,
 }
 
 impl Times {
+    /// What Sift goes by. A week with every hour off is off, however it came about.
+    pub fn by(&self) -> By {
+        match self.by {
+            By::Schedule if self.week.iter().flatten().all(|m| *m == 0) => By::Off,
+            by => by,
+        }
+    }
+
     /// Seconds between two checks at this local time, or nothing while there are none.
     fn wait(&self, local: i64, seen: bool) -> Option<u64> {
         // 1 January 1970 was a Thursday.
@@ -88,12 +116,29 @@ impl Times {
         Some(u64::from(minutes) * 60)
     }
 
-    /// An hour that is off. `zone` gives the seconds that local time is ahead of UTC.
+    /// An hour of the schedule that is off. Without a schedule there is none, because each check is one you brought about.
+    /// `zone` gives the seconds that local time is ahead of UTC.
     pub fn quiet(&self, now: u64, zone: impl Fn(u64) -> i64) -> bool {
-        self.wait(now as i64 + zone(now), true).is_none()
+        self.by() == By::Schedule && self.wait(now as i64 + zone(now), true).is_none()
     }
 
-    /// When the next check is due, which is now or in the past if it is due already. Nothing when it never is.
+    /// Whether nothing is asked by itself now: an hour that is off, or out of sight when you chose none there. It follows
+    /// `next`, so whatever stops the checks stops this too.
+    pub fn rests(&self, now: u64, seen: bool, zone: impl Fn(u64) -> i64) -> bool {
+        self.next(None, seen, 0, now, zone) != Some(now)
+    }
+
+    /// Whether you coming back to the window is a reason to check now.
+    pub fn back(&self, last: Option<Last>, hold: u64, now: u64) -> bool {
+        let fresh = last.is_some_and(|l| {
+            let wait = if l.failed { RETRY } else { FRESH };
+            // A clock that was set back counts as due.
+            l.at <= now && now - l.at < wait
+        });
+        self.by() == By::Back && !fresh && hold <= now
+    }
+
+    /// When the next check of the schedule is due, which is now or in the past if it is due already. Nothing when it never is.
     /// `seen` says whether the window is in sight, and before `hold` GitHub does not want to be asked.
     pub fn next(
         &self,
@@ -103,6 +148,9 @@ impl Times {
         now: u64,
         zone: impl Fn(u64) -> i64,
     ) -> Option<u64> {
+        if self.by() != By::Schedule {
+            return None;
+        }
         let mut at = now;
         // From one local hour to the next. Asking the zone each time takes care of summer time.
         for _ in 0..=8 * 24 {
@@ -132,6 +180,16 @@ impl Times {
         now: u64,
         zone: impl Fn(u64) -> i64,
     ) -> Option<Later> {
+        match self.by() {
+            By::Schedule => {}
+            By::Back => return None,
+            By::Off => {
+                return Some(Later {
+                    at: None,
+                    limited: false,
+                });
+            }
+        }
         let at = self.next(last, true, hold, now, &zone);
         let limited = hold > now;
         let usual = self.wait(now as i64 + zone(now), true);
@@ -292,8 +350,13 @@ mod tests {
         assert_eq!(next(&t, from, false), Some(from + 300));
         t.away = Some(0);
         assert_eq!(next(&t, from, false), None);
+        assert!(t.rests(from, false, UTC) && !t.rests(from, true, UTC));
+        assert!(t.rests(at(0, 20, 0), true, UTC));
         // An hour that is off is not made up for by the time out of sight.
         assert!(t.quiet(at(0, 20, 0), UTC) && !t.quiet(from, UTC));
+        // With every hour off nothing is asked by itself, at no time.
+        t.week = [[0; 24]; 7];
+        assert!((0..7 * 24).all(|h| t.rests(at(0, h, 0), true, UTC)));
     }
 
     #[test]
@@ -331,6 +394,90 @@ mod tests {
             limited: false,
         });
         assert_eq!(later(&t, at(0, 9, 0), at(0, 9, 1), 0), never);
+    }
+
+    #[test]
+    fn off_never_checks_and_a_check_you_ask_for_is_not_quiet() {
+        let off = Times {
+            by: By::Off,
+            ..office()
+        };
+        let empty = Times {
+            week: [[0; 24]; 7],
+            ..Times::default()
+        };
+        let never = Some(Later {
+            at: None,
+            limited: false,
+        });
+        let failed = Some(Last {
+            at: at(0, 9, 0),
+            failed: true,
+        });
+        for t in [off, empty] {
+            assert_eq!(t.by(), By::Off);
+            for now in [at(0, 9, 0), at(0, 9, 30), at(5, 3, 0), at(20, 12, 0)] {
+                for last in [None, ok(at(0, 9, 0)), failed] {
+                    for seen in [true, false] {
+                        assert_eq!(t.next(last, seen, 0, now, UTC), None);
+                        assert!(t.rests(now, seen, UTC));
+                    }
+                    assert!(!t.back(last, 0, now));
+                    assert_eq!(t.later(last, now + 60, now, UTC), never);
+                }
+                assert!(!t.quiet(now, UTC));
+            }
+        }
+    }
+
+    #[test]
+    fn coming_back_checks_once_and_not_again_within_a_few_minutes() {
+        let t = Times {
+            by: By::Back,
+            week: [[0; 24]; 7],
+            ..Times::default()
+        };
+        let from = at(5, 3, 0);
+        assert!(t.back(None, 0, from));
+        assert!(!t.back(ok(from), 0, from) && !t.back(ok(from), 0, from + 299));
+        assert!(t.back(ok(from), 0, from + 300));
+        // The clock was set back.
+        assert!(t.back(ok(from), 0, from - 100));
+        let failed = Some(Last {
+            at: from,
+            failed: true,
+        });
+        assert!(!t.back(failed, 0, from + 29) && t.back(failed, 0, from + 30));
+        // GitHub said to wait.
+        assert!(!t.back(None, from + 60, from) && t.back(None, from + 60, from + 60));
+        // Nothing is due without you, no next check is promised, and no hour is quiet.
+        for last in [None, ok(from), failed] {
+            assert_eq!(t.next(last, true, 0, from + 9000, UTC), None);
+            assert_eq!(t.later(last, 0, from + 9000, UTC), None);
+        }
+        assert!(!t.quiet(from, UTC) && t.rests(from, true, UTC));
+        assert!(!office().back(None, 0, at(0, 10, 0)));
+    }
+
+    #[test]
+    fn the_schedule_outlives_the_other_two_and_settings_of_1_1_mean_the_same() {
+        let read = |v: Value| serde_json::from_value::<Times>(v).unwrap();
+        let mut old = serde_json::to_value(office()).unwrap();
+        old.as_object_mut().unwrap().remove("by");
+        assert_eq!(read(old.clone()), office());
+        assert_eq!(read(old.clone()).by(), By::Schedule);
+        for (name, by) in [("back", By::Back), ("off", By::Off)] {
+            old["by"] = json!(name);
+            let kept = read(old.clone());
+            assert_eq!((kept.by(), kept.week), (by, office().week));
+            assert_eq!(read(serde_json::to_value(&kept).unwrap()), kept);
+        }
+        for broken in [json!("never"), json!(0), json!(null)] {
+            old["by"] = broken;
+            assert_eq!(read(old.clone()), office());
+        }
+        old["week"] = json!(vec![vec![0; 24]; 7]);
+        assert_eq!(read(old).by(), By::Off);
     }
 
     #[test]

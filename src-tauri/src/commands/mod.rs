@@ -44,6 +44,7 @@ const FEATURES: &[Feature] = &[
     work::FEATURE,
     crate::after::FEATURE,
     crate::clash::FEATURE,
+    crate::hear::FEATURE,
     crate::links::FEATURE,
     crate::market::FEATURE,
     crate::market::send::FEATURE,

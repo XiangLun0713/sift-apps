@@ -77,6 +77,8 @@ const FINDS = {
     ['timetable', 'When Sift checks GitHub'],
     ['background', 'Out of sight'],
     ['notifications', 'Alerts for your own PRs'],
+    ['hear sooner', 'Hear sooner from GitHub'],
+    ['mailbox', 'Outlook rule'],
   ],
   Risk: [['high risk rules', 'What makes a change high risk']],
   Comments: [

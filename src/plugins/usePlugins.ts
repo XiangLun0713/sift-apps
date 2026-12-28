@@ -1,21 +1,24 @@
 import { useCallback, useEffect, useLayoutEffect, useState, useSyncExternalStore } from 'react';
 import { api, type Plugin } from '../api';
 import type { Sift } from '../app/useSift';
-import { isOwn } from '../market/store';
+import { takeProblem } from '../market/move';
+import { isOwn, type Taken } from '../market/store';
 import { startOrder } from '../panels/parts';
 import { lineUp, moveBeside, PLUGIN, SHIPPED } from '../panels/places';
+import { readAgain } from '../settings';
 import { pageOf } from '../shell/slots';
+import { holdPlugin } from '../spaces/kept';
 import type { Made } from '../typed/checker';
 import { type On, runs, stateOf, subscribe, turnOn } from './live';
 import { useAhead } from './useAhead';
 import { useMarketed } from './useMarketed';
-import { useWriting } from './useWriting';
+import { NEW, useWriting, type Which } from './useWriting';
 import { worksOn } from './where';
 
 /** A plugin on its page. The id of one of yours is its name. One that comes with Sift can have the same name. */
 export type Listed = Plugin & { id: string; shipped: boolean };
 /** One you removed, with what comes back when you undo that. */
-type Gone = { plugin: Listed; wasOn: boolean; only: string[] | undefined };
+type Gone = { plugin: Listed; undo: Taken['undo'] };
 
 const yours = (p: Plugin): Listed => ({ ...p, id: p.name, shipped: false });
 const shipped = (p: Plugin): Listed => ({ ...p, id: SHIPPED + p.name, shipped: true });
@@ -23,7 +26,7 @@ const shipped = (p: Plugin): Listed => ({ ...p, id: SHIPPED + p.name, shipped: t
 export type Plugins = ReturnType<typeof usePlugins>;
 /** The plugins that come with Sift and those in your folder, what is on, and the one you are writing. */
 export function usePlugins(sift: Sift) {
-  const { say } = sift.notices;
+  const { say, setProblem } = sift.notices;
   const { parts } = sift.shell;
   const [files, setFiles] = useState<{ yours: Plugin[]; examples: Plugin[] }>({ yours: [], examples: [] });
   const [gone, setGone] = useState<Gone[]>([]);
@@ -40,6 +43,11 @@ export function usePlugins(sift: Sift) {
     return () => removeEventListener('focus', back);
   }, [load]);
 
+  useEffect(() => {
+    const problem = takeProblem();
+    if (problem) setProblem(problem);
+  }, [setProblem]);
+
   /**
    * Whatever was known under this name was about another file. Called before a new one is there, or it could run
    * before you turned it on.
@@ -49,7 +57,32 @@ export function usePlugins(sift: Sift) {
     parts.setOnly(name, undefined);
     setGone((o) => o.filter((g) => g.plugin.id !== name));
   };
-  useMarketed({ files, fresh, isNew: box.isNew, load, go: () => sift.moves.openPage(pageOf('plugins', 'plugins')) });
+  /** Removes one, for this page and for the marketplace. Its place in the brief and in the layouts stays. */
+  const take = async (name: string): Promise<Taken & { plugin: Listed }> => {
+    // What is in the file now, because another app may have changed it since.
+    const plugin = (await api.plugins()).yours.find((p) => p.name === name);
+    if (plugin?.problem) throw new Error(plugin.problem);
+    const again = holdPlugin(name);
+    if (plugin) await api.removePlugin(name);
+    parts.turnPlugin(name, false);
+    parts.setOnly(name, undefined);
+    box.isRemoved(name);
+    await load();
+    if (!plugin) throw new Error(`${name} is already gone`);
+    const { source, code, state } = plugin;
+    const undo = async () => {
+      await api.bringBackPlugin(name, source, code, state);
+      again();
+      readAgain(['plugins', 'only']);
+      box.isBack(name, source);
+      await load();
+      setGone((o) => o.filter((g) => g.plugin.id !== name));
+      return { id: name, name, text: source };
+    };
+    return { plugin: yours(plugin), undo };
+  };
+  const go = () => sift.moves.openPage(pageOf('plugins', 'plugins'));
+  useMarketed({ files, fresh, isNew: box.isNew, load, take, go });
 
   // One that you removed keeps its line, so what you see does not move and its place is known.
   const mine = files.yours.map(yours);
@@ -100,66 +133,54 @@ export function usePlugins(sift: Sift) {
     setGone((o) => o.filter((g) => g.plugin.id !== name));
     say(was === null ? `${name} is on` : `${name} is saved`);
   };
-  /** Its place in the brief and in the layouts stays, as for one that is off. */
   const remove = async (name: string) => {
-    let plugin: Plugin | undefined;
     try {
-      // What is in the file now, because another app may have changed it since.
-      plugin = (await api.plugins()).yours.find((p) => p.name === name);
-      if (plugin?.problem) throw plugin.problem;
-      if (plugin) await api.removePlugin(name);
+      const { plugin, undo } = await take(name);
+      setGone((o) => [...o.filter((g) => g.plugin.id !== name), { plugin, undo }]);
+      say(`${name} is removed. Undo is in its line until you leave the page.`);
     } catch (e) {
-      return say(e);
+      say(e instanceof Error ? e.message : e);
     }
-    if (plugin) {
-      const now: Gone = { plugin: yours(plugin), wasOn: parts.on.includes(name), only: parts.only[name] };
-      setGone((o) => [...o.filter((g) => g.plugin.id !== name), now]);
-    }
-    parts.turnPlugin(name, false);
-    parts.setOnly(name, undefined);
-    box.isRemoved(name);
-    await load();
-    say(`${name} is removed. Undo is in its line until you leave the page.`);
   };
   const undo = async (name: string) => {
-    const back = gone.find((g) => g.plugin.id === name);
-    if (!back) return;
-    const { source, code, state } = back.plugin;
     try {
-      await api.bringBackPlugin(name, source, code, state);
+      await gone.find((g) => g.plugin.id === name)?.undo();
+      say(`${name} is back`);
     } catch (e) {
-      return say(e);
+      say(e);
     }
-    parts.turnPlugin(name, back.wasOn);
-    parts.setOnly(name, back.only);
-    box.isBack(name, source);
-    await load();
-    setGone((o) => o.filter((g) => g !== back));
-    say(`${name} is back`);
   };
-  const move = (id: string, near: string, after: boolean) =>
-    parts.setOrder(moveBeside(order, PLUGIN + id, PLUGIN + near, after));
+  /** The line whose code stands in the box. */
+  const picked = !box.at ? null : box.at.startsWith('mine ') ? box.at.slice(5) : SHIPPED + box.at.slice(NEW.length);
+  const installed = lines.filter((p) => !p.shipped);
   return {
-    /** All plugins in your order. */
-    lines,
+    /** Yours, in your order. */
+    installed,
+    /** Those that come with Sift. */
+    shipped: lines.filter((p) => p.shipped),
     isGone,
     shown,
     isOn,
     flip: parts.turnPlugin,
     worksIn: (id: string) => parts.only[id],
     setWorksIn: parts.setOnly,
-    move,
-    /** Past the one before or behind it. Says where it stands then. */
+    /** Past the one before or behind it, here and in the brief. Says where it stands then. */
     step: (id: string, by: 1 | -1) => {
-      const i = lines.findIndex((p) => p.id === id);
-      const next = lines[i + by];
+      const i = installed.findIndex((p) => p.id === id);
+      const next = installed[i + by];
       if (!next) return;
-      move(id, next.id, by > 0);
-      say(`${lines[i]!.name} is now ${i + by + 1} of ${lines.length} plugins`);
+      parts.setOrder(moveBeside(order, PLUGIN + id, PLUGIN + next.id, by > 0));
+      say(`${installed[i]!.name} is now ${i + by + 1} of ${installed.length} plugins`);
     },
-    /** The line whose code stands in the box. */
-    picked: box.at.startsWith('mine ') ? box.at.slice(5) : SHIPPED + box.at.slice(4),
-    pick: (p: Listed) => box.open(p.shipped ? `new ${p.name}` : `mine ${p.name}`),
+    picked,
+    /** Opens what is behind its line, or shuts it. */
+    pick: (p: Listed) => box.open(picked === p.id ? null : p.shipped ? `${NEW}${p.name}` : `mine ${p.name}`),
+    /** Opens the code of a new one, or of one you began before. */
+    write: (which: Which = NEW) => {
+      box.open(which);
+      // In a narrow window the code stands behind a tab.
+      sift.layout.turn('code');
+    },
     box,
     say,
     triedOn,

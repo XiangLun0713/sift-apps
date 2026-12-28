@@ -6,10 +6,14 @@ import { files } from '../src/typed/files';
 import { PLACES } from '../src/typed/whole';
 
 const root = join(import.meta.dir, '..');
-const from = join(root, 'src-tauri/plugins');
+const from = 'src-tauri/plugins';
 const read = (path: string) => readFileSync(join(root, path), 'utf8');
 const TYPES = 'src-tauri/plugins/plugin.d.ts';
-const names = readdirSync(from).filter((f) => f.endsWith('.js'));
+/** What comes with Sift, and all plugins of the marketplace. Some of those came with Sift before. */
+const names = [
+  ...readdirSync(join(root, from)).flatMap((f) => (f.endsWith('.js') ? [`${from}/${f}`] : [])),
+  ...readdirSync(join(root, 'marketplace/plugins')).map((folder) => `marketplace/plugins/${folder}/plugin.ts`),
+];
 const checker = makeChecker(files());
 const all = (text: string, find: RegExp) => [...new Set([...text.matchAll(find)].map((m) => m[1]!))].toSorted();
 
@@ -20,9 +24,12 @@ const file = (path: string, added: string[], removed: string[] = []) => ({
   removed,
   linesMissing: !added.length && !removed.length,
 });
-/** Made up so that each example has something to say about one of them. */
+/** Made up so that each plugin has something to say about one of them. */
 const PRS = [
-  [file('src/cart.ts', ['const at = Date.now();', "console.log('hi'); // TODO"], ['a', 'b']), file('src/b.ts', ['x'])],
+  [
+    file('src/cart.ts', ['const at = Date.now();', "console.log('hi'); // TODO"], ['a', 'b']),
+    file('src/b.ts', ['x'.repeat(150)]),
+  ],
   [file('src/cart.test.ts', ['test()']), file('db/migrations/1.sql', ['drop table a']), file('package.json', ['{}'])],
   [file('docs/huge.md', [])],
 ].map((changed, i) => ({ id: i, repo: 'acme/web', title: 'Tidy', by: 'kim', risk: null, files: changed }));
@@ -30,7 +37,7 @@ const PRS = [
 type Plugin = ((pr: unknown) => unknown) | { fills: string[]; run(pr: unknown): unknown };
 /** As the engine reads a plugin: one expression in brackets. */
 const made = (code: string) =>
-  // eslint-disable-next-line typescript-eslint/no-implied-eval -- runs Sift's own examples and the code of a test
+  // eslint-disable-next-line typescript-eslint/no-implied-eval -- runs what is in this repository and the code of a test
   new Function(`return (${code}\n)`)() as Plugin;
 const run = (code: string) => {
   const plugin = made(code);
@@ -38,7 +45,7 @@ const run = (code: string) => {
 };
 
 test.each(names)('%s has no type error, and its plain JavaScript does what the source says', (name) => {
-  const source = readFileSync(join(from, name), 'utf8').trimEnd();
+  const source = read(name).trimEnd();
   const { faults, code } = checker.check(source);
   expect(faults).toEqual([]);
   // Another compiler makes the same of it, so a mistake in ours would show.

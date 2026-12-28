@@ -4,6 +4,7 @@ import { App } from './App';
 import { useEsc } from './app/useKeys';
 import { type Config, withOwner } from './config';
 import { startCalm } from './home/usePins';
+import { moveExamples } from './market/move';
 import { startNews } from './news/useNews';
 import { Setup } from './Setup';
 import { begin } from './start/kept';
@@ -33,6 +34,7 @@ export function Start() {
       const [owner] = c.owners;
       if (owner || c.repos) {
         if (owner) bringOver(owner);
+        await moveExamples();
         try {
           setDrafts(await loadDrafts(owner));
         } catch (e) {
