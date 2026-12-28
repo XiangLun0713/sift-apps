@@ -136,6 +136,14 @@ test('⌘K and the number of its panel go there too, and say so while it is off'
   expect(await asked(sift)).toEqual([true, true]);
 });
 
+test('without a place it is one line in the brief, which opens it', async ({ sift, page }) => {
+  await sift.open(withTerminal);
+  await sift.pick('Tidy the docs');
+  await sift.brief.locator('[data-sec="terminal/panel"] .st').click();
+  await expect.poll(() => asked(sift)).toEqual([true]);
+  await expect(box(page)).toBeVisible();
+});
+
 test('it hides under whatever stands over it, and only then', async ({ sift, page }) => {
   await opened(sift, page);
   // Every sheet is met in one place, so these are only examples.
