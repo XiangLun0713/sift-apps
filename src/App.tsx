@@ -12,10 +12,10 @@ import { useWalk } from './shell/useWalk';
 import { TalkContext } from './talk';
 import { syncedWords } from './when';
 
-type Props = { config: Config; drafts: StoredDrafts; onConfig(next: Config): Promise<void> };
+type Props = { config: Config; chosen: Config; drafts: StoredDrafts; onConfig(next: Config): Promise<void> };
 /** The window: the title bar, and the panels under it. The state is in `useSift`, and each part draws its own. */
-export function App({ config, drafts, onConfig }: Props) {
-  const sift = useSift(config, onConfig, drafts);
+export function App({ config, chosen, drafts, onConfig }: Props) {
+  const sift = useSift({ config, chosen, onConfig }, drafts);
   const features = useFeatures(sift);
   useKeys(sift, features);
   useWalk(sift, features);

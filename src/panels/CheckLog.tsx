@@ -22,7 +22,7 @@ export function stateOf({ checked: { checks, error }, pane }: Sift): SectionStat
 /** The log, and what plugins add under it. */
 export function CheckLog(props: { sift: Sift; pr: Pr }) {
   const log = <Log {...props} />;
-  if (!useFillers('log').length) return log;
+  if (!useFillers('log', props.pr).length) return log;
   return (
     <div className="logadd">
       {log}

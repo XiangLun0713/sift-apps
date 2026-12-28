@@ -2,7 +2,7 @@
 //! plugins knows types: it checks the source, and here both are written together.
 
 use crate::claude::hash;
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 use std::{
     fs,
     io::{ErrorKind, Write},
@@ -16,7 +16,7 @@ const MOST_JS: usize = MOST * 2;
 const MADE: &str = "// Made by Sift from the .ts file beside it. Change that one in Sift. ";
 
 /// Whether the source was checked as it is now.
-#[derive(Clone, Copy, Debug, PartialEq, Serialize)]
+#[derive(Clone, Copy, Debug, Deserialize, PartialEq, Serialize)]
 #[serde(rename_all = "lowercase")]
 pub enum State {
     Checked,
@@ -162,17 +162,54 @@ pub fn save(
         // Until this is done the two do not belong together, and the older one runs.
         return put(&js, &made);
     }
-    let taken = || format!("There is already a plugin called “{name}”. Choose another name.");
     if there.is_some() {
-        return Err(taken());
+        return Err(taken(name));
     }
-    let mut new = fs::File::create_new(&ts).map_err(|e| match e.kind() {
-        ErrorKind::AlreadyExists => taken(),
+    create(&ts, name, source)?;
+    put(&js, &made)
+}
+
+fn taken(name: &str) -> String {
+    format!("There is already a plugin called “{name}”. Choose another name.")
+}
+
+/// A file that was not there before.
+fn create(file: &Path, name: &str, text: &str) -> Result<(), String> {
+    let mut new = fs::File::create_new(file).map_err(|e| match e.kind() {
+        ErrorKind::AlreadyExists => taken(name),
         _ => e.to_string(),
     })?;
-    new.write_all(source.as_bytes())
-        .map_err(|e| e.to_string())?;
-    put(&js, &made)
+    new.write_all(text.as_bytes()).map_err(|e| e.to_string())
+}
+
+/// Writes what `all` found before it was removed, so that it finds the same again.
+pub fn bring_back(
+    dir: &Path,
+    name: &str,
+    source: &str,
+    code: &str,
+    state: State,
+) -> Result<(), String> {
+    if state == State::Checked {
+        return save(dir, name, source, code, None);
+    }
+    let (ts, js) = files(dir, name)?;
+    if source.len() > MOST || code.len() > MOST_JS {
+        return Err("A plugin can be at most 64 KB".into());
+    }
+    if texts(dir, name)?.is_some() {
+        return Err(taken(name));
+    }
+    if state == State::Unchecked {
+        return create(&js, name, code);
+    }
+    create(&ts, name, source)?;
+    // Without the last line of Sift it still says that another app changed it.
+    if code.is_empty() {
+        Ok(())
+    } else {
+        put(&js, code)
+    }
 }
 
 pub fn remove(dir: &Path, name: &str) -> Result<(), String> {

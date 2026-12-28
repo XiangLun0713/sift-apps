@@ -8,13 +8,13 @@ const drawn = (sift: Sift) => sift.brief.locator('.drawn');
 async function openPlugins(sift: Sift) {
   await sift.settings('Plugins');
 }
-async function add(sift: Sift, name: string) {
-  await sift.brief.getByRole('button', { name: new RegExp(`^${name}`) }).click();
-  await sift.diff.getByRole('button', { name: 'Add', exact: true }).click();
-  await expect(sift.toast).toContainText(`${name} is on`);
-}
+/** Turns on one that comes with Sift. */
+const add = (sift: Sift, name: string) => sift.brief.getByLabel(`Turn on ${name}`).check();
 
-test('an example becomes a folded section, which runs only once it is open', async ({ sift, page }) => {
+test('a plugin that comes with Sift becomes a folded section, which runs only once it is open', async ({
+  sift,
+  page,
+}) => {
   await sift.open();
   await openPlugins(sift);
   await add(sift, 'Count files');
@@ -144,7 +144,7 @@ test('a round that runs out of time goes on with the rest, and one that never en
 test('what a plugin gives back is drawn as words, never as a page', async ({ sift }) => {
   await sift.open();
   await openPlugins(sift);
-  await sift.brief.getByLabel('On').selectOption({ label: 'web #13 Change sign-in' });
+  await sift.brief.locator('.tryon select').selectOption({ label: 'web #13 Change sign-in' });
   await expect(drawn(sift)).toContainText('<b>Change sign-in</b>');
   await expect(drawn(sift)).toContainText('And 3 more');
   await expect(drawn(sift).locator('.pbars li')).toHaveCount(2);
@@ -169,20 +169,27 @@ test('code you write is tried as you type, and one that never ends says so', asy
   await expect(code(sift)).toHaveValue('pr => []');
 });
 
-test('a plugin is changed, switched off and removed, and its code can be saved again', async ({ sift, page }) => {
+test('changing one that comes with Sift makes a copy, which is changed, switched off and removed', async ({
+  sift,
+  page,
+}) => {
   await sift.open();
   await openPlugins(sift);
-  await add(sift, 'Stay quiet');
+  await sift.brief.getByRole('button', { name: 'Stay quiet Comes with Sift' }).click();
+  await expect(sift.diff.getByLabel('Name of the plugin')).toHaveValue('Stay quiet copy');
+  await sift.diff.getByRole('button', { name: 'Add', exact: true }).click();
+  await expect(sift.toast).toContainText('Stay quiet copy is on');
   await code(sift).fill('() => [{ text: "hi" }]');
   await sift.diff.getByRole('button', { name: 'Save', exact: true }).click();
   await expect(sift.diff.getByRole('button', { name: 'Saved', exact: true })).toBeDisabled();
   expect((await sift.calls('save_plugin')).at(-1)).toEqual({
-    name: 'Stay quiet',
+    name: 'Stay quiet copy',
     source: '() => [{ text: "hi" }]',
     code: '() => [{ text: "hi" }]',
     was: '() => []',
   });
-  const shown = sift.brief.getByLabel('Turn on Stay quiet');
+  const shown = sift.brief.getByLabel('Turn on Stay quiet copy');
+  await expect(sift.brief.getByLabel('Turn on Stay quiet, which comes with Sift')).not.toBeChecked();
   await shown.uncheck();
   await sift.press('Escape');
   await sift.pick('Change sign-in');
@@ -193,11 +200,12 @@ test('a plugin is changed, switched off and removed, and its code can be saved a
   await expect(shown).toHaveCount(0);
   await sift.diff.getByRole('button', { name: 'Add', exact: true }).click();
   await expect(shown).toBeChecked();
-  // The file has another name than the one it would write over.
-  await sift.brief.getByRole('button', { name: 'Count files' }).click();
-  await sift.diff.getByLabel('Name of the plugin').fill('Stay quiet');
+  // A second copy gets a name of its own, and a name that is taken is refused.
+  await sift.brief.getByRole('button', { name: 'Stay quiet Comes with Sift' }).click();
+  await expect(sift.diff.getByLabel('Name of the plugin')).toHaveValue('Stay quiet copy 2');
+  await sift.diff.getByLabel('Name of the plugin').fill('Stay quiet copy');
   await sift.diff.getByRole('button', { name: 'Add', exact: true }).click();
-  await expect(sift.toast).toContainText('There is already a plugin called “Stay quiet”');
+  await expect(sift.toast).toContainText('There is already a plugin called “Stay quiet copy”');
   // A file added by another app is there once you come back, and is off.
   await page.evaluate(() => {
     sessionStorage.setItem('fake.plugins', '[{"name":"From disk","code":"pr => []","problem":null}]');

@@ -3,7 +3,7 @@ import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { read, write } from '../design/address';
-import { COLOURS, CORNERS, FONTS, SIZES, SPACES, TIMES } from '../design/names';
+import { closer, COLOURS, CORNERS, FONTS, SIZES, SPACES, TIMES } from '../design/names';
 import { build, untold } from './design';
 import { MADE } from './tokens';
 import { build as buildSift } from './ui';
@@ -37,10 +37,11 @@ test('each page of the book opens without a server, because it asks for no other
 });
 test('the book has every token, with the value that Sift uses', async () => {
   const made = await Bun.file(join(import.meta.dir, '..', MADE)).text();
+  const less = SPACES.flatMap(({ name }) => (closer(name) ? [`${name}: ${closer(name)}`] : []));
   const shown = [...SPACES, ...CORNERS, ...SIZES, ...TIMES, ...FONTS, ...COLOURS].map(({ name, light, dark }) =>
     COLOURS.some((c) => c.name === name) ? `${name}: light-dark(${light}, ${dark})` : `${name}: ${light}`,
   );
-  expect(shown.sort()).toEqual([...made.matchAll(/^ {2}(--.+);$/gm)].map((m) => m[1]!).sort());
+  expect([...shown, ...less].sort()).toEqual([...made.matchAll(/^ {2}(--.+);$/gm)].map((m) => m[1]!).sort());
 });
 
 const part = { path: 'src/Lamp.tsx', text: 'export const Lamp = () => <i />;' };
@@ -72,8 +73,8 @@ test('a part is left out only by name, and only while that is needed', () => {
 });
 
 test('an address says the same after it was read', () => {
-  const at = { part: 'button', story: 'off', theme: 'light', text: 18, width: 400 } as const;
-  expect(write(at)).toBe('#button/off&theme=light&text=18&width=400');
+  const at = { part: 'button', story: 'off', theme: 'light', density: 'compact', text: 18, width: 400 } as const;
+  expect(write(at)).toBe('#button/off&theme=light&density=compact&text=18&width=400');
   expect(read(write(at))).toEqual(at);
   expect(write(read('#button'))).toBe('#button');
   expect(read('#button&text=900&width=x')).toMatchObject({ text: 18, width: 720 });

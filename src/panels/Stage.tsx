@@ -10,6 +10,7 @@ import { isPage } from '../shell/slots';
 import { arrange, type Spot } from './arrange';
 import { Drops } from './Drops';
 import { Edges } from './Edges';
+import { Laid, laid } from './Laid';
 import { isCore, placeOf, PLACES } from './layouts';
 import './panels.css';
 import { SIDES } from './PanelMenu';
@@ -35,7 +36,7 @@ function Panel({ sift, id, spot, children }: { sift: Sift; id: string; spot: Spo
       data-place={spot?.place}
       data-area={spot?.area}
       data-stack={
-        (spot && (spot.place === 'middle' ? sift.layout.now.way === 'over' : spot.place !== 'bottom')) || undefined
+        (spot && (spot.place === 'middle' ? sift.layout.shown.way === 'over' : spot.place !== 'bottom')) || undefined
       }
       data-right={spot?.right || undefined}
       data-below={spot?.below || undefined}
@@ -51,18 +52,25 @@ function Panel({ sift, id, spot, children }: { sift: Sift; id: string; spot: Spo
 /** Everything under the title bar: the panels where your layout has them, and the action bar at the foot. */
 export function Stage({ sift, features }: { sift: Sift; features: Features }) {
   const { look, layout, rows, pane } = sift;
-  const { now } = layout;
+  const { shown: now } = layout;
   const page = isPage(rows.selected);
-  const list = (look.list || page) && !rows.running;
+  const small = layout.form === 'one';
+  // Where the list is only a strip, hiding it would win nothing.
+  const list = (look.list || page || small) && !rows.running;
   // A log you opened stands at the bottom, unless you gave it a place.
   const loose = !!pane.log && !page && !placeOf(now, LOG);
   const all = loose ? { ...now, bottom: [...now.bottom, LOG], folded: now.folded.filter((p) => p !== 'bottom') } : now;
+  const at = page ? features.at(rows.selected) : undefined;
   const nameOf = (id: string) => {
+    if (page) return { list: 'Settings pages', brief: at && 'name' in at ? at.name : 'Page', code: 'Details' }[id];
     const s = features.sections.find((x) => x.id === id);
     return layout.nameOf(id) ?? s?.name ?? s?.title;
   };
-  const stands = (id: string) => (id === 'list' ? list : !!nameOf(id));
-  const to = arrange(all, stands, layout.tab);
+  // Most pages have nothing beside them, and a tab must not lead to nothing.
+  const bare = small && page && !(at && 'code' in at);
+  const stands = (id: string) => (id === 'list' ? list : id === 'code' && bare ? false : !!nameOf(id));
+  const arranged = arrange(all, stands, layout.tab);
+  const to = small ? laid(arranged, now.size.left, layout.over) : arranged;
   const spot = (id: string) => to.spots.find((s) => s.id === id);
   // Always in the same order, because an element that changes places in the page starts again.
   const placed = PLACES.flatMap((p) => all[p])
@@ -70,6 +78,7 @@ export function Stage({ sift, features }: { sift: Sift; features: Features }) {
     .sort();
   return (
     <main id="app" data-layout={layout.at} style={{ '--left': to.left } as CSSProperties}>
+      <Laid sift={sift} />
       <Panel sift={sift} id="list" spot={spot('list')}>
         <ListColumn sift={sift} features={features} />
         {!page && <PanelHandle sift={sift} id="list" />}

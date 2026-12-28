@@ -64,7 +64,7 @@ export const plugins: Part = (world, { keyOf }) => {
       examples: ['Count files', 'Stay quiet'].map((name, i): Plugin => ({
         name,
         source: i ? '() => []' : '(pr) => [{ big: pr.files.length }]',
-        code: '',
+        code: i ? '() => []' : '(pr) => [{ big: pr.files.length }]',
         state: 'checked',
         fills: ['panel'],
         problem: null,
@@ -84,6 +84,11 @@ export const plugins: Part = (world, { keyOf }) => {
       };
       // One with "late" in its code takes three seconds, as it does to run.
       return code.includes('late') ? new Promise((end) => setTimeout(() => end(done()), 3_000)) : done();
+    },
+    bring_back_plugin: (a) => {
+      const { name, source, code, state } = a as unknown as Required<Kept>;
+      write([...read(), { name, code, ...(state === 'unchecked' ? {} : { source, state }) }]);
+      return null;
     },
     remove_plugin: (a) => {
       write(read().filter((p) => p.name !== a.name));

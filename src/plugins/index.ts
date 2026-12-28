@@ -5,6 +5,7 @@ import { stateOf } from './live';
 import { PluginCode } from './PluginCode';
 import { PluginList } from './PluginsPage';
 import { usePlugins } from './usePlugins';
+import { worksOn } from './where';
 
 /** Small functions of your own that read a PR and say what to add. Sift runs them apart, and draws. */
 export const plugins = feature({
@@ -14,9 +15,9 @@ export const plugins = feature({
     const { pr } = sift.rows;
     return pr
       ? own.shown
-          .filter((p) => p.fills.includes('panel'))
+          .filter((p) => p.fills.includes('panel') && worksOn(p, pr))
           .map((p) => ({
-            id: p.name,
+            id: p.id,
             title: p.name,
             count: 'Plugin',
             state: stateOf(p.code, pr),

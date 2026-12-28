@@ -48,7 +48,6 @@ impl Store {
         )?;
         db.execute_batch(crate::guess::TABLE)?;
         db.execute_batch(crate::weigh::TABLE)?;
-        db.execute_batch(crate::phone::TABLES)?;
         db.execute_batch(doors::TABLES)?;
         db.execute_batch(permissions::TABLE)?;
         // Answers were once stored under the repository's name, which can change.

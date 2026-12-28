@@ -139,3 +139,24 @@ fn a_name_stays_inside_the_folder() {
     }
     assert!(files(dir, &"a".repeat(41)).is_err());
 }
+
+#[test]
+fn one_you_removed_comes_back_as_it_was() {
+    let dir = Folder::new("back");
+    let again = |there: (String, String, State)| {
+        remove(&dir.0, "One").unwrap();
+        let (source, code, state) = &there;
+        bring_back(&dir.0, "One", source, code, *state).unwrap();
+        assert_eq!(dir.one(), there);
+        assert!(bring_back(&dir.0, "One", source, code, *state).is_err());
+    };
+    save(&dir.0, "One", TS, JS, None).unwrap();
+    again(said(TS, JS, State::Checked));
+    dir.write("One.ts", "() => [1]");
+    again(said("() => [1]", JS, State::Elsewhere));
+    fs::remove_file(dir.0.join("One.js")).unwrap();
+    again(said("() => [1]", "", State::Elsewhere));
+    remove(&dir.0, "One").unwrap();
+    dir.write("One.js", "pr => 1;\n");
+    again(said("pr => 1;\n", "pr => 1;\n", State::Unchecked));
+}

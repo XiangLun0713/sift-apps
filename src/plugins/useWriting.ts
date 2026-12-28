@@ -3,9 +3,18 @@ import type { Plugin } from '../api';
 import { useSetting } from '../settings';
 import type { Said } from '../typed/useTyped';
 
+/** To write in one that comes with Sift is to write a copy of it. */
+function copyOf({ name, source }: Plugin, all: Plugin[]): Writing {
+  const free = (n: number): string => {
+    const copy = `${name} copy${n > 1 ? ` ${n}` : ''}`;
+    return all.some((p) => p.name.toLowerCase() === copy.toLowerCase()) ? free(n + 1) : copy;
+  };
+  return { name: free(1), source, was: null };
+}
+
 /** What stands in the box. `was` is the source in its file, or null when it has none yet. */
 export type Writing = { name: string; source: string; was: string | null };
-/** One of yours, or one that begins as an example. Both can have the same name. */
+/** One of yours, or a copy of one that comes with Sift. Both can have the same name. */
 export type Which = `mine ${string}` | `new ${string}`;
 type Kept = { at: Which | null; drafts: Record<string, Writing> };
 
@@ -30,7 +39,8 @@ export function useWriting(yours: Plugin[], examples: Plugin[]) {
   const savedOf = (which: Which): Writing | null => {
     const [kind, name] = [which.slice(0, which.indexOf(' ')), which.slice(which.indexOf(' ') + 1)];
     const p = (kind === 'mine' ? yours : examples).find((x) => x.name === name && !x.problem);
-    return p ? { name, source: p.source, was: kind === 'mine' ? p.source : null } : null;
+    if (!p) return null;
+    return kind === 'mine' ? { name, source: p.source, was: p.source } : copyOf(p, yours);
   };
   const at: Which = kept && (drafts[kept] || savedOf(kept)) ? kept : `new ${examples[0]?.name ?? ''}`;
   const saved = savedOf(at);
@@ -74,8 +84,8 @@ export function useWriting(yours: Plugin[], examples: Plugin[]) {
     isSaved: (name: string, source: string, asked: string) =>
       set((k) => {
         const now = k.drafts[at]?.source ?? source;
-        const rest = drop(at)(k.drafts);
         const mine: Which = `mine ${name}`;
+        const rest = drop(at)(drop(mine)(k.drafts));
         const newer = now !== asked && now !== source;
         return { at: stay(k, mine), drafts: newer ? { ...rest, [mine]: { name, source: now, was: source } } : rest };
       }),
@@ -84,10 +94,27 @@ export function useWriting(yours: Plugin[], examples: Plugin[]) {
       set((k) => {
         const mine: Which = `mine ${name}`;
         const last = k.drafts[mine] ?? savedOf(mine);
-        const rest = drop(mine)(k.drafts);
-        if (!last) return { ...k, drafts: rest };
-        const next: Which = `new ${name}`;
-        return { at: k.at === mine ? next : k.at, drafts: { ...rest, [next]: { ...last, was: null } } };
+        return last ? { ...k, drafts: { ...k.drafts, [mine]: { ...last, was: null } } } : k;
       }),
+    /** Its files are there again. What you wrote since then stays. */
+    isBack: (name: string, source: string) =>
+      set((k) => {
+        const mine: Which = `mine ${name}`;
+        const last = k.drafts[mine];
+        const rest = drop(mine)(k.drafts);
+        const more = last && last.source !== source;
+        return { ...k, drafts: more ? { ...rest, [mine]: { ...last, was: source } } : rest };
+      }),
+    /** What you wrote in one that you removed goes with it, but not while it is in the box. */
+    forget: useCallback(
+      () =>
+        set((k) => ({
+          ...k,
+          drafts: Object.fromEntries(
+            Object.entries(k.drafts).filter(([w, d]) => w === k.at || !w.startsWith('mine ') || d.was !== null),
+          ),
+        })),
+      [set],
+    ),
   };
 }

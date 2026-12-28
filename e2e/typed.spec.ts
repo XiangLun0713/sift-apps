@@ -127,11 +127,11 @@ test('a save formats the code, keeps the cursor, and stores it with its types an
   await sift.press('Meta+s');
   const tidy = '(pr) => {\n  const n: number = pr.id;\n  return [{ big: n }];\n}';
   await expect(box(sift)).toHaveValue(tidy);
-  await expect(sift.toast).toContainText('Count files is on');
+  await expect(sift.toast).toContainText('Count files copy is on');
   expect(await cursor(sift)).toBe('(pr) => {\n  const n: number');
   await expect(button(sift, 'Saved')).toBeDisabled();
   expect((await sift.calls('save_plugin')).at(-1)).toEqual({
-    name: 'Count files',
+    name: 'Count files copy',
     source: tidy,
     code: tidy.replace(': number', ' '.repeat(8)),
     was: null,
@@ -185,8 +185,8 @@ test('a save that ends after you opened another plugin is kept, and leaves you w
   const other = sift.brief.getByRole('button', { name: /^Stay quiet/ });
   await other.click();
   await sift.wait();
-  await expect(sift.toast).toContainText('Count files is on');
-  await expect(sift.brief.getByLabel('Turn on Count files')).toBeChecked();
+  await expect(sift.toast).toContainText('Count files copy is on');
+  await expect(sift.brief.getByLabel('Turn on Count files copy')).toBeChecked();
   await expect(other).toHaveAttribute('aria-pressed', 'true');
   await expect(box(sift)).toHaveValue('() => []');
 });
@@ -255,6 +255,32 @@ test('a file that another app changed is not checked, and what was good runs unt
   await button(sift, 'Save').click();
   await expect(two).not.toContainText('not checked');
   expect((await sift.calls('save_plugin')).at(-1)).toMatchObject({ code: '() => [{ text: 2 }]' });
+});
+
+test('one that you removed comes back as it was, with what you had not saved', async ({ sift, page }) => {
+  await inFolder(page, [
+    { name: 'Two', source: '() => [{ text: 2 }]', code: '() => [{ text: 1 }]', state: 'elsewhere' },
+  ]);
+  await sift.open();
+  await sift.settings('Plugins');
+  const two = sift.brief.locator('[data-plugin="Two"]');
+  await two.getByRole('button', { name: /^Two/ }).click();
+  await box(sift).fill('() => [{ text: 3 }]');
+  await two.getByRole('button', { name: 'Remove Two' }).click();
+  await expect(two).toContainText('Two is removed');
+  await expect(box(sift)).toHaveValue('() => [{ text: 3 }]');
+  await two.getByRole('button', { name: 'Undo, Two' }).click();
+  await expect(two).toContainText('Changed elsewhere, not checked');
+  await expect(two.locator('.switch')).toBeChecked();
+  expect((await sift.calls('bring_back_plugin')).at(-1)).toEqual({
+    name: 'Two',
+    source: '() => [{ text: 2 }]',
+    code: '() => [{ text: 1 }]',
+    state: 'elsewhere',
+  });
+  await expect(box(sift)).toHaveValue('() => [{ text: 3 }]');
+  await button(sift, 'Back to the saved one').click();
+  await expect(box(sift)).toHaveValue('() => [{ text: 2 }]');
 });
 
 test('the type checker starts with the page of plugins and is gone when you leave it', async ({ sift, page }) => {

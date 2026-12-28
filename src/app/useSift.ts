@@ -37,8 +37,10 @@ import { useSnooze } from './useSnooze';
 import { useThreads } from './useThreads';
 
 export type Sift = ReturnType<typeof useSift>;
+type Choices = { config: Config; chosen: Config; onConfig(next: Config): Promise<void> };
 /** All of Sift's state, one part for each job. A part may only use the ones above it. */
-export function useSift(config: Config, onConfig: (next: Config) => Promise<void>, stored: StoredDrafts) {
+export function useSift(choices: Choices, stored: StoredDrafts) {
+  const { config } = choices;
   const ai = config.reading !== 'off';
   const look = useLook();
   const shell = useShell();
@@ -51,7 +53,8 @@ export function useSift(config: Config, onConfig: (next: Config) => Promise<void
   const guess = useGuess(queue, notices);
   const rows = useRows(queue, guess);
   const news = useNews(rows.selected);
-  const layout = useLayout(rows, shell);
+  const remarks = useRemarks(queue, rows, notices);
+  const layout = useLayout(rows, shell, remarks, look.text);
   const claude = useClaude(ai, queue, rows);
   const drafts = useDrafts(stored, notices);
   const scroll = useScroll();
@@ -61,10 +64,9 @@ export function useSift(config: Config, onConfig: (next: Config) => Promise<void
   const own = useOwn(queue, rows, checked, sheet, notices);
   const questions = useQuestions(ai, queue, rows, drafts, scroll);
   const reading = useReading(queue, rows, layout, drafts, questions, pane, scroll, trail, notices);
-  const remarks = useRemarks(queue, rows, notices);
   const threads = useThreads(queue, rows, reading, own, remarks, notices);
-  const moves = useMoves(queue, rows, shell, scroll, pane, trail, reading, remarks, threads, sheet, notices);
-  const uses = useUses(rows, layout, trail, notices);
+  const moves = useMoves(queue, rows, shell, layout, scroll, pane, trail, reading, remarks, threads, sheet, notices);
+  const uses = useUses(shell, rows, layout, trail, notices);
   const review = useReview(
     config,
     queue,
@@ -90,8 +92,7 @@ export function useSift(config: Config, onConfig: (next: Config) => Promise<void
   useLinks(config, moves, notices);
   const why = useWhy(rows, sheet, notices);
   return {
-    config,
-    onConfig,
+    ...choices,
     look,
     shell,
     notices,

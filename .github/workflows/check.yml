@@ -18,7 +18,6 @@ jobs:
     timeout-minutes: 5
     outputs:
       rust: ${{ steps.look.outputs.rust }}
-      ios: ${{ steps.look.outputs.ios }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -31,8 +30,6 @@ jobs:
           same() { git cat-file -e "$BASE" 2>/dev/null && git diff --quiet "$BASE" HEAD -- "$@"; }
           if same src-tauri rust-toolchain.toml scripts/check.ts .github/workflows/check.yml
           then echo rust=false >> "$GITHUB_OUTPUT"; else echo rust=true >> "$GITHUB_OUTPUT"; fi
-          if same phone/ios scripts/check.ts .github/workflows/check.yml
-          then echo ios=false >> "$GITHUB_OUTPUT"; else echo ios=true >> "$GITHUB_OUTPUT"; fi
   web:
     runs-on: ubuntu-latest
     timeout-minutes: 15
@@ -70,22 +67,9 @@ jobs:
           save-if: ${{ github.event_name == 'push' }}
       - run: mkdir -p dist
       - run: bun scripts/check.ts --rust
-  ios:
-    needs: changed
-    if: needs.changed.outputs.ios == 'true'
-    # Intel for the same reason as the Rust job.
-    runs-on: macos-15-intel
-    timeout-minutes: 30
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          persist-credentials: false
-      - uses: oven-sh/setup-bun@v2
-      - run: brew install xcodegen
-      - run: bun scripts/check.ts --ios
   # The one check a merge needs. It fails unless every half passed, or was not needed.
   check:
-    needs: [changed, web, rust, ios]
+    needs: [changed, web, rust]
     if: always()
     runs-on: ubuntu-latest
     steps:
@@ -93,9 +77,7 @@ jobs:
           WEB: ${{ needs.web.result }}
           RUST: ${{ needs.rust.result }}
           WANTED: ${{ needs.changed.outputs.rust }}
-          IOS: ${{ needs.ios.result }}
-          IOS_WANTED: ${{ needs.changed.outputs.ios }}
         run: |
-          echo "web $WEB, rust $RUST, rust wanted: $WANTED, ios $IOS, ios wanted: $IOS_WANTED"
+          echo "web $WEB, rust $RUST, rust wanted: $WANTED"
           ok() { [ "$1" = success ] || { [ "$1" = skipped ] && [ "$2" = false ]; }; }
-          [ "$WEB" = success ] && ok "$RUST" "$WANTED" && ok "$IOS" "$IOS_WANTED"
+          [ "$WEB" = success ] && ok "$RUST" "$WANTED"

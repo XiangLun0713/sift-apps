@@ -10,11 +10,11 @@ type Props = { sift: Sift; own: Allowed };
 /** Which repositories Sift may touch. Nothing changes before you save, and ticks that are not saved wait here. */
 export const ReposPage = ({ sift, own }: Props) => (
   <SettingPage sift={sift} name="Repositories">
-    {({ tell }) => <Choice sift={sift} own={own} tell={tell} />}
+    {({ config, tell }) => <Choice sift={sift} own={own} config={config} tell={tell} />}
   </SettingPage>
 );
 
-function Choice({ sift: { config, onConfig, queue, notices }, own, tell }: Props & { tell: Tools['tell'] }) {
+function Choice({ sift: { onConfig, queue, notices }, own, config, tell }: Props & Omit<Tools, 'save'>) {
   const { ticked, setTicked } = own;
   const chosen = ticked ?? config.repos ?? (queue.queue ? inUse(queue.queue) : []);
   const changed = !!ticked && !(config.repos && sameRepos(ticked, config.repos));

@@ -8,7 +8,7 @@ export type Plugin = {
   name: string;
   /** What you write, with its types. */
   source: string;
-  /** The plain JavaScript that runs. Empty for an example, and for a source that was never checked. */
+  /** The plain JavaScript that runs. Empty for a source that was never checked. */
   code: string;
   /** `unchecked` is one from before Sift knew types, and `elsewhere` one whose files another app changed. */
   state: 'checked' | 'unchecked' | 'elsewhere';
@@ -43,6 +43,9 @@ export const plugins = {
   /** `code` is what the type checker made of `source`. `was` is the source you started from, or null for a new plugin. */
   savePlugin: (name: string, source: string, code: string, was: string | null) =>
     invoke<void>('save_plugin', { name, source, code, was }),
+  /** Puts the files of one you removed back as they were. */
+  bringBackPlugin: (name: string, source: string, code: string, state: Plugin['state']) =>
+    invoke<void>('bring_back_plugin', { name, source, code, state }),
   removePlugin: (name: string) => invoke<void>('remove_plugin', { name }),
   /** `keep` is false for code you are still writing. */
   runPlugin: (pr: Asked, code: string, keep: boolean) => invoke<Adds>('run_plugin', { pr, code, keep }),

@@ -116,6 +116,13 @@ function Book() {
           </select>
         </label>
         <label>
+          Density
+          <select value={at.density} onChange={(e) => look({ density: e.target.value as At['density'] })}>
+            <option value="comfortable">Comfortable</option>
+            <option value="compact">Compact</option>
+          </select>
+        </label>
+        <label>
           Text size
           <input
             type="range"

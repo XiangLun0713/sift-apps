@@ -1,0 +1,6 @@
+{
+  "kind": "new",
+  "what": "Go to a panel with its number, 1 to 9, and fold the sides and the bottom with a key. Your two lists are at ⌘1 and ⌘2.",
+  "where": "Beside the name of each panel",
+  "key": "foldLeft"
+}

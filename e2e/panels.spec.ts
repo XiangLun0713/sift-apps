@@ -104,7 +104,7 @@ test('a panel that moves keeps what is in it: the scroll of the code and the tex
   await sift.choose('Comments', 'Bottom');
   await expect(sift.panel(COMMENTS).locator('textarea')).toHaveValue('Ready for');
 
-  await sift.press('1');
+  await sift.press('Meta+1');
   await sift.pick('Add a long table');
   await sift.press('ArrowRight');
   const top = () => sift.diff.evaluate((e) => e.scrollTop);
@@ -249,9 +249,17 @@ test('an open menu keeps its keys to itself', async ({ sift, page }) => {
   await expect(page.getByRole('button', { name: 'Move Comments' })).toBeFocused();
 });
 
-for (const text of [10, 13, 18])
-  test(`nothing is cut off beside the code in the smallest window at text size ${text}`, async ({ sift, page }) => {
-    await page.setViewportSize({ width: 1100, height: 640 });
+// Below these widths they go under tabs, which narrow.spec.ts looks at.
+for (const [text, width] of [
+  [10, 1100],
+  [13, 1100],
+  [18, 1300],
+] as const)
+  test(`nothing is cut off beside the code in the smallest window for it at text size ${text}`, async ({
+    sift,
+    page,
+  }) => {
+    await page.setViewportSize({ width, height: 640 });
     await page.addInitScript((t) => localStorage.setItem('sift.text', String(t)), text);
     await sift.open();
     await sift.pick('Change sign-in');

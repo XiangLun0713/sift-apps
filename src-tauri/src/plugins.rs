@@ -23,6 +23,7 @@ use tauri::{AppHandle, State};
 feature![
     plugins,
     save_plugin,
+    bring_back_plugin,
     remove_plugin,
     run_plugin,
     run_plugin_on_all,
@@ -78,7 +79,7 @@ struct Plugin {
     name: String,
     /// What you write, with its types.
     source: String,
-    /// The plain JavaScript that runs. Empty for an example, and for a source that Sift has never checked.
+    /// The plain JavaScript that runs. Empty for a source that Sift has never checked.
     code: String,
     state: Checked,
     /// Where it adds something.
@@ -104,7 +105,8 @@ fn plugins(app: AppHandle, store: State<'_, Store>) -> Result<Plugins, String> {
     let example = |(name, source, place): (&str, &str, Place)| Plugin {
         name: name.into(),
         source: source.trim_end().into(),
-        code: String::new(),
+        // Written without types, so it runs as it is.
+        code: source.trim_end().into(),
         state: Checked::Checked,
         fills: vec![place],
         problem: None,
@@ -138,6 +140,18 @@ fn save_plugin(
     was: Option<String>,
 ) -> Result<(), String> {
     folder::save(&folder(&app)?, &name, &source, &code, was.as_deref())
+}
+
+/// Undoes a removal. The files are as they were, so one that was not checked is not checked now either.
+#[tauri::command(async)]
+fn bring_back_plugin(
+    app: AppHandle,
+    name: String,
+    source: String,
+    code: String,
+    state: Checked,
+) -> Result<(), String> {
+    folder::bring_back(&folder(&app)?, &name, &source, &code, state)
 }
 
 #[tauri::command(async)]
