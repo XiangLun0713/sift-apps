@@ -1,0 +1,6 @@
+{
+  "kind": "new",
+  "what": "Each repository remembers the layout you left in it, and brings it back when you go into one of its PRs.",
+  "where": "The sheet of layouts",
+  "key": "layouts"
+}

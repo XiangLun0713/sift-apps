@@ -54,7 +54,7 @@ export function useSift(choices: Choices, stored: StoredDrafts) {
   const rows = useRows(queue, guess);
   const news = useNews(rows.selected);
   const remarks = useRemarks(queue, rows, notices);
-  const layout = useLayout(rows, shell, remarks, look.text);
+  const layout = useLayout(rows, shell, remarks, notices, look.text);
   const claude = useClaude(ai, queue, rows);
   const drafts = useDrafts(stored, notices);
   const scroll = useScroll();
