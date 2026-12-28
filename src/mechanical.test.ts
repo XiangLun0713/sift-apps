@@ -16,6 +16,8 @@ const yes: [string, string, string][] = [
   ['quotes', 'f("a");', "f('a');"],
   ['a comment', 'f(); // old', '// new words\nf();'],
   ['a doc comment that starts above', ' * old\n */\nf();', ' * new\n */\nf();'],
+  ['a doc comment that ends beside code', ' * old\n */ f();', ' * new\n */ f();'],
+  ['a comment in a file with Windows line ends', 'f(); // old\r\ng();\r', 'f(); // new\r\ng();\r'],
   ['a whole type', 'type A = { a: string };\nf();', 'type A = { a: string; b?: number };\nf();'],
   ['a new interface', 'f();', 'export interface B { x: 1 }\nf();'],
   [
@@ -73,6 +75,13 @@ const no: [string, string, string][] = [
   ['a comment that never closes', 'f();', '/* f();'],
   ['a dynamic import', "f(() => import('./a'));", "f(() => import('./b'));"],
   ['a value called type', 'type = 1;', 'type = 2;'],
+  ['code beside the end of a doc comment', ' * old\n */ stop();', ' * old\n */ pay();'],
+  ['code between two doc comments', ' * old */ stop(); /*\n */', ' * old */ pay(); /*\n */'],
+  ['code after slashes in a doc comment', ' * a // b */ stop();', ' * a // b */ pay();'],
+  ['a tool told otherwise in a doc comment', ' * @jsx h\n */\nf();', ' * @jsx g\n */\nf();'],
+  ['a line separator in a comment', 'f(); // a', 'f(); // a\u2028pay();'],
+  ['a paragraph separator in a comment', 'f(); // a', 'f(); // a\u2029pay();'],
+  ['a lone carriage return in a comment', 'f(); // a', 'f(); // a\rpay();'],
 ];
 for (const [name, was, is] of no)
   test(`not mechanical: ${name}`, () => {
