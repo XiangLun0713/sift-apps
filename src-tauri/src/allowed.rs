@@ -219,6 +219,11 @@ mod tests {
         "weighed",
         "wants_solid",
         "who_does_what",
+        "check_sift",
+        "crashes",
+        "crashes_told",
+        "stands_at",
+        "page_crashed",
     ];
 
     fn args(command: &str, repo: &str) -> Value {

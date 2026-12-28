@@ -1,7 +1,9 @@
 /** A made-up GitHub for the screen tests. Never put real names, code or pull requests here. */
 import type {
   BranchLook,
+  Checked,
   Clash,
+  Crash,
   Door,
   Issue,
   Merged,
@@ -262,6 +264,18 @@ export const world = {
     /** What Rust says in the moment of sending, when it refuses. */
     refuses: null as string | null,
   },
+  /** What Sift needs, as it is on this Mac. */
+  found: {
+    macos: '26.1',
+    processor: 'aarch64',
+    gh: '2.108.0',
+    git: '2.50.1',
+    claude: '2.1.50',
+    remembers: true,
+    free: 120e9,
+  } as Checked,
+  /** What went wrong in Sift. Null while reports are off. */
+  crashes: null as Crash[] | null,
   answers: {} as Record<string, unknown>,
   /** Which model does which kind of work. */
   does: [

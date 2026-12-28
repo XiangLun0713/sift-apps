@@ -15,6 +15,7 @@ import { plugins } from './fake/plugins';
 import { questions } from './fake/questions';
 import { queue } from './fake/queue';
 import { reading } from './fake/reading';
+import { report } from './fake/report';
 import { repos } from './fake/repos';
 import { search } from './fake/search';
 import { sift } from './fake/sift';
@@ -59,6 +60,7 @@ const PARTS: Part[] = [
   questions,
   queue,
   reading,
+  report,
   repos,
   search,
   sift,

@@ -16,6 +16,7 @@ import { plugins } from './api/plugins';
 import { questions } from './api/questions';
 import { queue } from './api/queue';
 import { reading } from './api/reading';
+import { report } from './api/report';
 import { repos } from './api/repos';
 import { search } from './api/search';
 import { sift } from './api/sift';
@@ -44,6 +45,7 @@ export type { FoundPr, Queue } from './api/queue';
 export type { Commit, Left } from './api/reading';
 export { type PrRef, refFrom, refOf } from './api/ref';
 export type { Does, Status } from './api/sift';
+export type { Crash, Found as Checked } from './api/report';
 export type { Stack, StackLayer } from './api/stack';
 export type { Extra, Reaction, Remark } from './api/talking';
 export type { Found, Use } from './api/uses';
@@ -68,6 +70,7 @@ export const api = {
   ...questions,
   ...queue,
   ...reading,
+  ...report,
   ...repos,
   ...search,
   ...sift,
