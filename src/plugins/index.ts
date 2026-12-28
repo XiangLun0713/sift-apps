@@ -2,7 +2,8 @@ import { createElement } from 'react';
 import { feature } from '../feature';
 import { Drawn } from './Drawn';
 import { stateOf } from './live';
-import { PluginCode, PluginList } from './PluginsPage';
+import { PluginCode } from './PluginCode';
+import { PluginList } from './PluginsPage';
 import { usePlugins } from './usePlugins';
 import { worksOn } from './where';
 

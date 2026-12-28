@@ -62,79 +62,33 @@ export function PluginList({ plugins, sift }: Props) {
   );
 }
 
+/** The preview never gets shorter while the page is open. At the end of the page that would pull the list down under the mouse. */
+function keepRoom(box: HTMLElement | null) {
+  if (!box) return;
+  const grown = new ResizeObserver(() => {
+    box.style.minHeight = `${box.getBoundingClientRect().height}px`;
+  });
+  grown.observe(box);
+  return () => grown.disconnect();
+}
+
 /** Runs what you are writing, once you stop typing for a moment. */
-function Try({ plugins, pr }: { plugins: Plugins; pr: Pr }) {
-  const { code } = plugins.writing;
+function Try({ plugins: { box }, pr }: { plugins: Plugins; pr: Pr }) {
+  const { writing, said, saved } = box;
+  // Until the type checker has made the code of a new one, what stands here is about the one before.
+  const same = saved?.source === writing.source && saved.state !== 'elsewhere' && saved.code;
+  const code = same || (said ? said.code : undefined);
   const [still, setStill] = useState(code);
   useEffect(() => {
+    if (code === undefined) return;
     const t = setTimeout(() => setStill(code), 300);
     return () => clearTimeout(t);
   }, [code]);
-  return still.trim() ? <Tried key={pr.key} code={still} pr={pr} /> : <p className="mid">Write a function first.</p>;
-}
-
-/** The code of the plugin you are writing. */
-export function PluginCode({ plugins }: { plugins: Plugins }) {
-  const { writing, setWriting, save, remove } = plugins;
-  const { name, code, was } = writing;
-  const same = code === was;
-  return (
-    <form
-      className="plugcode"
-      onSubmit={(e) => {
-        e.preventDefault();
-        void save();
-      }}
-    >
-      <div className="plughead">
-        {was === null ? (
-          <input
-            className="field"
-            aria-label="Name of the plugin"
-            placeholder="Name"
-            maxLength={40}
-            value={name}
-            onChange={(e) => setWriting({ ...writing, name: e.target.value })}
-          />
-        ) : (
-          <h2>{name}</h2>
-        )}
-        <span className="sp" />
-        {was !== null && (
-          <button type="button" className="btn bare" onClick={() => void remove(name)}>
-            Remove
-          </button>
-        )}
-        <button type="submit" className="btn main" disabled={same || !name.trim() || !code.trim()}>
-          {was === null ? 'Add' : same ? 'Saved' : 'Save'}
-        </button>
-      </div>
-      <textarea
-        aria-label="Code of the plugin"
-        spellCheck={false}
-        autoCapitalize="off"
-        autoCorrect="off"
-        value={code}
-        onChange={(e) => setWriting({ ...writing, code: e.target.value })}
-      />
-      <div className="mid">
-        <p>
-          It gets <code>id</code>, <code>repo</code>, <code>title</code>, <code>by</code>, <code>risk</code> and{' '}
-          <code>files</code>, each with its <code>path</code>, the lines <code>added</code> and <code>removed</code>,
-          and in <code>addedAt</code> the numbers of the added ones.
-        </p>
-        <p>
-          It gives back a list of <code>{"{ text: '' }"}</code>, <code>{"{ big: 1, label: '' }"}</code>,{' '}
-          <code>{"{ list: [''] }"}</code> or <code>{"{ bars: [['', 1]] }"}</code>. With{' '}
-          <code>{"at: { path: '', line: 1 }"}</code> a part leads to a line.
-        </p>
-        <p>
-          To fill other places, write{' '}
-          <code>{"{ fills: ['list', 'code'], run: (pr) => ({ list: [], code: [] }) }"}</code>. The places are{' '}
-          <code>panel</code>, <code>brief</code>, <code>comments</code>, <code>log</code>, <code>list</code> for two
-          short words and <code>code</code> for marks such as <code>{"{ path: '', line: 1, text: '' }"}</code>.
-        </p>
-      </div>
-    </form>
-  );
+  const answer = () => {
+    if (!writing.source.trim()) return <p className="mid">Write a function first.</p>;
+    if (still === undefined) return <p className="mid">Getting it ready</p>;
+    if (still === null) return <p className="mid">This cannot be read yet. The errors stand under the code.</p>;
+    return <Tried key={pr.key} code={still} pr={pr} />;
+  };
+  return <div ref={keepRoom}>{answer()}</div>;
 }

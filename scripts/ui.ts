@@ -6,6 +6,18 @@ import type { BunPlugin } from 'bun';
 const root = join(import.meta.dir, '..');
 const dist = join(root, 'dist');
 
+/** The type checker of the plugin page. Large, so it is a file of its own that nothing loads until that page is open. */
+const TYPED = 'typed.js';
+async function buildTyped(outdir?: string) {
+  const { outputs } = await Bun.build({
+    entrypoints: [join(root, 'src/typed/worker.ts')],
+    ...(outdir ? { outdir } : {}),
+    naming: TYPED,
+    minify: true,
+  });
+  return outputs;
+}
+
 /** Each save reaches the window without a reload. A port that is taken is an error, because Tauri looks at this one. */
 async function dev() {
   const page = (await import('../index.html')).default;
@@ -13,7 +25,7 @@ async function dev() {
     hostname: 'localhost',
     port: 5199,
     development: { hmr: true, console: true },
-    routes: { '/': page },
+    routes: { '/': page, [`/${TYPED}`]: async () => new Response((await buildTyped())[0]) },
   });
   console.log(`The interface is at ${url}`);
 }
@@ -36,7 +48,7 @@ export async function build(outdir = dist, plugins: BunPlugin[] = []) {
     publicPath: '/',
     cssTarget: 'safari26',
   });
-  return outputs;
+  return [...outputs, ...(await buildTyped(outdir))];
 }
 
 /** Only files the build made can be asked for, so no path in a request reaches the disk. */

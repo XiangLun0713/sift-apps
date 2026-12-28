@@ -17,6 +17,9 @@ import type { Listed, Plugins } from './usePlugins';
 import type { Sort } from './useSort';
 import { worksOn } from './where';
 
+/** Nothing when the type checker has seen it as it is. */
+const MARKS = { checked: '', unchecked: 'Not checked. ', elsewhere: 'Changed elsewhere, not checked. ' };
+
 /** Where a line comes from. Sift says it, and nothing in a plugin can. */
 const Mark = ({ children }: { children: string }) => <small className="kind">{children}</small>;
 
@@ -106,7 +109,8 @@ export function PluginLine({ plugin, plugins, sift, prs, sort }: Props) {
             ) : (
               <>
                 <small className="mid">
-                  {shipped && DOES[name]} {fillsWords(fills)}.
+                  {shipped && DOES[name]} {MARKS[plugin.state]}
+                  {plugin.code && `${fillsWords(fills)}.`}
                 </small>
                 {only && (
                   <small className="mid">{only.length ? `Works in ${only.join(', ')}` : 'Works nowhere yet'}</small>
@@ -116,7 +120,7 @@ export function PluginLine({ plugin, plugins, sift, prs, sort }: Props) {
             {on && <Wrong plugin={plugin} prs={prs.filter((pr) => worksOn({ only }, pr))} />}
           </span>
         </button>
-        {!problem && (
+        {!problem && plugin.code && (
           <Switch
             name={`Turn on ${name}${shipped ? ', which comes with Sift' : ''}`}
             on={on}

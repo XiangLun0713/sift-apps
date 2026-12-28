@@ -297,11 +297,9 @@ test('one you remove comes back whole with Undo, until you leave the page', asyn
   await expect(line(sift, 'Beta').locator('.switch')).toBeChecked();
   await expect(line(sift, 'Beta').getByRole('button', { name: 'Beta Yours' })).toBeFocused();
   await expect(line(sift, 'Beta')).toContainText('Works in acme/web');
-  expect((await sift.calls('save_plugin')).at(-1)).toEqual({
-    name: 'Beta',
-    code: 'pr => [{ big: 1 }] // Beta',
-    was: null,
-  });
+  // As it was, so one that was never checked is not checked now either.
+  expect((await sift.calls('bring_back_plugin')).at(-1)).toMatchObject({ name: 'Beta', state: 'unchecked' });
+  await expect(line(sift, 'Beta')).toContainText('Not checked');
   await out(sift);
   await expect(sift.in('right')).toContainText('Beta');
   await sift.settings('Plugins');
@@ -313,6 +311,24 @@ test('one you remove comes back whole with Undo, until you leave the page', asyn
   await sift.settings('Plugins');
   await expect(line(sift, 'Alpha')).toBeVisible();
   await expect(line(sift, 'Beta')).toHaveCount(0);
+});
+
+test('the list stays where it is when the preview below it gets shorter', async ({ sift, page }) => {
+  await sift.open();
+  await sift.settings('Plugins');
+  const quiet = line(sift, 'sift/Stay quiet');
+  await expect(sift.brief).toContainText('And 3 more');
+  await quiet.locator('button.what').click();
+  // At the end of the page, where a shorter page has less to scroll.
+  await sift.brief.evaluate((e) => {
+    e.scrollTop = e.scrollHeight;
+  });
+  const top = () => quiet.evaluate((e) => e.getBoundingClientRect().top);
+  const before = await top();
+  await expect(sift.brief).toContainText('And 3 more');
+  await page.clock.runFor(1_000);
+  await expect(sift.brief).toContainText('It has nothing to say about this PR');
+  expect(await top()).toBe(before);
 });
 
 test('a plugin that works in one repository shows and runs nowhere else', async ({ sift, page }) => {
