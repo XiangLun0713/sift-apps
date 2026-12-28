@@ -1,4 +1,5 @@
 import { useCallback, useMemo, useState } from 'react';
+import type { RemarkState } from '../app/useRemarks';
 import type { Rows } from '../app/useRows';
 import { read, useSetting } from '../settings';
 import { isPage } from '../shell/slots';
@@ -31,16 +32,22 @@ import {
   type Way,
 } from './layouts';
 import { drawn, frontOf, isHidden } from './narrow';
-import { LOG, PLUGIN, SECTIONS } from './places';
+import { canTurnOff } from './parts';
+import { COMMENTS, LOG, PLUGIN, pluginName, SECTIONS } from './places';
 import { useForm } from './useForm';
 
 const NAMES = new Map(Object.entries({ ...CORE, ...SECTIONS }));
-const isOn = (plugin: string) => {
-  const on = read<unknown>('plugins', []);
-  return Array.isArray(on) && on.includes(plugin);
+const isIn = (setting: 'plugins' | 'off', id: string) => {
+  const all = read<unknown>(setting, []);
+  return Array.isArray(all) && all.includes(id);
 };
-/** Whether this Sift can fill a panel: it is one of its own, or a plugin that you turned on. */
-export const hasPanel = (id: string) => NAMES.has(id) || (id.startsWith(PLUGIN) && isOn(id.slice(PLUGIN.length)));
+/** Whether this Sift can fill a panel: one of its own that you did not turn off, or a plugin that you turned on. */
+export const hasPanel = (id: string) =>
+  id.startsWith(PLUGIN)
+    ? isIn('plugins', id.slice(PLUGIN.length))
+    : NAMES.has(id) && !(canTurnOff(id) && isIn('off', id));
+/** Whether you turned a panel off, or never turned its plugin on. */
+export const isOff = (id: string) => (id.startsWith(PLUGIN) || NAMES.has(id)) && !hasPanel(id);
 const newId = () => `own-${crypto.getRandomValues(new Uint32Array(2)).join('-')}`;
 
 const old = () =>
@@ -54,7 +61,7 @@ const keptAs = (kept: Kept, at: string, l: Layout): Kept =>
 
 export type LayoutState = ReturnType<typeof useLayout>;
 /** Which panel stands where. Only you change it: nothing here looks at the PR. `text` is the text size. */
-export function useLayout({ selected, running }: Rows, { openSection }: Shell, text: number) {
+export function useLayout({ selected, running }: Rows, { openSection }: Shell, { saying }: RemarkState, text: number) {
   const [raw, save] = useSetting<unknown>('panels', null);
   const kept = useMemo<Kept>(() => toKept(raw) ?? old(), [raw]);
   const mine = useMemo(() => layoutOf(kept), [kept]);
@@ -74,9 +81,10 @@ export function useLayout({ selected, running }: Rows, { openSection }: Shell, t
   const { saved } = kept;
   const own = saved.find((s) => s.id === kept.at);
   const nameOf = (id: string): string | undefined => {
-    // A panel of a plugin that is off keeps its place, but does not stand there empty.
-    if (id.startsWith(PLUGIN)) return hasPanel(id) ? id.slice(PLUGIN.length) : undefined;
-    return NAMES.get(id) ?? (Object.hasOwn(kept.names, id) ? kept.names[id] : undefined);
+    // A panel that is off keeps its place, but does not stand there empty.
+    if (id.startsWith(PLUGIN)) return hasPanel(id) ? pluginName(id) : undefined;
+    if (NAMES.has(id)) return hasPanel(id) ? NAMES.get(id) : undefined;
+    return Object.hasOwn(kept.names, id) ? kept.names[id] : undefined;
   };
   const shared: Shared = {
     name: own?.name ?? PRESETS[isLayout(kept.at) ? kept.at : 'today'].name,
@@ -91,8 +99,8 @@ export function useLayout({ selected, running }: Rows, { openSection }: Shell, t
     save({ ...kept, at: id, saved: [...saved, { ...layout, id }] });
   };
   const pick = (id: string) => (page ? setBeside(id === 'code' ? selected : null) : setTab(id));
-  /** What the window has room for. A panel of a plugin that is off takes none. */
-  const fits = { ...now, right: now.right.filter((id) => !id.startsWith(PLUGIN) || hasPanel(id)) };
+  /** What the window has room for. A panel that is off takes none, but a comment you are writing is never out of sight. */
+  const fits = { ...now, right: now.right.filter((id) => !isOff(id) || (id === COMMENTS && !!saying)) };
   const {
     form,
     over: asked,

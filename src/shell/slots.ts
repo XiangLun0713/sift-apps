@@ -31,6 +31,8 @@ export type Section = {
   go?(): void;
   /** Its body scrolls by itself, up to its own edges. */
   fill?: boolean;
+  /** You are writing in it, so it shows also when you turned it off. */
+  keep?: boolean;
   body?(): ReactNode;
 };
 export const PAGE_GROUPS = ['Experience', 'Work', 'Connections'] as const;
