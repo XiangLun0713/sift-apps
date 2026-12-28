@@ -49,8 +49,10 @@ button {
 
 #top {
   display: flex;
+  /* In a narrow panel, whose code you run still has to be there in full. */
+  flex-wrap: wrap;
   align-items: center;
-  gap: var(--space-3);
+  gap: var(--space-half) var(--space-3);
   min-height: 2.2rem;
   overflow: hidden;
   font-size: var(--type-note-size);
@@ -81,6 +83,7 @@ button {
 #where {
   flex: 0 1 auto;
   min-width: 6rem;
+  max-width: 100%;
   overflow: hidden;
   color: var(--mid);
   text-overflow: ellipsis;
