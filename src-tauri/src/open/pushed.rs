@@ -18,7 +18,9 @@ use std::{
 const REPOS: usize = 30;
 const BRANCHES: usize = 30;
 
-const REF: &str = "query($o:String!,$r:String!,$b:String!,$q:String!){repository(owner:$o,name:$r){pullRequests(first:1,baseRefName:$b){totalCount} defaultBranchRef{compare(headRef:$b){aheadBy}} ref(qualifiedName:$q){target{oid ... on Commit{messageHeadline}} associatedPullRequests(last:20){nodes{state headRefOid}}}}}";
+/// Compared from the branch to the main one, because GitHub answers with an error when it has to compare a branch that
+/// is gone. What the main one is behind is what the branch has more.
+const REF: &str = "query($o:String!,$r:String!,$b:String!,$q:String!){repository(owner:$o,name:$r){pullRequests(first:1,baseRefName:$b){totalCount} ref(qualifiedName:$q){compare(headRef:\"HEAD\"){behindBy} target{oid ... on Commit{messageHeadline}} associatedPullRequests(last:20){nodes{state headRefOid}}}}}";
 
 #[derive(Debug, PartialEq, Serialize)]
 pub struct Pushed {
@@ -149,7 +151,7 @@ fn needs_one(at: &Branch, push: &str, base: &str, repo: &Value) -> Option<Pushed
     let commit = found["target"]["oid"].as_str()?;
     let had = is_open(found) || prs(found).any(|p| p["headRefOid"] == commit);
     let target = repo["pullRequests"]["totalCount"].as_u64() > Some(0);
-    let commits = (repo["defaultBranchRef"]["compare"]["aheadBy"].as_u64()).unwrap_or(1);
+    let commits = (found["compare"]["behindBy"].as_u64()).unwrap_or(1);
     (!had && !target && commits > 0).then(|| Pushed {
         at: at.clone(),
         commit: commit.into(),
@@ -232,8 +234,7 @@ mod tests {
         let repo = |prs: Value, into: u64, ahead: u64| {
             json!({
                 "pullRequests": { "totalCount": into },
-                "defaultBranchRef": { "compare": { "aheadBy": ahead } },
-                "ref": { "target": { "oid": "new", "messageHeadline": "Say it" }, "associatedPullRequests": { "nodes": prs } },
+                "ref": { "compare": { "behindBy": ahead }, "target": { "oid": "new", "messageHeadline": "Say it" }, "associatedPullRequests": { "nodes": prs } },
             })
         };
         let needs = |r: Value| needs_one(&at, "2026-01-04", "main", &r).is_some();
@@ -248,6 +249,11 @@ mod tests {
         assert!(!needs(repo(json!([]), 3, 2)), "others go into it");
         assert!(!needs(repo(json!([]), 0, 0)), "nothing on it");
         assert!(!needs(json!({ "ref": null })), "deleted");
+    }
+
+    #[test]
+    fn a_branch_that_is_gone_is_not_compared_by_name() {
+        assert!(!REF.contains("headRef:$b"), "GitHub answers with an error");
     }
 
     #[test]
