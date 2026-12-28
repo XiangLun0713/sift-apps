@@ -96,7 +96,8 @@ test('inside a window it is half see-through and gets out of the way of the poin
   const before = await feet(sift);
   await point(sift, before.x - 20, 870);
   await sift.page.clock.runFor(1_000);
-  expect((await feet(sift)).x).toBeGreaterThan(before.x + 60);
+  // WebKit moves it by its own clock, which can be a little behind this one.
+  await expect.poll(async () => (await feet(sift)).x).toBeGreaterThan(before.x + 60);
   expect(await sift.calls('pet_takes')).toEqual([]);
 });
 
