@@ -271,6 +271,10 @@ test('the title bar holds an update and a failed sync at the largest text', asyn
     w.status.problem = 'GitHub did not answer';
   });
   await expect(page.locator('#bar')).toContainText('Update to');
+  await expect(page.getByRole('button', { name: 'Search or jump to a PR' })).toBeInViewport({ ratio: 1 });
+  expect(await around(page)).toEqual([]);
+  // Every machine has another font, so it must also fit in a wide one.
+  await page.addStyleTag({ content: ':root { --sans: Verdana, "DejaVu Sans" !important }' });
   expect(await around(page)).toEqual([]);
 });
 

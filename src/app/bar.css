@@ -31,11 +31,17 @@
 .barmenu {
   position: relative;
 }
-/* An update to install needs its words more than the search does. */
+/* An update to install needs its words more than the search does. Its name stays for a screen reader. */
 #bar.tight:has(.right > .sm) #find {
-  flex: 1 0 6rem;
+  position: relative;
+  flex: none;
+  width: auto;
 }
 #bar.tight:has(.right > .sm) #find > span {
-  visibility: hidden;
-  width: 0;
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+#bar.tight:has(.right > .sm) #find kbd {
+  display: none;
 }
