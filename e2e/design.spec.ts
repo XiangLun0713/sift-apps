@@ -52,6 +52,8 @@ for (const theme of ['light', 'dark'])
     }) => {
       const wrong = hear(page);
       await page.goto('/frame.html');
+      // The page can be loaded a moment before its links are drawn.
+      await expect(page.locator('#every a').first()).toBeVisible();
       const all = await page
         .locator('#every a')
         .evaluateAll((links) =>
@@ -70,6 +72,21 @@ for (const theme of ['light', 'dark'])
       }
       expect(found).toEqual({});
     });
+
+test('a story opens as soon as there is a link to it', async ({ page }) => {
+  await page.addInitScript(() => {
+    const go = () => {
+      const link = document.querySelector('#every a')?.getAttribute('href');
+      if (!link) return;
+      seen.disconnect();
+      location.replace(link);
+    };
+    const seen = new MutationObserver(go);
+    seen.observe(document, { childList: true, subtree: true });
+  });
+  await page.goto('/frame.html');
+  await expect(page.locator('body')).toHaveAttribute('data-shown', /./);
+});
 
 test('a part, its states and how it looks have an address', async ({ page }) => {
   const wrong = hear(page);
