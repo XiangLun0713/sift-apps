@@ -14,32 +14,10 @@ const WORDS = 90;
 const TITLE = 40;
 const STEPS = 4;
 
-/** Features without a card of their own, and why. */
-const WITHOUT: Record<string, string> = {
-  why: 'It only asks a question, and the card of links says where to turn that on.',
-  day: 'Not written yet.',
-  after: 'Not written yet.',
-  clash: 'Not written yet.',
-  own: 'Not written yet.',
-  open: 'Not written yet.',
-  plans: 'Not written yet.',
-  questions: 'Not written yet.',
-  keyboard: 'Not written yet.',
-  judgement: 'Not written yet.',
-  terminal: 'Not written yet.',
-  links: 'Not written yet.',
-  panels: 'Not written yet.',
-  pet: 'Not written yet.',
-  plugins: 'Not written yet.',
-  market: 'Not written yet.',
-  spaces: 'Not written yet.',
-  doors: 'Not written yet.',
-  allowed: 'Not written yet.',
-  settings: 'Not written yet.',
-  themes: 'Not written yet.',
-  news: 'Not written yet.',
-  service: 'Not written yet.',
-};
+/** Features whose card has another name, and no place that leads to them. */
+const NAMED: Record<string, string> = { open: 'open-a-pr', spaces: 'workspaces', themes: 'looks', why: 'links' };
+/** Features that nobody needs a card for, and why. */
+const WITHOUT: Record<string, string> = {};
 
 const FIELDS = ['id', 'title', 'group', 'place', 'keys', 'needs'];
 const words = (text: string) => text.split(/\s+/).filter(Boolean).length;
@@ -47,8 +25,8 @@ const isNames = (x: unknown): x is string[] => Array.isArray(x) && x.every((n) =
 /** A key in a text is its name in brackets, such as `[approve]`, because people change their keys. */
 const keysIn = (text: string) => [...text.matchAll(/\[(\w+)\]/g)].map((m) => m[1]!);
 
-/** The features, and the pages and sections they have, read from the code. */
-export function known(files: Source[]): { features: string[]; places: string[] } {
+/** The features, the pages and sections they have, and all words on screen, read from the code. */
+export function known(files: Source[]): { features: string[]; places: string[]; words: string } {
   const code = files.filter(({ path }) => /^src\/.*\.tsx?$/.test(path) && !path.endsWith('.test.ts'));
   const idIn = (folder: string) =>
     code
@@ -67,11 +45,14 @@ export function known(files: Source[]): { features: string[]; places: string[] }
       } else if (at) places.push(`${section ? '' : 'page:'}${at}/${inside}`);
     }
   }
-  return { features, places };
+  return { features, places, words: code.map(({ text }) => text.replace(/\s+/g, ' ')).join('\n') };
 }
 
 /** A card as the app gets it, or what is wrong with it. */
-export function read({ path, text }: Source, places: string[]): { card?: Card; faults: string[] } {
+export function read(
+  { path, text }: Source,
+  code: Pick<ReturnType<typeof known>, 'places' | 'words'>,
+): { card?: Card; faults: string[] } {
   const [, head, body] = /^---\n([\s\S]*?)\n---\n([\s\S]*)$/.exec(text) ?? [];
   let fields: Record<string, unknown> | null = null;
   try {
@@ -92,7 +73,7 @@ export function read({ path, text }: Source, places: string[]): { card?: Card; f
     !(typeof title === 'string' && title.length <= TITLE && /^[A-Z].*[^.]$/.test(title)) &&
       `needs a title of at most ${TITLE} letters, without a full stop`,
     !GROUPS.some((g) => g === group) && `needs a group: ${GROUPS.join(', ')}`,
-    !places.includes(String(place)) && `names the place ${String(place)}, which the code does not have`,
+    !code.places.includes(String(place)) && `names the place ${String(place)}, which the code does not have`,
     ...(isNames(keys)
       ? keys.filter((k) => !Object.hasOwn(KEYS, k)).map((k) => `names the key ${k}, which src/keys.ts does not have`)
       : ['needs a list in "keys", which may be empty']),
@@ -111,6 +92,10 @@ export function read({ path, text }: Source, places: string[]): { card?: Card; f
     ...keysIn(all)
       .filter((k) => !isNames(keys) || !keys.includes(k))
       .map((k) => `writes [${k}], which is not in its keys`),
+    // What stands in bold is what people look for on the screen.
+    ...[...all.matchAll(/\*\*(.+?)\*\*/g)]
+      .filter(([, name]) => !code.words.includes(name!))
+      .map(([, name]) => `says “${name}”, which no part of the screen has`),
   ].filter((x) => typeof x === 'string');
   return bad.length
     ? { faults: bad }
@@ -118,9 +103,9 @@ export function read({ path, text }: Source, places: string[]): { card?: Card; f
 }
 
 /** The cards in the order of their groups, and all that is wrong. */
-export function cards(files: Source[], without = WITHOUT): { all: Card[]; wrong: string[] } {
-  const { features, places } = known(files);
-  const found = files.filter((f) => CARD.test(f.path)).map((f) => ({ path: f.path, ...read(f, places) }));
+export function cards(files: Source[], without = WITHOUT, named = NAMED): { all: Card[]; wrong: string[] } {
+  const { features, ...code } = known(files);
+  const found = files.filter((f) => CARD.test(f.path)).map((f) => ({ path: f.path, ...read(f, code) }));
   const all = found
     .flatMap(({ card }) => card ?? [])
     .sort((a, b) => GROUPS.indexOf(a.group) - GROUPS.indexOf(b.group) || (a.id < b.id ? -1 : 1));
@@ -130,7 +115,9 @@ export function cards(files: Source[], without = WITHOUT): { all: Card[]; wrong:
   const reaches = (from: string, to: string, seen = new Set<string>()): boolean =>
     (needs.get(from) ?? []).some((n) => n === to || (!seen.has(n) && reaches(n, to, seen.add(n))));
   const about = (f: string) =>
-    names.includes(f) || all.some(({ place }) => place.replace('page:', '').startsWith(`${f}/`));
+    names.includes(f) ||
+    names.includes(named[f] ?? '') ||
+    all.some(({ place }) => place.replace('page:', '').startsWith(`${f}/`));
   return {
     all,
     wrong: [
@@ -145,6 +132,9 @@ export function cards(files: Source[], without = WITHOUT): { all: Card[]; wrong:
       ...Object.keys(without)
         .filter((f) => !features.includes(f) || about(f))
         .map((f) => `${f} no longer belongs in WITHOUT in scripts/guide.ts`),
+      ...Object.entries(named)
+        .filter(([f, card]) => !features.includes(f) || !names.includes(card))
+        .map(([f]) => `${f} no longer belongs in NAMED in scripts/guide.ts`),
     ],
   };
 }
@@ -152,8 +142,8 @@ export function cards(files: Source[], without = WITHOUT): { all: Card[]; wrong:
 /** One card on each line, so that two new ones seldom meet in a merge. */
 export const written = (all: Card[]) => `[\n${all.map((c) => `  ${JSON.stringify(c)}`).join(',\n')}\n]\n`;
 
-export function guide(files: Source[], without = WITHOUT): string[] {
-  const { all, wrong } = cards(files, without);
+export function guide(files: Source[], without = WITHOUT, named = NAMED): string[] {
+  const { all, wrong } = cards(files, without, named);
   const now = files.find((f) => f.path === CARDS)?.text;
   return wrong.length || now === written(all) ? wrong : [`${CARDS} is not what guide/ says. Run: bun run guide`];
 }

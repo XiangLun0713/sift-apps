@@ -17,11 +17,10 @@ const text = (change: Record<string, string> = {}, body = 'When you are tired.\n
   return `---\n${lines.join('\n')}\n---\n${body}`;
 };
 const card = (t: string, id = 'nap') => ({ path: `guide/${id}.md`, text: t });
-const wrong = (t: string) => cards([CODE, card(t)], {}).wrong;
+const wrong = (t: string) => cards([CODE, card(t)], {}, {}).wrong;
 
 test('a good card reaches the app in parts, with the names of its keys', () => {
-  const { all, wrong } = cards([CODE, card(text()), card('How to', 'README')], {});
-  expect(wrong).toEqual([]);
+  const { all, wrong } = cards([CODE, card(text()), card('How to', 'README')], {}, {});
   expect(all).toEqual([
     {
       id: 'nap',
@@ -45,6 +44,12 @@ test('a card can only go to a place, and name a key, that the code has', () => {
   expect(wrong(text({ keys: '[]' }))[0]).toContain('writes [snooze], which is not in its keys');
 });
 
+test('what a card has in bold stands on the screen', () => {
+  const says = (name: string) => wrong(text({}, `When.\n\n1. Press [snooze] in **${name}**.\n`));
+  expect(says('Bed')).toEqual([]);
+  expect(says('Sofa')).toEqual(['guide/nap.md says “Sofa”, which no part of the screen has']);
+});
+
 test('a card is short and plain', () => {
   const says = (body: string) => wrong(text({ keys: '[]' }, body));
   expect(says(`When ${'very '.repeat(90)}tired.\n\n1. Sleep.\n`)[0]).toContain('90 is the most');
@@ -62,21 +67,25 @@ test('a card is short and plain', () => {
 test('a card needs only cards that are there, and never itself', () => {
   expect(wrong(text({ needs: '[bed]' }))).toEqual(['guide/nap.md needs bed, which is not a card']);
   const bed = card(text({ id: 'bed', needs: '[nap]' }), 'bed');
-  expect(cards([CODE, card(text({ needs: '[bed]' })), bed], {}).wrong).toEqual([
+  expect(cards([CODE, card(text({ needs: '[bed]' })), bed], {}, {}).wrong).toEqual([
     'guide/bed.md needs itself, by way of other cards',
     'guide/nap.md needs itself, by way of other cards',
   ]);
 });
 
 test('each feature has a card, or a reason why not', () => {
-  expect(cards([CODE], {}).wrong[0]).toContain('The feature nap has no card');
-  expect(cards([CODE], { nap: 'Nobody sees it.' }).wrong).toEqual([]);
-  expect(cards([CODE, card(text())], { nap: 'Nobody sees it.' }).wrong[0]).toContain('no longer belongs');
+  expect(cards([CODE], {}, {}).wrong[0]).toContain('The feature nap has no card');
+  expect(cards([CODE], { nap: 'Nobody sees it.' }, {}).wrong).toEqual([]);
+  const other = card(text({ id: 'rest', place: 'none' }), 'rest');
+  expect(cards([CODE, other], {}, {}).wrong[0]).toContain('The feature nap has no card');
+  expect(cards([CODE, other], {}, { nap: 'rest' }).wrong).toEqual([]);
+  expect(cards([CODE, card(text())], {}, { nap: 'rest' }).wrong[0]).toContain('no longer belongs');
+  expect(cards([CODE, card(text())], { nap: 'Nobody sees it.' }, {}).wrong[0]).toContain('no longer belongs');
 });
 
 test('the file for the app must say what the cards say', () => {
   const made = { path: 'src/help/cards.json', text: '[]' };
-  expect(guide([CODE, card(text()), made], {})[0]).toContain('Run: bun run guide');
+  expect(guide([CODE, card(text()), made], {}, {})[0]).toContain('Run: bun run guide');
 });
 
 test('the script finds every feature that Sift has', async () => {
