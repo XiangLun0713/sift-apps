@@ -12,6 +12,8 @@ export const isTerminalKey = (e: Press) =>
  */
 export function actOf(e: Press, shows: boolean): Act {
   if (isTerminalKey(e)) return e.repeat ? 'drop' : 'back';
+  // ⌘⏎ would say yes to a question that is covered.
+  if (!shows && e.key === 'Enter') return 'drop';
   if (e.metaKey) {
     if (e.key.toLowerCase() !== 'k' || e.ctrlKey || e.altKey) return 'pass';
     return e.repeat ? 'drop' : 'search';

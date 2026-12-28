@@ -12,11 +12,18 @@ export function make<K extends keyof HTMLElementTagNameMap>(
 export const button = (text: string, onclick: () => void, className = 'btn') =>
   make('button', { type: 'button', className, onclick }, text);
 
-let open: HTMLDialogElement | null = null;
+let open: { no(): void; holds(): boolean } | null = null;
 export const isAsking = () => !!open;
-/** Asks, with what it is about below. ⌘⏎ says yes, esc says no, and ⏎ alone never says yes by accident. */
-export function ask(question: string, about: string, yes: string): Promise<boolean> {
-  open?.close();
+/** Ends a question whose shell or PR is no longer the one in front. */
+export const askAgain = () => {
+  if (open && !open.holds()) open.no();
+};
+/**
+ * Asks, with what it is about below. ⌘⏎ says yes, esc says no, and ⏎ alone never says yes by accident. A yes counts
+ * only while the question `holds`.
+ */
+export function ask(question: string, about: string, yes: string, holds: () => boolean): Promise<boolean> {
+  open?.no();
   return new Promise((done) => {
     const back = document.activeElement;
     const no = button('Cancel', () => end(false));
@@ -33,11 +40,13 @@ export function ask(question: string, about: string, yes: string): Promise<boole
       ),
     );
     dialog.setAttribute('aria-label', question);
+    const mine = { no: () => end(false), holds };
     const end = (said: boolean) => {
-      if (open === dialog) open = null;
+      if (open !== mine) return;
+      open = null;
       dialog.remove();
       if (back instanceof HTMLElement) back.focus();
-      done(said);
+      done(said && holds());
     };
     dialog.onclose = () => end(false);
     dialog.onkeydown = (e) => {
@@ -48,7 +57,7 @@ export function ask(question: string, about: string, yes: string): Promise<boole
     };
     document.body.append(dialog);
     dialog.showModal();
-    open = dialog;
+    open = mine;
     no.focus();
   });
 }

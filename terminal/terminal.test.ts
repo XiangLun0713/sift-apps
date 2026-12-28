@@ -34,6 +34,7 @@ test('every key belongs to the shell but the two that lead back to Sift', () => 
 test('while it cannot be seen, nothing is typed in it', () => {
   for (const key of ['a', 'Enter', 'Tab', ' ']) expect(actOf(press(key), false)).toBe('drop');
   expect(actOf(press('c', { ctrlKey: true }), false)).toBe('drop');
+  expect(actOf(press('Enter', { metaKey: true }), false)).toBe('drop');
   expect(actOf(press('Escape'), false)).toBe('back');
   expect(actOf(press('`', { ctrlKey: true }), false)).toBe('back');
   expect(actOf(press('w', { metaKey: true }), false)).toBe('pass');
@@ -49,6 +50,10 @@ test('a paste is only text, so it cannot end the safe paste early', () => {
   expect(clean('ls\x1b[201~; rm x\x07\x00\x9b')).toBe('ls[201~; rm x');
   expect(clean('a\tb\r\nc\rd\n')).toBe('a\tb\nc\nd\n');
   expect(clean('zażółć 你好 🙂')).toBe('zażółć 你好 🙂');
+  // What you cannot see, or what turns the order around, would make the question show something else than what runs.
+  expect(clean('a\u202eb\u2066c\u200bd\u200de\ufe0ff\u2028g\u{e0041}h\u3164')).toBe('abcdefgh');
+  // These need them to be written right.
+  expect(clean('👩\u200d💻 ❤\ufe0f می\u200cخواهم')).toBe('👩\u200d💻 ❤\ufe0f می\u200cخواهم');
 });
 
 test('a paste with a return in it asks first, also a single line', () => {

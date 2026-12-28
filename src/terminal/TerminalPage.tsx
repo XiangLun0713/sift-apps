@@ -7,7 +7,7 @@ export function TerminalPage({ on, turn }: { on: boolean; turn(on: boolean): voi
       <h1>Terminal</h1>
       <Row
         name="Terminal"
-        note="It runs any command with your rights, in your own copy of the repository, and only your keyboard reaches it. Turning it off ends whatever still runs in it."
+        note="It runs any command with your rights, in your own copy of the repository, and only your keyboard reaches it. Turning it off ends whatever still runs in it. What macOS lets a program in it open, such as your Documents, it lets Sift open too."
       >
         <Switch name="Terminal" on={on} onChange={turn} />
       </Row>

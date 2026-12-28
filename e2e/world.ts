@@ -176,10 +176,13 @@ export const world = {
       repo: 'acme/web',
       number: 7,
       author: 'kim',
+      known: true,
       yours: { folder: '~/code/web', branch: 'main' },
       own: null,
       problem: null,
     } as Here | null,
+    /** Set by the made-up shell: what its last one writes by itself. */
+    says: undefined as ((text: string) => void) | undefined,
   },
   /** What there is to choose from. */
   repos: { repos: ['acme/web', 'globex/web', 'acme/secret', 'robin/notes'], more: false },

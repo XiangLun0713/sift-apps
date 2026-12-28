@@ -44,8 +44,9 @@ export const terminal: Part = (world, { send }) => {
       const place = a.own ? t.here!.own! : t.here!.yours!;
       const shell = { out: a.out, line: '', runs: '', branch: place.branch };
       shells.set(++last, shell);
+      t.says = (text) => say(shell, text);
       ask(shell);
-      return { id: last, repo: t.here!.repo, ...place };
+      return { id: last, repo: t.here!.repo, author: a.own ? t.here!.author : null, ...place };
     },
     terminal_write: (a) => {
       const id = a.id as number;

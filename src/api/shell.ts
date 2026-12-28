@@ -9,6 +9,8 @@ export type Here = {
   number: number;
   /** Who wrote it, when it is not you. */
   author: string | null;
+  /** Whether Sift knows that. */
+  known: boolean;
   /** Your own copy of the repository. Null while Sift looks for it. */
   yours: ShellPlace | null;
   /** The folder that has the branch of the PR, when it is another one. */
@@ -17,7 +19,8 @@ export type Here = {
 };
 export type Look = { dark: boolean; code: number; text: number };
 export type ShellNews = { kind: 'now'; shows: boolean; look: Look; here: Here | null } | { kind: 'ended'; id: number };
-export type Started = ShellPlace & { id: number; repo: string };
+/** `author` is who wrote the code in the folder, when it has the branch of a PR that is not yours. */
+export type Started = ShellPlace & { id: number; repo: string; author: string | null };
 export type Pass = 'back' | 'search' | 'settings';
 type Size = { cols: number; rows: number };
 

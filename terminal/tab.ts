@@ -34,6 +34,7 @@ export class Tab {
   live = false;
   /** Until it has written something. A letter that is there before the prompt is written twice. */
   private quiet = false;
+  private began: string | null = null;
   private send: (text: string) => void = () => {};
   private early = '';
   private moved = false;
@@ -44,15 +45,23 @@ export class Tab {
     look: Look,
     room: HTMLElement,
     private readonly changed: () => void,
+    seen: () => boolean,
   ) {
     this.term = screen(look);
     room.append(this.box);
     this.term.open(this.box);
     fit(this.term, this.box);
-    this.term.onData((text) => this.type(text));
+    // What an input method wrote comes here without a key. While nobody sees it, only an answer of the terminal to a
+    // program goes through, and each of those begins with an escape.
+    this.term.onData((text) => (seen() || text.startsWith('\x1b')) && this.type(text));
     this.term.onResize((size) => {
       if (this.live) shell.resize(this.started!.id, size).catch(() => {});
     });
+  }
+
+  /** Who wrote the code in its folder, when that is not you. On another branch it is other code. */
+  get author() {
+    return this.started?.branch === this.began ? (this.started?.author ?? null) : null;
   }
 
   /** What you typed or pasted. Before the shell is there it waits, so that no first letter is lost. */
@@ -83,6 +92,7 @@ export class Tab {
       id = started.id;
       if (this.started) this.term.write(TIDY);
       this.started = started;
+      this.began = started.branch;
       this.live = true;
       this.send = sender(id);
       // One that never writes anything can still be typed in.

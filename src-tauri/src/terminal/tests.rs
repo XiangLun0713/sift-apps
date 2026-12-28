@@ -24,7 +24,12 @@ fn now(found: Option<Result<Found, String>>) -> Now {
         here: Some(Here {
             n: 3,
             pr: pr(7),
-            about: About::default(),
+            about: About {
+                branch: "feat/a".into(),
+                author: Some("kim".into()),
+                known: true,
+                fork: None,
+            },
             found,
         }),
         ..Now::default()
@@ -37,13 +42,26 @@ fn a_shell_starts_only_in_the_folder_found_for_the_pr_on_screen() {
     let own = place("/code/web/.claude/worktrees/pr-7", "feat/a");
     let both = now(Some(Ok(Found {
         yours: yours.clone(),
+        on_it: false,
         own: Some(own.clone()),
     })));
-    assert_eq!(both.place(3, false), Ok((pr(7), yours.clone())));
-    assert_eq!(both.place(3, true), Ok((pr(7), own)));
+    assert_eq!(both.place(3, false), Ok((pr(7), yours.clone(), None)));
+    let kim = Some("kim".to_string());
+    assert_eq!(both.place(3, true), Ok((pr(7), own.clone(), kim.clone())));
+    // Your copy is on the branch of the PR, so what runs there is the code of kim as well.
+    let same = now(Some(Ok(Found {
+        yours: own.clone(),
+        on_it: true,
+        own: None,
+    })));
+    assert_eq!(same.place(3, false), Ok((pr(7), own, kim)));
     // The page showed another PR when you clicked.
     assert!(both.place(2, false).is_err() && both.place(4, true).is_err());
-    let one = now(Some(Ok(Found { yours, own: None })));
+    let one = now(Some(Ok(Found {
+        yours,
+        on_it: false,
+        own: None,
+    })));
     assert!(one.place(3, true).is_err());
     assert!(now(None).place(3, false).is_err());
     assert!(now(Some(Err("not there".into()))).place(3, false).is_err());
@@ -87,6 +105,7 @@ fn it_shows_once_it_is_drawn_and_on_whole_points() {
         height: 247.3,
     });
     now.shows = true;
+    now.room = (1512.0, 900.0);
     assert_eq!(now.drawn(), None);
     now.hears(Channel::new(|_| Ok(())));
     let whole = At {
@@ -103,17 +122,48 @@ fn covered_it_goes_out_of_sight_and_keeps_its_place() {
     let at = At {
         x: 1.0,
         y: 2.0,
-        width: 3.0,
-        height: 4.0,
+        width: 300.0,
+        height: 40.0,
     };
     let mut now = Now {
         at: Some(at),
         shows: true,
+        room: (1100.0, 640.0),
         ..Now::default()
     };
     assert_eq!(now.visible(), Some(at));
     now.shows = false;
     assert_eq!((now.visible(), now.at), (None, Some(at)));
+}
+
+#[test]
+fn where_you_cannot_see_it_it_does_not_show() {
+    let seen = |x: f64, y: f64, width: f64, height: f64| {
+        let now = Now {
+            at: Some(At {
+                x,
+                y,
+                width,
+                height,
+            }),
+            shows: true,
+            room: (1100.0, 640.0),
+            ..Now::default()
+        };
+        now.visible().is_some()
+    };
+    assert!(seen(0.0, 0.0, 1100.0, 640.0) && seen(758.0, 520.0, 220.0, 70.0));
+    // While you make the window smaller, the box is a moment behind.
+    assert!(seen(700.0, 500.0, 600.0, 250.0));
+    for (x, y, width, height) in [
+        (0.0, 0.0, 0.0, 0.0),
+        (300.0, 300.0, 1.0, 200.0),
+        (300.0, 300.0, 400.0, 2.0),
+        (1200.0, 10.0, 400.0, 200.0),
+        (10.0, 635.0, 400.0, 200.0),
+    ] {
+        assert!(!seen(x, y, width, height), "{x} {y} {width} {height}");
+    }
 }
 
 #[test]
@@ -130,6 +180,7 @@ fn the_page_is_told_in_the_words_it_knows() {
             repo: "acme/web".into(),
             number: 7,
             author: Some("kim".into()),
+            known: true,
             yours: Some(Shown {
                 folder: "~/code/web".into(),
                 branch: "main".into(),
@@ -143,7 +194,7 @@ fn the_page_is_told_in_the_words_it_knows() {
         json!({
             "kind": "now", "shows": true, "look": { "dark": false, "code": 12.0, "text": 13.0 },
             "here": {
-                "n": 1, "repo": "acme/web", "number": 7, "author": "kim",
+                "n": 1, "repo": "acme/web", "number": 7, "author": "kim", "known": true,
                 "yours": { "folder": "~/code/web", "branch": "main" }, "own": null, "problem": null,
             },
         })

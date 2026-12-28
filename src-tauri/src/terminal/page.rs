@@ -44,6 +44,7 @@ struct Started {
     repo: String,
     folder: String,
     branch: String,
+    author: Option<String>,
 }
 
 /// Runs only when you click or type in the terminal. `n` says which PR the page was showing then, and `own` that you
@@ -62,7 +63,7 @@ fn terminal_start(
     if !is_on(&app) {
         return Err(super::OFF.into());
     }
-    let (pr, place) = terminal.now().place(n, own)?;
+    let (pr, place, author) = terminal.now().place(n, own)?;
     ours(&app, &pr)?;
     if !place.folder.is_dir() {
         return Err("The folder is gone".into());
@@ -87,6 +88,7 @@ fn terminal_start(
         repo,
         folder: super::short(&app, &place.folder),
         branch: folder::branch(&place.folder),
+        author,
     })
 }
 
@@ -146,9 +148,10 @@ enum Pass {
 
 #[tauri::command]
 fn terminal_pass(app: AppHandle, what: Pass) -> Result<(), String> {
-    stand::give_keys(&app, "main").map_err(|e| e.to_string())?;
+    // First, so that Sift knows it before it gets the next key.
     app.emit_to("main", "terminal", what)
-        .map_err(|e| e.to_string())
+        .map_err(|e| e.to_string())?;
+    stand::give_keys(&app, "main").map_err(|e| e.to_string())
 }
 
 #[cfg(test)]

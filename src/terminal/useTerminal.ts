@@ -7,6 +7,7 @@ import { placeOf } from '../panels/layouts';
 import { isPage, pageOf } from '../shell/slots';
 import { isCovered } from './over';
 import { TERMINAL } from './place';
+import { useHandover } from './useHandover';
 
 export const BOX = 'terminal';
 const WATCHED = ['class', 'style', 'open', 'hidden', 'data-tip'];
@@ -43,8 +44,9 @@ export function useTerminal(sift: Sift) {
   const on = config.terminal;
   const last = useRef('');
   const frame = useRef(0);
-  /** You pressed its key before it was there. */
+  /** You pressed its key, and it does not show yet. */
   const wanted = useRef(false);
+  const hand = useHandover(on, notices);
   const left = useRef(-1000);
 
   const latest = useRef({ say: () => {}, go: () => {} });
@@ -67,7 +69,7 @@ export function useTerminal(sift: Sift) {
     }
     if (shows && wanted.current) {
       wanted.current = false;
-      api.goToTerminal().catch((e: unknown) => notices.say(String(e)));
+      if (hand.goes()) hand.ask();
     }
   };
   const go = () => {
@@ -75,6 +77,7 @@ export function useTerminal(sift: Sift) {
     if (!on || sheet.panel || performance.now() - left.current < 250) return;
     if (isPage(rows.selected)) return notices.say('The terminal stands beside your PRs');
     wanted.current = true;
+    hand.go();
     if (placeOf(layout.now, TERMINAL)) layout.turn(TERMINAL);
     else layout.move(TERMINAL, 'Terminal', 'bottom');
     soon();
@@ -91,10 +94,11 @@ export function useTerminal(sift: Sift) {
     const signs = ['resize', 'pointerover', 'focusin', 'focusout', 'transitionend', 'animationend'];
     for (const name of signs) addEventListener(name, soon, true);
     const down = (e: KeyboardEvent) => {
+      if (hand.takes(e)) return;
       if (e.ctrlKey && !e.metaKey && !e.altKey && (e.key === '`' || e.code === 'Backquote')) {
         e.preventDefault();
         if (!e.repeat) latest.current.go();
-      } else wanted.current = false;
+      }
     };
     addEventListener('keydown', down, true);
     return () => {
@@ -106,9 +110,10 @@ export function useTerminal(sift: Sift) {
       last.current = '';
       liftMessages(undefined);
     };
-  }, [on, soon]);
+  }, [on, soon, hand]);
 
   const heard = (what: string) => {
+    if (what === 'gone') return hand.ends();
     left.current = performance.now();
     if (what === 'search') sheet.setPanel('search');
     if (what === 'settings') moves.openPage(pageOf('settings', 'claude'), 'Folder with your checkouts');

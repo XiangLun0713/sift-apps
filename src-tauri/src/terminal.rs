@@ -19,7 +19,7 @@ use std::{
     thread,
     time::Duration,
 };
-use tauri::{AppHandle, Manager, State};
+use tauri::{AppHandle, Emitter, Manager, State};
 
 mod folder;
 mod now;
@@ -85,6 +85,7 @@ fn told(app: &AppHandle, here: &Here) -> Told {
         repo: name(&here.pr),
         number: here.pr.number,
         author: here.about.author.clone(),
+        known: here.about.known,
         yours: found.map(|f| shown(&f.yours)),
         own: found.and_then(|f| f.own.as_ref()).map(shown),
         problem: here.found.as_ref().and_then(|f| f.as_ref().err()).cloned(),
@@ -113,7 +114,7 @@ fn found(app: &AppHandle, pr: &PrRef) -> (About, Result<Found, String>) {
         .and_then(|all| {
             all.ok_or_else(|| "Choose the folder with your checkouts in Settings first".into())
         })
-        .and_then(|all| folder::find(&store, &all, pr, &about.branch));
+        .and_then(|all| folder::find(&store, &all, pr, &about));
     (about, found)
 }
 
@@ -145,6 +146,24 @@ fn look(app: &AppHandle) {
     });
 }
 
+/// The keyboard goes back without you asking for it. The main page is told first, because you may still be typing, and a
+/// letter of a command could be a key of Sift.
+fn take_keys(app: &AppHandle) {
+    if stand::has_keys(app).unwrap_or(false) {
+        let _ = app.emit_to("main", "terminal", "gone");
+        let _ = stand::give_keys(app, "main");
+    }
+}
+
+/// How large the inside of Sift's window is.
+fn room(app: &AppHandle) -> (f64, f64) {
+    let size = app.get_webview_window("main").and_then(|w| {
+        let scale = w.scale_factor().ok()?;
+        Some(w.inner_size().ok()?.to_logical::<f64>(scale))
+    });
+    size.map_or((0.0, 0.0), |s| (s.width, s.height))
+}
+
 fn settle(app: &AppHandle) -> Result<(), String> {
     let state = app.state::<Terminal>();
     let (page, at, gone) = {
@@ -155,8 +174,8 @@ fn settle(app: &AppHandle) -> Result<(), String> {
         return Ok(());
     }
     // Under a sheet it keeps the keyboard, and its page lets no key through. Without a panel nobody could give it back.
-    if gone && stand::has_keys(app).unwrap_or(false) {
-        stand::give_keys(app, "main").map_err(|e| e.to_string())?;
+    if gone {
+        take_keys(app);
     }
     stand::place(app, at).map_err(|e| e.to_string())
 }
@@ -208,10 +227,12 @@ fn stand_terminal(
     if !look.fits() || at.is_some_and(|at| !at.fits()) {
         return Err("The terminal cannot stand there".into());
     }
+    let room = room(&app);
     let (other, first) = {
         let mut now = terminal.now();
         let came = now.at.is_none() && at.is_some();
         (now.at, now.shows, now.look) = (at, shows, look);
+        now.room = room;
         let other = now.here.as_ref().map(|h| &h.pr) != pr.as_ref();
         if other {
             now.looks += 1;
@@ -239,11 +260,18 @@ fn stand_terminal(
     settle(&app)
 }
 
-/// Puts the keyboard in the terminal, for `⌃` and the key above Tab.
+/// Puts the keyboard in the terminal, for `⌃` and the key above Tab. Without `on` it no longer does, when its page has
+/// not opened yet.
 #[tauri::command]
-fn go_to_terminal(app: AppHandle, terminal: State<'_, Terminal>) -> Result<(), String> {
+fn go_to_terminal(app: AppHandle, terminal: State<'_, Terminal>, on: bool) -> Result<(), String> {
+    let room = room(&app);
     let stands = {
         let mut now = terminal.now();
+        now.room = room;
+        if !on {
+            now.keys = false;
+            return Ok(());
+        }
         if now.visible().is_none() {
             return Err("The terminal does not show".into());
         }
@@ -281,7 +309,7 @@ pub fn shut(app: &AppHandle) -> Result<(), String> {
         page == Page::Stands
     };
     if stood {
-        let _ = stand::give_keys(app, "main");
+        take_keys(app);
         stand::close(app).map_err(|e| e.to_string())?;
     }
     Ok(())

@@ -15,7 +15,10 @@ const opened = async (sift: Sift, page: Page) => {
   await sift.press('Control+`');
   await expect(box(page)).toBeVisible();
   await shows(sift, true);
+  await expect.poll(() => sift.calls('go_to_terminal')).toHaveLength(1);
+  await page.evaluate(() => dispatchEvent(new Event('blur')));
 };
+const asked = async (sift: Sift) => (await sift.calls('go_to_terminal')).map((c) => c.on);
 
 test('while it is off there is no panel, no key and no word to Rust', async ({ sift, page }) => {
   await sift.open();
@@ -56,6 +59,59 @@ test('its key opens it and goes there, and Rust gets the box and the PR, never a
   expect(Object.keys(last).sort()).toEqual(['at', 'look', 'pr', 'shows']);
   expect(last.pr).toEqual({ owner: 'acme', repo: 'web', number: expect.any(Number) });
   expect(JSON.stringify(last)).not.toContain('code/');
+});
+
+test('until the keyboard is in the terminal, no key acts in Sift', async ({ sift, page }) => {
+  await sift.open(withTerminal);
+  await sift.pick('Tidy the docs');
+  await sift.press('Control+`');
+  await sift.press('a');
+  await sift.press('Meta+Enter');
+  await expect.poll(() => asked(sift)).toEqual([true]);
+  // Rust still opens the page of the terminal, and has not moved the keyboard yet.
+  await sift.press('a');
+  await sift.press('c');
+  await page.clock.runFor(4000);
+  await expect(page.locator('textarea')).toHaveCount(0);
+  await expect(sift.toast).not.toHaveClass(/on/);
+  // It never came. What you still type is not for Sift, until you stop for a moment.
+  await page.clock.runFor(1500);
+  await expect(sift.toast).toContainText('The terminal did not open');
+  await sift.press('a');
+  await page.clock.runFor(6000);
+  expect(await asked(sift)).toEqual([true, false]);
+  expect(await sift.calls('review')).toEqual([]);
+  await sift.press('Meta+k');
+  await expect(sift.dialog('Search')).toHaveCount(1);
+});
+
+test('esc or a click keeps the keyboard in Sift', async ({ sift, page }) => {
+  await sift.open(withTerminal);
+  await sift.pick('Tidy the docs');
+  await sift.press('Control+`');
+  await expect.poll(() => asked(sift)).toEqual([true]);
+  await sift.press('Escape');
+  await expect.poll(() => asked(sift)).toEqual([true, false]);
+  await sift.press('Meta+k');
+  await expect(sift.dialog('Search')).toHaveCount(1);
+  await sift.press('Escape');
+  await sift.press('Control+`');
+  await expect.poll(() => asked(sift)).toEqual([true, false, true]);
+  await page.locator('#brief h1').click();
+  await expect.poll(() => asked(sift)).toEqual([true, false, true, false]);
+});
+
+test('when the terminal goes away while you type, the rest of your words are no keys of Sift', async ({
+  sift,
+  page,
+}) => {
+  await opened(sift, page);
+  await page.evaluate(() => window.__fake.fire('terminal', 'gone'));
+  for (const key of 'make a') await sift.press(key === ' ' ? 'Space' : key);
+  await page.clock.runFor(6000);
+  expect(await sift.calls('review')).toEqual([]);
+  await sift.press('Meta+k');
+  await expect(sift.dialog('Search')).toHaveCount(1);
 });
 
 test('it hides under whatever stands over it, and only then', async ({ sift, page }) => {

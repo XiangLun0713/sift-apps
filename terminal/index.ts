@@ -1,7 +1,7 @@
 /** The page of the terminal. It stands inside Sift's window, but it is a page of its own, and only it reaches a shell. */
 import { type Here, type Look, shell } from '../src/api/shell';
 import './index.css';
-import { ask, button, isAsking, make } from './dom';
+import { ask, askAgain, button, isAsking, make } from './dom';
 import { actOf, starts } from './keys';
 import { asksFirst, clean } from './paste';
 import { fit, restyle } from './screen';
@@ -11,8 +11,10 @@ let shows = false;
 let look: Look = { dark: true, code: 12, text: 13 };
 let here: Here | null = null;
 let tabs: Tab[] = [];
-/** The repository in front. It follows the PR you go to. */
+/** The repository in front. It follows the PR you go to, but never while you type in a shell. */
 let front = '';
+/** You are on a PR of another repository, which comes to the front once you leave the terminal. */
+let waits = false;
 let problem = '';
 
 const tabRow = make('div', { id: 'tabs' });
@@ -51,6 +53,13 @@ function drawTabs() {
   );
 }
 
+/** Whose code you run, unless it is your own. That goes by the folder the shell stands in first. */
+function whose(tab: Tab | undefined, mine: Here | null) {
+  if (tab?.author) return `${tab.author} wrote the code in this folder. It runs with your rights.`;
+  if (mine?.author) return `${mine.author} wrote this PR. Its code runs with your rights.`;
+  return mine?.yours && !mine.known ? 'Sift does not know who wrote this PR. Its code runs with your rights.' : '';
+}
+
 function draw() {
   const tab = tabOf(front);
   const mine = here?.repo === front ? here : null;
@@ -62,7 +71,7 @@ function draw() {
   go.hidden = !own || place?.folder === own.folder;
   go.title = own ? `${own.folder} on ${own.branch}` : '';
   again.hidden = !tab || tab.live || tab.starting || !canStart();
-  author.textContent = mine?.author ? `${mine.author} wrote this PR. Its code runs with your rights.` : '';
+  author.textContent = whose(tab, mine);
   author.title = author.textContent;
   for (const t of tabs) t.box.hidden = t !== tab;
   const why = problem || mine?.problem || '';
@@ -94,7 +103,9 @@ function focus() {
 
 function bring(repo: string) {
   front = repo;
+  waits = false;
   problem = '';
+  askAgain();
   draw();
   const tab = tabOf(repo);
   if (tab) fit(tab.term, tab.box);
@@ -107,7 +118,7 @@ async function start(own = false, typed = '') {
   problem = '';
   let tab = tabOf(front);
   if (!tab) {
-    tab = new Tab(front, look, room, draw);
+    tab = new Tab(front, look, room, draw, () => shows);
     tabs.push(tab);
   }
   const begun = tab.start(here, own);
@@ -122,13 +133,19 @@ async function start(own = false, typed = '') {
   }
 }
 
-/** Ends the shell, and says whether it did. What still runs in it is named first. */
-async function end(tab: Tab): Promise<boolean> {
+/** Ends the shell, and says whether it did. What still runs in it is named first, and that question must still hold. */
+async function end(tab: Tab, holds = () => true): Promise<boolean> {
   if (!tab.live) return true;
   const { id } = tab.started!;
+  const at = front;
   const runs = await shell.end(id, false);
   if (runs.length) {
-    const sure = await ask(`This still runs in ${short(tab.repo)}. End it?`, runs.join('\n'), 'End it');
+    const sure = await ask(
+      `This still runs in ${short(tab.repo)}. End it?`,
+      runs.join('\n'),
+      'End it',
+      () => front === at && holds(),
+    );
     if (!sure) return false;
     await shell.end(id, true);
   }
@@ -143,10 +160,14 @@ function remove(tab: Tab) {
 async function shut(tab: Tab) {
   if (await end(tab)) remove(tab);
 }
-/** To the folder of the PR. One shell for each repository, so the one in your copy ends first. */
+/** To the folder of the PR you pressed it for. One shell for each repository, so the one in your copy ends first. */
 async function move() {
   const tab = tabOf(front);
-  if (!tab || (await end(tab))) await start(true);
+  const n = here?.n;
+  const same = () => here?.n === n;
+  if (tab && !(await end(tab, same))) return;
+  if (same()) await start(true);
+  else if (tab) tab.ended();
 }
 
 function key(e: KeyboardEvent) {
@@ -172,6 +193,7 @@ addEventListener('focus', () => {
   void tabOf(front)?.lookUp();
   focus();
 });
+addEventListener('blur', () => waits && here && bring(here.repo));
 addEventListener('keydown', key, true);
 // Beside a button there is nothing to press, and the cursor would leave the shell.
 addEventListener('mousedown', (e) => {
@@ -188,8 +210,13 @@ addEventListener(
     const text = clean(e.clipboardData?.getData('text/plain') ?? '');
     if (!text || !shows || !tab?.live || isAsking()) return;
     if (!asksFirst(text)) return tab.term.paste(text);
-    void ask(`Paste these ${text.trimEnd().split('\n').length} lines?`, text, 'Paste').then((yes) => {
-      if (yes && tab.live) tab.term.paste(text);
+    void ask(
+      `Paste these ${text.trimEnd().split('\n').length} lines in ${short(tab.repo)}?`,
+      text,
+      'Paste',
+      () => front === tab.repo && tab.live,
+    ).then((yes) => {
+      if (yes && shows) tab.term.paste(text);
     });
   },
   true,
@@ -214,7 +241,11 @@ void shell.hear((news) => {
   style.colorScheme = look.dark ? 'dark' : 'light';
   style.fontSize = `${look.text}px`;
   for (const t of tabs) restyle(t.term, look);
-  if (other && here) return bring(here.repo);
+  // Sift can go to another PR by itself. The rest of a line you are typing must not go to another repository.
+  const typing = document.hasFocus() && !!tabOf(front);
+  if (other && here && here.repo !== front && !typing) return bring(here.repo);
+  waits = !!here && (here.repo === front ? false : waits || other);
+  askAgain();
   draw();
   const tab = tabOf(front);
   if (tab) fit(tab.term, tab.box);

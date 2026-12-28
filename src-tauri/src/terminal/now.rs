@@ -20,6 +20,11 @@ impl At {
             .iter()
             .all(|n| n.is_finite() && (0.0..20_000.0).contains(n))
     }
+    /// Whether enough of it is inside a window of this size. No panel gets smaller than this.
+    fn is_seen(&self, (width, height): (f64, f64)) -> bool {
+        (self.x + self.width).min(width) - self.x >= 100.0
+            && (self.y + self.height).min(height) - self.y >= 30.0
+    }
     /// On whole points. In between, macOS draws a pale line where the page only half covers a pixel.
     pub(super) fn whole(&self) -> Self {
         let (x, y) = (self.x.round(), self.y.round());
@@ -72,6 +77,7 @@ pub struct Told {
     pub(super) number: u64,
     /// Who wrote it, when it is not you.
     pub(super) author: Option<String>,
+    pub(super) known: bool,
     pub(super) yours: Option<Shown>,
     pub(super) own: Option<Shown>,
     pub(super) problem: Option<String>,
@@ -103,6 +109,8 @@ pub enum Page {
 pub struct Now {
     pub(super) at: Option<At>,
     pub(super) shows: bool,
+    /// How large the inside of the window is, in points.
+    pub(super) room: (f64, f64),
     pub(super) look: Look,
     pub(super) here: Option<Here>,
     pub(super) looks: u64,
@@ -122,8 +130,12 @@ impl Now {
             let _ = out.send(news);
         }
     }
-    /// Where a shell starts. Refused when you have gone to another PR since the page showed this one.
-    pub(super) fn place(&self, n: u64, own: bool) -> Result<(PrRef, Place), String> {
+    /// Where a shell starts, and who wrote the code there when it is not yours. Refused when you have gone to another PR since the page showed this one.
+    pub(super) fn place(
+        &self,
+        n: u64,
+        own: bool,
+    ) -> Result<(PrRef, Place, Option<String>), String> {
         let here = self.here.as_ref().filter(|h| h.n == n);
         let here = here.ok_or("You are on another PR now")?;
         let found = match &here.found {
@@ -137,10 +149,14 @@ impl Now {
             Some(&found.yours)
         };
         let place = place.ok_or("This PR has no folder of its own")?;
-        Ok((here.pr.clone(), place.clone()))
+        // Your copy can be on the branch of the PR as well.
+        let author = here.about.author.clone().filter(|_| own || found.on_it);
+        Ok((here.pr.clone(), place.clone(), author))
     }
+    /// Only where you can see it. The main page cannot hold your keyboard in a terminal without a size, or beside the
+    /// window.
     pub(super) fn visible(&self) -> Option<At> {
-        self.at.filter(|_| self.shows)
+        self.at.filter(|at| self.shows && at.is_seen(self.room))
     }
     /// Where the page is put. It stays out of sight until it is drawn, because an empty one is white.
     pub(super) fn drawn(&self) -> Option<At> {

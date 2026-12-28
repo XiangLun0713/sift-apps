@@ -16,6 +16,23 @@ const paste = (page: Page, what: string) =>
     (document.activeElement ?? document.body).dispatchEvent(e);
   }, what);
 
+const API = {
+  n: 2,
+  repo: 'globex/api',
+  number: 9,
+  author: null,
+  known: true,
+  yours: { folder: '~/code/api', branch: 'trunk' },
+  own: null,
+  problem: null,
+};
+/** The keyboard goes back to Sift, as when you click on another PR. */
+const leave = (page: Page) =>
+  page.evaluate(() => {
+    document.hasFocus = () => false;
+    dispatchEvent(new Event('blur'));
+  });
+
 test('no shell starts until you click or type, and what you type first is not lost', async ({ sift, page }) => {
   await sift.openTerminal();
   await expect(page.locator('#empty').first()).toHaveText('Click or type to start a shell in ~/code/web');
@@ -67,12 +84,38 @@ test('while something of Sift stands over it, no key goes through, and its text 
   expect(await typed(sift)).toBe('one!');
 });
 
+test('while it is hidden, an input method types nothing, and a program still gets its answers', async ({
+  sift,
+  page,
+}) => {
+  await started(sift, page);
+  await change(page, { shows: false });
+  await page.locator('.xterm-helper-textarea').evaluate((t: HTMLTextAreaElement) => {
+    t.focus();
+    const say = (kind: string, data: string) => t.dispatchEvent(new CompositionEvent(kind, { data, bubbles: true }));
+    say('compositionstart', '');
+    t.value += '你好';
+    say('compositionupdate', '你好');
+    say('compositionend', '你好');
+  });
+  await page.clock.runFor(300);
+  expect(await typed(sift)).toBe('');
+  await page.evaluate(() => window.__fake.world.terminal.says?.('\u001b[6n'));
+  await expect.poll(() => typed(sift)).toMatch(/^.\[\d+;\d+R$/);
+});
+
+test('a paste shows nothing else than what it runs', async ({ sift, page }) => {
+  await started(sift, page);
+  await paste(page, 'echo \u202Etxt\u202C\u200B\nmake');
+  await expect(sift.dialog('Paste these 2 lines in web?').locator('pre')).toHaveText('echo txt\nmake');
+});
+
 test('a paste of more lines is shown first, and only ⌘⏎ or its button runs it', async ({ sift, page }) => {
   await started(sift, page);
   await paste(page, 'echo one');
   await expect.poll(() => typed(sift)).toBe('echo one');
   await paste(page, 'make\u001b[201~\nrm made-up');
-  const sheet = sift.dialog('Paste these 2 lines?');
+  const sheet = sift.dialog('Paste these 2 lines in web?');
   await expect(sheet.locator('pre')).toHaveText('make[201~\nrm made-up');
   // ⏎ is on Cancel.
   await sift.press('Enter');
@@ -118,14 +161,108 @@ test('closing asks first when something runs, and names it', async ({ sift, page
 test('each repository has its own shell, and the one of the PR comes to the front', async ({ sift, page }) => {
   await started(sift, page);
   await page.keyboard.type('here');
-  const other = { n: 2, repo: 'globex/api', number: 9, author: null, own: null, problem: null };
-  await change(page, { here: { ...other, yours: { folder: '~/code/api', branch: 'trunk' } } });
+  await leave(page);
+  await change(page, { here: API });
   await expect(page.locator('#empty').first()).toHaveText('Click or type to start a shell in ~/code/api');
   await expect(page.locator('#author')).toHaveText('');
   await page.locator('button#empty').click();
   await expect(page.locator('#tabs span')).toHaveText(['web×', 'api×']);
   await page.getByRole('button', { name: 'web', exact: true }).click();
   await expect(text(page)).toContainText('% here');
+});
+
+test('a question ends when you go to another PR, so no paste runs in a shell you do not see', async ({
+  sift,
+  page,
+}) => {
+  await started(sift, page);
+  await paste(page, 'one\ntwo');
+  const sheet = sift.dialog('Paste these 2 lines in web?');
+  // Under a sheet of Sift nobody sees what they say yes to.
+  await change(page, { shows: false });
+  await sift.press('Meta+Enter');
+  await change(page, { shows: true });
+  await expect(sheet).toBeVisible();
+  await leave(page);
+  await change(page, { here: API });
+  await expect(page.locator('#where')).toHaveText('~/code/api on trunk');
+  await expect(sheet).toHaveCount(0);
+  expect(await typed(sift)).toBe('');
+});
+
+test('the folder of a PR is never opened for the PR you went to since, and the shell you had goes on', async ({
+  sift,
+  page,
+}) => {
+  const own = { folder: '~/code/web-login', branch: 'login' };
+  await sift.openTerminal((w) => {
+    w.terminal.here!.own = own;
+  });
+  await page.locator('button#empty').click();
+  await expect(text(page)).toContainText('robin web %');
+  await page.keyboard.type('sleep 100');
+  await sift.press('Enter');
+  await expect.poll(() => typed(sift)).toBe('sleep 100\r');
+  await page.getByRole('button', { name: "Go to this PR's folder" }).click();
+  const sheet = sift.dialog('This still runs in web. End it?');
+  await expect(sheet).toBeVisible();
+  const yours = { folder: '~/code/web', branch: 'main' };
+  await change(page, {
+    here: { ...API, n: 3, repo: 'acme/web', number: 8, yours, own: { folder: '~/code/web-other', branch: 'other' } },
+  });
+  await expect(page.getByRole('button', { name: "Go to this PR's folder" })).toHaveAttribute(
+    'title',
+    '~/code/web-other on other',
+  );
+  await expect(sheet).toHaveCount(0);
+  expect((await sift.calls('terminal_end')).map((c) => c.sure)).toEqual([false]);
+  expect(await sift.calls('terminal_start')).toHaveLength(1);
+});
+
+test('while you type, another PR does not take the shell away, and its own comes once you leave', async ({
+  sift,
+  page,
+}) => {
+  await started(sift, page);
+  await page.keyboard.type('rm -rf ');
+  await change(page, { here: API });
+  await expect(page.locator('#tabs span')).toHaveText(['web×', 'api']);
+  await page.keyboard.type('made-up');
+  await sift.press('Enter');
+  await expect(text(page)).toContainText('rm -rf made-up: made-up answer');
+  expect(await sift.calls('terminal_start')).toHaveLength(1);
+  expect(new Set((await sift.calls('terminal_write')).map((c) => c.id))).toEqual(new Set([1]));
+  await leave(page);
+  await expect(page.locator('#where')).toHaveText('~/code/api on trunk');
+});
+
+test('who wrote the code goes by the folder the shell stands in, not by the PR', async ({ sift, page }) => {
+  await sift.openTerminal((w) => {
+    w.terminal.here!.own = { folder: '~/code/web-login', branch: 'login' };
+  });
+  const author = page.locator('#author');
+  await expect(author).toHaveText('kim wrote this PR. Its code runs with your rights.');
+  await page.getByRole('button', { name: "Go to this PR's folder" }).click();
+  const theirs = 'kim wrote the code in this folder. It runs with your rights.';
+  await expect(author).toHaveText(theirs);
+  const mine = { ...API, n: 3, repo: 'acme/web', yours: { folder: '~/code/web', branch: 'main' } };
+  await change(page, { here: mine });
+  await expect(author).toHaveText(theirs);
+  await change(page, { here: { ...mine, n: 4, author: 'lee' } });
+  await expect(author).toHaveText(theirs);
+  // On another branch it is no longer the code of kim.
+  await page.keyboard.type('git switch old');
+  await sift.press('Enter');
+  await expect(text(page)).toContainText(/switch old[\s\S]*robin web %/);
+  await page.clock.runFor(600);
+  await expect(author).toHaveText('lee wrote this PR. Its code runs with your rights.');
+});
+
+test('when Sift does not know who wrote the code, it says so', async ({ sift, page }) => {
+  await sift.openTerminal((w) => Object.assign(w.terminal.here!, { author: null, known: false }));
+  await expect(page.locator('#author')).toHaveText(
+    'Sift does not know who wrote this PR. Its code runs with your rights.',
+  );
 });
 
 test('one press goes to the folder of the PR, and the branch follows what you do', async ({ sift, page }) => {
