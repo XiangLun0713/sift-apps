@@ -96,6 +96,9 @@ test('a jump draws what is in view, and then the lines one screen ahead without 
       const at = Math.round(line.getBoundingClientRect().top);
       return { inView: blank(0), near: blank(box.height), words: line.children[3]!.textContent, at };
     }, to);
+  // The clock of the tests runs on by itself, and a frame between the scroll and the look would draw more.
+  await page.clock.pauseAt(new Date('2026-01-07T10:00:00Z'));
+  await page.clock.runFor(1_000);
   const first = await look(30_000);
   expect(first.inView).toBe(0);
   expect(first.near).toBeGreaterThan(0);

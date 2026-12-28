@@ -1,5 +1,5 @@
-import type { Page } from '@playwright/test';
 import { story } from '../scripts/pictures/story';
+import { faults } from './faults';
 import { expect, type Sift, test } from './sift';
 import { file, HEAD, type World } from './world';
 
@@ -46,33 +46,6 @@ const everything = (w: World) => {
   w.taste = ['Ask what happens when a date is missing.'];
 };
 
-/** Words and buttons in the second and third column that are cut off, or that lie over each other. */
-const faults = (page: Page) =>
-  page.evaluate(() => {
-    const out: string[] = [];
-    const named = (e: Element) =>
-      `${e.tagName} ${(e.textContent || e.getAttribute('aria-label') || '').trim().slice(0, 40)}`;
-    for (const column of document.querySelectorAll('#mid, #code, #act')) {
-      const edge = column.getBoundingClientRect().right + 1;
-      for (const e of column.querySelectorAll('button, input, select, h1, h2, h3, p, li'))
-        if (e.getBoundingClientRect().right > edge) out.push(`cut off: ${named(e)}`);
-      for (const e of column.querySelectorAll('.btn, .seg button'))
-        if (e.scrollWidth > e.clientWidth + 1) out.push(`too narrow: ${named(e)}`);
-      for (const head of column.querySelectorAll('.dh')) {
-        const parts = [...head.children].map((e) => {
-          const words = document.createRange();
-          words.selectNodeContents(e);
-          const seen = getComputedStyle(e).overflowX === 'visible' ? words : e;
-          return [e, seen.getBoundingClientRect()] as const;
-        });
-        for (const [i, [e, box]] of parts.entries()) {
-          const next = parts.slice(i + 1).find(([, b]) => b.width);
-          if (box.width && next && box.right > next[1].left + 1) out.push(`over the next part: ${named(e)}`);
-        }
-      }
-    }
-    return out;
-  });
 const rows = (sift: Sift) => sift.page.locator('#rows .row');
 
 for (const [text, theme] of [
