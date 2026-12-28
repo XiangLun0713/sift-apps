@@ -13,13 +13,14 @@ const CARD = /^guide\/(?!README\.md$)([^/]+)\.md$/;
 const WORDS = 90;
 const TITLE = 40;
 const STEPS = 4;
+const SEARCHED = 6;
 
 /** Features whose card has another name, and no place that leads to them. */
 const NAMED: Record<string, string> = { open: 'open-a-pr', spaces: 'workspaces', themes: 'looks', why: 'links' };
 /** Features that nobody needs a card for, and why. */
 const WITHOUT: Record<string, string> = {};
 
-const FIELDS = ['id', 'title', 'group', 'place', 'keys', 'needs'];
+const FIELDS = ['id', 'title', 'group', 'place', 'keys', 'needs', 'words'];
 const words = (text: string) => text.split(/\s+/).filter(Boolean).length;
 const isNames = (x: unknown): x is string[] => Array.isArray(x) && x.every((n) => typeof n === 'string');
 /** A key in a text is its name in brackets, such as `[approve]`, because people change their keys. */
@@ -61,13 +62,14 @@ export function read(
     // Told below, as fields that are missing.
   }
   if (!fields || typeof fields !== 'object') return { faults: ['has no fields between two lines of ---'] };
-  const { id, title, group, place, keys, needs } = fields;
+  const { id, title, group, place, keys, needs, words: searched } = fields;
   const [when = '', ...rest] = body!
     .trim()
     .split('\n')
     .filter((l) => l.trim());
   const steps = rest.map((l) => l.replace(/^\d\. /, ''));
   const all = [when, ...steps].join(' ');
+  const said = `${String(title)} ${all}`.replace(/\[\w+\]/g, '').toLowerCase();
   const bad = [
     id !== CARD.exec(path)?.[1] && 'needs its file name as id',
     !(typeof title === 'string' && title.length <= TITLE && /^[A-Z].*[^.]$/.test(title)) &&
@@ -78,6 +80,18 @@ export function read(
       ? keys.filter((k) => !Object.hasOwn(KEYS, k)).map((k) => `names the key ${k}, which src/keys.ts does not have`)
       : ['needs a list in "keys", which may be empty']),
     !isNames(needs) && 'needs a list in "needs", which may be empty',
+    ...(isNames(searched)
+      ? [
+          searched.length > SEARCHED && `has more than ${SEARCHED} words to find it by`,
+          new Set(searched).size < searched.length && 'has the same word twice in "words"',
+          ...searched
+            .filter((w) => w === '' || w !== w.trim().toLowerCase())
+            .map((w) => `has “${w}” in "words", which needs small letters`),
+          ...searched
+            .filter((w) => w !== '' && said.includes(w.toLowerCase()))
+            .map((w) => `has “${w}” in "words", which its title or text says already`),
+        ]
+      : ['needs a list in "words", which may be empty']),
     ...Object.keys(fields)
       .filter((k) => !FIELDS.includes(k))
       .map((k) => `has "${k}", which nothing shows`),

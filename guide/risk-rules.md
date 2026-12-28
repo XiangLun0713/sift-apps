@@ -5,6 +5,7 @@ group: Review
 place: page:settings/risk
 keys: [settings]
 needs: []
+words: [danger, sensitive, security, critical, folders]
 ---
 When some paths in your code always need a careful look.
 

@@ -5,6 +5,7 @@ group: Review
 place: code
 keys: [find, nextMatch, previousMatch]
 needs: []
+words: [search, ctrl f, look up]
 ---
 When you look for a word in the pull request you are on.
 

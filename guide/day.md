@@ -5,6 +5,7 @@ group: Review
 place: list
 keys: [search]
 needs: []
+words: [minutes free, short on time, filter, quick]
 ---
 When you have ten or twenty minutes and want to know what fits.
 

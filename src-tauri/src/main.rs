@@ -11,6 +11,7 @@ mod alerts;
 mod allowed;
 mod app;
 mod browser;
+mod changes;
 mod checks;
 mod clash;
 mod claude;

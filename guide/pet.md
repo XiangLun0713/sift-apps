@@ -5,6 +5,7 @@ group: Make it yours
 place: page:pet/pet
 keys: [pet, settings]
 needs: []
+words: [mascot, notifications, animal, companion]
 ---
 When you want to be told what is worth stopping for.
 

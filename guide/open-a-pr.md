@@ -5,6 +5,7 @@ group: Your PRs
 place: none
 keys: [mine, go, confirm]
 needs: []
+words: [create, new pull request, submit]
 ---
 When you pushed a branch and nobody has seen it yet.
 

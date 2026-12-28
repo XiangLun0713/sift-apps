@@ -5,6 +5,7 @@ group: Your PRs
 place: after/merge
 keys: [mine]
 needs: []
+words: [main is red, broke the build, rollback, regression]
 ---
 When you want to know whether the branch is still green after your merge.
 

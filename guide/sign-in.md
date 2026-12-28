@@ -5,6 +5,7 @@ group: Start
 place: none
 keys: []
 needs: []
+words: [log in, login, connect, password, token]
 ---
 When Sift does not know your GitHub account yet.
 

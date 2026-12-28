@@ -5,6 +5,7 @@ group: Connect
 place: page:links/page
 keys: [settings]
 needs: []
+words: [url, open with, slack, email]
 ---
 When someone sends you a link to a pull request.
 

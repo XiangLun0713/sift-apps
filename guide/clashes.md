@@ -5,6 +5,7 @@ group: Review
 place: clash/clashes
 keys: []
 needs: []
+words: [conflict, overlap, merge order]
 ---
 When two open pull requests change the same place.
 

@@ -5,6 +5,7 @@ group: Make it yours
 place: none
 keys: [search]
 needs: [panels]
+words: [profile, mode, context, preset]
 ---
 When you work in more than one way, such as quick mornings and long reads.
 

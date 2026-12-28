@@ -5,6 +5,7 @@ group: Your PRs
 place: none
 keys: [search, confirm]
 needs: []
+words: [proposal, design, rfc, approach, idea first]
 ---
 When you want a yes before you build something.
 
