@@ -16,6 +16,8 @@ const look = (over: Partial<BranchLook> = {}): BranchLook => ({
   commits: [{ oid: branch.commit, text: 'fix: say it\n\nThe page was blank.' }],
   files: [{ path: 'src/basket.ts', status: 'modified', add: 60, del: 0, patch: '@@ -1 +1,2 @@\n a\n+b' }],
   template: '',
+  behind: 0,
+  straight: true,
   ...over,
 });
 const mine = (over: Partial<RawPr>): RawPr => ({ ...rawOf(branch, 'main', look(), 'robin'), number: 21, ...over });

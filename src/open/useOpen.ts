@@ -55,20 +55,23 @@ export function useOpen({ config, queue, rows, moves, sheet, notices, pane }: Si
   const idOf = (b: Pushed) => `${versionOf(b)} into ${baseOf(b)}`;
   const id = at && idOf(at);
   const raws = mine.flatMap((i) => i.prs.map((p) => p.raw));
+  /** Gets what is on a branch. One that stands on an open PR of yours goes into that. */
+  const bring = (b: Pushed, base = baseOf(b)) => {
+    const key = keyOfBranch(b.at);
+    const put = (look: BranchLook | string) => setLooks((o) => ({ ...o, [`${versionOf(b)} into ${base}`]: look }));
+    api.lookAtBranch(b, base).then(
+      (look) => {
+        const below = key in bases ? undefined : standsOn(b, look, raws);
+        if (!below) return put(look);
+        setBases((o) => ({ ...o, [key]: below }));
+      },
+      (e) => put(String(e)),
+    );
+  };
   useEffect(() => {
     // eslint-disable-next-line react-hooks/exhaustive-effect-dependencies -- once for each version of the branch you go to
     if (!at || !id || (id in looks && typeof looks[id] !== 'string')) return;
-    const key = keyOfBranch(at.at);
-    const t = setTimeout(() => {
-      api.lookAtBranch(at, baseOf(at)).then(
-        (look) => {
-          const below = key in bases ? undefined : standsOn(at, look, raws);
-          if (below) setBases((o) => ({ ...o, [key]: below }));
-          else setLooks((o) => ({ ...o, [id]: look }));
-        },
-        (e) => setLooks((o) => ({ ...o, [id]: String(e) })),
-      );
-    }, 150);
+    const t = setTimeout(() => bring(at), 150);
     return () => clearTimeout(t);
     // eslint-disable-next-line react-hooks/exhaustive-deps -- the same
   }, [id]);
@@ -140,6 +143,11 @@ export function useOpen({ config, queue, rows, moves, sheet, notices, pane }: Si
     baseOf,
     setBase: (b: Pushed, base: string) => setBases((o) => ({ ...o, [keyOfBranch(b.at)]: base.trim() })),
     lookOf,
+    bring,
+    errorOf: (b: Pushed) => {
+      const look = looks[idOf(b)];
+      return typeof look === 'string' ? look : '';
+    },
     prOf,
     textOf,
     choose: change,

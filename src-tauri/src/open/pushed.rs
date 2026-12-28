@@ -20,7 +20,7 @@ const BRANCHES: usize = 30;
 
 /// Compared from the branch to the main one, because GitHub answers with an error when it has to compare a branch that
 /// is gone. What the main one is behind is what the branch has more.
-const REF: &str = "query($o:String!,$r:String!,$b:String!,$q:String!){repository(owner:$o,name:$r){pullRequests(first:1,baseRefName:$b){totalCount} ref(qualifiedName:$q){compare(headRef:\"HEAD\"){behindBy} target{oid ... on Commit{messageHeadline}} associatedPullRequests(last:20){nodes{state headRefOid}}}}}";
+const REF: &str = "query($o:String!,$r:String!,$b:String!,$q:String!){repository(owner:$o,name:$r){pullRequests(first:20,baseRefName:$b){totalCount nodes{state viewerDidAuthor}} ref(qualifiedName:$q){compare(headRef:\"HEAD\"){behindBy} target{oid ... on Commit{messageHeadline}} associatedPullRequests(last:20){nodes{number state viewerDidAuthor headRefOid baseRefName}}}}}";
 
 #[derive(Debug, PartialEq, Serialize)]
 pub struct Pushed {
@@ -52,7 +52,7 @@ struct Push {
 }
 
 /// Asks about several things at once, and keeps their order. What fails is told apart from what is not there.
-fn each<T: Sync, R: Send>(
+pub fn each<T: Sync, R: Send>(
     all: &[T],
     ask: impl Fn(&T) -> Result<R, String> + Sync,
 ) -> Vec<Result<R, String>> {
@@ -135,7 +135,7 @@ pub fn ask(at: &Branch) -> Result<Value, String> {
     Ok(github::graphql(REF, &vars)?["data"]["repository"].take())
 }
 
-fn prs(found: &Value) -> impl Iterator<Item = &Value> {
+pub fn prs(found: &Value) -> impl Iterator<Item = &Value> {
     let nodes = found["associatedPullRequests"]["nodes"].as_array();
     nodes.into_iter().flatten()
 }
@@ -144,15 +144,25 @@ pub fn is_open(found: &Value) -> bool {
     prs(found).any(|p| p["state"] == "OPEN")
 }
 
+/// Whether it is a branch that PRs go into, as a main one is. When all of them are open and yours, it is the layer
+/// below them, and that one has no PR yet.
+fn is_target(repo: &Value) -> bool {
+    let into = &repo["pullRequests"];
+    let all = into["nodes"].as_array().map_or(&[][..], Vec::as_slice);
+    let yours = all
+        .iter()
+        .all(|p| p["state"] == "OPEN" && p["viewerDidAuthor"] == true);
+    into["totalCount"].as_u64().unwrap_or(0) > if yours { all.len() as u64 } else { 0 }
+}
+
 /// A branch that needs a PR, or nothing: it is gone, it has one, what is on it was merged or closed already, or it is
 /// itself a branch that PRs go into.
 fn needs_one(at: &Branch, push: &str, base: &str, repo: &Value) -> Option<Pushed> {
     let found = &repo["ref"];
     let commit = found["target"]["oid"].as_str()?;
     let had = is_open(found) || prs(found).any(|p| p["headRefOid"] == commit);
-    let target = repo["pullRequests"]["totalCount"].as_u64() > Some(0);
     let commits = (found["compare"]["behindBy"].as_u64()).unwrap_or(1);
-    (!had && !target && commits > 0).then(|| Pushed {
+    (!had && !is_target(repo) && commits > 0).then(|| Pushed {
         at: at.clone(),
         commit: commit.into(),
         title: (found["target"]["messageHeadline"].as_str())
@@ -249,6 +259,31 @@ mod tests {
         assert!(!needs(repo(json!([]), 3, 2)), "others go into it");
         assert!(!needs(repo(json!([]), 0, 0)), "nothing on it");
         assert!(!needs(json!({ "ref": null })), "deleted");
+    }
+
+    #[test]
+    fn a_layer_without_a_pr_is_listed_when_only_your_own_open_ones_stand_on_it() {
+        let at = Branch {
+            owner: "acme".into(),
+            repo: "web".into(),
+            branch: "feat/below".into(),
+        };
+        let listed = |total: u64, into: Value| {
+            let repo = json!({
+                "pullRequests": { "totalCount": total, "nodes": into },
+                "ref": { "compare": { "behindBy": 1 }, "target": { "oid": "new", "messageHeadline": "Say it" }, "associatedPullRequests": { "nodes": [] } },
+            });
+            needs_one(&at, "2026-01-04", "main", &repo).is_some()
+        };
+        let pr = |state: &str, yours: bool| json!({ "state": state, "viewerDidAuthor": yours });
+        assert!(listed(1, json!([pr("OPEN", true)])));
+        assert!(listed(2, json!([pr("OPEN", true), pr("OPEN", true)])));
+        assert!(!listed(2, json!([pr("OPEN", true), pr("OPEN", false)])));
+        assert!(!listed(1, json!([pr("MERGED", true)])), "as a main one is");
+        assert!(
+            !listed(40, json!([pr("OPEN", true)])),
+            "more than were read"
+        );
     }
 
     #[test]

@@ -117,6 +117,7 @@ mod tests {
         "decided",
         "stand_terminal",
         "set_truer",
+        "set_target",
     ];
     /// With one as GitHub gives it.
     const RAW: &[&str] = &[
@@ -141,6 +142,11 @@ mod tests {
         "ask_plan",
         "answer_plan",
         "take_back_plan",
+        "check_names",
+        "make_branch",
+        "open_layer",
+        "can_join",
+        "join_stack",
     ];
     /// With a list.
     const LISTS: &[&str] = &["guesses", "run_plugin_on_all"];
