@@ -1,0 +1,6 @@
+{
+  "kind": "new",
+  "what": "Answer what needs your judgement as questions, each on its line.",
+  "where": "On a pull request",
+  "key": "questions"
+}

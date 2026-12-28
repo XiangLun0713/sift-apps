@@ -83,4 +83,4 @@ Never post to a real pull request, merge one, or start Claude on code you were n
 
 - Branch from `main`, also for a task in `V1.md`. One subject for each pull request. Titles are `feat:`, `fix:`, `docs:`, `test:` or `chore:` and say what changes for the user.
 - A change to `src/` or `src-tauri/src/` needs a test. When it truly cannot have one, put `No test: <reason>` in the pull request.
-- Releases are made by the owner: raise the version in `package.json` and `src-tauri/Cargo.toml`, merge, and push the tag `v<version>`.
+- Releases are made by the owner: raise the version in `package.json` and `src-tauri/Cargo.toml`, run `bun scripts/news.ts`, merge, and push the tag `v<version>`.

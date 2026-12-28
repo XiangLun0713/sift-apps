@@ -1,0 +1,6 @@
+{
+  "kind": "new",
+  "what": "Follow your merged pull request until the checks on the default branch are green, and write a revert when it broke them.",
+  "where": "The list Yours",
+  "key": "mine"
+}

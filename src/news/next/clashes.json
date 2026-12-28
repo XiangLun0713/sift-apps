@@ -1,0 +1,5 @@
+{
+  "kind": "new",
+  "what": "See which open pull requests will clash, and which one to merge first.",
+  "where": "On a pull request"
+}

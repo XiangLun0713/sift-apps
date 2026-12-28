@@ -1,0 +1,6 @@
+{
+  "kind": "new",
+  "what": "See who else uses a name, also in files the pull request does not touch.",
+  "where": "On a line",
+  "key": "inspect"
+}

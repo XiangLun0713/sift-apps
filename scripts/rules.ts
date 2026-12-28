@@ -2,6 +2,7 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import type { Counts } from './lint';
+import { news } from './news';
 import { COUNTS, css, MADE, named, pale, themes } from './tokens';
 
 export type Source = { path: string; text: string };
@@ -146,6 +147,7 @@ if (import.meta.main) {
     ...files.filter((f) => f.path.endsWith('.json')).flatMap(doubles),
     ...named(files, JSON.parse(read(COUNTS)) as Counts, read(MADE)),
     ...pale(files),
+    ...news(files, (JSON.parse(read('package.json')) as { version: string }).version),
     ...(read(MADE) === css(await themes()) ? [] : [`${MADE} is not what its files say. Run: bun run tokens`]),
   ];
   if (wrong.length) {

@@ -1,0 +1,5 @@
+{
+  "kind": "new",
+  "what": "Choose which repositories Sift may touch, one by one. It refuses all others.",
+  "where": "Settings, Repositories"
+}

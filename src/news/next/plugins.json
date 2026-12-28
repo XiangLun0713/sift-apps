@@ -1,0 +1,5 @@
+{
+  "kind": "new",
+  "what": "Write a plugin that adds a section of your own to each pull request.",
+  "where": "Settings, Plugins"
+}
