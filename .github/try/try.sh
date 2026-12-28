@@ -22,15 +22,15 @@ echo; echo "######## $WAY"; codesign -dv "$APP" 2>&1 | grep -i "flags\|signature
 launch; shot 1-open; ./probe list | grep -i trial; ps -A -o pid,rss,command | grep -c "[W]ebKit.WebContent"
 echo "== who may do what"; do_ "terminal look()"; do_ "main attack()"; sleep 3; do_ "terminal look()"; since
 echo "== moving the edge"; film swing 8; do_ "main swing(5000)"; wait $F; since
-echo "== dragging the edge with the mouse"; ./probe drag 700 455 700 300 900; sleep .5; shot 2-dragged; ./probe drag 700 300 700 455 900; since
-echo "== resizing the window"; film resize 9; ./probe drag 1158 698 900 560 2500; ./probe drag 900 560 1158 698 2500; wait $F; sleep .5; shot 3-resized; since | tail -8
-echo "== moving the window"; film move 6; ./probe drag 500 72 700 120 1500; ./probe drag 700 120 500 72 1500; wait $F; shot 4-moved; since | tail -4
+echo "== dragging the edge with the mouse"; ./probe drag 700 416 700 260 900; sleep .5; shot 2-dragged; ./probe drag 700 260 700 416 900; since
+echo "== resizing the window"; film resize 9; ./probe drag 958 658 720 520 2500; ./probe drag 720 520 958 658 2500; wait $F; sleep .5; shot 3-resized; since | tail -8
+echo "== moving the window"; film move 6; ./probe drag 500 72 560 110 1500; ./probe drag 560 110 500 72 1500; wait $F; shot 4-moved; since | tail -4
 echo "== the keyboard: press the terminal, type; press the page, type; back"
-do_ "terminal window.loud = true"; ./probe click 700 600; word 4 34; ./probe click 140 125; word 4 34; do_ "main note(document.querySelector('#words').value + ' is in the field')"; since
+do_ "terminal window.loud = true"; ./probe click 700 560; word 4 34; ./probe click 140 125; word 4 34; do_ "main note(document.querySelector('#words').value + ' is in the field')"; since
 echo "-- by code, there and back"; do_ "main window.__TAURI__.core.invoke('focus_on',{label:'terminal'})"; word 0; do_ "main window.__TAURI__.core.invoke('focus_on',{label:'main'})"; word 0; since
-echo "-- command K and tab from the terminal"; ./probe click 700 600; key 40 cmd; sleep .5; word 0; ./probe click 700 600; key 48; since; key 8 ctrl
+echo "-- command K and tab from the terminal"; ./probe click 700 560; key 40 cmd; sleep .5; word 0; ./probe click 700 560; key 48; since; key 8 ctrl
 echo "== a sheet over it"; do_ "main sheet(true,false)"; shot 5-sheet-under; do_ "main sheet(false,false)"; do_ "main sheet(true,true)"; shot 6-sheet-hidden; word 4 34; do_ "main note(document.querySelector('#find').value + ' is in the sheet')"; do_ "main sheet(false,true)"; shot 7-sheet-gone; since
-echo "== the shell"; ./probe click 700 600; do_ "terminal window.loud = false"
+echo "== the shell"; ./probe click 700 560; do_ "terminal window.loud = false"
 sh_ 'clear; { echo PATH=$PATH; echo zprofile $FROM_ZPROFILE zshrc $FROM_ZSHRC; echo $TERM $COLORTERM LANG=$LANG; tty; ulimit -n; which greet git gh; greet; stty size; tput colors; echo $0; } > /tmp/shell-says; echo; printf "\\\\033[31mred \\\\033[38;5;208morange \\\\033[38;2;90;140;255mblue\\\\033[0m\\\\n"; ls -G /; echo "żółć 你好 😀"'; sleep 1; cat /tmp/shell-says; shot 8-colours
 echo "-- size after a resize"; do_ "main high(120)"; sh_ 'stty size > /tmp/shell-says'; cat /tmp/shell-says; do_ "main high(240)"; sh_ 'stty size > /tmp/shell-says'; cat /tmp/shell-says
 echo "-- control C"; sh_ 'sleep 300; echo ended $? > /tmp/ended'; rm -f /tmp/ended; pgrep -fl "^sleep 300"; key 8 ctrl; sleep .5; pgrep -fl "^sleep 300" || echo "sleep is gone"; sh_ 'echo status $? > /tmp/ended'; cat /tmp/ended
@@ -38,7 +38,7 @@ echo "-- control D and control Z reach it"; sh_ 'cat > /dev/null'; key 6 ctrl; s
 echo "== letters"; rm -f /tmp/typed; do_ "terminal window.loud = true"; sh_ 'cat > /tmp/typed'
 echo "-- accents: option e, e; option u, u; option n, n"; key 14 opt; shot 9-accent; key 14; key 32 opt; key 32; key 45 opt; key 45; key 36; since
 echo "-- an input method, posted to the page"; W=5 do_ compose; key 36; since
-echo "-- the Mac's own Pinyin"; ./probe ime com.apple.inputmethod.SCIM.ITABC; sleep 1; ./probe click 700 600; word 45 34 4 0 31; sleep 1; shot 10-pinyin; key 49; sleep .5; key 36; ./probe ime com.apple.keylayout.US; sleep .5; since
+echo "-- the Mac's own Pinyin"; ./probe ime com.apple.inputmethod.SCIM.ITABC; sleep 1; ./probe click 700 560; word 45 34 4 0 31; sleep 1; shot 10-pinyin; key 49; sleep .5; key 36; ./probe ime com.apple.keylayout.US; sleep .5; since
 key 2 ctrl; sleep .5; echo "typed:"; cat /tmp/typed; xxd /tmp/typed | head
 echo "== paste of three lines"; printf 'echo one >> /tmp/pasted\necho two >> /tmp/pasted\necho three' | pbcopy; rm -f /tmp/pasted; key 9 cmd; sleep 1; shot 11-paste; ls /tmp/pasted 2>&1; key 36; sleep .5; echo "after return:"; cat /tmp/pasted; since
 echo "== copy"; do_ "terminal term.selectAll()"; printf nothing | pbcopy; key 8 cmd; pbpaste | head -c 120; echo; do_ "terminal term.clearSelection()"
