@@ -68,7 +68,6 @@ use claude::Reader;
 use std::{thread, time::Duration};
 use store::Store;
 use tauri::Manager;
-use tauri_plugin_deep_link::DeepLinkExt;
 
 fn main() {
     // A plugin runs in a process of its own, which is Sift again but never the app.
@@ -80,7 +79,6 @@ fn main() {
         return mcp::run(key);
     }
     tauri::Builder::default()
-        .plugin(tauri_plugin_deep_link::init())
         .plugin(tauri_plugin_updater::Builder::new().build())
         .manage(Shared::default())
         .manage(Reader::default())
@@ -117,12 +115,6 @@ fn main() {
             closing::watch(app.handle())?;
 
             let handle = app.handle().clone();
-            app.deep_link().on_open_url(move |event| {
-                for url in event.urls() {
-                    follow_link(&handle, url.as_str());
-                }
-            });
-            let handle = app.handle().clone();
             notify::setup(move |pr, later| from_alert(&handle, pr, later));
             poll::start(app.handle().clone());
             mcp::watch(app.handle().clone());
@@ -156,6 +148,13 @@ fn main() {
             #[cfg(target_os = "macos")]
             if let tauri::RunEvent::Reopen { .. } = event {
                 reveal(app);
+            }
+            // A link that starts Sift comes in before the window is there. The page asks for it once it has loaded.
+            #[cfg(target_os = "macos")]
+            if let tauri::RunEvent::Opened { urls } = &event {
+                for url in urls {
+                    follow_link(app, url.as_str());
+                }
             }
             // Nothing that was started in the terminal outlives Sift.
             if let tauri::RunEvent::Exit = event {
