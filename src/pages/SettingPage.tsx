@@ -17,10 +17,11 @@ export function useSaid(say: (m: unknown) => void) {
   return [said, tell] as const;
 }
 
-export type Tools = { save(next: Config): void; tell(m: unknown): void };
+/** A change starts from `config`: what you chose, also when that is not saved yet. */
+export type Tools = { config: Config; save(next: Config): void; tell(m: unknown): void };
 type Props = { sift: Sift; name: string; children(tools: Tools): ReactNode };
 /** One page of settings. Each change is kept at once, and what goes wrong stands at its foot. */
-export function SettingPage({ sift: { onConfig, notices }, name, children }: Props) {
+export function SettingPage({ sift: { chosen: config, onConfig, notices }, name, children }: Props) {
   const [said, tell] = useSaid(notices.say);
   const save = (next: Config) => {
     tell('');
@@ -29,7 +30,7 @@ export function SettingPage({ sift: { onConfig, notices }, name, children }: Pro
   return (
     <div className="setpage">
       <h1>{name}</h1>
-      {children({ save, tell })}
+      {children({ config, save, tell })}
       {said && <output className="said">{said}</output>}
     </div>
   );

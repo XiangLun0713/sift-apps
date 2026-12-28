@@ -109,6 +109,8 @@ function install(world: World, parts: Part[]) {
         }
         if (command.startsWith('plugin:')) return null;
         calls.push({ command, args: copy(args) });
+        const { [command]: ms } = world.slow;
+        if (ms) await new Promise((done) => setTimeout(done, ms));
         if (world.fails[command]) throw world.fails[command];
         if (command in world.answers) return copy(world.answers[command]);
         const answer = answers[command];
