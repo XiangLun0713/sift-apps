@@ -40,6 +40,8 @@ const everything = (w: World) => {
     commits: [{ oid: commit, text: 'Say it when empty' }],
     files: [file('src/basket.ts', ['x'])],
     template: '',
+    behind: 0,
+    straight: true,
   };
   w.files[`acme/web#0@${commit}`] = w.look.files!;
   w.doors.all = [{ name: 'Codex', owners: ['acme'], code: true, key: 'k'.repeat(24), seen: null, kept: 3, dropped: 1 }];

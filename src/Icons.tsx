@@ -31,6 +31,11 @@ export const IdeaIcon = () => (
     <path d="M6 11.2c0-1.4-2-2.1-2-4.5a4 4 0 0 1 8 0c0 2.4-2 3.1-2 4.5zM6.4 13.6h3.2" />
   </Icon>
 );
+export const StackIcon = () => (
+  <Icon>
+    <path d="M8 2 14 5 8 8 2 5zM2.4 8.2 8 11l5.6-2.8M2.4 11.2 8 14l5.6-2.8" />
+  </Icon>
+);
 export const GearIcon = () => (
   <svg
     className="icon"

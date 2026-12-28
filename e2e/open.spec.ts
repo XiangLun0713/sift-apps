@@ -19,6 +19,8 @@ const basket = (w: World) => {
       },
     ],
     template: '',
+    behind: 0,
+    straight: true,
   };
   // A branch is known as PR 0 wherever a PR is named.
   w.files[`acme/web#0@${COMMIT}`] = w.look.files!;

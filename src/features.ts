@@ -18,6 +18,7 @@ import { plans } from './plans';
 import { plugins } from './plugins';
 import { questions } from './questions/feature';
 import { readingAids } from './reading-aids/feature';
+import { report } from './report';
 import { service } from './service';
 import { spaces } from './spaces';
 import { stack } from './stack';
@@ -25,6 +26,7 @@ import { stack } from './stack';
 import { start } from './start/index';
 import { terminal } from './terminal';
 import { themes } from './themes';
+import { update } from './update';
 
 /**
  * One line for each feature. A feature itself imports from `feature.ts`, never from here, or neither could load.
@@ -56,6 +58,8 @@ export const FEATURES: Feature[] = [
   pages,
   themes,
   news,
+  report,
+  update,
   readingAids,
   service,
 ];
