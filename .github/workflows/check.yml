@@ -63,7 +63,8 @@ jobs:
         with:
           path: ~/.cache/ms-playwright
           key: webkit-${{ runner.os }}-${{ hashFiles('bun.lock') }}
-      # Takes half a minute. It hung once, and then the whole check waited for it.
+      # Takes half a minute. A download that hangs is asked for again, or the whole check would wait for it.
+      - run: printf 'Acquire::Retries "3";\nAcquire::http::Timeout "20";\n' | sudo tee /etc/apt/apt.conf.d/99-again
       - run: bunx playwright install --with-deps webkit
         timeout-minutes: 4
       # The names come in as a variable, so nothing in them can run.
@@ -90,6 +91,7 @@ jobs:
           persist-credentials: false
       - uses: oven-sh/setup-bun@v2
       - run: bun install --frozen-lockfile
+      - run: printf 'Acquire::Retries "3";\nAcquire::http::Timeout "20";\n' | sudo tee /etc/apt/apt.conf.d/99-again
       - run: sudo apt-get update -qq && sudo apt-get install -y -qq --no-install-recommends libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev
         timeout-minutes: 4
       - uses: Swatinem/rust-cache@v2
