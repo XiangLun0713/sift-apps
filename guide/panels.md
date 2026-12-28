@@ -5,6 +5,7 @@ group: Make it yours
 place: none
 keys: [layouts, foldLeft, foldBottom]
 needs: []
+words: [sidebar, columns, move, resize, hide, sections]
 ---
 When you want to see other things, or fewer.
 

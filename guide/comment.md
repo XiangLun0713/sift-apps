@@ -5,6 +5,7 @@ group: Review
 place: code
 keys: [comment, edit, confirm]
 needs: []
+words: [reply, feedback, suggest, remark]
 ---
 When you want to say something about the code.
 

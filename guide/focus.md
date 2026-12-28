@@ -5,6 +5,7 @@ group: Review
 place: none
 keys: [focus, nextPr, close]
 needs: []
+words: [full screen, distraction, zen, timer]
 ---
 When you want to work through a set without looking at the list.
 

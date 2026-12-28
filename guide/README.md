@@ -10,6 +10,7 @@ group: Review
 place: stack/layers
 keys: [search, go]
 needs: []
+words: [layers, chain]
 ---
 One sentence that says when you want this.
 
@@ -22,6 +23,7 @@ One sentence that says when you want this.
 - `keys` are names from `src/keys.ts`. In a text, write a key as its name in brackets, such as `[approve]`. The app puts the key there that the user chose.
 - Put in **bold** the name of a button, a page or a setting, letter for letter as it stands on the screen.
 - `needs` are other cards that help first.
+- `words` are up to six others that people may type to find it, in small letters. Leave out what the title and the text say already.
 - At most 90 words. Put what is typed in `backticks`. No pictures, links or history.
 
 Then run `bun run guide`. It says what is wrong with a card, and writes `src/help/cards.json` for the app. When two branches both add a card, run it again after the merge. `bun run check` fails when that file is out of date, or when a feature has no card.

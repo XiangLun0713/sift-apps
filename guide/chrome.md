@@ -5,6 +5,7 @@ group: Connect
 place: page:links/page
 keys: []
 needs: [links]
+words: [browser, add-on, toolbar]
 ---
 When you are on a pull request in Chrome and want to read it in Sift.
 

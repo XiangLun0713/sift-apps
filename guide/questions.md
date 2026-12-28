@@ -5,6 +5,7 @@ group: Review
 place: none
 keys: [questions, keep, comment]
 needs: [claude]
+words: [decide, checklist, what to look at, doubts]
 ---
 When a change needs a decision that only a person can make.
 
