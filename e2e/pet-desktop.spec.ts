@@ -219,3 +219,81 @@ test('it shows on every screen until you choose the main one, and remembers that
   await page.reload();
   await expect.poll(async () => (await told(sift))?.everywhere).toBe(false);
 });
+
+const lastTakes = async (sift: Sift) => (await sift.calls('pet_takes')).at(-1)?.takes ?? false;
+/** Says something, as it does when you press the pet. It hops, and its words open beside it. */
+async function speak(sift: Sift) {
+  await sift.page.evaluate((now) => window.__fake.fire('pet', now), { ...MADE_UP, stays: true, says: 2 });
+  await expect(pet(sift).getByRole('status')).toBeVisible();
+}
+
+test('after a press near its feet, a quick move to its words gets the next press', async ({ sift, page }) => {
+  await openDesk(sift, { ...MADE_UP, text: '', says: 0, stays: true });
+  await point(sift, 700, 100);
+  const box = (await pet(sift).boundingBox())!;
+  const feet = [box.x + box.width / 2, box.y + box.height - 4] as const;
+  await point(sift, ...feet);
+  await expect.poll(() => lastTakes(sift)).toBe(true);
+  await speak(sift);
+  // It hops off the pointer and lands under it again.
+  for (let n = 0; n < 20; n++) await page.clock.runFor(80);
+  await expect(pet(sift)).toHaveAttribute('data-does', /sit|sleep|wave/);
+  await expect.poll(() => lastTakes(sift)).toBe(true);
+  // A second press on the pet reaches it too, and then the pointer goes over the gap between two looks.
+  const close = (await pet(sift).getByRole('button', { name: 'Close' }).boundingBox())!;
+  await point(sift, close.x + close.width / 2, close.y + close.height / 2);
+  await expect.poll(() => lastTakes(sift)).toBe(true);
+});
+
+test('a press right beside the pet or its words goes to the app below', async ({ sift, page }) => {
+  await openDesk(sift, { ...MADE_UP, text: '', says: 0, stays: true });
+  const beside = async (what: string) => {
+    const b = (await page.locator(what).boundingBox())!;
+    for (const [x, y] of [
+      [b.x - 3, b.y + b.height / 2],
+      [b.x + b.width + 3, b.y + b.height / 2],
+      [b.x + b.width / 2, b.y - 3],
+    ] as const) {
+      await point(sift, x, y);
+      await page.clock.runFor(300);
+      expect(await lastTakes(sift), `${what} at ${x}, ${y}`).toBe(false);
+    }
+  };
+  await beside('.pet button');
+  await speak(sift);
+  await page.clock.runFor(3_000);
+  await beside('.pet > button');
+  await beside('.petbubble');
+});
+
+test('near the pet it looks more often, but only while the pointer moves', async ({ sift, page }) => {
+  await openDesk(sift, { ...MADE_UP, stays: true });
+  await point(sift, 700, 100);
+  const looksIn = async (ms: number) => {
+    const before = await looks(sift);
+    await page.clock.runFor(ms);
+    return (await looks(sift)) - before;
+  };
+  await page.clock.runFor(400);
+  const b = (await page.locator('.petbubble').boundingBox())!;
+  await point(sift, b.x + 10, b.y - 60);
+  await page.clock.runFor(400);
+  expect(await looksIn(800)).toBeLessThanOrEqual(11);
+  expect(await lastTakes(sift)).toBe(false);
+  // It comes closer, and is on the words well before the next regular look.
+  await page.evaluate(
+    ([x, y]) => {
+      window.__fake.world.pet.pointer = [x!, y!];
+    },
+    [b.x + 12, b.y - 40],
+  );
+  await page.clock.runFor(80);
+  await page.evaluate(
+    ([x, y]) => {
+      window.__fake.world.pet.pointer = [x!, y!];
+    },
+    [b.x + 20, b.y + 20],
+  );
+  await page.clock.runFor(25);
+  await expect.poll(() => lastTakes(sift)).toBe(true);
+});
