@@ -131,6 +131,15 @@ test('the day shows when Sift looks, and says that it does not look at all in qu
   await expect(beside(sift)).toContainText('none out of sight.');
 });
 
+test('with every hour off the day says that Sift checks only when you ask', async ({ sift }) => {
+  await sift.open((w) => {
+    w.settings.sync.week = w.settings.sync.week.map((hours) => hours.map(() => 0));
+  });
+  await sift.settings('Sync and alerts');
+  await expect(beside(sift)).toContainText('Sift checks only when you ask.');
+  await expect(beside(sift)).not.toContainText('Quiet from');
+});
+
 test('taking a rule away changes the rating of the made-up change', async ({ sift }) => {
   await sift.open();
   await sift.settings('Risk');

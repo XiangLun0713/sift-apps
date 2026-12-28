@@ -31,6 +31,7 @@ export function Day({ times, now }: { times: Times; now: number }) {
   const away = outOfSight(times)[day]!;
   const quiet = quietIn(today);
   const drawn = [...times.week, away];
+  const never = times.week.every((hours) => !hours.some(Boolean));
   return (
     <Shows name={`Today, ${NAMES[day]}`}>
       <Drawing className="day">
@@ -39,12 +40,16 @@ export function Day({ times, now }: { times: Times; now: number }) {
         <Scale />
       </Drawing>
       <p>
-        {about(checksIn(today))} in sight, {checksIn(away) || 'none'} out of sight.
+        {never
+          ? 'Sift checks only when you ask.'
+          : `${about(checksIn(today))} in sight, ${checksIn(away) || 'none'} out of sight.`}
       </p>
       <p className="mid">
-        {quiet.length
-          ? `Quiet from ${and(quiet)}. Sift does not look at GitHub at all then.`
-          : 'No quiet hours today. In a quiet hour Sift does not look at GitHub at all.'}
+        {never
+          ? 'By itself it does not look at GitHub at all.'
+          : quiet.length
+            ? `Quiet from ${and(quiet)}. Sift does not look at GitHub at all then.`
+            : 'No quiet hours today. In a quiet hour Sift does not look at GitHub at all.'}
       </p>
       <h3>The week</h3>
       <Drawing className="day">
