@@ -50,7 +50,7 @@ export function CardView({ card, way, onCard }: Props) {
       {scene && <Show key={card.id} scene={scene} />}
       {card.needs.length > 0 && (
         <p className="first">
-          <span className="mid">Helps first</span>
+          <span className="mid">Read first</span>
           {card.needs.map((id) => (
             <button type="button" key={id} className="btn sm bare" onClick={() => onCard(id)}>
               {cardOf(id)!.title}

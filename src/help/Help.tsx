@@ -6,6 +6,7 @@ import type { Card } from './card';
 import { CardView } from './CardView';
 import { cardOf, CARDS, cardsFor, GROUPED, keysFor } from './find';
 import { KeyRow, KeySet } from './KeySet';
+import { Left } from './Left';
 import { nextTip } from './tried';
 import { wayTo } from './way';
 import './help.css';
@@ -102,6 +103,7 @@ export function Help({ sift, features, keys, onClose }: Props) {
         <div className="how-to" ref={body}>
           <nav className="helplist scroll" aria-label="Cards">
             {found.byKey && keyRows}
+            {!typed && <Left sift={sift} />}
             {typed ? (
               <ul>{cards.map(row)}</ul>
             ) : (

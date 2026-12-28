@@ -221,3 +221,23 @@
     grid-area: 3 / 1;
   }
 }
+
+/* A tick is a shape and a word for who can't see it, never a colour. */
+.leftover li {
+  display: flex;
+  gap: var(--space-2);
+  padding: var(--space-half) var(--space-2);
+}
+.leftover li::before {
+  content: '○';
+}
+.leftover li[data-ok]::before {
+  content: '✓';
+}
+.leftover li[data-ok] {
+  color: var(--mid);
+}
+.leftover .btn {
+  width: auto;
+  margin: var(--space-1) var(--space-2);
+}
