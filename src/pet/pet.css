@@ -8,7 +8,7 @@
   position: fixed;
   z-index: 30;
   width: 24rem;
-  border-radius: 12px;
+  border-radius: var(--radius-large);
   box-shadow: var(--shadow);
 }
 .petw:not(.float) {
@@ -26,13 +26,13 @@
 .peth {
   display: flex;
   align-items: center;
-  gap: 4px;
-  padding: 4px 5px 0;
+  gap: var(--space-1);
+  padding: var(--space-1) var(--space-1) 0;
 }
 .petgrip {
   flex: 1;
   padding: 0.35em 0.8em;
-  border-radius: 7px;
+  border-radius: var(--radius-medium);
   font-weight: 600;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -55,7 +55,7 @@
 /* The words change, the size does not. */
 .pettalk {
   height: 5.4rem;
-  padding: 8px 14px;
+  padding: var(--space-2) 14px;
   overflow: auto;
   overflow-wrap: anywhere;
 }
@@ -69,7 +69,7 @@
   display: flex;
   flex-wrap: wrap;
   gap: 6px;
-  padding: 0 12px 12px;
+  padding: 0 var(--space-3) var(--space-3);
 }
 .in-list .petasks {
   display: none;
@@ -83,24 +83,25 @@
 
 /* the settings page */
 .petset {
-  margin: 12px 0;
+  margin: var(--space-3) 0;
 }
 .pets {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(6.4rem, 1fr));
-  gap: 7px;
+  gap: var(--space-2);
 }
 .pets button {
   display: grid;
   justify-items: center;
   align-content: end;
-  gap: 7px;
-  padding: 16px 8px 7px;
-  border-radius: 9px;
+  gap: var(--space-2);
+  padding: var(--space-4) var(--space-2) var(--space-2);
+  border-radius: var(--radius-medium);
   background: var(--hover);
 }
 .pets button[aria-pressed='true'] {
   background: var(--sel);
+  --dim: var(--mid);
   box-shadow: inset 0 0 0 1.5px var(--ink);
 }
 .petpic {
@@ -126,7 +127,7 @@
   display: block;
   width: 80px;
   height: 63px;
-  border-radius: 12px;
+  border-radius: var(--radius-large);
   cursor: grab;
   touch-action: none;
   user-select: none;
@@ -140,7 +141,7 @@
   top: -4px;
   right: 0;
   min-width: 20px;
-  padding: 0 5px;
+  padding: 0 var(--space-1);
   border-radius: 10px;
   background: var(--ink);
   color: var(--win);
