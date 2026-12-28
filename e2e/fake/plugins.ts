@@ -43,6 +43,10 @@ export const plugins: Part = (world, { keyOf }) => {
       ],
     });
   };
+  /** Lost when Sift starts again, as in Rust. */
+  const givenUp = new Set<string>();
+  const TOO_LONG = 3;
+  const GAVE_UP = { problem: 'Sift no longer runs it ahead of time.', gaveUp: true };
   return {
     plugins: () => ({
       yours: read().map((p) => ({ ...p, fills: fillsOf(p.code) })),
@@ -76,7 +80,16 @@ export const plugins: Part = (world, { keyOf }) => {
     // One with "slow" in its code gets through two PRs before the round is over.
     run_plugin_on_all: (a) => {
       const code = a.code as string;
-      return (a.prs as Asked[]).map((pr, i) => (code.includes('slow') && i > 1 ? null : run(code, pr)));
+      let slow = 0;
+      return (a.prs as Asked[]).map((pr, i) => {
+        if (givenUp.has(code)) return GAVE_UP;
+        if (code.includes('slow') && i > 1) return null;
+        const said = run(code, pr);
+        slow = 'problem' in said ? slow + 1 : 0;
+        if (slow < TOO_LONG) return said;
+        givenUp.add(code);
+        return GAVE_UP;
+      });
     },
     open_plugins: () => null,
   };

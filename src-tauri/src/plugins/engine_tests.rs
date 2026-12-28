@@ -126,7 +126,7 @@ fn a_mistake_says_what_and_where() {
 fn every_example_works() {
     let file = |path: &str, added: &[&str]| {
         let at: Vec<_> = (10..).take(added.len()).collect();
-        json!({ "path": path, "added": added, "addedAt": at, "removed": [] })
+        json!({ "path": path, "added": added, "addedAt": at, "removed": [], "linesMissing": false })
     };
     let pr = json!({ "id": 7, "title": "Tidy", "files": [
         file("src/a.ts", &["const now = Date.now();", "debugger;"]),
@@ -134,18 +134,19 @@ fn every_example_works() {
         file("package.json", &[]),
     ] });
     let none = json!({ "id": 8, "title": "Nothing", "files": [] });
+    use Place::*;
     let mut filled = Vec::new();
-    for (name, code, place) in crate::plugins::EXAMPLES {
-        assert_eq!(run_here(code, NO_PR).unwrap().fills, [place], "{name}");
+    for (name, code, places) in crate::plugins::EXAMPLES {
+        assert_eq!(run_here(code, NO_PR).unwrap().fills, places, "{name}");
         let said = run_here(code, &pr.to_string()).unwrap().fit(&pr);
         assert_eq!(said.problems, Vec::<String>::new(), "{name}");
         let added = [&said.panel, &said.brief, &said.comments, &said.log].map(Vec::len);
         let all = added.iter().sum::<usize>() + said.list.len() + said.code.len();
         assert!(all > 0, "{name}");
+        assert_eq!(said.list.is_empty(), !places.contains(&List), "{name}");
         assert!(run_here(code, &none.to_string()).is_ok(), "{name}");
-        filled.push(place);
+        filled.extend(places);
     }
-    use Place::*;
     for place in [Panel, Brief, Comments, Log, List, Code] {
         assert!(filled.contains(&place), "{place:?} has no example");
     }

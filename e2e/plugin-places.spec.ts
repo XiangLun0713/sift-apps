@@ -1,36 +1,8 @@
-import type { Page } from '@playwright/test';
 import { finder, open as openFar } from './far';
 import { faults } from './faults';
-import { expect, type Sift, test } from './sift';
+import { ahead, decides, flip, line, type Made, mark, on, row, text, words } from './plugged';
+import { expect, test } from './sift';
 import { many } from './world';
-
-type Says = Record<string, object>;
-type Made = { fills: string[]; says: Says; late?: boolean };
-/** Puts plugins in the folder and turns them on, before Sift starts. */
-async function on(page: Page, plugins: Record<string, Made>) {
-  const all = Object.entries(plugins).map(([name, { fills, says, late }]) => ({
-    name,
-    code: `({ fills: [${fills.map((f) => `'${f}'`).join(', ')}], run: ${late ? 'late' : 'pr => 0'} }) /* says ${JSON.stringify(says)} */`,
-    problem: null,
-  }));
-  await page.addInitScript((made) => {
-    if (sessionStorage.getItem('fake.plugins')) return;
-    sessionStorage.setItem('fake.plugins', JSON.stringify(made));
-    localStorage.setItem('sift.plugins', JSON.stringify(made.map((p) => p.name)));
-  }, all);
-}
-const row = (sift: Sift, title: string) => sift.page.locator('#rows .row', { hasText: title });
-const words = (sift: Sift, title: string) => row(sift, title).locator('.pwords small');
-const mark = (sift: Sift) => sift.diff.locator('.pmark');
-/** Lets a round over all PRs begin. */
-const ahead = (page: Page) => page.clock.runFor(1_000);
-const flip = async (sift: Sift, name: string, to: boolean) => {
-  await sift.settings('Plugins');
-  await sift.brief.getByLabel(`Turn on ${name}`).setChecked(to);
-  await sift.press('Escape');
-};
-const text = (t: string) => ({ text: t });
-const line = (n: number, t: string, path = 'src/auth/token.ts') => ({ path, line: n, text: t });
 
 test('a word of a plugin stands on the row of a PR, in the room that was there, also after a restart', async ({
   sift,
@@ -255,21 +227,6 @@ test('what Sift threw away is told on the page of plugins, for the one you write
   await expect(sift.brief.locator('.tried').first()).toContainText('no tests, old');
   await expect(sift.brief.locator('p.wrong')).toHaveText(what);
 });
-
-/** What you go by when you decide: the list with its order and risks, the facts, the code, and what you can press. */
-const decides = (page: Page) =>
-  page.evaluate(() => {
-    const copy = document.querySelector('#app')!.cloneNode(true) as HTMLElement;
-    for (const e of copy.querySelectorAll('.pwords, .pmark, .added')) e.remove();
-    const all = (s: string) => [...copy.querySelectorAll(s)];
-    return {
-      rows: all('#rows .grp, #rows .row').map((e) => `${e.querySelector('.grain')?.className} ${e.textContent}`),
-      sorts: all('#lhead option').map((e) => e.textContent),
-      brief: all('#brief')[0]?.textContent,
-      code: all('#diff .l2').map((e) => e.textContent),
-      actions: all('#act button').map((e) => `${e.className} ${e.hasAttribute('disabled')} ${e.textContent}`),
-    };
-  });
 
 test('a plugin that asks for more than a place changes nothing you decide by', async ({ sift, page }) => {
   await on(page, {

@@ -34,7 +34,7 @@ const STACK: usize = 512 << 10;
 const MOST_OUT: u64 = 4 << 20;
 
 /// Goes up when the same plugin could say something else about the same PR, so that kept answers are not used again.
-pub const VERSION: u32 = 2;
+pub const VERSION: u32 = 3;
 /// What a plugin gets in place of a PR when it is only asked which places it fills.
 const NO_PR: &str = "null";
 const LETTERS: usize = 300;
@@ -52,6 +52,11 @@ pub type Answer = Result<Adds, String>;
 /// Whether it would say the same next time. A busy Mac can stop a plugin that is fine.
 pub fn is_final<T>(said: &Result<T, String>) -> bool {
     !matches!(said, Err(why) if [TOO_LONG, TOO_BIG, NO_ANSWER, NO_WALL].contains(&&**why) || why.starts_with(NO_START))
+}
+
+/// Whether it ran out of time on this PR.
+pub fn ran_out<T>(said: &Result<T, String>) -> bool {
+    matches!(said, Err(why) if why == TOO_LONG)
 }
 
 /// What went wrong, with the line in the plugin when the engine knows it.
