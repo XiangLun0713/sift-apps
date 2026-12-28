@@ -84,6 +84,7 @@ export const open = feature({
   actions: (_, own) => [
     own.stacking.canPrs && {
       name: 'Make a stack from open PRs',
+      tool: 'stack',
       group: 'act',
       also: 'create stacked pull request layers chain',
       run: own.stacking.fromPrs,

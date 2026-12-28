@@ -9,7 +9,8 @@ function open({ shell, layout }: Sift, tool: ToolId, button: string) {
   layout.turn('brief');
   onceDrawn(() => {
     const at = document.querySelector<HTMLElement>(`#brief ${button}`);
-    if (!at) return;
+    // You can be in ⌘K again by now, and the cursor stays where you are.
+    if (!at || document.querySelector('dialog[open]')) return;
     const shut = at.closest('details')?.open === false || at.getAttribute('aria-expanded') === 'false';
     if (shut) at.click();
     at.focus({ preventScroll: true });

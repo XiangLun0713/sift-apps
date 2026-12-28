@@ -51,13 +51,13 @@ test('a change of one line has 5 things to press, and 7 when you have PRs of you
   await sift.start(noneOfMine);
   await sift.pick('Tidy the docs');
   await less(sift).locator('..').getByRole('button', { name: 'Close' }).click();
-  const all = await pressable(page);
-  expect(all.length, all.join('\n')).toBeLessThanOrEqual(5);
+  // While the code is drawn, the name of its file is there a moment longer.
+  await expect.poll(() => pressable(page)).toHaveLength(5);
   // The switch between the two lists, of which one had nothing.
   await sift.news((w) => {
     w.queue.queue.mine = [{ ...w.queue.queue.asked[0]!, number: 91, author: { login: 'robin' } }] as never;
   });
-  await expect.poll(async () => (await pressable(page)).length).toBe(all.length + 2);
+  await expect.poll(async () => (await pressable(page)).length).toBe(7);
 });
 
 test('the facts are there with nothing pinned, also when they are bad', async ({ sift, page }) => {
@@ -170,10 +170,28 @@ test('a pin puts a tool on screen and takes it off again, with the keyboard only
   await expect(files).toBeVisible();
 });
 
+test('a new version, and what it brought, reach someone with a calm screen', async ({ sift, page }) => {
+  await page.addInitScript(() => localStorage.setItem('sift.news', '0'));
+  await sift.start((w) => {
+    w.updates.now.ready = '1.3';
+  });
+  await sift.pick('Change sign-in');
+  await expect(page.locator('#bar').getByRole('button', { name: 'Restart for 1.3' })).toBeVisible();
+  await sift.press('Meta+k');
+  await pal(sift).locator('.o', { hasText: "See what's new in Sift" }).click();
+  await expect(sift.brief.locator('h1')).toBeVisible();
+  await sift.press('Escape');
+  await sift.press('Meta+k');
+  await expect(pal(sift).getByText("See what's new in Sift")).toHaveCount(0);
+});
+
 test('everything can be pinned and put away in one step', async ({ sift, page }) => {
   await sift.start();
   await sift.pick('Change sign-in');
   await expect(sift.brief.getByText('Who else uses it')).toBeVisible();
+  // The name of the file goes once the code is at its first line.
+  await page.clock.runFor(1000);
+  await expect.poll(() => pressable(page)).not.toContain('token.ts');
   const before = await pressable(page);
   for (const name of ['Pin all tools', 'Unpin all tools']) {
     await sift.press('Meta+k');
