@@ -38,6 +38,7 @@ export function useHandover(on: boolean, notices: Sift['notices']) {
       ask: () => void api.goToTerminal().catch((e: unknown) => fail(String(e))),
       /** The terminal went away while the keyboard was in it. */
       ends: () => be('ends', PAUSE),
+      /** The keyboard is in it. */
       here: () => be('here'),
       /** Whether this key was not for Sift. */
       takes(e: KeyboardEvent) {
@@ -61,13 +62,9 @@ export function useHandover(on: boolean, notices: Sift['notices']) {
 
   useEffect(() => {
     if (!on) return;
-    // The keyboard has left this page, so it is there.
-    const left = (e: FocusEvent) => e.target === window && hand.here();
-    addEventListener('blur', left);
     addEventListener('pointerdown', hand.click, true);
     return () => {
       hand.here();
-      removeEventListener('blur', left);
       removeEventListener('pointerdown', hand.click, true);
     };
   }, [on, hand]);

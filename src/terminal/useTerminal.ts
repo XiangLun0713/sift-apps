@@ -113,6 +113,7 @@ export function useTerminal(sift: Sift) {
   }, [on, soon, hand]);
 
   const heard = (what: string) => {
+    if (what === 'there') return hand.here();
     if (what === 'gone') return hand.ends();
     left.current = performance.now();
     if (what === 'search') sheet.setPanel('search');

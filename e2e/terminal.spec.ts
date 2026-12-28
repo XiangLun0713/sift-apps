@@ -16,7 +16,7 @@ const opened = async (sift: Sift, page: Page) => {
   await expect(box(page)).toBeVisible();
   await shows(sift, true);
   await expect.poll(() => sift.calls('go_to_terminal')).toHaveLength(1);
-  await page.evaluate(() => dispatchEvent(new Event('blur')));
+  await page.evaluate(() => window.__fake.fire('terminal', 'there'));
 };
 const asked = async (sift: Sift) => (await sift.calls('go_to_terminal')).map((c) => c.on);
 
@@ -75,9 +75,11 @@ test('until the keyboard is in the terminal, no key acts in Sift', async ({ sift
   await expect(page.locator('textarea')).toHaveCount(0);
   await expect(sift.toast).not.toHaveClass(/on/);
   // It never came. What you still type is not for Sift, until you stop for a moment.
-  await page.clock.runFor(1500);
+  for (const key of ['a', 'a', 'a', 'a', 'a']) {
+    await sift.press(key);
+    await page.clock.runFor(300);
+  }
   await expect(sift.toast).toContainText('The terminal did not open');
-  await sift.press('a');
   await page.clock.runFor(6000);
   expect(await asked(sift)).toEqual([true, false]);
   expect(await sift.calls('review')).toEqual([]);
@@ -121,10 +123,10 @@ test('⌘K and the number of its panel go there too, and say so while it is off'
   await sift.type('go to terminal');
   await sift.press('Enter');
   await expect.poll(() => asked(sift)).toEqual([true]);
-  await page.evaluate(() => dispatchEvent(new Event('blur')));
+  await page.evaluate(() => window.__fake.fire('terminal', 'there'));
   await sift.press('4');
   await expect.poll(() => asked(sift)).toEqual([true, true]);
-  await page.evaluate(() => dispatchEvent(new Event('blur')));
+  await page.evaluate(() => window.__fake.fire('terminal', 'there'));
   await sift.settings('Plugins');
   await page.locator('[data-part="terminal/panel"]').getByRole('button', { name: 'Open its settings' }).click();
   await sift.brief.getByRole('checkbox', { name: 'Terminal' }).click();

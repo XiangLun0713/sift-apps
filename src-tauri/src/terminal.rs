@@ -146,6 +146,12 @@ fn look(app: &AppHandle) {
     });
 }
 
+/// Every key the main page still got came before this word, so it knows when the next one is its own again.
+fn hand_keys(app: &AppHandle) -> tauri::Result<()> {
+    stand::give_keys(app, WINDOW)?;
+    app.emit_to("main", "terminal", "there")
+}
+
 /// The keyboard goes back without you asking for it. The main page is told first, because you may still be typing, and a
 /// letter of a command could be a key of Sift.
 fn take_keys(app: &AppHandle) {
@@ -205,7 +211,7 @@ fn open(app: &AppHandle) {
         }
         let _ = settle(&app);
         if keys {
-            let _ = stand::give_keys(&app, WINDOW);
+            let _ = hand_keys(&app);
         }
     });
 }
@@ -279,7 +285,7 @@ fn go_to_terminal(app: AppHandle, terminal: State<'_, Terminal>, on: bool) -> Re
         !now.keys
     };
     if stands {
-        stand::give_keys(&app, WINDOW).map_err(|e| e.to_string())?;
+        hand_keys(&app).map_err(|e| e.to_string())?;
     }
     Ok(())
 }
