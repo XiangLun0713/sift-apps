@@ -23,6 +23,7 @@ import { solid } from './api/solid';
 import { stack } from './api/stack';
 import { talking } from './api/talking';
 import { terminal } from './api/terminal';
+import { updates } from './api/updates';
 import { uses } from './api/uses';
 import { weigh } from './api/weigh';
 import { work } from './api/work';
@@ -46,6 +47,7 @@ export { type PrRef, refFrom, refOf } from './api/ref';
 export type { Status } from './api/sift';
 export type { Stack, StackLayer } from './api/stack';
 export type { Extra, Reaction, Remark } from './api/talking';
+export type { Updates } from './api/updates';
 export type { Found, Use } from './api/uses';
 export type { Answer, Answers, Rating, Truer, Weighed } from './api/weigh';
 export type { Mark, StoredDrafts } from './api/work';
@@ -75,6 +77,7 @@ export const api = {
   ...stack,
   ...talking,
   ...terminal,
+  ...updates,
   ...uses,
   ...weigh,
   ...work,

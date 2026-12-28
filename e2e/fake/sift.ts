@@ -19,7 +19,5 @@ export const sift: Part = (world) => {
     test_alert: () => null,
     set_at_login: () => null,
     set_waiting: () => null,
-    newer_version: () => null,
-    install_update: () => null,
   };
 };

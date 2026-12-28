@@ -3200,6 +3200,7 @@ dependencies = [
  "portable-pty",
  "rquickjs",
  "rusqlite",
+ "semver",
  "serde",
  "serde_json",
  "sha2",

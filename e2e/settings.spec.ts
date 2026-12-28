@@ -5,7 +5,7 @@ const names = (sift: Sift) => sift.page.locator('#rows .row');
 const title = (sift: Sift) => sift.brief.locator('h1');
 const setting = (sift: Sift, name: string) => sift.brief.locator(`[data-setting="${name}"]`);
 const PAGES = {
-  Experience: ['Appearance', 'Pet', 'Keyboard', "What's new"],
+  Experience: ['Appearance', 'Pet', 'Keyboard', "What's new", 'Updates'],
   Work: ['Repositories', 'Sync and alerts', 'Risk', 'Comments', 'Your judgement', 'Asked and given'],
   Connections: ['Claude', 'AI sessions', 'Plugins', 'Marketplace', 'Terminal', 'Links'],
 };

@@ -92,6 +92,7 @@ fn main() {
         .manage(code::Trees::default())
         .manage(pet::Now::default())
         .manage(terminal::Terminal::default())
+        .manage(update::Updates::default())
         .register_uri_scheme_protocol(terminal::WINDOW, terminal::serve::page)
         .invoke_handler(commands::run)
         .on_window_event(|window, event| {
@@ -101,6 +102,7 @@ fn main() {
             }
         })
         .setup(|app| {
+            update::begin(app.handle());
             let dir = app.path().app_data_dir()?;
             std::fs::create_dir_all(&dir)?;
             let store = Store::open(&dir.join("sift.db"))?;
@@ -130,6 +132,7 @@ fn main() {
             notify::setup(move |pr, later| from_alert(&handle, pr, later));
             poll::start(app.handle().clone());
             mcp::watch(app.handle().clone());
+            update::start(app.handle().clone());
             let has = |arg: &str| std::env::args().any(|a| a == arg);
             log(
                 app.handle(),
