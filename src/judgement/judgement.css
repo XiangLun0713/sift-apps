@@ -1,5 +1,5 @@
 .judge {
-  padding: 4px 24px 40px;
+  padding: var(--space-1) var(--space-6) 40px;
   max-width: 60rem;
 }
 .judge > section {
@@ -13,12 +13,12 @@
   display: grid;
   gap: 6px;
   justify-items: start;
-  padding: 12px 0;
+  padding: var(--space-3) 0;
   border-top: 1px solid var(--line);
   overflow-wrap: anywhere;
 }
 .scars .scr {
-  margin-top: 12px;
+  margin-top: var(--space-3);
 }
 .scars button {
   text-align: left;
@@ -32,8 +32,8 @@
 }
 .scr > code {
   font: var(--code) / 1.5 var(--mono);
-  padding: 2px 7px;
-  border-radius: 5px;
+  padding: var(--space-half) var(--space-2);
+  border-radius: var(--radius-small);
   background: var(--hover);
 }
 .scr > div:last-child {
@@ -43,8 +43,8 @@
 .tried {
   display: flex;
   flex-wrap: wrap;
-  gap: 5px;
-  font-size: 0.92rem;
+  gap: var(--space-1);
+  font-size: var(--type-note-size);
 }
 .tried > * {
   padding: 0.15em 0.6em;
@@ -53,6 +53,7 @@
 }
 .tried > button:hover {
   background: var(--sel);
+  --dim: var(--mid);
 }
 .tastes {
   margin: 10px 0 14px;
@@ -61,7 +62,7 @@
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
   align-items: start;
-  gap: 8px;
+  gap: var(--space-2);
   padding: 6px 0;
   border-top: 1px solid var(--hair);
 }
@@ -72,8 +73,8 @@
   color: inherit;
   background: none;
   border: 0;
-  border-radius: 5px;
-  padding: 2px 4px;
+  border-radius: var(--radius-small);
+  padding: var(--space-half) var(--space-1);
   resize: none;
   field-sizing: content;
 }
@@ -85,10 +86,10 @@
   border-top: 1px solid var(--hair);
 }
 .taste .skim {
-  margin: 2px 0 8px;
+  margin: var(--space-half) 0 var(--space-2);
 }
 .taste .advice {
-  font: 1.05rem / 1.42 var(--serif);
+  font: var(--type-claude-size) / 1.42 var(--serif);
 }
 .taste .picks {
   display: flex;
@@ -101,7 +102,7 @@
   font: inherit;
 }
 .sheet.script fieldset.seg {
-  margin: 12px 0 0 calc(11em + 12px);
+  margin: var(--space-3) 0 0 calc(11em + var(--space-3));
   border: 0;
   max-width: 100%;
 }

@@ -1,5 +1,5 @@
 .score b {
-  font-size: 1.85rem;
+  font-size: var(--type-large-size);
   font-weight: 600;
   letter-spacing: -0.02em;
   font-variant-numeric: tabular-nums;
@@ -10,8 +10,8 @@
 .dots2 {
   display: flex;
   flex-wrap: wrap;
-  gap: 5px;
-  margin: 8px 0 12px;
+  gap: var(--space-1);
+  margin: var(--space-2) 0 var(--space-3);
 }
 .dots2 i {
   width: 1rem;
@@ -33,7 +33,7 @@
   text-align: left;
 }
 .guesses :is(th, td) {
-  padding: 6px 12px 6px 0;
+  padding: 6px var(--space-3) 6px 0;
   border-bottom: 1px solid var(--line);
 }
 .guesses .wrong td:nth-child(2) {

@@ -6,7 +6,7 @@
 }
 .petmaker {
   max-width: 46rem;
-  padding: 20px 24px 28px;
+  padding: var(--space-5) var(--space-6) 28px;
 }
 .petmaker .seg {
   flex-wrap: wrap;
@@ -18,8 +18,8 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 16px 32px;
-  padding: 22px 8px 24px;
+  gap: var(--space-4) var(--space-8);
+  padding: 22px var(--space-2) var(--space-6);
 }
 .petshow > div:first-child {
   width: 150px;
@@ -37,7 +37,7 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 9px;
+  gap: var(--space-2);
   margin: 0;
   padding: 0;
   border: 0;
@@ -55,22 +55,22 @@
 .inks input {
   width: 44px;
   height: 30px;
-  padding: 2px;
+  padding: var(--space-half);
   border: 1px solid var(--line);
-  border-radius: 8px;
+  border-radius: var(--radius-medium);
   background: var(--raise);
 }
 .draw {
   display: grid;
-  gap: 11px;
+  gap: var(--space-3);
   max-width: 36rem;
-  margin-top: 16px;
+  margin-top: var(--space-4);
 }
 .draw .petasks {
   padding: 0;
 }
 .drawgrid {
-  border-radius: 9px;
+  border-radius: var(--radius-medium);
   box-shadow: 0 0 0 1px var(--line);
   overflow: hidden;
   cursor: crosshair;
@@ -91,5 +91,5 @@
 }
 .petsaid {
   min-height: 1.45em;
-  margin-top: 8px;
+  margin-top: var(--space-2);
 }

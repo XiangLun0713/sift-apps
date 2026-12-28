@@ -1,30 +1,30 @@
 .ways p {
   display: flex;
   gap: 0.6em;
-  padding: 5px 0;
+  padding: var(--space-1) 0;
   white-space: nowrap;
 }
 .why2.qa p + p {
-  margin-top: 3px;
+  margin-top: var(--space-1);
 }
 .why2.qa b {
   font-weight: 600;
 }
 .why2.qa .own {
-  font: 1rem / 1.42 var(--sans);
+  font: var(--type-body-size) / 1.42 var(--sans);
 }
 .why2.qa .bot {
   display: flex;
   flex-wrap: wrap;
-  gap: 4px;
-  margin-top: 7px;
+  gap: var(--space-1);
+  margin-top: var(--space-2);
   font-family: var(--sans);
 }
 .why2.qa.at {
   background: var(--raise);
   color: var(--ink);
   border-left-color: transparent;
-  border-radius: 8px;
+  border-radius: var(--radius-medium);
   box-shadow: 0 0 0 2px var(--ink);
 }
 .why2.qa[data-answer]:not(.at) {
@@ -42,8 +42,8 @@
   display: block;
   width: calc(100% + 20px);
   margin: 0 -10px;
-  padding: 5px 10px;
-  border-radius: 8px;
+  padding: var(--space-1) 10px;
+  border-radius: var(--radius-medium);
   text-align: start;
 }
 .ways p button {
