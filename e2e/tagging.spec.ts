@@ -76,9 +76,6 @@ test('tag: finds the PRs with a word of a plugin, on this Mac alone, and nothing
 }) => {
   await on(page, { Tagging: TAGGING });
   await sift.open();
-  // A search that is open already gets what a plugin says later.
-  await expect(await search(sift, 'tag:big')).toHaveCount(0);
-  await expect(sift.dialog('Search')).toContainText('A tag is a word that a plugin puts in the list');
   await ahead(page);
   await expect(await search(sift, 'tag:big')).toHaveText([
     /Add a long table/,
@@ -108,6 +105,28 @@ test('tag: finds the PRs with a word of a plugin, on this Mac alone, and nothing
   await flip(sift, 'Tagging', false);
   await expect(page.locator('.pwords')).toHaveCount(0);
   await expect(await search(sift, 'tag:docs')).toHaveCount(0);
+});
+
+test('a search that is open gets what a plugin says later', async ({ sift, page }) => {
+  await on(page, { Tagging: TAGGING });
+  // Its turn has not come yet, however long that takes.
+  await sift.open((w) => {
+    w.answers.run_plugin_on_all = [];
+  });
+  await ahead(page);
+  await expect(await search(sift, 'tag:big')).toHaveCount(0);
+  await expect(sift.dialog('Search')).toContainText('A tag is a word that a plugin puts in the list');
+  await sift.news((w) => {
+    delete w.answers.run_plugin_on_all;
+    // A push to one of them starts the next round, over all that have no answer.
+    w.queue.queue.asked[0]!.headRefOid = 'b'.repeat(40);
+  });
+  await ahead(page);
+  await expect(sift.dialog('Search').locator('.o')).toHaveText([
+    /Add a long table/,
+    /Same number elsewhere/,
+    /My ready change/,
+  ]);
 });
 
 test('tag: finds nothing in a repository where the plugin does not work', async ({ sift, page }) => {
