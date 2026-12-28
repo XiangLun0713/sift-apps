@@ -1,5 +1,6 @@
 import type { Page } from '@playwright/test';
 import { finder, open as openFar } from './far';
+import { faults } from './faults';
 import { expect, type Sift, test } from './sift';
 import { many } from './world';
 
@@ -136,15 +137,23 @@ test('the line you are on shows what plugins say about it, and marks take no lin
   expect(await heights()).toEqual(withMarks);
 });
 
-test('what a plugin says of a line fits a narrow column of code', async ({ sift, page }) => {
+test('what plugins say fits the smallest window with the largest text', async ({ sift, page }) => {
   await page.setViewportSize({ width: 1100, height: 640 });
   await page.addInitScript(() => localStorage.setItem('sift.text', '18'));
-  await on(page, { One: { fills: ['code'], says: { 13: { code: [line(2, 'Not done yet, '.repeat(8))] } } } });
+  const at = { path: 'src/auth/token.ts', line: 2 };
+  const long = [
+    { text: 'Not done yet, '.repeat(8), at },
+    { list: [`src/${'long'.repeat(20)}.ts`], more: 1 },
+  ];
+  const says = { 13: { code: [line(2, 'Not done yet, '.repeat(8))], brief: long, comments: long } };
+  await on(page, { One: { fills: ['code', 'brief', 'comments'], says } });
   await sift.open();
   await sift.pick('Change sign-in');
   await mark(sift).hover();
   const [words, column] = [await mark(sift).locator('div').boundingBox(), await sift.diff.boundingBox()];
   expect(words!.x).toBeGreaterThanOrEqual(column!.x);
+  await expect(page.locator('.added.brief .where')).toBeVisible();
+  expect(await faults(page)).toEqual([]);
 });
 
 const EVERYWHERE: Made = {
