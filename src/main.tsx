@@ -1,4 +1,5 @@
 import { createRoot } from 'react-dom/client';
+import './tokens/tokens.css';
 import './app.css';
 import { DeskPet } from './pet/DeskPet';
 import { Start } from './Start';
