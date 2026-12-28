@@ -1,7 +1,9 @@
 import { useCallback, useLayoutEffect, useMemo, useState } from 'react';
 import { isShut } from '../Diff';
+import { placeOf, stopIds } from '../diff/held';
 import type { LayoutState } from '../panels/useLayout';
 import type { QuestionState } from '../questions/useQuestions';
+import { rowFrom } from '../reading-aids/rows';
 import type { Trail } from '../reading-aids/useTrail';
 import { reviewedAt, toSince } from '../since';
 import { undecided } from '../talk';
@@ -30,7 +32,7 @@ export function useReading(
   const draft = pr && drafts[pr.key];
   /** Goes to a place, and to the part it is in where only one part shows. */
   const goTo = (id: string) => {
-    turn(document.getElementById(id)?.closest('#diff') ? 'code' : 'brief');
+    turn(placeOf(id)?.closest('#diff') ? 'code' : 'brief');
     return scrollTo(id);
   };
   const [folds, setFolds] = useState<Record<string, boolean>>({});
@@ -74,7 +76,7 @@ export function useReading(
   useLayoutEffect(() => {
     if (guide.length) return setPlaces(guide.map((g) => g.id));
     // Without a list every change is a stop, in the order they are on screen.
-    setPlaces([...document.querySelectorAll('#brief .card, #diff [data-stop], #diff .hs')].map((e) => e.id));
+    setPlaces(stopIds());
     // eslint-disable-next-line react-hooks/exhaustive-effect-dependencies -- the places are read from the page, so everything that redraws it counts
   }, [guide, pr, folds, viewed, noteCount, claudes, focus, whole, since, commit, arrived]);
 
@@ -149,9 +151,7 @@ export function useReading(
     if (pr.files[i]!.patch) unfold(path);
     onceDrawn(() => {
       const f = document.getElementById(`f${i}`);
-      const row = at
-        ? [...(f?.querySelectorAll<HTMLElement>('.l2') ?? [])].find((e) => Number(e.dataset.at) >= at)
-        : null;
+      const row = f && at ? rowFrom(f, at) : null;
       if (row) row.id ||= `row${i}-${row.dataset.at}`;
       goTo(row?.id ?? `f${i}`);
     });

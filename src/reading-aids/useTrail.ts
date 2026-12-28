@@ -3,7 +3,7 @@ import type { Pane } from '../app/usePane';
 import type { Rows } from '../app/useRows';
 import type { Scroll } from '../app/useScroll';
 import { isPage } from '../shell/slots';
-import { allRows, firstInView, inView, type LineAt, lineOf, pathOf, rowAt, rowOfStop, textOf } from './rows';
+import { beside, firstInView, inView, type LineAt, lineOf, pathOf, rowAt, rowOfStop, textOf } from './rows';
 
 /** Where you were: what was selected and, in a diff, the line, its words and how far down the column it stood. */
 export type Left = { id: string; at: { line: LineAt; text: string; height: number } | null };
@@ -31,7 +31,7 @@ export function useTrail({ pr, selected }: Rows, { stop, commit, showCode }: Pan
   const row = (): HTMLElement | null => {
     const pane = diff.current;
     if (!pr?.files || !pane || commit) return null;
-    const on = cursor ? rowAt(pr, cursor) : rowOfStop(stop);
+    const on = cursor ? rowAt(pr, cursor, true) : rowOfStop(stop);
     // On its way there it is not in view yet. Later on, you scrolled away from it.
     const arriving = Date.now() - went.current.at < LANDS;
     return on && (arriving || inView(on, pane)) ? on : firstInView(pane);
@@ -74,9 +74,8 @@ export function useTrail({ pr, selected }: Rows, { stop, commit, showCode }: Pan
     const on = row();
     if (!pane || !on || !pr) return;
     showCode();
-    const all = allRows(pane);
     // The first press only shows which line you are on.
-    const next = cursor && rowAt(pr, cursor) === on ? all[all.indexOf(on) + by] : on;
+    const next = cursor && rowAt(pr, cursor, true) === on ? beside(pane, on, by) : on;
     const line = next && lineOf(next, pathOf(next, pr));
     if (!line) return;
     pick(line);

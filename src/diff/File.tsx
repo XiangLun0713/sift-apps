@@ -1,4 +1,4 @@
-import { Fragment, memo, useMemo, useState } from 'react';
+import { Fragment, memo, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Chevron, num } from '../bits';
 import { CHUNK, fillGaps, oldLine, opens, type Range } from '../expand';
 import { excerpt } from '../focus';
@@ -13,6 +13,9 @@ import { type LineAt, lineOf } from '../reading-aids/rows';
 import { kindOf } from '../risk';
 import { type Since, sinceRows } from '../since';
 import { NoteCard, useTalk } from '../talk';
+import { hold, UNDRAWN } from './held';
+import { toPieces, toShown } from './lines';
+import { changed, follow, letGo } from './settle';
 import { type Thread, ThreadBox } from './ThreadBox';
 
 const LABEL = { generated: 'Generated', test: 'Test', doc: 'Docs', code: '' };
@@ -128,10 +131,13 @@ export const File = memo(function File({
   const [text, setText] = useState<string[] | null>(null);
   const [opened, setOpened] = useState<Range[]>([]);
   const [reading, setReading] = useState<'busy' | 'failed' | ''>('');
+  const [drawn, setDrawn] = useState<ReadonlySet<string>>(new Set());
+  const box = useRef<HTMLDivElement>(null);
   const open = async (from: number, to: number | null, way: 'up' | 'down' | 'all') => {
     setReading('busy');
     try {
       const lines = text ?? (await read(f.path)).replace(/\n$/, '').split('\n');
+      letGo(box.current);
       setText(lines);
       setOpened((o) => [...o, opens(from, to ?? lines.length, way)]);
       setReading('');
@@ -166,11 +172,23 @@ export const File = memo(function File({
   );
   const count = (type: Line['type'], all: number) =>
     num(steps ? steps.filter((s) => s.line.type === type).length : all);
+  const shown = useMemo(
+    () => toShown(rows, index, { threads, spots, places, steps: !!steps }),
+    [rows, index, threads, spots, places, steps],
+  );
+  const pieces = useMemo(() => toPieces(shown, drawn), [shown, drawn]);
+  useLayoutEffect(() => (box.current ? follow(box.current) : undefined), []);
+  useLayoutEffect(() => {
+    if (!box.current) return;
+    const add = (keys: string[]) => setDrawn((o) => new Set([...o, ...keys]));
+    hold(box.current, { path: f.path, shown, draw: add });
+    changed(box.current);
+    // eslint-disable-next-line react-hooks/exhaustive-effect-dependencies -- other pieces have other heights
+  }, [f.path, shown, pieces]);
   const plain = /\.(mdx?|json|ya?ml)$/.test(f.path);
   const cut = f.path.lastIndexOf('/') + 1;
-  let inChange = false;
   return (
-    <div className="f" id={`f${index}`}>
+    <div className="f" ref={box} id={`f${index}`}>
       <div className="fh">
         <button type="button" className="fold" aria-expanded={!shut} onClick={() => onFold(f.path)}>
           <Chevron />
@@ -220,54 +238,50 @@ export const File = memo(function File({
             </div>
           )}
           {reading === 'failed' && <div className="hr minus">GitHub did not give this file. Try again.</div>}
-          {rows.map((r, i) => {
-            if ('gap' in r) {
-              inChange = false;
-              return (
-                <Gap
-                  key={`g${r.to ?? i}`}
-                  {...r}
-                  busy={reading === 'busy'}
-                  onOpen={(way) => void open(r.from!, r.to!, way)}
-                />
-              );
-            }
-            const spot = r.right ? r.right.new : `o${r.left!.old || `-${i}`}`;
-            const changed = r.left?.type === '-' || r.right?.type === '+';
-            const starts = changed && !inChange;
-            inChange = changed;
-            const here = r.right && threads.filter((t) => t.line === r.right!.new);
-            const stops = places.filter((x) => x.line === r.right?.new);
-            const inPlace = r.right && places.some((x) => r.right!.new >= x.line && r.right!.new < x.line + x.lines);
-            const mine = spots.filter((s) =>
-              s.side === 'LEFT' ? !steps && s.line === r.left?.old : s.line === r.right?.new,
-            );
-            return (
-              <Fragment key={spot}>
-                {stops.map((x) => (
-                  <QuestionPin key={x.id} stop={x} />
-                ))}
-                <CodeRow
-                  row={r}
-                  id={starts ? `h${index}-${spot}` : undefined}
-                  className={`l2${starts ? ' hs' : ''}${inPlace ? ' r' : ''}`}
-                  plain={plain}
-                  fixedLeft={!!steps || !!r.extra}
-                  guard={(r.right && dots.get(`n${r.right.new}`)) ?? (r.left && dots.get(`o${r.left.old}`))}
-                  gone={r.left?.type === '-' && dots.has(`o${r.left.old}`)}
-                  on={!!cursor && cursor.n === (cursor.side === 'new' ? r.right?.new : r.right ? 0 : r.left?.old)}
-                  names={plain ? undefined : aids?.names}
-                  canGuard={!!aids}
-                />
-                {here?.map((t) => (
-                  <ThreadBox key={t.id} t={t} />
-                ))}
-                {mine.map((s) => (
-                  <NoteCard key={s.id} id={s.id} />
-                ))}
-              </Fragment>
-            );
-          })}
+          {pieces.flatMap(({ from, to, drawn: on }) =>
+            on ? (
+              shown.slice(from, to).map((s) => {
+                const r = s.row;
+                if ('gap' in r)
+                  return (
+                    <Gap
+                      key={s.key}
+                      {...r}
+                      busy={reading === 'busy'}
+                      onOpen={(way) => void open(r.from!, r.to!, way)}
+                    />
+                  );
+                return (
+                  <Fragment key={s.key}>
+                    {s.stops.map((x) => (
+                      <QuestionPin key={x.id} stop={x} />
+                    ))}
+                    <CodeRow
+                      row={r}
+                      name={s.key}
+                      id={s.id}
+                      className={`l2${s.id ? ' hs' : ''}${s.part ? ' r' : ''}`}
+                      plain={plain}
+                      fixedLeft={!!steps || !!r.extra}
+                      guard={(r.right && dots.get(`n${r.right.new}`)) ?? (r.left && dots.get(`o${r.left.old}`))}
+                      gone={r.left?.type === '-' && dots.has(`o${r.left.old}`)}
+                      on={!!cursor && cursor.n === (cursor.side === 'new' ? r.right?.new : r.right ? 0 : r.left?.old)}
+                      names={plain ? undefined : aids?.names}
+                      canGuard={!!aids}
+                    />
+                    {s.threads.map((t) => (
+                      <ThreadBox key={t.id} t={t} />
+                    ))}
+                    {s.notes.map((n) => (
+                      <NoteCard key={n.id} id={n.id} />
+                    ))}
+                  </Fragment>
+                );
+              })
+            ) : (
+              <div key={`u${shown[from]!.key}`} className={UNDRAWN} data-from={from} data-to={to} />
+            ),
+          )}
         </div>
       )}
     </div>

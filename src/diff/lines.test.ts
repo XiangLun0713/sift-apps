@@ -1,0 +1,67 @@
+import { expect, test } from 'bun:test';
+import { type Row, toRows } from '../patch';
+import { PIECE, type Shown, tallness, toPieces, toShown } from './lines';
+
+const NONE = { threads: [], spots: [], places: [], steps: false };
+const added = (n: number) => `@@ -0,0 +1,${n} @@\n${Array.from({ length: n }, (_, i) => `+line ${i + 1}`).join('\n')}`;
+const shown = (n: number) => toShown(toRows(added(n)), 0, NONE);
+const covers = (shownNow: Shown[], drawn: Set<string>) => {
+  const pieces = toPieces(shownNow, drawn);
+  // Every row once, in order.
+  expect(pieces.flatMap((p) => shownNow.slice(p.from, p.to))).toEqual(shownNow);
+  return pieces;
+};
+
+test('a file that nobody came near is all places, and none stands for too many lines', () => {
+  const pieces = covers(shown(100), new Set());
+  expect(pieces.every((p) => !p.drawn && p.to - p.from <= PIECE)).toBe(true);
+  expect(pieces).toHaveLength(3);
+});
+
+test('drawing one piece leaves the others as they were', () => {
+  const all = shown(200);
+  const before = covers(all, new Set());
+  const keys = all.slice(before[2]!.from, before[2]!.to).map((s) => s.key);
+  const after = covers(all, new Set(keys));
+  expect(after.filter((p) => p.drawn)).toEqual([{ ...before[2]!, drawn: true }]);
+  expect(after.filter((p) => !p.drawn)).toEqual(before.filter((_, i) => i !== 2));
+});
+
+test('a line with a comment, a question or a note of yours is always drawn', () => {
+  const thread = { id: 'T', isResolved: false, path: 'a.ts', line: 50, comments: { nodes: [] } };
+  const spot = { id: 'n', path: 'a.ts', line: 60, side: 'RIGHT' as const };
+  const place = { id: 'p', path: 'a.ts', line: 70, lines: 2, why: 'Look.' };
+  const all = toShown(toRows(added(100)), 0, { threads: [thread], spots: [spot], places: [place], steps: false });
+  const on = covers(all, new Set()).filter((p) => p.drawn);
+  expect(on.flatMap((p) => all.slice(p.from, p.to).map((s) => s.key))).toEqual(['50', '60', '70']);
+});
+
+test('a change is a stop where it starts, also when it only removes', () => {
+  const patch = '@@ -1,5 +1,4 @@\n same\n-gone\n same too\n-old\n+new\n+more';
+  expect(toShown(toRows(patch), 3, NONE).flatMap((s) => s.id ?? [])).toEqual(['h3-o2', 'h3-3']);
+});
+
+test('the height of a place grows with the lines that wrap', () => {
+  const sizes = { side: 300, letter: 7, text: 12 };
+  const high = (words: string) => tallness(toShown(toRows(`@@ -0,0 +1 @@\n+${words}`), 0, NONE).slice(1), sizes);
+  expect(high('short')).toBeCloseTo(19.2);
+  expect(high('x'.repeat(60))).toBeCloseTo(38.4);
+  // A deep indent leaves less room.
+  expect(high(`${' '.repeat(16)}${'x'.repeat(60)}`)).toBeGreaterThan(high('x'.repeat(60)));
+});
+
+test('a removed line without a number keeps its name when lines are opened above it', () => {
+  const gone = (words: string) => ({
+    left: { type: '-' as const, old: 0, new: 0, text: words, at: 5 },
+    right: null,
+    at: 5,
+  });
+  const same = { type: ' ' as const, old: 1, new: 1, text: 'same', at: 1 };
+  const names = (rows: Row[]) =>
+    toShown(rows, 0, NONE)
+      .map((s) => s.key)
+      .slice(-2);
+  const two = [gone('one'), gone('two')];
+  expect(new Set(names(two)).size).toBe(2);
+  expect(names([{ left: same, right: same, at: 1 }, ...two])).toEqual(names(two));
+});
