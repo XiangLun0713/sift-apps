@@ -71,6 +71,8 @@ export class Sift {
     for (let i = 0; i < at; i++) await this.press('ArrowDown');
     await this.press('Enter');
     await expect(menu).toHaveCount(0);
+    // The cursor follows the panel a moment later, and would take the next key away from where you go in between.
+    if (choice !== 'Hide' && !choice.startsWith('Fold')) await expect(this.page.locator(':focus')).toContainText(name);
   }
   get toast(): Locator {
     return this.page.locator('#toast');
