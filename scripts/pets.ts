@@ -1,8 +1,9 @@
-/** Every pet, part and pose on one page, in every style, in light and dark: `bun run pets`. */
+/** Every pet, part, pose and sign on one page, in every style, in light and dark: `bun run pets`. */
 import { join } from 'node:path';
 import { createElement as h } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { type Style, STYLE_IDS } from '../src/pet/design';
+import type { Sign } from '../src/pet/jobs';
 import { type Look, PART_IDS, PARTS, STARTERS } from '../src/pet/look';
 import { OLD_STARTERS } from '../src/pet/old';
 import { PetArt } from '../src/pet/PetArt';
@@ -15,11 +16,19 @@ main{padding:16px 24px;background:var(--side);color:var(--ink)}
 section{display:flex;flex-wrap:wrap;gap:36px 24px;margin:32px 0 48px;align-items:end}
 figure{margin:0;text-align:center}figcaption{margin-top:8px}`;
 
-const draw = (look: Look, style: Style, does: Does, says: string, width = 96, way = 'right') =>
+const SIGNS: Sign[] = [
+  { about: 'reviews', count: 4, is: 'plain' },
+  { about: 'reviews', count: 28, is: 'plain' },
+  { about: 'own', count: 1, is: 'bad' },
+  { about: 'own', count: 3, is: 'plain' },
+  { about: 'own', count: 2, is: 'good' },
+  { about: 'clashes', count: 2, is: 'bad' },
+];
+const draw = (look: Look, style: Style, does: Does, says: string, width = 96, way = 'right', sign?: Sign) =>
   h(
     'figure',
     { key: `${look.name} ${says}` },
-    h('div', { 'data-does': does, 'data-way': way, style: { width } }, h(PetArt, { look, style })),
+    h('div', { 'data-does': does, 'data-way': way, style: { width } }, h(PetArt, { look, style, sign })),
     h('figcaption', null, says),
   );
 
@@ -36,6 +45,17 @@ function sheet(style: Style, theme: 'light' | 'dark') {
         DOES.map((does) => draw(pet, style, does, does)),
         draw(pet, style, 'sit', `${pet.name}, left`, 80, 'left'),
         draw(pet, style, 'sit', 'small', 40),
+      ),
+    ),
+    pets.map((pet) =>
+      h(
+        'section',
+        { key: `${pet.id} holds` },
+        SIGNS.map((sign) => draw(pet, style, 'sit', `${sign.count} ${sign.about}, ${sign.is}`, 96, 'right', sign)),
+        draw(pet, style, 'walk', 'walks with it', 96, 'right', SIGNS[0]),
+        draw(pet, style, 'sleep', 'sleeps with it', 96, 'right', SIGNS[0]),
+        draw(pet, style, 'sit', 'to the left', 96, 'left', SIGNS[1]),
+        draw(pet, style, 'sit', 'small', 54, 'left', SIGNS[1]),
       ),
     ),
     PART_IDS.map((part) =>

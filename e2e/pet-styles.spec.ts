@@ -1,0 +1,124 @@
+import type { PetNow } from '../src/api';
+import { fromCode } from '../src/pet/code';
+import { STYLE_IDS } from '../src/pet/design';
+import { type Look, STARTERS } from '../src/pet/look';
+import { toCode as spaceCode } from '../src/spaces/code';
+import { expect, type Sift, test } from './sift';
+
+const maker = (sift: Sift) => sift.diff;
+const button = (sift: Sift, name: string) => maker(sift).getByRole('button', { name, exact: true });
+const styles = (sift: Sift) => maker(sift).getByRole('region', { name: 'Style' });
+const code = (sift: Sift) => maker(sift).getByLabel('Code of this pet').inputValue();
+const NOW: PetNow = {
+  ...{ look: STARTERS[0], others: STARTERS.slice(1), design: 'classic', stays: true },
+  ...{ tells: [], by: 0, says: 0, text: '', opens: false },
+  ...{ theme: 'light', size: 13, everywhere: true, windows: false },
+};
+
+const running = (sift: Sift) => sift.page.evaluate(() => document.getAnimations().length);
+const pets = (sift: Sift, more = '') => sift.page.locator(`.pet${more}`);
+/** Lets time pass until all four of them do this. */
+async function until(sift: Sift, all: string) {
+  for (let i = 0; i < 100 && (await pets(sift, all).count()) < 4; i++) await sift.page.clock.runFor(200);
+  await expect(pets(sift, all)).toHaveCount(4);
+}
+
+for (const style of STYLE_IDS)
+  for (const [does, dice] of [
+    ['sit', 0.5],
+    ['sleep', 0.95],
+  ] as const)
+    test(`nothing about a resting pet runs, but for a small thing now and then: ${style}, ${does}`, async ({
+      sift,
+      page,
+    }) => {
+      // Loaded dice, so that all four rest the same way.
+      await page.addInitScript((n) => {
+        Math.random = () => n;
+      }, dice);
+      await sift.openPet(() => {});
+      await page.evaluate((now) => window.__fake.fire('pet', now), { ...NOW, design: style } satisfies PetNow);
+      await until(sift, `[data-does=${does}]:not([data-tic])`);
+      await expect.poll(() => running(sift)).toBe(0);
+      await until(sift, `[data-does=${does}][data-tic]`);
+      expect(await running(sift)).toBeGreaterThan(0);
+      await until(sift, `[data-does=${does}]:not([data-tic])`);
+      await expect.poll(() => running(sift)).toBe(0);
+    });
+
+test('with less motion a resting pet does not even blink', async ({ sift, page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await sift.openPet(() => {});
+  await page.evaluate((now) => window.__fake.fire('pet', now), { ...NOW, design: 'ink' } satisfies PetNow);
+  await expect(pets(sift)).toHaveCount(4);
+  for (let s = 0; s < 20; s++) {
+    await page.clock.runFor(1_000);
+    expect(await pets(sift, '[data-tic]').count()).toBe(0);
+  }
+  expect(await running(sift)).toBe(0);
+});
+
+test('a style is chosen with the keyboard, keeps the pet, and goes along with its code', async ({ sift, page }) => {
+  await sift.open();
+  await sift.settings('Pet');
+  await button(sift, 'Make a copy').click();
+  await button(sift, 'Coral').click();
+  const before = await code(sift);
+  expect(before).toMatch(/^pet1-/);
+  await styles(sift).getByRole('button', { name: 'Clay' }).focus();
+  await sift.press('Enter');
+  await expect(styles(sift).getByRole('button', { name: 'Clay' })).toHaveAttribute('aria-pressed', 'true');
+  await expect(button(sift, 'Coral')).toHaveAttribute('aria-pressed', 'true');
+  const clay = await code(sift);
+  expect(clay).toMatch(/^pet2-/);
+  await expect(maker(sift)).toContainText('Anyone with Sift 1.2 or newer');
+  await page.reload();
+  await sift.settings('Pet');
+  await expect(styles(sift).getByRole('button', { name: 'Clay' })).toHaveAttribute('aria-pressed', 'true');
+
+  // It keeps its style beside pets of another one, and as a copy.
+  await maker(sift).getByLabel('Code of another pet').fill(clay);
+  await sift.press('Enter');
+  await expect(styles(sift).getByRole('button', { name: 'Clay' })).toHaveAttribute('aria-pressed', 'true');
+  await styles(sift).getByRole('button', { name: 'Classic' }).click();
+  expect((fromCode(await code(sift)) as { body: string }).body).toBe('#f08a72');
+  expect(await code(sift)).toMatch(/^pet1-/);
+});
+
+test('a code from a newer Sift says so', async ({ sift }) => {
+  await sift.open();
+  await sift.settings('Pet');
+  await maker(sift).getByLabel('Code of another pet').fill('pet3-eyJuYW1lIjoiVGVoIn0=');
+  await button(sift, 'Add').click();
+  await expect(maker(sift)).toContainText('This pet comes from a newer Sift');
+});
+
+test('a pet drawn in cells has every style too', async ({ sift }) => {
+  await sift.open();
+  await sift.settings('Pet');
+  await sift.brief.getByRole('button', { name: 'Bebek', exact: true }).click();
+  await button(sift, 'Make a copy').click();
+  for (const name of ['Flat', 'Ink', 'Pixels', 'Clay']) {
+    await styles(sift).getByRole('button', { name }).click();
+    await expect(styles(sift).locator('[aria-pressed=true]')).toHaveText(name);
+    await expect(button(sift, 'Stroke')).toBeVisible();
+  }
+});
+
+test('a pet of a workspace that you add comes in its own style', async ({ sift, page }) => {
+  await sift.open();
+  const mochi = { ...STARTERS[1]!, name: 'Momo', style: 'pixels' } as Look;
+  const shared = spaceCode({ name: 'Zoo', pets: { shown: true, out: true, looks: [mochi] } });
+  await sift.press('Meta+k');
+  await sift.type('save as a work');
+  await sift.press('Enter');
+  const sheet = sift.dialog('Workspaces');
+  await sheet.getByRole('button', { name: 'Add one from a code' }).click();
+  await sheet.getByLabel('Code of a workspace').fill(shared);
+  await sheet.getByRole('button', { name: 'Add', exact: true }).click();
+  await sheet.locator('.spacelist button', { hasText: 'Zoo' }).click();
+  await expect
+    .poll(async () => ((await sift.calls('set_pet')).at(-1)?.pet as PetNow | undefined)?.look)
+    .toMatchObject({ name: 'Momo', style: 'pixels' });
+  expect(await page.evaluate(() => localStorage.getItem('sift.pets.kept'))).toContain('pixels');
+});

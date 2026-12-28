@@ -31,6 +31,9 @@ const COLOURS = { plain: ['#fffaf0', INK], bad: ['#c8382c', '#fff'], good: ['#2f
 /** Where the number stands on each. */
 const AT: Record<Sign['about'], [x: number, y: number]> = { reviews: [0, 8], own: [0, 3.5], clashes: [0, 4.5] };
 
+/** Fills the crack behind the number, or it could not be read. */
+const EDGE = { stroke: COLOURS.bad[0], strokeWidth: 3.5, strokeLinejoin: 'round', paintOrder: 'stroke' } as const;
+
 /** What a pet with a job holds up: how many wait. It is said in words when you press the pet. */
 export function SignArt({ sign: { about, count, is } }: { sign: Sign }) {
   const [paper, ink] = COLOURS[is];
@@ -41,7 +44,15 @@ export function SignArt({ sign: { about, count, is } }: { sign: Sign }) {
         <g fill={paper} stroke={INK} strokeWidth="1.8" strokeLinejoin="round" strokeLinecap="round">
           {THINGS[about]}
         </g>
-        <text x={x} y={y} textAnchor="middle" fill={ink} fontSize="12.5" fontWeight="800">
+        <text
+          x={x}
+          y={y}
+          textAnchor="middle"
+          fill={ink}
+          fontSize="12.5"
+          fontWeight="800"
+          {...(about === 'clashes' && EDGE)}
+        >
           {count > 99 ? '99' : count}
         </text>
       </g>
