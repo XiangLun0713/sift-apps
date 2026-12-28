@@ -1,4 +1,5 @@
 import { merging, mineGroupOf, SORTS, sortsOf } from '../groups';
+import { partsOf } from '../home/parts';
 import type { KeyId } from '../keys';
 import { opening } from '../List';
 import type { Command } from '../Palette';
@@ -31,6 +32,7 @@ export function keysOf(s: Sift): Partial<Record<KeyId, (e: KeyboardEvent) => voi
     },
     go: () => {
       if (rows.stack) moves.select(rows.stack.prs[0]!.key);
+      else moves.openFirst();
     },
     queue: () => moves.show('queue'),
     mine: () => moves.show('mine'),
@@ -98,6 +100,7 @@ export function commandsOf(s: Sift): Command[] {
       claude.ai &&
       (stale || !draft?.claude) && {
         name: stale ? 'Check the draft against the new code' : 'Draft a review with Claude',
+        tool: 'draft',
         group: 'act',
         often: true,
         key: 'draft',
@@ -119,7 +122,14 @@ export function commandsOf(s: Sift): Command[] {
         key: 'merge',
         run: own.openOwn,
       },
-    acts && { name: 'Fix in Claude Code', group: 'act', key: 'handOff', also: 'rex terminal hand', run: own.handOff },
+    acts && {
+      name: 'Fix in Claude Code',
+      tool: 'handOff',
+      group: 'act',
+      key: 'handOff',
+      also: 'rex terminal hand',
+      run: own.handOff,
+    },
     canUpdate &&
       behind && {
         name: `Update the branch from ${behind.base}`,
@@ -149,6 +159,7 @@ export function commandsOf(s: Sift): Command[] {
     canReopen && { name: 'Reopen', group: 'act', key: 'merge', run: own.reopen },
     !!(pr?.reading || (stack && claude.stacks[stack.id])) && {
       name: "Claude's take",
+      tool: 'take',
       group: 'go',
       key: 'take',
       also: 'opinion think',
@@ -158,6 +169,7 @@ export function commandsOf(s: Sift): Command[] {
     },
     pr && {
       name: 'Show the commits',
+      tool: 'commits',
       group: 'go',
       also: 'history',
       run: () => {
@@ -166,7 +178,8 @@ export function commandsOf(s: Sift): Command[] {
         onceDrawn(() => document.querySelector('.commits')?.closest('details')?.scrollIntoView({ block: 'start' }));
       },
     },
-    pr && { name: 'Open on GitHub', group: 'go', key: 'github', run: s.github },
+    ...(pr ? partsOf(s) : []),
+    pr && { name: 'Open on GitHub', tool: 'github', group: 'go', key: 'github', run: s.github },
     pr && { name: 'Mark the file viewed', group: 'act', key: 'viewed', run: reading.viewFile },
     checked.failing.length > 0 && {
       name: pane.log ? 'Close the log' : 'Log of the first failed check',
@@ -193,6 +206,7 @@ export function commandsOf(s: Sift): Command[] {
     view === 'queue' &&
       !!rows.selected && {
         name: 'Snooze, or wake',
+        tool: 'snooze',
         group: 'act',
         often: true,
         key: 'snooze',
@@ -200,11 +214,12 @@ export function commandsOf(s: Sift): Command[] {
         run: s.snooze.askSnooze,
       },
     { name: 'Next place to read', group: 'go', often: true, key: 'nextPlace', run: () => reading.hop(1) },
-    { name: 'Previous place to read', group: 'go', key: 'previousPlace', run: () => reading.hop(-1) },
-    { name: 'Next PR', group: 'go', often: true, key: 'nextPr', run: () => moves.step(1) },
-    { name: 'Previous PR', group: 'go', key: 'previousPr', run: () => moves.step(-1) },
+    { name: 'Previous place to read', tool: 'back', group: 'go', key: 'previousPlace', run: () => reading.hop(-1) },
+    { name: 'Next PR', tool: 'steps', group: 'go', often: true, key: 'nextPr', run: () => moves.step(1) },
+    { name: 'Previous PR', tool: 'steps', group: 'go', key: 'previousPr', run: () => moves.step(-1) },
     {
       name: 'Sort the list',
+      tool: 'sort',
       group: 'act',
       note: SORTS[sorts[view]].toLowerCase(),
       also: 'order risk unblocks guess updated newest oldest smallest largest groups',
@@ -223,14 +238,30 @@ export function commandsOf(s: Sift): Command[] {
       ],
     },
     {
+      name: flats[view] ? 'Put the list in groups' : 'List without groups',
+      tool: 'groups',
+      group: 'act',
+      also: 'flat sections',
+      run: () => setFlats((o) => ({ ...o, [view]: !o[view] })),
+    },
+    {
       name: running ? 'Leave focus mode' : 'Start focus mode',
+      tool: 'focus',
       group: 'act',
       key: 'focus',
       run: running ? moves.leaveFocus : moves.startFocus,
     },
-    { name: 'Sync with GitHub', group: 'act', key: 'sync', also: 'check now refresh reload', run: s.queue.sync },
-    { name: 'Show PRs to review', group: 'go', key: 'queue', run: () => moves.show('queue') },
-    { name: 'Show your PRs', group: 'go', often: true, key: 'mine', run: () => moves.show('mine') },
+    !!rows.selected && { name: 'Go to Home', group: 'go', also: 'start overview summary', run: moves.goHome },
+    {
+      name: 'Sync with GitHub',
+      tool: 'sync',
+      group: 'act',
+      key: 'sync',
+      also: 'check now refresh reload',
+      run: s.queue.sync,
+    },
+    { name: 'Show PRs to review', tool: 'views', group: 'go', key: 'queue', run: () => moves.show('queue') },
+    { name: 'Show your PRs', tool: 'views', group: 'go', often: true, key: 'mine', run: () => moves.show('mine') },
     {
       name: 'Hide or show descriptions',
       group: 'panel',
@@ -239,8 +270,15 @@ export function commandsOf(s: Sift): Command[] {
     },
     { name: 'Hide or show the list', group: 'panel', key: 'list', run: () => flipList(s) },
     { name: 'Switch light and dark', group: 'setting', also: 'theme', run: look.flip },
-    { name: 'Settings', group: 'setting', key: 'settings', also: 'preferences', run: moves.openSettings },
-    { name: 'Show all keys', group: 'go', often: true, key: 'help', run: () => sheet.setPanel('help') },
+    {
+      name: 'Settings',
+      tool: 'settings',
+      group: 'setting',
+      key: 'settings',
+      also: 'preferences',
+      run: moves.openSettings,
+    },
+    { name: 'Show all keys', tool: 'keys', group: 'go', often: true, key: 'help', run: () => sheet.setPanel('help') },
   ];
   return all.filter((c) => !!c);
 }

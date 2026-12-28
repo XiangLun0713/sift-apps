@@ -3,6 +3,7 @@ import { api, type StoredDrafts } from './api';
 import { App } from './App';
 import { useEsc } from './app/useKeys';
 import { type Config, withOwner } from './config';
+import { startCalm } from './home/usePins';
 import { startNews } from './news/useNews';
 import { Setup } from './Setup';
 import { begin } from './start/kept';
@@ -48,6 +49,7 @@ export function Start() {
   const setUp = async (next: Config, look: boolean) => {
     await api.saveSettings(next);
     startNews();
+    startCalm();
     begin(look);
     await enter(next);
   };
