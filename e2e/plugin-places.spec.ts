@@ -9,12 +9,15 @@ test('a word of a plugin stands on the row of a PR, in the room that was there, 
   page,
 }) => {
   await on(page, { 'Test watch': { fills: ['list'], says: { 13: { list: ['no tests'] } } } });
+  // Or on a slow machine the plugin has answered before the first look.
+  await page.clock.pauseAt(new Date('2026-01-07T10:00:00Z'));
   await sift.open();
   const high = () => page.locator('#rows .row').evaluateAll((all) => all.map((e) => e.getBoundingClientRect().height));
   // A row is made anew when its rating arrives, and the old one has no height.
   await expect(row(sift, 'Tidy the docs').locator('.s')).toContainText('docs');
   const before = await high();
   await expect(words(sift, 'Change sign-in')).toHaveCount(0);
+  await page.clock.resume();
   await ahead(page);
   await expect(words(sift, 'Change sign-in')).toHaveText('no tests');
   await expect(words(sift, 'Change sign-in')).toHaveAttribute('title', 'no tests (plugin Test watch)');

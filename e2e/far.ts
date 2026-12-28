@@ -6,6 +6,7 @@ import { HEAD, type World } from './world';
 /** Lines of every length, so that many of them wrap and no height can be guessed exactly. */
 const line = (name: string, i: number) => `const ${name}${i} = make('${'word '.repeat((i * 7) % 13)}', ${i});`;
 export const LINES = 2400;
+export const LONG = 'src/long.ts';
 
 /** A file with four changes of ten lines each, which take the place of ten others. */
 function part(n: number): ChangedFile {
@@ -30,7 +31,7 @@ function added(path: string, name: string, n: number): ChangedFile {
 /** More than 5,600 changed lines: forty files, then a very long one, then a short one at the very end. */
 export const farFiles = (): ChangedFile[] => [
   ...Array.from({ length: 40 }, (_, n) => part(n)),
-  added('src/long.ts', 'far', LINES),
+  added(LONG, 'far', LINES),
   added('src/zend.ts', 'end', 30),
 ];
 
@@ -49,6 +50,12 @@ export const open = async (sift: Sift, change: (w: World) => void = () => {}) =>
   await sift.pick('Change sign-in');
   await expect(sift.diff.locator('.l2').first()).toBeVisible();
 };
+export const fileOf = (sift: Sift, path: string) => sift.diff.locator('.f', { hasText: path.split('/').pop()! });
+export const row = (sift: Sift, path: string, n: number) => fileOf(sift, path).locator(`.l2[data-now="${n}"]`);
+/** Goes to the start of a file with a press on the chart. */
+export const goFile = (sift: Sift, n: number) =>
+  sift.diff.locator(`.sieve button[data-file="${n}"]`).first().click({ force: true });
+export const on = (page: Page) => page.locator('#diff [data-on]');
 export const finder = (page: Page) => page.locator('#finder');
 /** Scrolls, and waits until the page has heard of it. The clock of the tests does not wait for real frames. */
 export const scrollTo = (page: Page, top: number) =>
