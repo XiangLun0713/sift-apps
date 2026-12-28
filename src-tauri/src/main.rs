@@ -30,6 +30,7 @@ mod leftovers;
 mod links;
 #[cfg(test)]
 mod live;
+mod login;
 mod market;
 mod mcp;
 mod menu;
@@ -69,8 +70,6 @@ use claude::Reader;
 use std::{thread, time::Duration};
 use store::Store;
 use tauri::Manager;
-use tauri_plugin_autostart::MacosLauncher;
-use tauri_plugin_deep_link::DeepLinkExt;
 
 fn main() {
     // A plugin runs in a process of its own, which is Sift again but never the app.
@@ -82,15 +81,11 @@ fn main() {
         return mcp::run(key);
     }
     tauri::Builder::default()
-        .plugin(tauri_plugin_deep_link::init())
         .plugin(tauri_plugin_updater::Builder::new().build())
-        .plugin(tauri_plugin_autostart::init(
-            MacosLauncher::LaunchAgent,
-            Some(vec!["--at-login"]),
-        ))
         .manage(Shared::default())
         .manage(Reader::default())
         .manage(closing::Closing::default())
+        .manage(links::Early::default())
         .manage(code::Trees::default())
         .manage(pet::Now::default())
         .manage(terminal::Terminal::default())
@@ -124,25 +119,19 @@ fn main() {
             closing::watch(app.handle())?;
 
             let handle = app.handle().clone();
-            app.deep_link().on_open_url(move |event| {
-                for url in event.urls() {
-                    follow_link(&handle, url.as_str());
-                }
-            });
-            let handle = app.handle().clone();
             notify::setup(move |pr, later| from_alert(&handle, pr, later));
             poll::start(app.handle().clone());
             mcp::watch(app.handle().clone());
             let has = |arg: &str| std::env::args().any(|a| a == arg);
             log(
                 app.handle(),
-                if has("--at-login") {
+                if has(login::FLAG) {
                     "started at login"
                 } else {
                     "started"
                 },
             );
-            if !has("--at-login") {
+            if !has(login::FLAG) {
                 reveal(app.handle());
             }
             let test = has("--test-alert");
@@ -155,6 +144,9 @@ fn main() {
                     log(&handle, &format!("test alert: {:?}", test_alert_now()));
                 }
             });
+            for link in app.state::<links::Early>().started() {
+                follow_link(app.handle(), &link);
+            }
             Ok(())
         })
         .build(tauri::generate_context!())
@@ -163,6 +155,13 @@ fn main() {
             #[cfg(target_os = "macos")]
             if let tauri::RunEvent::Reopen { .. } = event {
                 reveal(app);
+            }
+            #[cfg(target_os = "macos")]
+            if let tauri::RunEvent::Opened { urls } = &event {
+                let links = urls.iter().map(ToString::to_string).collect();
+                for link in app.state::<links::Early>().come(links) {
+                    follow_link(app, &link);
+                }
             }
             // Nothing that was started in the terminal outlives Sift.
             if let tauri::RunEvent::Exit = event {
