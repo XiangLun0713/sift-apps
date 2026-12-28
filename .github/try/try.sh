@@ -43,12 +43,15 @@ try() { rm -f /tmp/x; term; run "echo $1 > /tmp/x"; W=$(cat /tmp/x 2>/dev/null);
 full() { osascript -e 'with timeout of 10 seconds' -e "tell application \"System Events\" to tell process \"Sift\" to set value of attribute \"AXFullScreen\" of window 1 to $1" -e 'end timeout'; }
 wide() { python3 -c "import json;print(json.load(open('f')).get('window'))"; }
 settle() { for n in $(seq 20); do sleep 2; where > /dev/null; at 330 93; facts > f 2>/dev/null; [ "$(wide)" = "[$1, $2]" ] && break; done; echo "settled after $((n*2)) s or more: page $(wide), window $WX,$WY ${WW}x$WH"; ./probe list | grep -i "front"; }
-watch() { ./probe watch > w & W=$!; }
+clang -fobjc-arc -w -dynamiclib -framework Cocoa $H/hits.m -o /tmp/hits.dylib || exit 1
+begin() { rm -f /tmp/hits; open --env DYLD_INSERT_LIBRARIES=/tmp/hits.dylib "$APP"; sleep 8; where > /dev/null; }
 fresh() { quit; pkill -x sift; rm -rf ~/Library/WebKit/dev.sift.desktop ~/Library/WebKit/sift; sleep 1; }
-once() { rm -f /tmp/x; watch; term; run "echo $1 > /tmp/x"; sleep 1; kill $W; X=$(cat /tmp/x 2>/dev/null); if [ "$X" = "$1" ]; then echo "$1 arrived"; else echo "$1 LOST, box $BX,$BY"; cat w; shot lost-$1; at 330 93; facts > f; seen | tail -12; fi; }
-for i in 1 2 3 4 5; do
-  launch > /dev/null; sift 2>/dev/null; go; sleep 3; once key$i; once again$i; fresh
-done
-launch > /dev/null; go; sleep 3; fresh2() { quit; }; fresh2
-for i in 1 2 3; do launch > /dev/null; once open$i; once more$i; quit; done
-fresh; launch > /dev/null; go; sleep 1; key 14; sleep 1; shot typed-at-once; go; sleep 2; go; sleep 1; key 14; sleep 1; shot there-and-back
+shells() { P=$(pgrep -x sift | head -1); echo "$1: shells $(pgrep -P $P zsh | wc -l)"; }
+one() { at 1058 757; sleep 2; shells "$1"; cat /tmp/hits; shot $1; }
+begin; go; sleep 3; one key-then-click; fresh
+begin; go; sleep 3; at 330 93; sleep 1; one key-pr-click; at 1058 757; sleep 2; shells and-again; fresh
+begin; go; sleep 3; at 330 93; sleep 1; at 1058 657; sleep 2; shells beside-the-words; at 1058 757; sleep 2; shells and-again; fresh
+begin; go; sleep 3; at 330 93; key 98; sleep 1; one key-pr-f7-click; fresh
+begin; go; sleep 3; at 330 93; sleep 1; go; sleep 1; one back-by-key; fresh
+begin; go; sleep 3; at 330 93; sleep 1; typ 'j'; sleep 1; one after-a-letter; fresh
+begin; go; sleep 1; key 14; sleep 2; shells typed; at 330 93; sleep 1; at 1058 757; sleep 1; key 14; sleep 1; at 908 622; key 14; sleep 1; shot beside-the-buttons; cat /tmp/hits; fresh
