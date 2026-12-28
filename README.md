@@ -113,7 +113,7 @@ Then it asks which repositories to show, and when Claude may read them. You can 
 
 **Made yours**
 
-- Every part is a panel. Drag it by its name to the left, the middle, the right or the bottom, or use the menu beside the name. Start from one of six layouts under `L`, keep your own under a name, and share one as a code. Sift never switches by itself.
+- Every part is a panel. Drag it by its name to the left, the middle, the right or the bottom, or use the menu beside the name. Start from one of six layouts under `L`, keep your own under a name, and share one as a code. What you move while you are in a PR is kept for its repository and comes back when you go into one again. Going past PRs in the list moves nothing.
 - Every key can be changed, or start from Vim or Gmail keys.
 - Plugins: one function that gets a pull request and gives back what to show, in a panel of its own, in the list, in the code or in the brief. It has no network, no files and no way to act, and macOS itself holds it to that.
 - A pet, if you want one. It tells you what is worth stopping for, in Sift or on the desktop, and you can design your own.

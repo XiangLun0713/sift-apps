@@ -79,6 +79,7 @@ export const panels = feature({
         group: 'panel' as const,
         also: 'panel hidden',
         run: () => {
+          layout.unhide(id);
           layout.show(id);
           follow(id);
         },

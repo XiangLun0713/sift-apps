@@ -20,7 +20,7 @@ export type Reading = ReturnType<typeof useReading>;
 export function useReading(
   { me, pasts }: QueueState,
   { pr, focus, running }: Rows,
-  { turn }: LayoutState,
+  { turn, enter }: LayoutState,
   { drafts }: Drafts,
   { stops, all: questions }: QuestionState,
   pane: Pane,
@@ -119,6 +119,7 @@ export function useReading(
     reveal(id);
   };
   const hop = (by: 1 | -1) => {
+    enter();
     const all = places;
     if (!all.length) return say('Every file here is folded');
     const i = all.indexOf(here);
