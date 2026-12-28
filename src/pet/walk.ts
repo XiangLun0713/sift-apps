@@ -1,5 +1,5 @@
 /** What a pet is doing. `air` is a hop or a fall, `held` is in your hand, `happy` is after you stroked it. */
-export type Does = 'walk' | 'sit' | 'sleep' | 'wave' | 'happy' | 'air' | 'land' | 'dizzy' | 'held';
+export type Does = 'walk' | 'sit' | 'yawn' | 'sleep' | 'wake' | 'wave' | 'happy' | 'air' | 'land' | 'dizzy' | 'held';
 /** `x` is its left side and `y` its feet, from the top left of the room. */
 export type Body = { x: number; y: number; vx: number; vy: number; way: 1 | -1; does: Does; until: number };
 /** The floor is the lower edge. */
@@ -27,6 +27,7 @@ const doing = (b: Body, does: Does, now: number, seconds: number): Body => ({
 function next(b: Body, now: number, stays: boolean, random: () => number): Body {
   const [r, more] = [random(), random()];
   if (b.does === 'land') return doing(b, 'sit', now, 0.7);
+  if (b.does === 'yawn') return doing(b, 'sleep', now, 7 + more * 5);
   if (stays) return doing(b, r < 0.6 ? 'sit' : 'sleep', now, 5 + more * 5);
   if (r < 0.6) return doing({ ...b, way: random() < 0.45 ? (-b.way as 1 | -1) : b.way }, 'walk', now, 3 + more * 5);
   if (r < 0.8) return doing(b, 'sit', now, 2 + more * 3);
@@ -50,6 +51,12 @@ export function step(b: Body, dt: number, now: number, room: Room, stays = false
   const x = inside({ ...there, x: there.x + b.way * PACE * dt }, room);
   if (x <= 0) return { ...there, x, way: 1 };
   return x >= room.width - PET.width ? { ...there, x, way: -1 } : { ...there, x };
+}
+
+/** Puts a yawn before every sleep and a stretch after it. The classic pets have neither. */
+export function drowsy(was: Body, b: Body, now: number): Body {
+  if (b.does === 'sleep' && was.does !== 'sleep' && was.does !== 'yawn') return doing(b, 'yawn', now, 1.8);
+  return was.does === 'sleep' && b.does !== 'sleep' ? doing(b, 'wake', now, 1.1) : b;
 }
 
 export const hop = (b: Body): Body => (b.does === 'held' ? b : { ...b, does: 'air', vy: -300, vx: 0 });

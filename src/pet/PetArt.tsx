@@ -10,8 +10,9 @@ const STAR = 'M0-6L1.8-1.9L6-1.6L2.8 1.3L3.8 5.6L0 3.2L-3.8 5.6L-2.8 1.3L-6-1.6L
 const Above = () => (
   <g className="above">
     <g className="zz" fill="none" strokeWidth="3" strokeLinejoin="round" strokeLinecap="round">
-      <path d="M78 4h8l-8 9h8" />
-      <path d="M90-10h6l-6 7h6" />
+      <path d="M78 14h6l-6 7h6" />
+      <path d="M86 0h8l-8 9h8" />
+      <path d="M97-16h10l-10 11h10" />
     </g>
     <g className="hearts" fill="#ff5f7e">
       {[12, 48, 86].map((x, i) => (

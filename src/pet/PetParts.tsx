@@ -195,6 +195,11 @@ const MOUTHS = (
       <path d="M46.8 42.5h13.2q0 8.5-6.6 8.5t-6.6-8.5z" fill={INK} />
       <ellipse cx="53.4" cy="48.6" rx="3.6" ry="2.2" fill="#ff7f8f" />
     </g>
+    <g className="yawn">
+      <ellipse cx="53.4" cy="47.6" rx="5.2" ry="5.8" fill={INK} />
+      <ellipse cx="53.4" cy="50.6" rx="3.4" ry="2.4" fill="#ff7f8f" />
+    </g>
+    <circle className="bubble" cx="61" cy="43" r="6.5" fill="#bfe6f7" />
     <ellipse className="oh" cx="53.4" cy="45.6" rx="2.7" ry="3.1" fill={INK} />
   </>
 );

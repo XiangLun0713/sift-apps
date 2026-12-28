@@ -4,7 +4,7 @@ import { gaze, type Watch, watchMouse } from './gaze';
 import type { Look } from './look';
 import { PetArt } from './PetArt';
 import { isStroked, NO_STROKE, stroke } from './stroke';
-import { type Body, born, hold, hop, isStill, letGo, PET, please, type Room, step, wave } from './walk';
+import { type Body, born, drowsy, hold, hop, isStill, letGo, PET, please, type Room, step, wave } from './walk';
 
 const STILL = '(prefers-reduced-motion: reduce)';
 function useStill() {
@@ -96,7 +96,9 @@ export function PetBody({
       const now = performance.now();
       const dt = Math.min(0.04, (now - last) / 1000);
       last = now;
-      const b = step(body.current!, dt, now, roomOf(el), stays || waiting.current);
+      const was = body.current!;
+      const next = step(was, dt, now, roomOf(el), stays || waiting.current);
+      const b = reacts ? drowsy(was, next, now) : next;
       body.current = b;
       paint(b);
       if (b.does === 'held') return;
@@ -119,7 +121,7 @@ export function PetBody({
       stop();
       size.disconnect();
     };
-  }, [stays, still]);
+  }, [stays, still, reacts]);
 
   useEffect(() => {
     if (!says) return;

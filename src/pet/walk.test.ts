@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test';
-import { type Body, born, hold, hop, letGo, PET, please, step } from './walk';
+import { type Body, born, drowsy, hold, hop, letGo, PET, please, step } from './walk';
 
 const ROOM = { width: 300, height: 100 };
 const LAST = ROOM.width - PET.width;
@@ -73,4 +73,17 @@ test('stroked it is happy for a while, but not in your hand or in the air', () =
 test('a room that gets smaller takes the pet with it', () => {
   const small = { width: 120, height: 60 };
   expect(step({ ...born(ROOM), x: LAST, until: Infinity }, 0.02, 0, small)).toMatchObject({ x: 40, y: 60 });
+});
+
+test('it yawns before it sleeps and stretches after, and never goes to sleep from a step', () => {
+  const random = dice(5);
+  const all: Body[] = [born(ROOM)];
+  for (let t = 1; t < 300 * 50; t++) {
+    const was = all.at(-1)!;
+    all.push(drowsy(was, step(was, 0.02, t * 20, ROOM, false, random), t * 20));
+  }
+  const order = all.map((b) => b.does).filter((d, i, list) => d !== list[i - 1]);
+  const sleeps = order.flatMap((d, i) => (d === 'sleep' && i < order.length - 1 ? [i] : []));
+  expect(sleeps.length).toBeGreaterThan(3);
+  for (const i of sleeps) expect([order[i - 1], order[i + 1]]).toEqual(['yawn', 'wake']);
 });
