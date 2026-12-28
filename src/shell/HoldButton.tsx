@@ -1,11 +1,12 @@
 import { type ReactNode, useRef } from 'react';
 import type { Sift } from '../app/useSift';
+import { notOpened } from '../critical/plan';
 
 type Props = { sift: Sift; off?: boolean; children: ReactNode };
 /** Approves, or posts your draft. It fills while you hold it, and needs only a click where nothing has to be held. */
 export function HoldButton({ sift: { hold, rows }, off, children }: Props) {
-  /** The PR the mouse went down on. After a hold the next PR is under the same button, and letting go is no click on it. */
-  const down = useRef<string | null>(null);
+  /** The PR the mouse went down on. After a hold the next PR is under the same button, or this one needs no hold any more, and letting go is no click on it. */
+  const down = useRef<{ pr: string | null; held: boolean }>(null);
   return (
     <button
       type="button"
@@ -15,7 +16,7 @@ export function HoldButton({ sift: { hold, rows }, off, children }: Props) {
       disabled={off}
       onPointerDown={(e) => {
         if (e.button) return;
-        down.current = rows.selected;
+        down.current = { pr: rows.selected, held: !!hold.ms };
         if (hold.ms) hold.start('');
       }}
       onKeyDown={(e) => {
@@ -26,10 +27,13 @@ export function HoldButton({ sift: { hold, rows }, off, children }: Props) {
       onClick={(e) => {
         // A press without a mouse or a key comes from a tool that may not be able to hold, so it is asked.
         if (!e.detail) hold.ask();
-        else if (!hold.ms && down.current === rows.selected) hold.start('');
+        else if (!hold.ms && !down.current?.held && down.current?.pr === rows.selected) hold.start('');
       }}
     >
-      <span>{children}</span>
+      <span>
+        {children}
+        {hold.unopened > 0 && <span className="unopened"> {notOpened(hold.unopened)}</span>}
+      </span>
     </button>
   );
 }

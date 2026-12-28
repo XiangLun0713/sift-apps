@@ -1,6 +1,8 @@
 import type { StoredDrafts } from '../api';
 import { useClashes } from '../clash/useClashes';
 import type { Config } from '../config';
+import { useCritical } from '../critical/useCritical';
+import { useFirst } from '../critical/useFirst';
 import { useHome } from '../home/useHome';
 import { usePins } from '../home/usePins';
 import { useGuess } from '../judgement/useGuess';
@@ -71,7 +73,8 @@ export function useSift(choices: Choices, stored: StoredDrafts) {
   const checked = useChecked(queue, rows, pane, notices);
   const own = useOwn(queue, rows, checked, sheet, notices);
   const questions = useQuestions(ai, queue, rows, drafts, scroll);
-  const reading = useReading(queue, rows, layout, drafts, questions, pane, scroll, trail, notices);
+  const first = useFirst();
+  const reading = useReading(queue, rows, layout, drafts, questions, pane, scroll, trail, notices, first);
   const threads = useThreads(queue, rows, reading, own, remarks, notices);
   const moves = useMoves(
     queue,
@@ -104,11 +107,12 @@ export function useSift(choices: Choices, stored: StoredDrafts) {
     notices,
     guess,
   );
+  const critical = useCritical(config, first, rows, questions.stops, review, reading, pane);
   const goTo = useLine(rows, pane, reading, trail, scroll, notices);
   const stop = useStop(rows, guards, pane, reading, trail, scroll, notices);
   const scriptStop = useScriptStop(rows, review.draft, scripts, pane, reading, trail, scroll, notices);
   const answers = useAnswers(questions, pane, reading, review, notices);
-  const hold = useHold(rows, layout, review, answers, () => stop() || scriptStop(), sheet, notices);
+  const hold = useHold(rows, layout, review, answers, () => stop() || scriptStop(), critical, sheet, notices);
   const drafting = useDrafting(ai, queue, rows, drafts, review, notices);
   const snooze = useSnooze(queue, rows, moves, sheet, notices);
   useLinks(config, moves, notices);
@@ -153,6 +157,7 @@ export function useSift(choices: Choices, stored: StoredDrafts) {
     uses,
     goTo,
     review,
+    critical,
     answers,
     hold,
     drafting,

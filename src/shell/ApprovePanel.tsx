@@ -1,4 +1,5 @@
 import type { Sift } from '../app/useSift';
+import { notOpened } from '../critical/plan';
 import { Key } from '../Key';
 import { called } from '../model';
 import { Sheet } from '../Sheet';
@@ -19,10 +20,16 @@ export function ApprovePanel({ sift: { hold, rows, review, answers, sheet } }: {
         {comments > 0 && `, with ${comments} ${comments === 1 ? 'comment' : 'comments'}`}
       </p>
       {open > 0 && <p className="mid">{open === 1 ? '1 question is' : `${open} questions are`} not answered yet.</p>}
+      {hold.unopened > 0 && <p className="mid">{notOpened(hold.unopened)}.</p>}
       <div className="go">
         <button type="button" className="btn bare" onClick={close}>
           Close <Key id="close" />
         </button>
+        {hold.unopened > 0 && (
+          <button type="button" className="btn" onClick={hold.openCode}>
+            Open them first
+          </button>
+        )}
         <button type="button" className="btn main" onClick={hold.confirm}>
           Approve <Key id="confirm" />
         </button>

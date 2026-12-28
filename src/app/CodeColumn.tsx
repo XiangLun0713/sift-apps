@@ -86,6 +86,7 @@ function Code({ sift, pr }: { sift: Sift; pr: Pr }) {
       note={reading.sinceNote}
       aids={aids}
       cursor={sift.trail.cursor}
+      first={sift.critical}
     />
   );
 }

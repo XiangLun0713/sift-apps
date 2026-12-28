@@ -6,13 +6,16 @@ import type { Shown } from './lines';
  * What a file of the diff knows of its lines, by its element. Far from the view only the place of a line is on the
  * page, so whoever looks for one asks here and never only the page.
  */
-export type Held = { path: string; shown: Shown[]; draw(keys: string[]): void };
+export type Held = { path: string; shown: Shown[]; draw(keys: string[]): void; open(lines: Shown[]): void };
 const files = new WeakMap<Element, Held>();
 export const hold = (file: Element, held: Held) => void files.set(file, held);
 export const heldOf = (file: Element | null | undefined) => (file ? files.get(file) : undefined);
 
 /** Stands where lines are not drawn. Its height is close to theirs. */
 export const UNDRAWN = 'undrawn';
+/** One line that stands for code you have not opened. */
+export const CLOSED = 'closedcode';
+export const isClosed = (e: Element) => e.classList.contains(CLOSED);
 export const filesIn = (pane: ParentNode) => [...pane.querySelectorAll<HTMLElement>('.f')];
 export const undrawnIn = (e: ParentNode) => [...e.querySelectorAll<HTMLElement>(`.${UNDRAWN}`)];
 export const isUndrawn = (e: Element) => e.classList.contains(UNDRAWN);
@@ -46,11 +49,17 @@ export function nearest(shown: Shown[], line: LineAt, words: string): Shown | un
 
 /** The element of a line, if it is drawn. */
 export const onPage = (file: Element, s: Shown) => file.querySelector<HTMLElement>(`.l2[data-row="${s.key}"]`);
-/** The element of a line, drawn first when it is not there. */
+/** Opens the closed code that one of these lines is in, all in one go. Not for use while React draws. */
+function openAt(within: ParentNode, is: (s: Shown) => boolean) {
+  const place = [...within.querySelectorAll<HTMLElement>(`.${CLOSED}`)].find((e) => standsFor(e).some(is));
+  if (place) flushSync(() => heldOf(place.closest('.f'))?.open(standsFor(place)));
+}
+/** The element of a line, opened and drawn first when it is not there. */
 export function toPage(file: Element, s: Shown): HTMLElement | null {
   const there = onPage(file, s);
   if (there) return there;
-  const place = undrawnIn(file).find((e) => standsFor(e).includes(s));
+  openAt(file, (x) => x.key === s.key);
+  const place = undrawnIn(file).find((e) => standsFor(e).some((x) => x.key === s.key));
   if (place) draw([place]);
   return onPage(file, s);
 }
