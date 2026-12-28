@@ -6,6 +6,11 @@ on:
   push:
     branches: [main, "testing/**"]
   workflow_dispatch:
+    inputs:
+      mac:
+        description: Also run the Rust tests on a Mac
+        type: boolean
+        default: false
 permissions:
   contents: read
 # A new push to a pull request stops its older run. Every merge gets a group of its own, because stopping one could
@@ -82,8 +87,8 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps: *browser
-  # Linux tests the Rust side with stand-ins for what macOS alone can do, and Clippy reads the Mac code. No
-  # check here asks for a Mac, because a free one took up to 18 minutes. The release runs what only a Mac can.
+  # Linux tests the Rust side with stand-ins for what macOS alone can do, and Clippy reads the Mac code. The
+  # release runs what only a Mac can.
   rust:
     needs: plan
     if: needs.plan.outputs.rust == 'true'
@@ -111,9 +116,24 @@ jobs:
           save-if: ${{ github.event_name == 'push' }}
       - run: mkdir -p dist
       - run: bun scripts/check.ts --rust
+  # Only when somebody starts it by hand and asks for it, because a free Mac took up to 18 minutes.
+  mac:
+    if: github.event_name == 'workflow_dispatch' && inputs.mac
+    # Intel, because GitHub often has no Mac with Apple silicon to give, and then this never starts.
+    runs-on: macos-15-intel
+    # Without a cache an Intel Mac builds everything first.
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: oven-sh/setup-bun@v2
+      - run: bun install --frozen-lockfile
+      - run: mkdir -p dist
+      - run: bun scripts/check.ts --rust
   # The one check a merge needs. It fails unless every part passed, or was not needed.
   check:
-    needs: [plan, web, screens, speed, rust]
+    needs: [plan, web, screens, speed, rust, mac]
     if: always()
     runs-on: ubuntu-latest
     steps:
@@ -123,11 +143,13 @@ jobs:
           SCREENS: ${{ needs.screens.result }}
           SPEED: ${{ needs.speed.result }}
           RUST: ${{ needs.rust.result }}
+          MAC: ${{ needs.mac.result }}
           WANTS_SCREENS: ${{ needs.plan.outputs.shares != '[]' }}
           WANTS_WEB: ${{ needs.plan.outputs.web }}
           WANTS_RUST: ${{ needs.plan.outputs.rust }}
+          WANTS_MAC: ${{ github.event_name == 'workflow_dispatch' && inputs.mac }}
         run: |
-          echo "plan $PLAN, web $WEB, screens $SCREENS, speed $SPEED, rust $RUST"
+          echo "plan $PLAN, web $WEB, screens $SCREENS, speed $SPEED, rust $RUST, mac $MAC"
           ok() { [ "$1" = success ] || { [ "$1" = skipped ] && [ "$2" = false ]; }; }
           [ "$PLAN" = success ] && [ "$WEB" = success ] && ok "$SCREENS" "$WANTS_SCREENS" && ok "$SPEED" "$WANTS_WEB" &&
-            ok "$RUST" "$WANTS_RUST"
+            ok "$RUST" "$WANTS_RUST" && ok "$MAC" "$WANTS_MAC"

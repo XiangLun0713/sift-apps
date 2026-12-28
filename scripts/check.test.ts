@@ -62,14 +62,17 @@ test('a share and a name of the screen tests are checked', () => {
     expect(() => screens([wrong])).toThrow('not a screen');
 });
 
-test('GitHub checks every part on Linux, and a release runs everything on a Mac before it builds', async () => {
+test('GitHub uses a Mac only when asked by hand, and a release checks everything on one before it builds', async () => {
   const text = await Bun.file(`${import.meta.dir}/../.github/workflows/check.yml`).text();
-  const { jobs } = Bun.YAML.parse(text) as {
+  const { jobs, on } = Bun.YAML.parse(text) as {
+    on: { workflow_dispatch: { inputs: { mac: { default: boolean } } } };
     jobs: Record<string, { if?: string; needs?: string[]; 'runs-on': string }>;
   };
   const parts = Object.keys(jobs).filter((name) => name !== 'check');
   expect(jobs.check?.needs?.toSorted()).toEqual(parts.toSorted());
-  for (const job of Object.values(jobs)) expect(job['runs-on']).toBe('ubuntu-latest');
+  for (const [name, job] of Object.entries(jobs)) if (name !== 'mac') expect(job['runs-on']).toBe('ubuntu-latest');
+  expect(jobs.mac?.if).toBe("github.event_name == 'workflow_dispatch' && inputs.mac");
+  expect(on.workflow_dispatch.inputs.mac.default).toBe(false);
   const release = await Bun.file(`${import.meta.dir}/../.github/workflows/release.yml`).text();
   const made = (Bun.YAML.parse(release) as { jobs: { release: { 'runs-on': string; steps: { run?: string }[] } } }).jobs
     .release;
