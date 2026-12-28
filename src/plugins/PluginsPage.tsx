@@ -66,7 +66,7 @@ export function PluginList({ plugins, sift }: Props) {
 function keepRoom(box: HTMLElement | null) {
   if (!box) return;
   const grown = new ResizeObserver(() => {
-    box.style.minHeight = `${Math.ceil(box.getBoundingClientRect().height)}px`;
+    box.style.minHeight = `${box.getBoundingClientRect().height}px`;
   });
   grown.observe(box);
   return () => grown.disconnect();
