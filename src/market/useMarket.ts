@@ -66,8 +66,12 @@ export function useMarket({ rows, notices: { say }, layout }: Sift) {
       setBusy(null);
     }
   };
+  const toSend = () => {
+    setView({ picked: null, send: true });
+    layout.turn('code');
+  };
   const pick = (item: Item) => {
-    setView({ picked: idOf(item) });
+    setView({ picked: idOf(item), send: false });
     // In a narrow window the page of the item stands behind a tab.
     layout.turn('code');
   };
@@ -80,6 +84,7 @@ export function useMarket({ rows, notices: { say }, layout }: Sift) {
     words,
     picked: items.find((i) => idOf(i) === picked) ?? null,
     pick,
+    toSend,
     busy,
     nameFor: (item: Item) => freeName(item.name, shelfOf(item.kind)?.taken ?? [], aboutKind(item.kind).longestName),
     add: (item: Item, name: string) =>
