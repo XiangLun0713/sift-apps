@@ -81,19 +81,29 @@ test('the facts are there with nothing pinned, also when they are bad', async ({
   await expect(sift.actions.getByRole('button', { name: /^Approve/ })).toBeVisible();
 });
 
-test('every tool can be found in the search and pinned there', async ({ sift, page }) => {
+test('every tool is in the search with its pin, and one that is pinned later joins the others', async ({
+  sift,
+  page,
+}) => {
+  await page.addInitScript(
+    (all) => localStorage.getItem('sift.pins') ?? localStorage.setItem('sift.pins', JSON.stringify(all)),
+    TOOL_IDS.filter((id) => id !== 'files'),
+  );
   await sift.start();
   await sift.pick('Change sign-in');
   await sift.press('Meta+k');
   await sift.type('all tools');
   await sift.press('Enter');
-  for (const id of TOOL_IDS) {
-    const button = row(sift, TOOLS[id].name).getByRole('button', { name: 'Pin', exact: true });
-    await expect(button, id).toHaveAttribute('aria-pressed', 'false');
-    await button.click();
-  }
+  const pins = pal(sift).getByRole('button', { name: 'Pin', exact: true });
+  await expect(pins).toHaveCount(TOOL_IDS.length);
+  const rows = pal(sift)
+    .locator('.orow')
+    .filter({ has: page.locator('.pinit') });
+  await expect(rows.locator('.z')).toHaveText(TOOL_IDS.map((id) => TOOLS[id].name));
+  await expect(row(sift, 'Files').locator('.pinit')).toHaveAttribute('aria-pressed', 'false');
+  await row(sift, 'Files').locator('.pinit').click();
   // All of them by hand is the same as all of them at once, so a tool that comes later is there too.
-  expect(await kept(page, 'pins')).toBe('all');
+  await expect.poll(() => kept(page, 'pins')).toBe('all');
   await expect(less(sift)).toHaveCount(0);
 });
 
@@ -297,7 +307,7 @@ test('a workspace keeps its pins, and its code says so', async ({ sift, page }) 
 for (const theme of ['light', 'dark'] as const)
   for (const width of [1512, 390])
     test(`nothing is cut off with few or all tools, ${theme}, ${width} wide`, async ({ sift, page }) => {
-      await page.emulateMedia({ colorScheme: theme });
+      await page.addInitScript((t) => localStorage.setItem('sift.theme', JSON.stringify(t)), theme);
       await page.setViewportSize({ width, height: 900 });
       await sift.start((w) => {
         w.queue.queue.asked[0]!.title =

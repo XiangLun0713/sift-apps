@@ -16,6 +16,7 @@ test('with news since your last look Sift opens at Home, and Enter opens the PR 
   await sift.start();
   await expect(home(sift)).toBeVisible();
   await expect(sift.diff).toBeHidden();
+  await expect(sift.actions).toHaveCount(0);
   await expect(place(sift, 'What changed')).toContainText('new');
   await expect(place(sift, 'Yours to do')).toContainText('to review');
   await expect(place(sift, 'With others')).toContainText('yours');
@@ -122,7 +123,7 @@ test('Home asks GitHub and Claude for nothing', async ({ sift, page }) => {
 for (const theme of ['light', 'dark'] as const)
   for (const width of [1512, 390])
     test(`Home fits, ${theme}, ${width} wide`, async ({ sift, page }) => {
-      await page.emulateMedia({ colorScheme: theme });
+      await page.addInitScript((t) => localStorage.setItem('sift.theme', JSON.stringify(t)), theme);
       await page.setViewportSize({ width, height: 800 });
       await lookedAt(sift, '2026-01-04T08:00:00Z');
       await sift.start();

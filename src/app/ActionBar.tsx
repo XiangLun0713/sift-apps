@@ -25,6 +25,7 @@ export function ActionBar({ sift, features, start }: Props) {
       </div>
     ) : null;
   }
+  if (sift.home.on) return null;
   return (
     <div id="act" style={style}>
       {pr && queue.doneNow[pr.key] && <span className="mid">{queue.doneNow[pr.key]}.</span>}
