@@ -16,6 +16,8 @@ jobs:
       - uses: oven-sh/setup-bun@v2
       - run: bun install --frozen-lockfile
       - run: bunx playwright install webkit
+      # Once, before the check. Its parts run side by side, and each would load Rust into the same folder.
+      - run: rustup toolchain install
       - run: bun run check --all
       - name: Build
         env:

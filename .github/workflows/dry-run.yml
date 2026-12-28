@@ -10,7 +10,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        mac: [macos-latest, macos-15, macos-15-intel]
+        mac: [macos-latest, macos-15-intel]
+        run: ["bun run check --all", "bun run test:ui --trace off"]
     runs-on: ${{ matrix.mac }}
     timeout-minutes: 90
     steps:
@@ -20,4 +21,5 @@ jobs:
       - uses: oven-sh/setup-bun@v2
       - run: bun install --frozen-lockfile
       - run: bunx playwright install webkit
-      - run: bun run check --all
+      - run: rustup toolchain install
+      - run: ${{ matrix.run }}
