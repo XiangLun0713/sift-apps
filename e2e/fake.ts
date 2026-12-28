@@ -6,10 +6,10 @@ import { drafting } from './fake/drafting';
 import { guess } from './fake/guess';
 import { judgement } from './fake/judgement';
 import { links } from './fake/links';
+import { market } from './fake/market';
 import { open } from './fake/open';
 import { own } from './fake/own';
 import { pet } from './fake/pet';
-import { phone } from './fake/phone';
 import { plans } from './fake/plans';
 import { plugins } from './fake/plugins';
 import { questions } from './fake/questions';
@@ -22,6 +22,7 @@ import { stack } from './fake/stack';
 import { talking } from './fake/talking';
 import { terminal } from './fake/terminal';
 import { uses } from './fake/uses';
+import { weigh } from './fake/weigh';
 import { work } from './fake/work';
 import type { World } from './world';
 
@@ -48,10 +49,10 @@ const PARTS: Part[] = [
   guess,
   judgement,
   links,
+  market,
   open,
   own,
   pet,
-  phone,
   plans,
   plugins,
   questions,
@@ -64,6 +65,7 @@ const PARTS: Part[] = [
   talking,
   terminal,
   uses,
+  weigh,
   work,
 ];
 /** What a page runs before it loads, so that it talks to a made-up Rust side. */
@@ -119,11 +121,13 @@ function install(world: World, parts: Part[]) {
         }
         if (command.startsWith('plugin:')) return null;
         calls.push({ command, args: copy(args) });
+        const { [command]: ms } = world.slow;
+        if (ms) await new Promise((done) => setTimeout(done, ms));
         if (world.fails[command]) throw world.fails[command];
         if (command in world.answers) return copy(world.answers[command]);
         const answer = answers[command];
         if (!answer) throw `The fake does not know ${command}`;
-        return copy(answer(args));
+        return copy(await answer(args));
       },
     },
   });

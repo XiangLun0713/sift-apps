@@ -86,10 +86,15 @@ test('a broken line gives the layout as it was made, and a size out of bounds is
   ];
   for (const line of broken) {
     expect(fromLine(line), line).toBeNull();
-    expect(layoutOf({ at: 'today', own: { today: line }, names: {} })).toEqual(today);
+    expect(layoutOf({ at: 'today', own: { today: line }, names: {}, saved: [] })).toEqual(today);
   }
   for (const raw of [null, 3, 'x', []]) expect(toKept(raw)).toBeNull();
-  expect(toKept({ at: 'nothing', own: { today: 4 }, names: 1 })).toEqual({ at: 'today', own: {}, names: {} });
+  expect(toKept({ at: 'nothing', own: { today: 4 }, names: 1 })).toEqual({
+    at: 'today',
+    own: {},
+    names: {},
+    saved: [],
+  });
   expect(fromLine('left=list|middle=brief,code|way=beside|size=9999,x,1,9999')!.size).toEqual({
     left: 480,
     middle: 450,
@@ -124,4 +129,21 @@ test('old settings that are broken or say nothing give Today', () => {
     expect(layoutOf(fromOld(old))).toEqual(today);
   // Broken build has the log beside the code already.
   expect(layoutOf(fromOld({ layout: 'red', under: LOG, widths: null }))).toEqual(preset('red'));
+});
+
+test('your own layouts are kept beside the built-in ones, and one that is gone gives Today', () => {
+  const line = toLine(move(today, COMMENTS, 'right'));
+  const evening = { id: 'own-1', name: 'Evening', line, names: { [COMMENTS]: 'Comments' } };
+  // As it was kept before there were layouts of your own.
+  const before = { at: 'deep', own: { deep: toLine(preset('deep')) }, names: {} };
+  expect(toKept(before)).toEqual({ ...before, saved: [] });
+  const kept = toKept({ ...before, at: 'own-1', saved: [evening] })!;
+  expect(kept.saved).toEqual([evening]);
+  expect(layoutOf(kept).right).toEqual([COMMENTS]);
+  expect(toKept({ ...before, at: 'own-2', saved: [evening] })!.at).toBe('today');
+  expect(layoutOf({ ...kept, at: 'own-2' })).toEqual(today);
+  // Broken ones, a second one with the same id, and one that takes the place of a built-in one.
+  const bad = [null, 3, { ...evening, id: 4 }, { ...evening, id: 'own-3', line: 'x' }, { ...evening, id: 'today' }];
+  expect(toKept({ ...before, saved: [...bad, evening, evening] })!.saved).toEqual([evening]);
+  expect(toKept({ ...before, saved: 'x' })!.saved).toEqual([]);
 });

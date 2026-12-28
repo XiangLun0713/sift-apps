@@ -1,5 +1,8 @@
 import { useEffect, useRef } from 'react';
 import { type KeyId, pressed } from '../keys';
+import { TYPES } from '../panels/follow';
+import { foldSide, goPanel } from '../panels/go';
+import { panelAt } from '../panels/numbers';
 import { isPage } from '../shell/slots';
 import { keysOf } from './actions';
 import type { Features } from './useFeatures';
@@ -38,6 +41,13 @@ function press(e: KeyboardEvent, s: Sift, features: Features) {
       settings: s.moves.openSettings,
       sync: s.queue.sync,
       ...(panel ? {} : { queue: () => s.moves.show('queue'), mine: () => s.moves.show('mine') }),
+      ...(panel || focus === 'asking' || on(e, TYPES)
+        ? {}
+        : {
+            foldLeft: () => foldSide(s, features, 'left'),
+            foldRight: () => foldSide(s, features, 'right'),
+            foldBottom: () => foldSide(s, features, 'bottom'),
+          }),
       // In a text box, ⌘Z belongs to the text.
       ...(!e.shiftKey && outbox.label && !on(e, 'input,textarea') ? { undo: outbox.undo } : {}),
       find: s.pane.openFind,
@@ -88,8 +98,9 @@ function press(e: KeyboardEvent, s: Sift, features: Features) {
     e.preventDefault();
     return s.snooze.snooze(until === 'untilPush');
   }
-  if (panel || !id || e.metaKey || e.ctrlKey || e.altKey) return;
-  if (on(e, 'input:not([type=checkbox]),textarea,select')) return;
+  const to = id ? undefined : panelAt(s.layout.mine, pressed(e, 'panel'));
+  if (panel || !(id || to) || e.metaKey || e.ctrlKey || e.altKey) return;
+  if (on(e, TYPES)) return;
   if (focus === 'asking') return;
   if (running && !running.set[running.at]) {
     if (id === 'go') s.moves.leaveFocus();
@@ -97,9 +108,14 @@ function press(e: KeyboardEvent, s: Sift, features: Features) {
     if (id === 'previousPr') s.moves.step(-1);
     return;
   }
+  if (to) {
+    e.preventDefault();
+    if (!held) goPanel(s, features, to);
+    return;
+  }
   // On a button reached with Tab, these two press it.
   if ((id === 'go' || id === 'scroll') && on(e, 'button,summary')) return;
-  const run = { ...keysOf(s), ...features.keys() }[id];
+  const run = id && { ...keysOf(s), ...features.keys() }[id];
   if (run) {
     e.preventDefault();
     if (!held) run(e);

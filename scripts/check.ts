@@ -1,4 +1,4 @@
-/** Everything that must hold before a change goes in. `--fast` leaves out the slow half, for the commit hook. `--web`, `--rust` and `--ios` are the parts CI runs. `--push` is for the push hook. */
+/** Everything that must hold before a change goes in. `--fast` leaves out the slow half, for the commit hook. `--web` and `--rust` are the parts CI runs. `--push` is for the push hook. */
 import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 
@@ -10,7 +10,7 @@ const FAST: Job[] = [
   ['format', ['bun', 'fmt', '--check']],
   ['lint', ['bun', 'scripts/lint.ts']],
   ['rules', ['bun', 'scripts/rules.ts']],
-  ['unit tests', ['bun', 'test', 'src', 'scripts', './phone', './terminal']],
+  ['unit tests', ['bun', 'test', 'src', 'scripts', './terminal']],
 ];
 const SCREEN: Job = ['screen tests', ['bun', 'scripts/ui.ts', 'build'], ['bunx', 'playwright', 'test']];
 /** Measures time, so it runs by itself once everything else is done. */
@@ -22,25 +22,11 @@ const RUST: Job = [
   ['cargo', 'clippy', ...rust, '--all-targets', '--', '-D', 'warnings'],
   ['cargo', 'test', ...rust],
 ];
-const IOS = 'phone/ios';
-/** Needs Xcode and XcodeGen, which building Sift itself does not. So it runs only when asked for, and in CI. */
-const APPS: Job = [
-  'iphone and watch',
-  ['swift', 'test', '--package-path', `${IOS}/Core`],
-  ['xcodegen', '--spec', `${IOS}/project.yml`],
-  [
-    ...['xcodebuild', 'build', '-quiet', '-project', `${IOS}/Sift.xcodeproj`, '-scheme', 'Sift'],
-    ...['-destination', 'generic/platform=iOS Simulator', '-derivedDataPath', `${IOS}/.build`],
-    // Signed for nobody, which is enough for a simulator.
-    ...['CODE_SIGN_IDENTITY=-', 'DEVELOPMENT_TEAM='],
-  ],
-];
-/** CI runs the parts on different machines. Without a name, everything but the apps runs. */
+/** CI runs the parts on different machines. Without a name, everything runs. */
 const PARTS: Record<string, Job[]> = {
   '--fast': [...FAST, FORMAT],
   '--web': [...FAST, SCREEN, SPEED],
   '--rust': [FORMAT, RUST],
-  '--ios': [APPS],
 };
 
 /** A Mac runs everything before a push. Elsewhere the Rust side cannot be built, so what is left to GitHub is said out loud. */

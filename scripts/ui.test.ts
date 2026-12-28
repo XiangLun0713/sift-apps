@@ -36,7 +36,7 @@ test('the terminal is a page of its own, and Sift does not carry its code along'
   // The Rust side serves these by name.
   expect(asked.sort()).toEqual(['index.css', 'index.js']);
   expect(html).not.toMatch(/<style[\s>]/);
-  expect(await (await get('/terminal/index.js')).text()).toContain('xterm');
+  expect(await (await get('/terminal/index.js')).text()).toContain('xterm-helper');
   for (const path of new Bun.Glob('*.{js,css}').scanSync(out))
-    expect(await Bun.file(join(out, path)).text()).not.toContain('xterm');
+    expect(await Bun.file(join(out, path)).text()).not.toContain('xterm-helper');
 });

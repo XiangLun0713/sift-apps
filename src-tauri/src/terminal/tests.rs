@@ -247,17 +247,18 @@ fn names_it(text: &str) -> bool {
 #[test]
 fn nothing_else_in_sift_can_reach_a_shell() {
     let all = sources();
-    // The phone, links, plugins, the pet, the AI service, AI sessions, and the hand-over.
+    // Links, plugins, the marketplace, the pet, the AI service, AI sessions, and the hand-over.
     for part in [
-        "phone",
         "links",
         "browser",
         "plugins",
+        "market",
         "pet",
         "ai",
         "claude",
         "mcp",
         "handoff",
+        "pr",
         "notify",
         "commands/doors",
     ] {

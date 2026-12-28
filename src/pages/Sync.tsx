@@ -1,15 +1,18 @@
 import { api } from '../api';
 import type { Sift } from '../app/useSift';
 import { Row, Switch } from '../settingParts';
-import { syncedWords } from '../when';
+import { TimesRows } from '../times/TimesRows';
+import { nextWords, syncedWords } from '../when';
 import { SettingPage } from './SettingPage';
 
 /** When Sift runs, when it asks GitHub, and whether it may alert you. */
 export const Sync = ({ sift }: { sift: Sift }) => {
   const { status, setStatus, sync, now } = sift.queue;
+  const at = status?.later?.at;
+  const last = `Last: ${syncedWords(status?.synced_at ?? null, new Date(now))}.`;
   return (
     <SettingPage sift={sift} name="Sync and alerts">
-      {({ tell }) => (
+      {({ config, save, tell }) => (
         <>
           <Row name="Start at login">
             <Switch
@@ -24,14 +27,12 @@ export const Sync = ({ sift }: { sift: Sift }) => {
               }}
             />
           </Row>
-          <Row
-            name="Sync with GitHub"
-            note={`Every 5 minutes. Last: ${syncedWords(status?.synced_at ?? null, new Date(now))}.`}
-          >
+          <Row name="Sync with GitHub" note={at ? `${last} Next: ${nextWords(at, new Date(now))}.` : last}>
             <button type="button" className="btn sm" disabled={status?.syncing} onClick={sync}>
               {status?.syncing ? 'Syncing' : 'Sync now'}
             </button>
           </Row>
+          <TimesRows times={config.sync} onTimes={(sync) => save({ ...config, sync })} tell={tell} />
           <Row
             name="Alerts for your own PRs"
             note={

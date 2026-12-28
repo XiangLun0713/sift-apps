@@ -10,7 +10,6 @@ mod drafting;
 mod guess;
 mod judgement;
 mod own;
-mod phone;
 mod questions;
 mod queue;
 mod reading;
@@ -18,6 +17,7 @@ mod search;
 mod sift;
 mod talking;
 mod uses;
+mod weigh;
 mod work;
 
 pub struct Feature {
@@ -32,7 +32,6 @@ const FEATURES: &[Feature] = &[
     guess::FEATURE,
     judgement::FEATURE,
     own::FEATURE,
-    phone::FEATURE,
     questions::FEATURE,
     queue::FEATURE,
     reading::FEATURE,
@@ -41,10 +40,12 @@ const FEATURES: &[Feature] = &[
     crate::browser::FEATURE,
     talking::FEATURE,
     uses::FEATURE,
+    weigh::FEATURE,
     work::FEATURE,
     crate::after::FEATURE,
     crate::clash::FEATURE,
     crate::links::FEATURE,
+    crate::market::FEATURE,
     crate::menu::FEATURE,
     crate::open::FEATURE,
     crate::pet::FEATURE,

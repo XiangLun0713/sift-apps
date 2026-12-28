@@ -3,6 +3,7 @@ import { sheetOf } from '../feature';
 import { FEATURES } from '../features';
 import { follow } from '../panels/follow';
 import { placeOf } from '../panels/layouts';
+import { numberOf } from '../panels/numbers';
 import { LOG } from '../panels/places';
 import { inOrder, pageOf, rowOf, type Section } from '../shell/slots';
 import type { Sift } from './useSift';
@@ -24,16 +25,19 @@ export function useFeatures(sift: Sift, all = FEATURES) {
       })),
   );
   const sections = live.flatMap((f) =>
-    (f.sections?.(sift, f.own) ?? []).filter((s) => !!s).map((s) => ({ ...s, id: `${f.id}/${s.id}` })),
+    (f.sections?.(sift, f.own) ?? [])
+      .filter((s) => !!s)
+      .map((s) => ({ ...s, id: `${f.id}/${s.id}` }))
+      .filter((s) => s.keep || !sift.shell.parts.isOff(s.id)),
   );
   const pages = inOrder(
     live.flatMap((f) =>
       (f.pages?.(sift, f.own) ?? []).filter((p) => !!p).map((p) => ({ ...p, id: pageOf(f.id, p.id) })),
     ),
   );
-  const goSection = ({ id, go }: Section) => {
+  const goSection = ({ id, go, enter }: Section) => {
     const { layout, pane } = sift;
-    if (go) return go();
+    if (go ?? enter) return (go ?? enter)!();
     // A log you opened stands at the bottom, also when you gave it no place.
     if (id === LOG && pane.log && !placeOf(layout.now, id)) layout.turn('code');
     else layout.show(id);
@@ -46,15 +50,25 @@ export function useFeatures(sift: Sift, all = FEATURES) {
       >,
     actions: () => [
       ...live.flatMap((f) => f.actions?.(sift, f.own) ?? []).filter((c) => !!c),
-      ...sections.map((s) => ({ name: `Go to ${s.title}`, also: 'section', run: () => goSection(s) })),
-      ...pages.map((p) => ({ name: `Settings: ${p.name}`, run: () => sift.moves.openPage(p.id) })),
+      ...sections.map((s) => ({
+        name: `Go to ${s.title}`,
+        group: 'go' as const,
+        key: numberOf(sift.layout.mine, s.id),
+        also: 'section',
+        run: () => goSection(s),
+      })),
+      ...pages.map((p) => ({
+        name: `Settings: ${p.name}`,
+        group: 'setting' as const,
+        run: () => sift.moves.openPage(p.id),
+      })),
       ...pages.flatMap((p) =>
         (p.finds ?? []).map(([name, also]) => ({
           id: `${p.id} ${name}`,
           name,
           note: p.name,
           also: `${also ?? ''} settings`,
-          quiet: true,
+          group: 'setting' as const,
           run: () => sift.moves.openPage(p.id, name),
         })),
       ),

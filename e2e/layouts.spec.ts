@@ -89,7 +89,7 @@ for (const text of [10, 13, 18])
       expect((await box(page, '#brief')).height, layout).toBeGreaterThan(90);
     }
     await sift.press('l');
-    const last = await box(page, '.lays button:last-child');
+    const last = await box(page, '.lays .tiles button:last-child');
     expect(last.y + last.height, 'the last layout').toBeLessThanOrEqual(640);
   });
 

@@ -1,6 +1,9 @@
 //! What you choose in the first-run setup and in Settings, kept in `config.json`.
 
-use crate::pr::{is_name, is_repository};
+use crate::{
+    poll::Times,
+    pr::{is_name, is_repository},
+};
 use serde::{Deserialize, Deserializer, Serialize};
 use serde_json::Value;
 use std::{fs, path::Path, sync::RwLock};
@@ -49,6 +52,10 @@ pub struct Config {
     pub terminal: bool,
     /// Path patterns for the risk rules. Null uses the ones that come with Sift.
     pub risk: Value,
+    /// The GitHub account of a service of your own that reviews PRs. Empty when you have none. Nothing is sent to it.
+    pub service: String,
+    /// When Sift checks GitHub by itself.
+    pub sync: Times,
 }
 
 impl Default for Config {
@@ -63,6 +70,8 @@ impl Default for Config {
             code: String::new(),
             terminal: false,
             risk: Value::Null,
+            service: String::new(),
+            sync: Times::default(),
         }
     }
 }
@@ -70,6 +79,11 @@ impl Default for Config {
 /// GitHub counts up to 256 characters of a search without its filters, and names no limit for those. One of 4,000 in an
 /// address still worked in December 2026, so this leaves room for what else stands in it.
 const LONGEST_SCOPE: usize = 2_000;
+
+/// The name of a person or of an app, which GitHub also writes with `[bot]` behind it.
+fn is_account(name: &str) -> bool {
+    is_name(name.strip_suffix("[bot]").unwrap_or(name))
+}
 
 /// The two halves of `owner/name`.
 fn halves(repo: &str) -> Option<(&str, &str)> {
@@ -103,6 +117,9 @@ impl Config {
     pub fn save(&self, file: &Path) -> Result<(), String> {
         if let Some(bad) = self.owners.iter().find(|o| !is_name(o)) {
             return Err(format!("“{bad}” is not a GitHub name"));
+        }
+        if !self.service.is_empty() && !is_account(&self.service) {
+            return Err(format!("“{}” is not a GitHub name", self.service));
         }
         let text = serde_json::to_string_pretty(self).map_err(|e| e.to_string())?;
         // A crash halfway must not leave half a file.
@@ -247,9 +264,40 @@ mod tests {
         fs::write(&file, r#"{"owners":["acme"]}"#).unwrap();
         assert_eq!(Config::load(&file).unwrap(), with(&["acme"]));
         assert!(!Config::load(&file).unwrap().terminal);
+        // Broken times never cost you the other settings.
+        fs::write(&file, r#"{"owners":["acme"],"sync":{"week":[[0]]}}"#).unwrap();
+        assert_eq!(Config::load(&file).unwrap(), with(&["acme"]));
         fs::write(&file, "{").unwrap();
         assert!(Config::load(&file).is_err());
         fs::remove_dir_all(&dir).unwrap();
+    }
+
+    #[test]
+    fn your_own_service_is_a_github_name_or_nothing() {
+        let file = std::env::temp_dir().join(format!("sift-service-{}.json", std::process::id()));
+        let named = |service: &str| Config {
+            service: service.into(),
+            ..with(&["acme"])
+        };
+        for good in ["", "helper-bot", "helper-bot[bot]"] {
+            named(good).save(&file).unwrap();
+            assert_eq!(Config::load(&file).unwrap(), named(good));
+        }
+        for bad in [
+            "helper bot",
+            "[bot]",
+            "a[bot][bot]",
+            "https://x",
+            "<b>",
+            " ",
+        ] {
+            let said = named(bad).save(&file).unwrap_err();
+            assert!(said.contains("is not a GitHub name"), "{bad}");
+        }
+        assert_eq!(Config::load(&file).unwrap(), named("helper-bot[bot]"));
+        // Settings from before have none.
+        assert_eq!(read(r#"{"owners":["acme"]}"#).service, "");
+        fs::remove_file(&file).unwrap();
     }
 
     #[test]

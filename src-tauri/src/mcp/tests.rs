@@ -103,8 +103,6 @@ fn the_door_has_no_way_to_github() {
         "edit::",
         "threads::",
         "commands::",
-        "phone",
-        "keep_answers",
         "plugins::",
         "stacks::",
         "ask(",

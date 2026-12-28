@@ -1,7 +1,9 @@
 import { type PointerEvent, type ReactNode, useEffect, useRef, useState } from 'react';
+import { PET } from './ground';
 import type { Look } from './look';
 import { PetArt } from './PetArt';
-import { type Body, born, hold, hop, isStill, letGo, PET, type Room, step, wave } from './walk';
+import type { Land } from './useGround';
+import { appear, type Body, born, hold, hop, isInTheWay, isStill, letGo, type Room, step, wave } from './walk';
 
 const STILL = '(prefers-reduced-motion: reduce)';
 function useStill() {
@@ -15,10 +17,13 @@ function useStill() {
   return still;
 }
 
-const roomOf = (e: HTMLElement): Room => ({
+const roomOf = (e: HTMLElement, land?: Land): Room => ({
+  ...land?.room,
   width: e.parentElement?.clientWidth ?? 0,
   height: e.parentElement?.clientHeight ?? 0,
 });
+/** Nearer to the top of the screen than this, its words have no room above its feet. */
+const HIGH = 320;
 /** A pointer that moved less than this pressed it, and did not pick it up. */
 const PICKS_UP = 5;
 
@@ -32,10 +37,12 @@ type Props = {
   /** Goes up each time it has something to say, and then it hops and waves. */
   says: number;
   onPress(): void;
+  /** The windows on this screen. Without them there is only the floor. */
+  land?: Land;
   children?: ReactNode;
 };
 /** The pet in its room, which is the element around it. It walks by itself, and can be pressed, picked up and thrown. */
-export function PetBody({ look, stays, waits = false, count, says, onPress, children }: Props) {
+export function PetBody({ look, stays, waits = false, count, says, onPress, land, children }: Props) {
   const box = useRef<HTMLDivElement>(null);
   const body = useRef<Body>(undefined);
   const still = useStill();
@@ -50,13 +57,27 @@ export function PetBody({ look, stays, waits = false, count, says, onPress, chil
     let frame = 0;
     let rest: ReturnType<typeof setTimeout> | undefined;
     let last = performance.now();
-    body.current ??= born(roomOf(el));
+    body.current ??= born(roomOf(el, land));
     // Moved here and not by React, because this happens sixty times a second.
+    let painted = '';
     const paint = (b: Body) => {
-      el.style.transform = `translate(${Math.round(b.x)}px, ${Math.round(b.y)}px) translateY(-100%)`;
-      el.dataset.does = b.does;
-      el.dataset.side = b.x + PET.width / 2 > (el.parentElement?.clientWidth ?? 0) / 2 ? 'left' : 'right';
-      el.dataset.way = b.way < 0 ? 'left' : 'right';
+      const room = roomOf(el, land);
+      const look = {
+        does: b.does,
+        side: b.x + PET.width / 2 > room.width / 2 ? 'left' : 'right',
+        way: b.way < 0 ? 'left' : 'right',
+        over: isInTheWay(b, room) ? 'work' : '',
+        words: land && b.y < HIGH ? 'below' : 'above',
+      };
+      const at = `translate(${Math.round(b.x)}px, ${Math.round(b.y)}px) translateY(-100%)`;
+      const now = at + Object.values(look).join();
+      // Writing the same again would draw the whole screen once more, also under a pet that sits.
+      if (now !== painted) {
+        el.style.transform = at;
+        Object.assign(el.dataset, look);
+        painted = now;
+      }
+      land?.sees(b);
     };
     const stop = () => {
       cancelAnimationFrame(frame);
@@ -64,18 +85,15 @@ export function PetBody({ look, stays, waits = false, count, says, onPress, chil
     };
     const settle = () => {
       stop();
-      const room = roomOf(el);
-      const b = body.current!;
-      if (still && b.does !== 'held') body.current = { ...b, y: room.height, vx: 0, vy: 0, does: 'sit', until: 0 };
-      if (b.does !== 'air' && b.does !== 'held') body.current = step({ ...body.current!, until: Infinity }, 0, 0, room);
-      paint(body.current!);
+      body.current = appear(body.current!, roomOf(el, land), stays || waiting.current);
+      paint(body.current);
     };
     const move = () => {
       stop();
       const now = performance.now();
       const dt = Math.min(0.04, (now - last) / 1000);
       last = now;
-      const b = step(body.current!, dt, now, roomOf(el), stays || waiting.current);
+      const b = step(body.current!, dt, now, roomOf(el, land), stays || waiting.current);
       body.current = b;
       paint(b);
       if (b.does === 'held') return;
@@ -84,7 +102,8 @@ export function PetBody({ look, stays, waits = false, count, says, onPress, chil
     };
     const start = () => {
       if (still) return settle();
-      last = performance.now();
+      // One that is on its way loses no time by being told something.
+      if (isStill(body.current!)) last = performance.now();
       move();
     };
     act.current = (change) => {
@@ -94,11 +113,13 @@ export function PetBody({ look, stays, waits = false, count, says, onPress, chil
     start();
     const size = new ResizeObserver(() => (still ? settle() : start()));
     if (el.parentElement) size.observe(el.parentElement);
+    if (land) land.changed = start;
     return () => {
+      if (land) land.changed = () => {};
       stop();
       size.disconnect();
     };
-  }, [stays, still]);
+  }, [stays, still, land]);
 
   useEffect(() => {
     if (!says) return;
@@ -127,7 +148,7 @@ export function PetBody({ look, stays, waits = false, count, says, onPress, chil
       removeEventListener('pointermove', move);
       removeEventListener('pointerup', drop);
       removeEventListener('pointercancel', drop);
-      if (dragged.current) act.current(letGo);
+      if (dragged.current) act.current((b) => letGo(b, land?.room.goal));
     };
     addEventListener('pointermove', move);
     addEventListener('pointerup', drop);
@@ -135,7 +156,7 @@ export function PetBody({ look, stays, waits = false, count, says, onPress, chil
     e.preventDefault();
   };
   return (
-    <div className="pet" ref={box}>
+    <div className="pet" ref={box} data-waits={waits}>
       <button
         type="button"
         aria-label={`Ask ${look.name} ${count ? 'what changed' : 'what to do first'}`}

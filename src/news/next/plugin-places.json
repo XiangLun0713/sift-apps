@@ -1,0 +1,5 @@
+{
+  "kind": "new",
+  "what": "A plugin can put words in the list, mark lines of code, and add to the brief, the comments and the check log.",
+  "where": "Settings, Plugins"
+}

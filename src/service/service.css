@@ -1,0 +1,12 @@
+.service > p {
+  margin: var(--space-1) 0 var(--space-2);
+  overflow-wrap: anywhere;
+}
+.service b {
+  font-weight: 600;
+}
+/* A line of its own above the buttons, so that they stand where they stand on every other PR. */
+#act .already {
+  width: 100%;
+  overflow-wrap: anywhere;
+}

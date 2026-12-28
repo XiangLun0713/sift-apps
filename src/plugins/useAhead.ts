@@ -1,8 +1,10 @@
 import { useEffect, useRef } from 'react';
-import type { Plugin } from '../api';
 import type { Sift } from '../app/useSift';
 import { placeOf } from '../panels/layouts';
-import type { Runs } from './useRuns';
+import { PLUGIN } from '../panels/places';
+import type { On } from './live';
+import type { Runs } from './runs';
+import { worksOn } from './where';
 
 /** You stayed on a PR this long, so nothing is waiting for the Mac. */
 const QUIET = 500;
@@ -13,23 +15,30 @@ const isOpen = ({ shell, layout: { now } }: Sift, id: string) => {
   return place ? !now.folded.includes(place) : !now.hidden.includes(id) && shell.opened.includes(id);
 };
 
-/** Runs the plugins you have open on the PRs in your lists, so that each is ready before you get there. */
-export function useAhead(sift: Sift, shown: Plugin[], { ran, runAll, busy }: Runs) {
+/** What stands outside its own panel is always in sight, or soon. */
+const isOutside = ({ fills }: On) => fills.some((place) => place !== 'panel');
+
+/** Runs the plugins you can see on the PRs in your lists, so that each is ready before you get there. */
+export function useAhead(sift: Sift, shown: On[], { ran, runAll, busy }: Runs) {
   const { items, mine, ready, status } = sift.queue;
   const { selected } = sift.rows;
-  const open = shown.filter((p) => isOpen(sift, `plugins/${p.name}`)).map((p) => p.code);
-  const codes = JSON.stringify(open);
+  const open = shown
+    .filter((p) => isOutside(p) || isOpen(sift, PLUGIN + p.id))
+    .map(({ code, only }) => ({ code, only }));
+  const plugins = JSON.stringify(open);
   const quiet = ready && !status?.syncing;
   /** One round at a time. */
   const turn = useRef(Promise.resolve());
   useEffect(() => {
-    if (!quiet || codes === '[]') return;
+    if (!quiet || plugins === '[]') return;
     let live = true;
-    const prs = [...items, ...mine].flatMap((i) => i.prs).filter((p) => p.files);
+    const all = [...items, ...mine].flatMap((i) => i.prs).filter((p) => p.files);
     const round = async () => {
-      for (const code of JSON.parse(codes) as string[]) {
+      for (const p of JSON.parse(plugins) as Pick<On, 'code' | 'only'>[]) {
+        const { code } = p;
+        const prs = all.filter((pr) => worksOn(p, pr));
         for (let left = prs.length + 1; live;) {
-          const todo = prs.filter((p) => !ran(code, p));
+          const todo = prs.filter((pr) => !ran(code, pr));
           // A round that got nowhere is not worth another one.
           if (!todo.length || todo.length >= left) break;
           left = todo.length;
@@ -52,5 +61,5 @@ export function useAhead(sift: Sift, shown: Plugin[], { ran, runAll, busy }: Run
       clearTimeout(t);
     };
     // eslint-disable-next-line react-hooks/exhaustive-effect-dependencies -- going to another PR starts the wait again
-  }, [codes, items, mine, quiet, selected, ran, runAll, busy]);
+  }, [plugins, items, mine, quiet, selected, ran, runAll, busy]);
 }

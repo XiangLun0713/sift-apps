@@ -1,0 +1,5 @@
+{
+  "kind": "better",
+  "what": "macOS itself now keeps each plugin away from your files, the network and other programs.",
+  "where": "Settings, Plugins"
+}

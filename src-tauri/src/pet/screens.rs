@@ -1,6 +1,8 @@
 //! Which screens the pet is on, and which of its windows the pointer is over. All in points and never in pixels,
 //! because one point is the same length on every screen and one pixel is not.
 
+use super::ground::{Ground, Win, cut};
+
 /// The windows of the pet, one for each screen. There are no others, and `capabilities/pet.json` names the same ones.
 pub const WINDOWS: [&str; 8] = [
     "pet", "pet-2", "pet-3", "pet-4", "pet-5", "pet-6", "pet-7", "pet-8",
@@ -15,6 +17,12 @@ pub struct Area {
 }
 
 impl Area {
+    /// How much of it lies in the other one.
+    pub fn shared(&self, other: &Area) -> f64 {
+        let along = |a: f64, b: f64, c: f64, d: f64| ((a + b).min(c + d) - a.max(c)).max(0.0);
+        along(self.x, self.width, other.x, other.width)
+            * along(self.y, self.height, other.y, other.height)
+    }
     fn has(&self, (x, y): (f64, f64)) -> bool {
         (self.x..self.x + self.width).contains(&x) && (self.y..self.y + self.height).contains(&y)
     }
@@ -46,6 +54,8 @@ pub fn wanted(mut all: Vec<Screen>, everywhere: bool) -> Vec<Screen> {
 pub struct Places {
     screens: Vec<Screen>,
     minds: Option<usize>,
+    /// The screen you use, where the pet walks.
+    walks: Option<usize>,
 }
 
 pub enum Pointer {
@@ -56,10 +66,34 @@ pub enum Pointer {
 }
 
 impl Places {
+    /// The windows on the screen of one window of the pet, and whether it now walks on another screen than before.
+    pub fn ground(&mut self, window: &str, seen: &[Win]) -> Option<(Ground, bool)> {
+        let me = WINDOWS.iter().position(|w| *w == window)?;
+        let screen = self.screens.get(me)?;
+        let front = seen.first();
+        // The screen that has most of the window you use. Without one, or on a screen without a pet, the main one.
+        let used = front.map_or(0, |win| {
+            let share = |s: &Screen| s.whole.shared(&win.at);
+            let most = self.screens.iter().map(share).fold(0.0, f64::max);
+            (self.screens.iter().position(|s| share(s) == most)).unwrap_or(0)
+        });
+        let moved = self.walks.replace(used).is_some_and(|was| was != used);
+        let windows = cut(seen, &screen.room);
+        let ground = Ground {
+            front: front
+                .filter(|f| used == me && windows.iter().any(|w| w.id == f.id))
+                .map(|f| f.id),
+            windows,
+            walks: used == me,
+        };
+        Some((ground, moved))
+    }
+
     pub fn set(&mut self, screens: Vec<Screen>) {
         *self = Self {
             screens,
             minds: None,
+            walks: None,
         };
     }
 
@@ -151,6 +185,52 @@ mod tests {
         assert!(!told("pet", 1010.0));
         assert!(!told("pet-2", 1010.0));
         assert!(told("pet-2", 10.0));
+    }
+
+    fn win(id: u32, x: f64, y: f64) -> Win {
+        let (width, height) = (400.0, 300.0);
+        let at = Area {
+            x,
+            y,
+            width,
+            height,
+        };
+        Win { id, at }
+    }
+
+    #[test]
+    fn each_screen_gets_its_own_windows_counted_from_its_own_corner() {
+        let mut places = Places::default();
+        places.set(vec![screen(0.0, 0.0, true), screen(-1000.0, -200.0, false)]);
+        // The first lies over both, with more of it on the main one.
+        let seen = [win(7, -100.0, 125.0), win(8, -900.0, 25.0)];
+        let (main, _) = places.ground("pet", &seen).unwrap();
+        assert_eq!((main.front, main.walks), (Some(7), true));
+        let at = |g: &Ground| (g.windows.iter().map(|w| (w.id, w.x, w.y))).collect::<Vec<_>>();
+        assert_eq!(at(&main), [(7, -100.0, 100.0)]);
+        let (left, _) = places.ground("pet-2", &seen).unwrap();
+        assert_eq!((left.front, left.walks), (None, false));
+        assert_eq!(at(&left), [(7, 900.0, 300.0), (8, 100.0, 200.0)]);
+        assert!(places.ground("pet-3", &seen).is_none());
+        assert!(places.ground("main", &seen).is_none());
+    }
+
+    #[test]
+    fn it_walks_on_one_screen_at_a_time_and_says_once_when_that_changes() {
+        let mut places = Places::default();
+        places.set(vec![screen(0.0, 0.0, true), screen(1000.0, 0.0, false)]);
+        let (here, there) = ([win(1, 100.0, 100.0)], [win(2, 1100.0, 100.0)]);
+        let mut walks = |window: &str, seen: &[Win]| {
+            let (ground, moved) = places.ground(window, seen).unwrap();
+            (ground.walks, moved)
+        };
+        assert_eq!(walks("pet", &here), (true, false));
+        assert_eq!(walks("pet-2", &here), (false, false));
+        assert_eq!(walks("pet", &there), (false, true));
+        assert_eq!(walks("pet-2", &there), (true, false));
+        // Without any window, or with the one you use on a screen without a pet, it is the main one.
+        assert_eq!(walks("pet", &[]), (true, true));
+        assert_eq!(walks("pet", &[win(3, 5000.0, 0.0)]), (true, false));
     }
 
     #[test]

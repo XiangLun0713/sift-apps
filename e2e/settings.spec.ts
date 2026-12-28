@@ -7,7 +7,7 @@ const setting = (sift: Sift, name: string) => sift.brief.locator(`[data-setting=
 const PAGES = {
   Experience: ['Appearance', 'Pet', 'Keyboard', "What's new"],
   Work: ['Repositories', 'Sync and alerts', 'Risk', 'Comments', 'Your judgement', 'Asked and given'],
-  Connections: ['Claude', 'AI sessions', 'Plugins', 'Phone', 'Terminal', 'Links'],
+  Connections: ['Claude', 'AI sessions', 'Plugins', 'Marketplace', 'Terminal', 'Links'],
 };
 
 test('every page opens from ⌘, in three groups, and ⌘, comes back to the last one', async ({ sift, page }) => {
@@ -55,36 +55,6 @@ test('⌘K finds a page, and a single setting by its words with the cursor on it
   await sift.type('Settings: Risk');
   await sift.press('Enter');
   await expect(title(sift)).toHaveText('Risk');
-  for (const [words, on, name] of [
-    ['text size', 'Appearance', 'Text size'],
-    ['theme', 'Appearance', 'Theme'],
-    ['code size', 'Appearance', 'Code size'],
-    ['keep descriptions', 'Appearance', 'Keep descriptions open'],
-    ['start at login', 'Sync and alerts', 'Start at login'],
-    ['sync minutes', 'Sync and alerts', 'Sync with GitHub'],
-    ['notifications', 'Sync and alerts', 'Alerts for your own PRs'],
-    ['high risk rules', 'Risk', 'What makes a change high risk'],
-    ['put in front', 'Comments', 'Put in front of a comment'],
-    ['writing style', 'Comments', 'Your writing style'],
-    ['learn from', 'Comments', 'Learn from your past comments'],
-    ['when claude reads', 'Claude', 'When Claude reads a pull request'],
-    ['about you', 'Claude', 'About you'],
-    ['language', 'Claude', 'Language'],
-    ['checkouts', 'Claude', 'Folder with your checkouts'],
-    ['on the desktop', 'Pet', 'On the desktop'],
-    ['where it shows', 'Pet', 'Where it shows'],
-    ['its window', 'Pet', 'Its window'],
-    ['movement', 'Pet', 'Movement'],
-    ['other apps', 'Links', 'Open PR links from other apps here'],
-    ['ask what for', 'Links', 'Ask what for before opening GitHub'],
-  ] as const) {
-    await sift.press('Meta+k');
-    await sift.type(words);
-    await sift.dialog('Search').locator('.o', { hasText: name }).filter({ hasText: on }).last().click();
-    await expect(title(sift)).toHaveText(on);
-    // A click with the mouse takes the cursor off a button, so the box or the setting on screen is what counts.
-    await expect(setting(sift, name)).toBeInViewport();
-  }
   await sift.press('Meta+k');
   await sift.type('text size');
   await sift.press('Enter');
@@ -92,6 +62,59 @@ test('⌘K finds a page, and a single setting by its words with the cursor on it
   await sift.press('ArrowRight');
   await expect(setting(sift, 'Text size')).toContainText('13.5 px');
 });
+
+/** What you type, and the setting it finds, by page. */
+const FINDS = {
+  Appearance: [
+    ['text size', 'Text size'],
+    ['theme', 'Theme'],
+    ['code size', 'Code size'],
+    ['keep descriptions', 'Keep descriptions open'],
+  ],
+  'Sync and alerts': [
+    ['start at login', 'Start at login'],
+    ['sync minutes', 'Sync with GitHub'],
+    ['timetable', 'When Sift checks GitHub'],
+    ['background', 'Out of sight'],
+    ['notifications', 'Alerts for your own PRs'],
+  ],
+  Risk: [['high risk rules', 'What makes a change high risk']],
+  Comments: [
+    ['put in front', 'Put in front of a comment'],
+    ['writing style', 'Your writing style'],
+    ['learn from', 'Learn from your past comments'],
+  ],
+  Claude: [
+    ['when claude reads', 'When Claude reads a pull request'],
+    ['about you', 'About you'],
+    ['language', 'Language'],
+    ['checkouts', 'Folder with your checkouts'],
+    ['own service', 'Your own service'],
+  ],
+  Pet: [
+    ['on the desktop', 'On the desktop'],
+    ['where it shows', 'Where it shows'],
+    ['its window', 'Its window'],
+    ['movement', 'Movement'],
+  ],
+  Links: [
+    ['other apps', 'Open PR links from other apps here'],
+    ['ask what for', 'Ask what for before opening GitHub'],
+  ],
+} as const;
+// One test for each page, because all of them together take longer than a test may on a busy machine.
+for (const [on, all] of Object.entries(FINDS))
+  test(`⌘K finds each setting of ${on} by its words`, async ({ sift }) => {
+    await sift.open();
+    for (const [words, name] of all) {
+      await sift.press('Meta+k');
+      await sift.type(words);
+      await sift.dialog('Search').locator('.o', { hasText: name }).filter({ hasText: on }).last().click();
+      await expect(title(sift)).toHaveText(on);
+      // A click with the mouse takes the cursor off a button, so the box or the setting on screen is what counts.
+      await expect(setting(sift, name)).toBeInViewport();
+    }
+  });
 
 test('one setting of each old section does what it did, and is there after a restart', async ({ sift, page }) => {
   await sift.open();
@@ -246,6 +269,17 @@ test('a reply you are writing is still there after a look at the settings, and i
   expect(await sift.calls('reply')).toEqual([]);
   await sift.press('Escape');
   await expect(page.locator('textarea')).toHaveValue('Because it is');
+});
+
+test('an update takes away the yes to approving from a watch, and keeps the rest', async ({ sift, page }) => {
+  await page.addInitScript(() => {
+    localStorage.setItem('sift.watchApproves', 'true');
+    localStorage.setItem('sift.text', '15');
+  });
+  await sift.open();
+  const kept = (key: string) => page.evaluate((k) => localStorage.getItem(k), `sift.${key}`);
+  expect(await kept('watchApproves')).toBeNull();
+  expect(await kept('text')).toBe('15');
 });
 
 test('nothing is cut off at the smallest window and any text size', async ({ sift, page }) => {

@@ -55,7 +55,7 @@ mod tests {
             "",
             "/",
             "/../index.html",
-            "/phone/index.html",
+            "/typed/index.html",
             "/index.html/",
             "/%69ndex.html",
         ] {

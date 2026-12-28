@@ -1,11 +1,16 @@
+import type { Sift } from '../app/useSift';
 import { keyLabel } from '../keys';
+import { Newer, ToMarket } from '../market/open';
+import { useOrigin } from '../market/store';
 import { Pick, Row, Switch } from '../settingParts';
 import { type Kind, KINDS, LEVELS } from './news';
 import { PetArt } from './PetArt';
 import { type PetState, PLACES } from './usePet';
 
 /** Whether it shows, where it lives, how it moves and what it speaks up about. */
-export function PetPage({ own }: { own: PetState }) {
+export function PetPage({ sift, own }: { sift: Sift; own: PetState }) {
+  const { pet } = own.pets;
+  const origin = useOrigin('pets', pet.id);
   return (
     <>
       <h1>Pet</h1>
@@ -17,10 +22,7 @@ export function PetPage({ own }: { own: PetState }) {
         <Row name="Show the pet" note={`${keyLabel('pet')} shows or hides it`}>
           <Switch name="Show the pet" on={own.shown} onChange={own.flip} />
         </Row>
-        <Row
-          name="On the desktop"
-          note="It leaves its window and walks along the foot of your screen, also when Sift is closed"
-        >
+        <Row name="On the desktop" note="It leaves its window and walks about on your screen, also when Sift is closed">
           <Switch name="On the desktop" on={own.out} onChange={own.goOut} />
         </Row>
         <Row name="Where it shows" note="Also over apps in full screen. It speaks where your pointer is" wide>
@@ -28,6 +30,17 @@ export function PetPage({ own }: { own: PetState }) {
             value={own.everywhere ? 'every' : 'main'}
             names={{ every: 'Every screen', main: 'Main screen only' }}
             onPick={(v) => own.setEverywhere(v === 'every')}
+          />
+        </Row>
+        <Row
+          name="Where it walks"
+          note="On your windows it goes to the one you stay in. Sift learns only where windows are, never what is in them"
+          wide
+        >
+          <Pick
+            value={own.windows ? 'windows' : 'floor'}
+            names={{ windows: 'On your windows', floor: 'Only on the floor' }}
+            onPick={(v) => own.setWindows(v === 'windows')}
           />
         </Row>
         <Row name="Its window" note="Or drag it by its name. It floats where a column has no room" wide>
@@ -56,6 +69,9 @@ export function PetPage({ own }: { own: PetState }) {
           New pet
         </button>
       </div>
+      {origin && <p className="mid">{pet.name} is from the marketplace.</p>}
+      <Newer sift={sift} kind="pets" id={pet.id} />
+      <ToMarket sift={sift} kind="pets" />
       <h2>What it tells you</h2>
       <p className="mid">Speak is a sentence. Count is a number on the pet, until you ask what changed.</p>
       <div className="petset">

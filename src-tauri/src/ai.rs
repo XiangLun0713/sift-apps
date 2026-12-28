@@ -35,6 +35,8 @@ pub enum Work {
     Word,
     /// Learn from what you decided.
     Learn,
+    /// Answer plain questions about a change, for the fixed rules that judge its risk.
+    Weigh,
 }
 
 /// What a service can see besides the question.

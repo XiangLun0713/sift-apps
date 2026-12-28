@@ -1,5 +1,7 @@
 import { memo } from 'react';
 import { type Line, type Row, tokens } from '../patch';
+import { LineMark } from '../plugins/LineMark';
+import type { Word } from '../plugins/live';
 import type { Guard } from './guard';
 import { WORD } from './names';
 
@@ -100,6 +102,8 @@ type Props = {
   on: boolean;
   canGuard: boolean;
   names: Names;
+  /** What plugins say about the added line. */
+  marks?: Word[];
 };
 /** One line of the diff, both sides. On its own, so that going down a long file draws two lines and not all of them. */
 export const CodeRow = memo(function CodeRow({
@@ -114,6 +118,7 @@ export const CodeRow = memo(function CodeRow({
   on,
   canGuard,
   names,
+  marks,
 }: Props) {
   const words = guard ? 'Stop guarding this line' : 'Guard this line';
   const dot = canGuard && (guard || on) && (right || guard) && (
@@ -139,6 +144,7 @@ export const CodeRow = memo(function CodeRow({
     >
       <Side line={left} n="old" plain={plain} fixed={fixedLeft} dot={!right || gone ? dot : null} names={names} />
       <Side line={right} n="new" plain={plain} fixed={extra} dot={right && !gone ? dot : null} names={names} />
+      {marks && <LineMark words={marks} />}
     </div>
   );
 });

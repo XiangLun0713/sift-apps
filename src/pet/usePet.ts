@@ -5,8 +5,10 @@ import { minutes } from '../focus';
 import { ACTIVE, groupOf, sortItems } from '../groups';
 import { called, type Pr } from '../model';
 import { useSetting } from '../settings';
+import { pageOf } from '../shell/slots';
 import { type Kind, type Level, type News, newsOf, type Standing, standing } from './news';
 import { useDesk } from './useDesk';
+import { useMarketed } from './useMarketed';
 import { usePets } from './usePets';
 
 export const PLACES = { list: 'List', brief: 'Brief', code: 'Code', float: 'Floating' };
@@ -28,12 +30,14 @@ export function usePet({ queue, own, moves, look }: Sift) {
   /** It walks on the desktop and has no window in Sift. */
   const [out, setOut] = useSetting('pet.out', false);
   const [everywhere, setEverywhere] = useSetting('pet.everywhere', true);
+  const [windows, setWindows] = useSetting('pet.windows', true);
   const [levels, setLevels] = useSetting<Record<Kind, Level>>('pet.levels', {
     review: 'speak',
     mine: 'speak',
     other: 'count',
   });
   const pets = usePets();
+  useMarketed(pets, () => moves.openPage(pageOf('pet', 'pet')));
 
   const [said, setSaid] = useState<Said | null>(null);
   /** Goes up each time it speaks, also when the words are the same. */
@@ -127,6 +131,7 @@ export function usePet({ queue, own, moves, look }: Sift) {
           theme: look.theme,
           size: look.text,
           everywhere,
+          windows,
         }
       : null,
     {
@@ -149,6 +154,8 @@ export function usePet({ queue, own, moves, look }: Sift) {
     goOut,
     everywhere,
     setEverywhere,
+    windows,
+    setWindows,
     stays,
     setStays,
     levels,

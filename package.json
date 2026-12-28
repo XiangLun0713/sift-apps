@@ -10,7 +10,7 @@
     "ui:build": "tsrs --noEmit && bun scripts/ui.ts build",
     "app": "bun scripts/build.ts && bun scripts/install.ts",
     "extension": "bun scripts/extension.ts",
-    "test": "bun test scripts src ./phone ./terminal && cargo test --manifest-path src-tauri/Cargo.toml",
+    "test": "bun test scripts src ./terminal && cargo test --manifest-path src-tauri/Cargo.toml",
     "lint": "bun scripts/lint.ts",
     "check": "bun scripts/check.ts",
     "fix": "bun fmt && bun lint --no-script --fix --quiet ; cargo fmt --manifest-path src-tauri/Cargo.toml",
@@ -24,7 +24,8 @@
     "@tauri-apps/api": "^2.13.0",
     "@xterm/xterm": "6.0.0",
     "react": "^19.3.1",
-    "react-dom": "^19.3.1"
+    "react-dom": "^19.3.1",
+    "typescript": "6.0.3"
   },
   "devDependencies": {
     "@playwright/test": "^1.66.1",

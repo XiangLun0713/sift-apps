@@ -40,7 +40,9 @@ export const allowed = feature({
       },
     ];
   },
-  actions: (_, { show }) => [{ name: 'Choose repositories', also: 'allow add owner organisation', run: show }],
+  actions: (_, { show }) => [
+    { name: 'Choose repositories', group: 'setting', also: 'allow add owner organisation', run: show },
+  ],
   pages: (sift, own) => [
     {
       id: 'repositories',

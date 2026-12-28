@@ -1,6 +1,6 @@
 //! Everything Sift asks GitHub, through the `gh` login.
 
-use crate::{claude, config::Config, pr::PrRef, repos, since, store::Store};
+use crate::{claude, config::Config, poll::limit, pr::PrRef, repos, since, store::Store};
 use base64::{Engine, engine::general_purpose::STANDARD};
 use serde::Deserialize;
 use serde_json::{Value, json};
@@ -16,7 +16,7 @@ use std::{
     thread,
 };
 
-pub const PR: &str = "fragment F on PullRequest{repository{name owner{login} defaultBranchRef{name}} stack{size} number title body url isDraft state createdAt updatedAt author{__typename login} additions deletions changedFiles baseRefName headRefName headRefOid isCrossRepository mergeable isInMergeQueue autoMergeRequest{enabledAt} reviewDecision viewerLatestReview{state submittedAt commit{oid}} reviewRequests(first:30){nodes{requestedReviewer{__typename ... on User{login} ... on Team{slug}}}} latestReviews(first:20){nodes{author{__typename login} state}} timelineItems(last:30,itemTypes:[REVIEW_REQUESTED_EVENT,READY_FOR_REVIEW_EVENT]){nodes{__typename ... on ReviewRequestedEvent{createdAt requestedReviewer{... on User{login} ... on Team{slug}}} ... on ReadyForReviewEvent{createdAt}}} commits(last:1){nodes{commit{statusCheckRollup{state}}}} reviewThreads(first:60){nodes{id isResolved path line comments(first:20){nodes{author{__typename login} bodyText createdAt}}}}}";
+pub const PR: &str = "fragment F on PullRequest{repository{name owner{login} defaultBranchRef{name}} stack{size} number title body url isDraft state createdAt updatedAt author{__typename login} additions deletions changedFiles baseRefName headRefName headRefOid isCrossRepository mergeable isInMergeQueue autoMergeRequest{enabledAt} reviewDecision viewerLatestReview{state submittedAt commit{oid}} reviewRequests(first:30){nodes{requestedReviewer{__typename ... on User{login} ... on Team{slug}}}} latestReviews(first:20){nodes{author{__typename login} state commit{oid}}} timelineItems(last:30,itemTypes:[REVIEW_REQUESTED_EVENT,READY_FOR_REVIEW_EVENT]){nodes{__typename ... on ReviewRequestedEvent{createdAt requestedReviewer{... on User{login} ... on Team{slug}}} ... on ReadyForReviewEvent{createdAt}}} commits(last:1){nodes{commit{statusCheckRollup{state}}}} reviewThreads(first:60){nodes{id isResolved path line comments(first:20){nodes{author{__typename login} bodyText createdAt}}}}}";
 
 /// Your own `gh` when you have one, otherwise the one inside the app. Both keep the login in the same place.
 /// An app started from Finder or at login does not get the shell's PATH.
@@ -51,6 +51,27 @@ fn read(out: Output) -> Result<String, String> {
 
 pub fn gh(args: &[&str]) -> Result<String, String> {
     read(command(args)?.output().map_err(|e| e.to_string())?)
+}
+
+/// Like `gh`, for what a check asks in large numbers. The headers alone say how long to wait once that was too much.
+fn asked(args: &[&str]) -> Result<String, String> {
+    let mut command = command(args)?;
+    let out = command.arg("--include").output();
+    let out = out.map_err(|e| e.to_string())?;
+    let said = String::from_utf8_lossy(&out.stdout).into_owned();
+    let (head, body) = headed(&said);
+    match read(out) {
+        Ok(_) => Ok(body.into()),
+        Err(e) => {
+            limit::note(head, &e);
+            Err(e)
+        }
+    }
+}
+
+/// The headers and the answer. `gh` puts an empty line between them.
+fn headed(said: &str) -> (&str, &str) {
+    said.split_once("\r\n\r\n").unwrap_or(("", said))
 }
 
 /// A picture for a comment or a description, which shows it as `![…](./name)`.
@@ -163,7 +184,7 @@ pub fn graphql(query: &str, vars: &[(&str, &str)]) -> Result<Value, String> {
             format!("{k}={v}"),
         ]);
     }
-    let out = gh(&args.iter().map(String::as_str).collect::<Vec<_>>())?;
+    let out = asked(&args.iter().map(String::as_str).collect::<Vec<_>>())?;
     serde_json::from_str(&out).map_err(|e| e.to_string())
 }
 
@@ -289,7 +310,7 @@ pub fn files(store: &Store, pr: &Value) -> Result<String, String> {
             s(&pr["repository"]["name"]),
             pr["number"]
         );
-        let out = gh(&[
+        let out = asked(&[
             "api",
             &url,
             "--jq",
@@ -579,6 +600,14 @@ mod tests {
     use super::*;
 
     #[test]
+    fn headers_are_taken_off_an_answer_that_has_them() {
+        let said = "HTTP/2.0 200 OK\nRetry-After: 60\r\nX: 1\r\n\r\n{\"a\":\"\\r\\n\"}\r\n\r\n";
+        let (head, body) = headed(said);
+        assert!(head.ends_with("X: 1") && body.starts_with("{\"a\"") && body.ends_with("\r\n\r\n"));
+        assert_eq!(headed("[]"), ("", "[]"));
+    }
+
+    #[test]
     fn a_plan_without_rules_has_none_but_other_failures_stay() {
         let no = "gh: Upgrade to GitHub Pro or make this repository public to enable this feature. (HTTP 403)";
         assert_eq!(rules_from(Err(no.into())), Ok(json!([])));
@@ -597,6 +626,19 @@ mod tests {
         store.put(&format!("files:acme/web#7@{oid}"), "[]").unwrap();
         assert_eq!(files_at(&store, &pr, &oid).as_deref(), Ok("[]"));
         assert!(files_at(&store, &pr, "main?x=1").is_err());
+    }
+
+    #[test]
+    fn a_review_names_its_commit_and_the_list_costs_no_more_for_it() {
+        assert!(PR.contains(
+            "latestReviews(first:20){nodes{author{__typename login} state commit{oid}}}"
+        ));
+        // GitHub counts lists within a question, not single things such as a commit. One more list would be asked
+        // about for every PR.
+        assert_eq!(
+            PR.matches("(first:").count() + PR.matches("(last:").count(),
+            6
+        );
     }
 
     #[test]

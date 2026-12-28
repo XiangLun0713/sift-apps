@@ -14,6 +14,7 @@ const MADE_UP: PetNow = {
   theme: 'dark',
   size: 13,
   everywhere: true,
+  windows: true,
 };
 const pet = (sift: Sift) => sift.page.locator('.pet');
 const body = (sift: Sift) => pet(sift).getByRole('button', { name: /^Ask Kopi what / });
@@ -119,7 +120,7 @@ test('its window shows the pet and its words, and nothing with a colour behind t
   await expect(pet(sift).getByRole('status')).toHaveCount(0);
   await expect(body(sift)).toContainText('2');
   const asked = new Set(await page.evaluate(() => window.__fake.calls.map((c) => c.command)));
-  expect([...asked].sort()).toEqual(['ask_pet', 'pet_now', 'pet_pointer']);
+  expect([...asked].sort()).toEqual(['ask_pet', 'pet_ground', 'pet_now', 'pet_pointer']);
 });
 
 test('it takes the mouse only while you are at it', async ({ sift }) => {

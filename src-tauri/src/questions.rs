@@ -34,12 +34,16 @@ pub fn key(pr: &Value, files: &str) -> String {
 }
 
 /// The lines of the new side that the diff shows, by path and number.
-struct Shown<'a>(HashMap<&'a str, HashMap<u64, &'a str>>);
+pub struct Shown<'a>(HashMap<&'a str, HashMap<u64, &'a str>>);
 
 impl<'a> Shown<'a> {
-    fn of(files: &'a [Value]) -> Self {
+    pub fn of(files: &'a [Value]) -> Self {
         let lines = |f: &'a Value| (s(&f["path"]), new_side(s(&f["patch"])));
         Self(files.iter().map(lines).collect())
+    }
+
+    pub fn text(&self, path: &str, line: u64) -> Option<&'a str> {
+        self.0.get(path)?.get(&line).copied()
     }
 
     fn has(&self, path: &str, line: u64) -> bool {
@@ -47,7 +51,7 @@ impl<'a> Shown<'a> {
     }
 
     /// Where a line with this text is, nearest to the number given. Claude can miscount, but it copies well.
-    fn find(&self, path: &str, line: u64, code: &str) -> Option<u64> {
+    pub fn find(&self, path: &str, line: u64, code: &str) -> Option<u64> {
         let code = code.trim();
         let same = |(n, text): (&u64, &&str)| (text.trim() == code).then_some(*n);
         let all = self.0.get(path)?.iter().filter_map(same);

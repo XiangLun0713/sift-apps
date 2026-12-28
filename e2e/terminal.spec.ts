@@ -114,6 +114,26 @@ test('when the terminal goes away while you type, the rest of your words are no 
   await expect(sift.dialog('Search')).toHaveCount(1);
 });
 
+test('⌘K and the number of its panel go there too, and say so while it is off', async ({ sift, page }) => {
+  await sift.open(withTerminal);
+  await sift.pick('Tidy the docs');
+  await sift.press('Meta+k');
+  await sift.type('go to terminal');
+  await sift.press('Enter');
+  await expect.poll(() => asked(sift)).toEqual([true]);
+  await page.evaluate(() => dispatchEvent(new Event('blur')));
+  await sift.press('4');
+  await expect.poll(() => asked(sift)).toEqual([true, true]);
+  await page.evaluate(() => dispatchEvent(new Event('blur')));
+  await sift.settings('Plugins');
+  await page.locator('[data-part="terminal/panel"]').getByRole('button', { name: 'Open its settings' }).click();
+  await sift.brief.getByRole('checkbox', { name: 'Terminal' }).click();
+  await sift.press('Escape');
+  await sift.press('4');
+  await expect(sift.toast).toContainText('Terminal is turned off');
+  expect(await asked(sift)).toEqual([true, true]);
+});
+
 test('it hides under whatever stands over it, and only then', async ({ sift, page }) => {
   await opened(sift, page);
   // Every sheet is met in one place, so these are only examples.

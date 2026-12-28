@@ -9,15 +9,13 @@ import { BOX, useTerminal } from './useTerminal';
 export const terminal = feature({
   id: 'terminal',
   use: useTerminal,
-  sections: ({ layout }, { on }) => [
+  sections: ({ layout }, { on, go }) => [
     on && {
       id: 'panel',
       title: 'Terminal',
       fill: true,
       // One box at a time, so in the brief it is only a line that opens it.
-      ...(placeOf(layout.now, TERMINAL)
-        ? { body: () => <div id={BOX} /> }
-        : { go: () => layout.move(TERMINAL, 'Terminal', 'bottom') }),
+      ...(placeOf(layout.now, TERMINAL) ? { body: () => <div id={BOX} />, enter: go } : { go }),
     },
   ],
   pages: (_, own) => [

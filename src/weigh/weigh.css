@@ -1,0 +1,41 @@
+.weigh > .mid,
+.weigh > .tally {
+  margin: var(--space-2) 0;
+}
+.weigh .warn {
+  color: var(--med);
+}
+.weigh textarea {
+  resize: vertical;
+}
+.weigh .acts {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin-bottom: var(--space-2);
+}
+.weigh output {
+  color: var(--mid);
+  font-variant-numeric: tabular-nums;
+}
+.weighs dl {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  gap: var(--space-1) var(--space-3);
+  margin: 0;
+}
+.weighs dt {
+  color: var(--dim);
+}
+.weighs dd {
+  margin: 0;
+}
+.weighs .guards {
+  justify-self: stretch;
+}
+.weighs .scr {
+  margin-top: var(--space-3);
+}
+.weighs .scr > div:last-child {
+  flex-wrap: wrap;
+}

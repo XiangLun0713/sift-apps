@@ -24,6 +24,7 @@ export const stack = feature({
         id: 'layers',
         title: 'Stack',
         count: placeOf(own),
+        state: own.asked?.stack ? undefined : own.asked?.error ? 'failed' : 'loading',
         go: own.readWhole,
       },
   ],
@@ -56,6 +57,6 @@ export const stack = feature({
   ],
   keys: (_, own) => (own.reads && own.layers[0] ? { go: () => own.goLayer(keyOf(own.layers[0]!.pr)) } : {}),
   actions: (_, own) => [
-    own.canRead && { name: 'Read the whole stack as one change', also: 'layers', run: own.readWhole },
+    own.canRead && { name: 'Read the whole stack as one change', group: 'act', also: 'layers', run: own.readWhole },
   ],
 });

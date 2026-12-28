@@ -6,7 +6,7 @@ use crate::{
     claude::Reader,
     config::{self, Config},
     feature, notify,
-    poll::{SYNCED, poll},
+    poll::{self, Later, SYNCED, poll},
     setup,
     store::Store,
     terminal,
@@ -33,6 +33,8 @@ struct Status {
     shell: Shell,
     /// When GitHub last answered, in seconds.
     synced_at: Option<u64>,
+    /// The next check, when it is not simply a few minutes away.
+    later: Option<Later>,
     version: String,
     alerts: &'static str,
     reading: usize,
@@ -45,6 +47,7 @@ fn status(app: AppHandle, shell: State<'_, Shared>, store: State<'_, Store>) -> 
     Status {
         shell,
         synced_at: store.get(SYNCED).and_then(|s| s.parse().ok()),
+        later: poll::later(&app),
         version: app.package_info().version.to_string(),
         alerts: notify::permission(),
         reading: app
@@ -78,6 +81,7 @@ fn save_settings(app: AppHandle, next: Config) -> Result<(), String> {
     if other_list || before.reading != next.reading {
         thread::spawn(move || poll(&app));
     }
+    poll::look();
     Ok(())
 }
 

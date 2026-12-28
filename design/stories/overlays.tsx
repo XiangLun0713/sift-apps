@@ -38,13 +38,13 @@ const Asked = ({ says = 'It leaves your queue and comes back by itself.' }) => (
 );
 
 const COMMANDS: Command[] = [
-  { name: 'Approve', key: 'approve', run: nothing },
-  { name: 'Snooze', key: 'snooze', run: nothing },
+  { name: 'Approve', key: 'approve', often: true, run: nothing },
+  { name: 'Snooze', key: 'snooze', often: true, run: nothing },
   {
-    ...{ name: 'Sort the list', note: 'Suggested', line: true },
+    ...{ name: 'Sort the list', note: 'Suggested', often: true },
     menu: [{ name: 'Suggested', on: true }, { name: 'Highest risk', note: 'High first' }, { name: 'Smallest' }],
   },
-  { name: LONG, note: 'web #482', risk: 'high' },
+  { name: LONG, note: 'web #482', risk: 'high', group: 'go', often: true },
 ];
 const Search = () => (
   <Palette commands={COMMANDS} prs={[]} onPr={nothing} onAsk={null as never} onClose={nothing} onHelp={nothing} />

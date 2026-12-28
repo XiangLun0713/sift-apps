@@ -60,7 +60,13 @@ mod tests {
         for window in pet::WINDOWS {
             assert_eq!(
                 given(window),
-                ["pet_now", "pet_pointer", "pet_takes", "ask_pet"]
+                [
+                    "pet_now",
+                    "pet_pointer",
+                    "pet_ground",
+                    "pet_takes",
+                    "ask_pet"
+                ]
             );
         }
     }

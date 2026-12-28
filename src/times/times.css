@@ -1,0 +1,113 @@
+.synctimes {
+  display: grid;
+  gap: var(--space-3);
+}
+.synctimes > .kinds,
+.quicktimes > span,
+.hourset,
+.hourset > span,
+.synctimes.away > span {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+.quicktimes {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: var(--space-2) var(--space-4);
+  align-items: center;
+}
+.quicktimes > span:nth-child(odd) {
+  color: var(--mid);
+}
+.quicktimes .seg,
+.synctimes > .seg {
+  justify-self: start;
+}
+.quicktimes fieldset {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.quicktimes fieldset:disabled {
+  opacity: 0.4;
+}
+.setrow .synctimes select.field,
+.setrow .synctimes .minutes {
+  width: auto;
+  color: var(--ink);
+  font: inherit;
+}
+.setrow .synctimes .minutes {
+  width: 5em;
+}
+.synctimes .minutes:disabled {
+  opacity: 0.4;
+}
+/* Both reach into the space around the page, or the table would show there. The names of the days and the field stay in sight, wherever you are in the table. */
+.hourset {
+  position: sticky;
+  z-index: 1;
+  bottom: calc(-1 * var(--space-6));
+  box-shadow: 0 var(--space-1) var(--win);
+  justify-content: space-between;
+  padding: var(--space-2) 0;
+  border-top: 1px solid var(--line);
+  background: var(--win);
+}
+.setrow .hourset > output {
+  width: auto;
+  color: inherit;
+  text-align: left;
+}
+.hours {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--type-note-size);
+  font-variant-numeric: tabular-nums;
+  table-layout: fixed;
+  cursor: default;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.hours th,
+.hours td {
+  padding: var(--space-1) 0;
+  border: 1px solid var(--line);
+  text-align: center;
+  scroll-margin: 6em 0;
+}
+.hours th {
+  color: var(--mid);
+  font-weight: 500;
+}
+.hours thead th {
+  position: sticky;
+  z-index: 1;
+  top: calc(-1 * var(--space-4));
+  background: var(--win);
+  box-shadow:
+    inset 0 -1px var(--line),
+    0 calc(-1 * var(--space-1)) var(--win);
+}
+.hours tr > :first-child {
+  width: 3.6em;
+}
+.hours .nocheck {
+  color: var(--dim);
+}
+.hours [aria-selected='true'] {
+  background: var(--sel);
+  --dim: var(--mid);
+}
+.hours :focus-visible {
+  outline-offset: -2px;
+  border-radius: 0;
+}
+.synctimes select.field {
+  appearance: none;
+  -webkit-appearance: none;
+  background: var(--src);
+}

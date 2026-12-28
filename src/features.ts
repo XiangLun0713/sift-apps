@@ -7,23 +7,25 @@ import type { Feature } from './feature';
 import { judgement } from './judgement';
 import { keyboard } from './keyboard';
 import { links, why } from './links/feature';
+import { market } from './market';
 import { news } from './news';
 import { open } from './open';
 import { own } from './own';
 import { pages } from './pages';
 import { panels } from './panels/feature';
 import { pet } from './pet';
-import { phone } from './phone';
 import { plans } from './plans';
 import { plugins } from './plugins';
 import { questions } from './questions/feature';
 import { readingAids } from './reading-aids/feature';
+import { service } from './service';
 import { stack } from './stack';
 import { terminal } from './terminal';
 
 /**
  * One line for each feature. A feature itself imports from `feature.ts`, never from here, or neither could load.
- * The stack comes before the other sections. Reading aids are last: their sections come with the files, and then push nothing down.
+ * The stack comes before the other sections. Reading aids and your own service are last:
+ * their sections come with the files and the comments, and then push nothing down.
  */
 export const FEATURES: Feature[] = [
   day,
@@ -41,11 +43,12 @@ export const FEATURES: Feature[] = [
   why,
   panels,
   pet,
-  phone,
   plugins,
+  market,
   doors,
   allowed,
   pages,
   news,
   readingAids,
+  service,
 ];

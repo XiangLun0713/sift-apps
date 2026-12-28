@@ -181,7 +181,11 @@ fn alarm(m: &mut Merged) -> Option<(PrRef, String, String, String)> {
     Some((m.pr.clone(), title, m.title.clone(), body))
 }
 
-fn round(store: &Store, config: &Config) -> Result<Vec<(PrRef, String, String, String)>, String> {
+fn round(
+    store: &Store,
+    config: &Config,
+    quiet: bool,
+) -> Result<Vec<(PrRef, String, String, String)>, String> {
     let (two_days, week) = (ago(store, "-2 days")?, ago(store, "-7 days")?);
     let what = format!("is:pr is:merged author:@me merged:>={two_days} sort:updated-desc");
     let new = (repos::latest(config, &what, MERGED)?.1.iter())
@@ -205,7 +209,10 @@ fn round(store: &Store, config: &Config) -> Result<Vec<(PrRef, String, String, S
             // You may have stopped following it meanwhile.
             if let Some(m) = all.iter_mut().find(|m| m.pr == pr && !m.dropped) {
                 m.state = state;
-                alarms.extend(alarm(m));
+                // One that is held back is told by the next round.
+                if !quiet {
+                    alarms.extend(alarm(m));
+                }
             }
         }
     })?;
@@ -215,13 +222,13 @@ fn round(store: &Store, config: &Config) -> Result<Vec<(PrRef, String, String, S
     }
 }
 
-/// Looks at your merged PRs, after each check with GitHub.
-pub fn follow(app: &AppHandle, config: &Config) {
+/// Looks at your merged PRs, after each check with GitHub. While it is `quiet`, alerts wait.
+pub fn follow(app: &AppHandle, config: &Config, quiet: bool) {
     static ONE: Mutex<()> = Mutex::new(());
     let Ok(_one) = ONE.try_lock() else { return };
     let store = app.state::<Store>();
     let before = store.get(KEY);
-    match round(&store, config) {
+    match round(&store, config, quiet) {
         Ok(alarms) => {
             for (pr, title, subtitle, body) in alarms {
                 let shown = notify::show(&pr, &title, &subtitle, &body);

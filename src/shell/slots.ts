@@ -17,17 +17,24 @@ export type ListRow = {
 };
 /** A group under the PRs. One without rows is not shown. It stands with the PRs to review unless `view` says otherwise. */
 export type ListGroup = { id: string; name: string; view?: View; rows: ListRow[] };
+/** How a section stands on this PR. Nothing means that it has something to show, or that nobody knows. */
+export type SectionState = 'empty' | 'loading' | 'failed';
 /** A folded part of the brief of a PR or a stack, which can also be a panel in a place of its own. `body` runs only while it shows. */
 export type Section = {
   id: string;
   title: string;
   count?: ReactNode;
+  state?: SectionState;
   /** What its panel is called, when the title is about one PR. */
   name?: string;
   /** Where it leads. It is then one line, with nothing to unfold or to move. */
   go?(): void;
   /** Its body scrolls by itself, up to its own edges. */
   fill?: boolean;
+  /** You are writing in it, so it shows also when you turned it off. */
+  keep?: boolean;
+  /** Puts the keyboard in it, when that takes more than a focus on this page. */
+  enter?(): void;
   body?(): ReactNode;
 };
 export const PAGE_GROUPS = ['Experience', 'Work', 'Connections'] as const;

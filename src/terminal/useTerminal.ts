@@ -49,7 +49,7 @@ export function useTerminal(sift: Sift) {
   const hand = useHandover(on, notices);
   const left = useRef(-1000);
 
-  const latest = useRef({ say: () => {}, go: () => {} });
+  const latest = useRef({ say: () => {}, go: () => {}, busy: false });
   /** At the next frame, however much has changed until then. */
   const soon = useCallback(() => {
     frame.current ||= requestAnimationFrame(() => latest.current.say());
@@ -74,7 +74,7 @@ export function useTerminal(sift: Sift) {
   };
   const go = () => {
     // The same press can arrive here again, once the terminal has given the keyboard back.
-    if (!on || sheet.panel || performance.now() - left.current < 250) return;
+    if (!on || performance.now() - left.current < 250) return;
     if (isPage(rows.selected)) return notices.say('The terminal stands beside your PRs');
     wanted.current = true;
     hand.go();
@@ -82,7 +82,7 @@ export function useTerminal(sift: Sift) {
     else layout.move(TERMINAL, 'Terminal', 'bottom');
     soon();
   };
-  latest.current = { say, go };
+  latest.current = { say, go, busy: !!sheet.panel };
 
   useLayoutEffect(() => {
     if (on) soon();
@@ -97,7 +97,7 @@ export function useTerminal(sift: Sift) {
       if (hand.takes(e)) return;
       if (e.ctrlKey && !e.metaKey && !e.altKey && (e.key === '`' || e.code === 'Backquote')) {
         e.preventDefault();
-        if (!e.repeat) latest.current.go();
+        if (!e.repeat && !latest.current.busy) latest.current.go();
       }
     };
     addEventListener('keydown', down, true);
@@ -128,6 +128,7 @@ export function useTerminal(sift: Sift) {
 
   return {
     on,
+    go,
     turn: (next: boolean) => {
       if (next && !placeOf(layout.mine, TERMINAL)) layout.move(TERMINAL, 'Terminal', 'bottom');
       void sift.onConfig({ ...config, terminal: next }).catch((e: unknown) => notices.say(String(e)));

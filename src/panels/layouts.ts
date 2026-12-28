@@ -1,4 +1,4 @@
-import { COMMENTS, LOG } from './places';
+import { COMMENTS, LOG, PLUGIN, pluginName, SECTIONS } from './places';
 
 export const PLACES = ['left', 'middle', 'right', 'bottom'] as const;
 export type Place = (typeof PLACES)[number];
@@ -69,7 +69,7 @@ export const PRESETS = {
 } satisfies Record<string, Preset>;
 export type LayoutId = keyof typeof PRESETS;
 export const LAYOUT_IDS = Object.keys(PRESETS) as LayoutId[];
-const isLayout = (id: unknown): id is LayoutId => typeof id === 'string' && Object.hasOwn(PRESETS, id);
+export const isLayout = (id: unknown): id is LayoutId => typeof id === 'string' && Object.hasOwn(PRESETS, id);
 
 export function preset(id: LayoutId, size: Size = SIZE): Layout {
   const { left = [], middle = [], right = [], bottom = [], way = 'beside' }: Preset = PRESETS[id];
@@ -170,16 +170,66 @@ export function isChanged(id: LayoutId, l: Layout) {
   return toLine(plain) !== toLine(l);
 }
 
-/** What is kept: the layout you are in, each one as you left it, and what the moved sections are called. */
-export type Kept = { at: LayoutId; own: Record<string, string>; names: Record<string, string> };
 const isRecord = (x: unknown): x is Record<string, unknown> => !!x && typeof x === 'object' && !Array.isArray(x);
 const texts = (x: unknown) =>
   Object.fromEntries(
     Object.entries(isRecord(x) ? x : {}).filter((e): e is [string, string] => typeof e[1] === 'string'),
   );
-export const toKept = (raw: unknown): Kept | null =>
-  isRecord(raw) ? { at: isLayout(raw.at) ? raw.at : 'today', own: texts(raw.own), names: texts(raw.names) } : null;
-export const layoutOf = ({ at, own }: Kept): Layout => fromLine(own[at]) ?? preset(at);
+
+export const LONGEST_NAME = 40;
+/** One short line of plain text, or nothing when there is none in it. */
+export const cleanName = (name: unknown) => {
+  const text = typeof name === 'string' ? name.replace(/[\p{C}\p{Zl}\p{Zp}]/gu, '').trim() : '';
+  return [...text].slice(0, LONGEST_NAME).join('').trim();
+};
+/** The panels a layout has beside the three that every layout has. */
+export const extrasOf = (l: Layout) => [...PLACES.flatMap((p) => l[p]), ...l.hidden].filter((id) => !isCore(id));
+
+/** A layout as it can be given away: its name, its line, and what its panels are called. */
+export type Shared = { name: string; line: string; names: Record<string, string> };
+/** One of your own. Its id is never used again, so whatever points at it can't end up at another one. */
+export type Saved = Shared & { id: string };
+/** Everything from outside goes through here. Only a line that can be read comes out, written anew, and names for its panels. */
+export function cleanShared(raw: unknown): Shared | null {
+  const read = isRecord(raw) ? fromLine(raw.line) : null;
+  if (!read || !isRecord(raw)) return null;
+  // The stack is a line in the brief. It can't be moved or hidden by hand, so not by a code either.
+  const l = extrasOf(read)
+    .filter((id) => id.startsWith('stack/'))
+    .reduce(toBrief, read);
+  const given = new Map(Object.entries(texts(raw.names)));
+  // A panel that Sift knows is called what it is, whatever the code says. So nothing can pass for something else.
+  const called = (id: string) =>
+    (Object.hasOwn(SECTIONS, id) && SECTIONS[id]) ||
+    (!id.startsWith(PLUGIN) && cleanName(given.get(id))) ||
+    cleanName(id.startsWith(PLUGIN) ? pluginName(id) : id.slice(id.indexOf('/') + 1));
+  const names = extrasOf(l).map((id) => [id, called(id)]);
+  return { name: cleanName(raw.name) || 'Layout', line: toLine(l), names: Object.fromEntries(names) };
+}
+const cleanSaved = (raw: unknown): Saved[] => {
+  const seen = new Set<string>();
+  return (Array.isArray(raw) ? raw : []).flatMap((x: unknown) => {
+    const shared = cleanShared(x);
+    const id = isRecord(x) ? x.id : null;
+    if (!shared || typeof id !== 'string' || isLayout(id) || seen.has(id)) return [];
+    seen.add(id);
+    return [{ ...shared, id }];
+  });
+};
+
+/** What is kept: the layout you are in, each built-in one as you left it, what the moved sections are called, and your own layouts. */
+export type Kept = { at: string; own: Record<string, string>; names: Record<string, string>; saved: Saved[] };
+export function toKept(raw: unknown): Kept | null {
+  if (!isRecord(raw)) return null;
+  const saved = cleanSaved(raw.saved);
+  const at = isLayout(raw.at) || saved.some((s) => s.id === raw.at) ? (raw.at as string) : 'today';
+  return { at, own: texts(raw.own), names: texts(raw.names), saved };
+}
+/** The layout you are in. One of your own that is gone gives Today. */
+export function layoutOf({ at, own, saved }: Kept): Layout {
+  const id = isLayout(at) ? at : 'today';
+  return fromLine(saved.find((s) => s.id === at)?.line ?? own[id]) ?? preset(id);
+}
 
 /** What was set before panels could move. Those settings stay, so an older Sift still finds them. */
 export type Old = { layout: unknown; under: unknown; widths: unknown };
@@ -191,5 +241,5 @@ export function fromOld({ layout, under, widths }: Old): Kept {
   const size = { left: wide('left', list), middle: wide('middle', brief), right: wide('right', brief), bottom: null };
   const start = preset(at, size);
   const below = typeof under === 'string' && !under.startsWith('stack/') && !placeOf(start, under) ? under : null;
-  return { at, own: { [at]: toLine(below ? move(start, below, 'bottom') : start) }, names: {} };
+  return { at, own: { [at]: toLine(below ? move(start, below, 'bottom') : start) }, names: {}, saved: [] };
 }

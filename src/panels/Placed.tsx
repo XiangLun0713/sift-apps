@@ -16,8 +16,9 @@ type Props = { sift: Sift; features: Features; id: string; name: string; loose: 
  */
 export function Placed({ sift, features, id, name, loose }: Props) {
   const s = features.sections.find((x) => x.id === id);
+  const state = s ? s.state : sift.rows.pr && 'empty';
   return (
-    <section className="placed" aria-label={name}>
+    <section className="placed" aria-label={name} data-state={state}>
       <div className="sh">
         <PanelName sift={sift} id={id} name={name} sections={features.sections} />
         <span className="dim">{s?.count}</span>

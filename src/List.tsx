@@ -16,6 +16,7 @@ import {
 } from './groups';
 import { Key } from './Key';
 import { called } from './model';
+import { RowWords } from './plugins/RowWords';
 
 export type View = 'queue' | 'mine';
 export type Section = { id: string; name: string | null; items: Item[] };
@@ -130,6 +131,7 @@ export function List(p: Props) {
               {p.drafts[i.id] && <b> · {p.drafts[i.id]}</b>}
               {about(i)}
             </span>
+            <RowWords pr={first} />
             <span>{value(i)}</span>
           </span>
         </button>
@@ -175,6 +177,7 @@ export function List(p: Props) {
                   {x.title}
                   {p.drafts[x.key] && <b className="dim"> · {p.drafts[x.key]}</b>}
                 </span>
+                <RowWords pr={x} />
               </button>
             ))}
           </div>
