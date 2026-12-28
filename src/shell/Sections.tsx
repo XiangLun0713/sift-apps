@@ -40,7 +40,7 @@ export function Sections({ sift, features }: { sift: Sift; features: Features })
         const drop = near ? (near.after ? ' drop below' : ' drop') : '';
         if (s.go)
           return (
-            <section key={s.id} className={`sec${drop}`} data-sec={s.id}>
+            <section key={s.id} className={`sec${drop}`} data-sec={s.id} data-state={s.state}>
               <div className="sh">
                 <button type="button" className="st" id={sectionId(s.id)} onClick={s.go}>
                   <Chevron />
@@ -51,7 +51,7 @@ export function Sections({ sift, features }: { sift: Sift; features: Features })
             </section>
           );
         return (
-          <section key={s.id} className={`sec${drop}`} data-sec={s.id}>
+          <section key={s.id} className={`sec${drop}`} data-sec={s.id} data-state={s.state}>
             <div className="sh">
               <button
                 type="button"

@@ -2,7 +2,7 @@ import { useEffect, useRef } from 'react';
 import type { Plugin } from '../api';
 import type { Sift } from '../app/useSift';
 import { placeOf } from '../panels/layouts';
-import type { Runs } from './useRuns';
+import type { Runs } from './runs';
 
 /** You stayed on a PR this long, so nothing is waiting for the Mac. */
 const QUIET = 500;
@@ -13,11 +13,14 @@ const isOpen = ({ shell, layout: { now } }: Sift, id: string) => {
   return place ? !now.folded.includes(place) : !now.hidden.includes(id) && shell.opened.includes(id);
 };
 
-/** Runs the plugins you have open on the PRs in your lists, so that each is ready before you get there. */
+/** What stands outside its own panel is always in sight, or soon. */
+const isOutside = ({ fills }: Plugin) => fills.some((place) => place !== 'panel');
+
+/** Runs the plugins you can see on the PRs in your lists, so that each is ready before you get there. */
 export function useAhead(sift: Sift, shown: Plugin[], { ran, runAll, busy }: Runs) {
   const { items, mine, ready, status } = sift.queue;
   const { selected } = sift.rows;
-  const open = shown.filter((p) => isOpen(sift, `plugins/${p.name}`)).map((p) => p.code);
+  const open = shown.filter((p) => isOutside(p) || isOpen(sift, `plugins/${p.name}`)).map((p) => p.code);
   const codes = JSON.stringify(open);
   const quiet = ready && !status?.syncing;
   /** One round at a time. */

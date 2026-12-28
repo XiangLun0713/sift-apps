@@ -26,11 +26,12 @@ export const small = (n: number) => `Small change ${n}`;
 /** How many questions Claude has about the large PR. Those are the places you go through. */
 export const PLACES = 5;
 const FILES = 50;
+export const ROWS = 80;
 /** Each rewritten line counts twice, as removed and as added: 5,000 changed lines. */
 const LINES = 50;
 
 /** Each small PR is as large as the next, so that every step in the list is the same work. */
-const made = Array.from({ length: 80 }, (_, i) =>
+const made = Array.from({ length: ROWS }, (_, i) =>
   pull(
     100 + i,
     i ? small(i) : LARGE,

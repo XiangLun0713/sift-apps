@@ -1,19 +1,35 @@
 import type { Part } from '../fake';
 
-type Plugin = { name: string; code: string; problem: string | null };
-/** Kept for the session, as the folder is. A made-up plugin says how much it saw, unless its code tells another story. */
+type Plugin = { name: string; code: string; fills: string[]; problem: string | null };
+/**
+ * Kept for the session, as the folder is. A made-up plugin says how much it saw, unless its code tells another story:
+ * `fills: [...]` names its places, and a comment `says {...}` holds what it adds, by the number of the PR or for `all`.
+ */
 export const plugins: Part = (world, { keyOf }) => {
-  const read = () => JSON.parse(sessionStorage.getItem('fake.plugins') ?? '[]') as Plugin[];
-  const write = (all: Plugin[]) => sessionStorage.setItem('fake.plugins', JSON.stringify(all));
+  type Kept = Omit<Plugin, 'fills'>;
+  const read = () => JSON.parse(sessionStorage.getItem('fake.plugins') ?? '[]') as Kept[];
+  const write = (all: Kept[]) => sessionStorage.setItem('fake.plugins', JSON.stringify(all));
   type Asked = { number: number; commit: string; title: string };
+  const fillsOf = (code: string) =>
+    code
+      .match(/fills: \[([^\]]*)\]/)?.[1]!
+      .split(',')
+      .map((w) => w.trim().slice(1, -1)) ?? ['panel'];
   const run = (code: string, pr: Asked) => {
     if (code.includes('while (true)'))
       return { problem: 'Stopped, because it took too long. A plugin gets half a second.' };
-    if (code.includes('=> []')) return { parts: [] };
+    const none = { panel: [], brief: [], comments: [], log: [], list: [], code: [], problems: [] };
+    const adds = (what: object) => ({ adds: { fills: fillsOf(code), ...none, ...what } });
+    const says = code.match(/\/\* says (.*) \*\//s);
+    if (says) {
+      const by = JSON.parse(says[1]!) as Record<string, object>;
+      return adds(by[pr.number] ?? by.all ?? {});
+    }
+    if (code.includes('=> []')) return adds({});
     const files = world.files[`${keyOf(pr)}@${pr.commit}`] ?? [];
     const added = files.flatMap((f) => (f.patch ?? '').split('\n').filter((l) => l.startsWith('+')));
-    return {
-      parts: [
+    return adds({
+      panel: [
         { big: String(files.length), label: 'files' },
         { text: `<b>${pr.title}</b>` },
         { list: added.slice(0, 20).map((l) => l.slice(1)), more: 3 },
@@ -25,14 +41,15 @@ export const plugins: Part = (world, { keyOf }) => {
           more: 0,
         },
       ],
-    };
+    });
   };
   return {
     plugins: () => ({
-      yours: read(),
+      yours: read().map((p) => ({ ...p, fills: fillsOf(p.code) })),
       examples: ['Count files', 'Stay quiet'].map((name, i) => ({
         name,
         code: i ? 'pr => []' : 'pr => [{ big: pr.files.length }]',
+        fills: ['panel'],
         problem: null,
       })),
     }),
@@ -51,7 +68,10 @@ export const plugins: Part = (world, { keyOf }) => {
     run_plugin: (a) => {
       const said = run(a.code as string, a.pr as unknown as Asked);
       if ('problem' in said) throw said.problem;
-      return said.parts;
+      // One with "late" in its code takes three seconds.
+      return (a.code as string).includes('late')
+        ? new Promise((done) => setTimeout(() => done(said.adds), 3_000))
+        : said.adds;
     },
     // One with "slow" in its code gets through two PRs before the round is over.
     run_plugin_on_all: (a) => {

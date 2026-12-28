@@ -61,9 +61,15 @@ export const readingAids = feature({
     const { pr } = sift.rows;
     const here = pr ? sift.guards.all.filter((g) => g.repo === repoOf(pr)).length : 0;
     const changed = pr ? sift.guards.hits(pr).length : 0;
-    const { name, count } = sift.uses;
+    const { name, count, state } = sift.uses;
     return [
-      !!name && { id: 'uses', title: 'Who else uses it', count, body: () => <Uses key={pr?.key} sift={sift} /> },
+      !!name && {
+        id: 'uses',
+        title: 'Who else uses it',
+        count,
+        state,
+        body: () => <Uses key={pr?.key} sift={sift} />,
+      },
       here > 0 && {
         id: 'guards',
         title: 'Guarded lines',

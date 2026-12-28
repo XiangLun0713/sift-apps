@@ -5,6 +5,7 @@ import { excerpt } from '../focus';
 import { mechanicalFile } from '../mechanical';
 import type { ChangedFile } from '../model';
 import { type Line, toRows } from '../patch';
+import type { LineMarks } from '../plugins/live';
 import { QuestionPin } from '../questions/QuestionPin';
 import type { Stop } from '../reading';
 import { CodeRow } from '../reading-aids/CodeRow';
@@ -103,6 +104,8 @@ type FileProps = {
   unread: boolean;
   only: boolean;
   steps: Steps | undefined;
+  /** What plugins say about its lines, by the new number. */
+  marks?: LineMarks;
   aids: Aids | null;
   /** The line you are on, when it is in this file. */
   cursor: LineAt | null;
@@ -146,6 +149,7 @@ export const File = memo(function File({
   unread,
   only,
   steps,
+  marks,
   aids,
   cursor,
   read,
@@ -277,6 +281,7 @@ export const File = memo(function File({
                       on={!!cursor && cursor.n === (cursor.side === 'new' ? r.right?.new : r.right ? 0 : r.left?.old)}
                       names={plain ? undefined : aids?.names}
                       canGuard={!!aids}
+                      marks={r.right?.type === '+' ? marks?.get(r.right.new) : undefined}
                     />
                     {s.threads.map((t) => (
                       <ThreadBox key={t.id} t={t} />
