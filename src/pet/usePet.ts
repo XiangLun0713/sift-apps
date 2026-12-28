@@ -27,6 +27,7 @@ export function usePet({ queue, own, moves, look }: Sift) {
   const [stays, setStays] = useSetting('pet.stays', false);
   /** It walks on the desktop and has no window in Sift. */
   const [out, setOut] = useSetting('pet.out', false);
+  const [everywhere, setEverywhere] = useSetting('pet.everywhere', true);
   const [levels, setLevels] = useSetting<Record<Kind, Level>>('pet.levels', {
     review: 'speak',
     mine: 'speak',
@@ -125,6 +126,7 @@ export function usePet({ queue, own, moves, look }: Sift) {
           opens: !!now?.pr,
           theme: look.theme,
           size: look.text,
+          everywhere,
         }
       : null,
     {
@@ -145,6 +147,8 @@ export function usePet({ queue, own, moves, look }: Sift) {
     setSpot,
     out,
     goOut,
+    everywhere,
+    setEverywhere,
     stays,
     setStays,
     levels,

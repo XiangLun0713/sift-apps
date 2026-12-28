@@ -13,6 +13,7 @@ const MADE_UP: PetNow = {
   opens: true,
   theme: 'dark',
   size: 13,
+  everywhere: true,
 };
 const pet = (sift: Sift) => sift.page.locator('.pet');
 const body = (sift: Sift) => pet(sift).getByRole('button', { name: /^Ask Kopi what / });
@@ -151,4 +152,70 @@ test('its words stay on the screen on both sides', async ({ sift, page }) => {
   const b = (await pet(sift).boundingBox())!;
   expect(b.x).toBeGreaterThan(1300);
   expect(Math.round(b.y + b.height)).toBe(945);
+});
+
+/** The pointer goes to another screen: Rust says nothing about where, and tells only the window over there. */
+async function away(sift: Sift) {
+  await sift.page.evaluate(() => {
+    window.__fake.world.pet.pointer = null;
+  });
+  await sift.page.clock.runFor(100);
+}
+const looks = async (sift: Sift) => (await sift.calls('pet_pointer')).length;
+
+test('it speaks only on the screen with the pointer, and asks for the pointer only there', async ({ sift, page }) => {
+  await openDesk(sift, { ...MADE_UP, stays: true });
+  const words = pet(sift).getByRole('status');
+  await expect(words).toHaveText('kim needs your review of web #11.');
+  await away(sift);
+  await expect(words).toHaveCount(0);
+  await expect(body(sift)).toBeVisible();
+  const asked = await looks(sift);
+  await page.clock.runFor(2_000);
+  expect(await looks(sift)).toBe(asked);
+  // Rust tells it that the pointer came back.
+  await page.evaluate(() => {
+    window.__fake.world.pet.pointer = [700, 100];
+    window.__fake.fire('pet-look');
+  });
+  await expect(words).toHaveText('kim needs your review of web #11.');
+  await page.clock.runFor(1_000);
+  expect(await looks(sift)).toBeGreaterThan(asked + 5);
+});
+
+test('it hops once for what it says, and not again when the pointer comes back', async ({ sift, page }) => {
+  await openDesk(sift, { ...MADE_UP, stays: true });
+  await expect(pet(sift)).toHaveAttribute('data-does', 'air');
+  await page.clock.runFor(5_000);
+  await expect(pet(sift)).toHaveAttribute('data-does', /sit|sleep/);
+  await away(sift);
+  await expect(pet(sift).getByRole('status')).toHaveCount(0);
+  await page.evaluate(() => {
+    window.__fake.world.pet.pointer = [700, 100];
+    window.__fake.fire('pet-look');
+  });
+  await expect(pet(sift).getByRole('status')).toBeVisible();
+  await expect(pet(sift)).toHaveAttribute('data-does', /sit|sleep/);
+});
+
+test('a window that loses the pointer lets the mouse through again', async ({ sift }) => {
+  await openDesk(sift, { ...MADE_UP, text: '', stays: true });
+  await point(sift, 700, 100);
+  await point(sift, ...(await middle(sift)));
+  await expect.poll(() => sift.calls('pet_takes')).toEqual([{ takes: true }]);
+  await away(sift);
+  await expect.poll(() => sift.calls('pet_takes')).toEqual([{ takes: true }, { takes: false }]);
+});
+
+test('it shows on every screen until you choose the main one, and remembers that', async ({ sift, page }) => {
+  await sift.open();
+  await expect(sift.brief.locator('h1')).toBeVisible();
+  await sift.press('p');
+  await page.getByRole('button', { name: 'Let it out' }).click();
+  await expect.poll(async () => (await told(sift))?.everywhere).toBe(true);
+  await page.locator('#strip').getByRole('button', { name: 'Pet' }).click();
+  await sift.brief.getByRole('button', { name: 'Main screen only' }).click();
+  await expect.poll(async () => (await told(sift))?.everywhere).toBe(false);
+  await page.reload();
+  await expect.poll(async () => (await told(sift))?.everywhere).toBe(false);
 });
