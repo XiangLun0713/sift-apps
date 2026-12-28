@@ -1,0 +1,8 @@
+{
+  "productName": "Trial", "identifier": "dev.trial.terminal", "version": "0.0.1",
+  "build": { "frontendDist": "ui" },
+  "app": { "macOSPrivateApi": true, "withGlobalTauri": true,
+    "windows": [{ "label": "main", "title": "Trial", "width": 1100, "height": 640, "x": 60, "y": 60, "visible": true, "minWidth": 700, "minHeight": 400, "titleBarStyle": "Overlay", "hiddenTitle": true, "trafficLightPosition": { "x": 18, "y": 22 } }],
+    "security": { "csp": "default-src 'self'; style-src 'self' 'unsafe-inline'; connect-src ipc: http://ipc.localhost; img-src 'self' data: https:; media-src https:" } },
+  "bundle": { "active": true, "targets": ["app"], "icon": ["icons/32x32.png", "icons/128x128.png", "icons/icon.icns"], "macOS": { "minimumSystemVersion": "14.0", "signingIdentity": "-", "hardenedRuntime": true } }
+}

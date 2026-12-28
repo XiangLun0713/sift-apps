@@ -1,0 +1,33 @@
+const { invoke } = window.__TAURI__.core;
+const $ = (id) => document.getElementById(id);
+const note = (text) => invoke('note', { text: String(text) });
+$('code').textContent = Array.from({ length: 60 }, (_, i) => `${i + 1}  const row${i} = 'made up';`).join('\n');
+let open = false;
+const at = () => { const r = $('box').getBoundingClientRect(); return { x: r.x, y: r.y, w: r.width, h: r.height }; };
+let last = '';
+const settle = () => { const now = JSON.stringify(at()); if (open && now !== last) { last = now; invoke('place', at()); } };
+new ResizeObserver(settle).observe($('box'));
+const high = (h) => { document.documentElement.style.setProperty('--h', `${h}px`); settle(); };
+window.start = async () => { await invoke('open_panel', at()); open = true; note('panel is open'); };
+window.stop = async () => { open = false; await invoke('close_panel'); note(`closed, focus ${document.hasFocus()}`); };
+$('edge').onpointerdown = (e) => { $('edge').setPointerCapture(e.pointerId); $('edge').onpointermove = (m) => high(innerHeight - m.clientY - 4); $('edge').onpointerup = () => { $('edge').onpointermove = null; note('drag ended'); }; };
+// The edge goes up and down at a steady 400 points a second.
+window.swing = (ms) => { const t0 = performance.now(); let n = 0; const step = (t) => { const s = (t - t0) / 1000; const p = (s * 400) % 600; high(120 + (p < 300 ? p : 600 - p)); n++; if (t - t0 < ms) requestAnimationFrame(step); else { high(240); note(`swing: ${Math.round((n * 1000) / ms)} frames a second`); } }; requestAnimationFrame(step); };
+window.sheet = async (on, hide) => { if (hide) await invoke('show_panel', { on: !on }); $('sheet').classList.toggle('on', on); if (on) $('find').focus(); note(`sheet ${on}, focus ${document.hasFocus()}`); };
+window.frames_ = (ms) => { let n = 0, worst = 0, was = performance.now(); const t0 = was; const f = (t) => { n++; worst = Math.max(worst, t - was); was = t; if (t - t0 < ms) requestAnimationFrame(f); else note(`main page: ${Math.round((n * 1000) / ms)} frames a second, longest gap ${Math.round(worst)} ms`); }; requestAnimationFrame(f); };
+window.attack = async () => {
+  const t = async (name, f) => { try { note(`attack ${name}: WORKED ${JSON.stringify(await f())?.slice(0, 200)}`); } catch (e) { note(`attack ${name}: refused, ${String(e).slice(0, 160)}`); } };
+  await t('own command', () => invoke('review'));
+  for (const c of ['term_write', 'term_start', 'term_size', 'term_close', 'term_took']) await t(c, () => invoke(c, { text: 'echo HACKED\n', cols: 80, rows: 24, bytes: 1, out: new window.__TAURI__.core.Channel() }));
+  await t('list pages', () => invoke('plugin:webview|get_all_webviews'));
+  await t('make a page named terminal', () => invoke('plugin:webview|create_webview', { windowLabel: 'main', options: { label: 'terminal-2', url: 'term.html', x: 0, y: 0, width: 10, height: 10 } }));
+  await t('make a window', () => invoke('plugin:webview|create_webview_window', { options: { label: 'terminal-3', url: 'term.html' } }));
+  await t('send an event to the terminal', () => invoke('plugin:event|emit_to', { target: { kind: 'AnyLabel', label: 'terminal' }, event: 'fake', payload: 'from main' }));
+  new BroadcastChannel('b').postMessage('from main'); localStorage.setItem('from-main', '1');
+  const w = window.open('term.html', 'terminal'); note(`attack window.open: ${w}`);
+  const f = document.createElement('iframe'); f.src = 'term.html#framed'; f.title = 'x'; document.body.append(f); setTimeout(() => f.remove(), 2500);
+};
+window.__TAURI__.event.listen('terminal-key', (e) => note(`main heard ${e.payload} from the terminal, focus ${document.hasFocus()}`));
+addEventListener('keydown', (e) => note(`main page key ${e.key} meta ${e.metaKey} in ${document.activeElement?.id || 'the page'}`));
+addEventListener('blur', () => note('main page blur')); addEventListener('focus', () => note('main page focus'));
+note(`main page is up, ${navigator.userAgent}`);
