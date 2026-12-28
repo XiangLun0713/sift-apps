@@ -25,7 +25,8 @@
   position: absolute;
   top: calc(100% + var(--space-1));
   right: 0;
-  z-index: 45;
+  /* Over what went wrong too, or a long message covers what you want to press. */
+  z-index: 62;
   color: var(--ink);
 }
 .barmenu {
