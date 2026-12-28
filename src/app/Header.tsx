@@ -4,6 +4,7 @@ import { Key } from '../Key';
 import { keyLabel } from '../keys';
 import { barNeeds } from '../panels/narrow';
 import { isPage } from '../shell/slots';
+import { spaceItems } from '../spaces/spaceItems';
 import { Update } from '../Update';
 import { laterWords } from '../when';
 import './bar.css';
@@ -18,7 +19,7 @@ function BarButton({ name, id, icon, run, open, news }: BarItem) {
       className={`btn bare ico${news ? ' fresh' : ''}`}
       aria-label={name}
       aria-describedby={news && 'fresh'}
-      data-tip={`${name === 'Keyboard shortcuts' ? 'Shortcuts' : name} ${keyLabel(id)}${news ? ` · ${news}` : ''}`}
+      data-tip={`${name === 'Keyboard shortcuts' ? 'Shortcuts' : name}${id ? ` ${keyLabel(id)}` : ''}${news ? ` · ${news}` : ''}`}
       aria-expanded={open}
       onClick={run}
     >
@@ -34,9 +35,10 @@ function BarButton({ name, id, icon, run, open, news }: BarItem) {
 
 /** The bar at the top. In focus mode it shows how far you are instead. */
 export function Header({ sift, synced }: { sift: Sift; synced: string }) {
-  const { queue, rows, moves, sheet, notices, news } = sift;
+  const { queue, rows, moves, sheet, notices, news, spaces } = sift;
   const { status, count } = queue;
-  const tight = useBelow(barNeeds(sift.look.text));
+  const { text } = sift.look;
+  const tight = useBelow(barNeeds(text) + (spaces.many ? 12 * text : 0));
   if (rows.running)
     return (
       <FocusBar
@@ -55,6 +57,7 @@ export function Header({ sift, synced }: { sift: Sift; synced: string }) {
   const why = later && later.limited ? 'GitHub was asked too often and says to wait' : stuck && status.problem;
   const tip = [why, next && last, next && said !== next && next, `Sync now ${keyLabel('sync')}`];
   const buttons: BarItem[] = [
+    ...(tight && spaces.many ? [{ name: `Workspace: ${spaces.name}`, run: () => spaces.open(null) }] : []),
     { name: 'Focus mode', id: 'focus', icon: <FocusIcon />, run: moves.startFocus },
     { name: 'Keyboard shortcuts', id: 'help', icon: <KeysIcon />, run: () => sheet.setPanel('help') },
     {
@@ -103,6 +106,11 @@ export function Header({ sift, synced }: { sift: Sift; synced: string }) {
               : ''}
         </span>
         <Update onSay={notices.say} />
+        {spaces.many && !tight && (
+          <BarMenu name={`Workspace: ${spaces.name}`} className="btn bare space" items={spaceItems(spaces)}>
+            <span>{spaces.name}</span>
+          </BarMenu>
+        )}
         <button
           type="button"
           className={`btn bare sync${status?.syncing ? ' on' : ''}`}

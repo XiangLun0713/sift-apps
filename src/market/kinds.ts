@@ -1,5 +1,6 @@
 import { fromCode as toLayout } from '../panels/code';
 import { fromCode as toPet } from '../pet/code';
+import { fromCode as toSpace } from '../spaces/code';
 
 type About = {
   /** What the filter and one of them are called. */
@@ -22,6 +23,13 @@ export const KINDS = {
     named: (code) => toLayout(code)?.name ?? null,
   },
   pets: { name: 'Pets', one: 'pet', file: 'code.txt', longestName: 16, named: (code) => toPet(code)?.name ?? null },
+  workspaces: {
+    name: 'Workspaces',
+    one: 'workspace',
+    file: 'code.txt',
+    longestName: 40,
+    named: (code) => toSpace(code)?.name ?? null,
+  },
 } satisfies Record<string, About>;
 export type Kind = keyof typeof KINDS;
 export const KIND_IDS = Object.keys(KINDS) as Kind[];

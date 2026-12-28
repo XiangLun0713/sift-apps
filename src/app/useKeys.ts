@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useLayoutEffect, useRef } from 'react';
 import { type KeyId, pressed } from '../keys';
 import { TYPES } from '../panels/follow';
 import { foldSide, goPanel } from '../panels/go';
@@ -153,7 +153,8 @@ export function useEsc() {
 export function useKeys(sift: Sift, features: Features) {
   const latest = useRef({ sift, features });
   latest.current = { sift, features };
-  useEffect(() => {
+  // Before the window shows. An effect of the usual kind comes after that, and a key in between would reach nobody.
+  useLayoutEffect(() => {
     const down = (e: KeyboardEvent) => press(e, latest.current.sift, latest.current.features);
     addEventListener('keydown', down);
     return () => removeEventListener('keydown', down);

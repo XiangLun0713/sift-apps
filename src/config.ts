@@ -19,6 +19,8 @@ export type Config = {
   service: string;
   /** When Sift checks GitHub by itself. */
   sync: Times;
+  /** Whether you may send things of your own in to the marketplace, where everyone can read them. */
+  send: boolean;
 };
 export type Tool = 'ready' | 'missing' | 'out';
 /** `owners` holds your organisations first, then your own account. */

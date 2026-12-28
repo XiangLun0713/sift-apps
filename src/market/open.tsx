@@ -12,7 +12,7 @@ export const ToMarket = ({ sift, kind }: { sift: Pick<Sift, 'moves'>; kind: Kind
     type="button"
     className="btn sm"
     onClick={() => {
-      setView({ kind, words: '', picked: null });
+      setView({ kind, words: '', picked: null, send: false });
       sift.moves.openPage(PAGE);
     }}
   >
@@ -31,7 +31,7 @@ export function Newer({ sift, kind, id }: { sift: Pick<Sift, 'moves'>; kind: Kin
         type="button"
         className="btn sm"
         onClick={() => {
-          setView({ kind: 'all', words: '', picked: idOf(newer) });
+          setView({ kind: 'all', words: '', picked: idOf(newer), send: false });
           sift.moves.openPage(PAGE);
         }}
       >

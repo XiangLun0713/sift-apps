@@ -1,8 +1,9 @@
-import { Pick } from '../settingParts';
+import { Pick, Row, Switch } from '../settingParts';
 import { idOf, type Item } from './item';
 import { aboutKind, KINDS } from './kinds';
 import { setView, standing } from './store';
 import type { MarketState } from './useMarket';
+import type { SendState } from './useSend';
 
 /** A drawing is only ever a picture, so nothing in it can run. */
 export const Icon = ({ icon }: Pick<Item, 'icon'>) =>
@@ -61,16 +62,40 @@ function state({ asking, at, problem, unread }: MarketState): string {
   return problem ? `GitHub did not answer. This was read on ${when(at)}.${left}` : `Read from GitHub just now.${left}`;
 }
 
+/** Off until you turn it on, and last on the page, because most people come to look. */
+function Sending({ own, sending }: { own: MarketState; sending: SendState }) {
+  const { locked, on } = sending;
+  return (
+    <section className="mown" aria-label="Your own">
+      <Row
+        name="Let me send in my own"
+        note={
+          locked
+            ? 'Your company turned this off for this Mac'
+            : 'What you send in is public, with your GitHub name. You see all of it first'
+        }
+      >
+        <Switch name="Let me send in my own" on={on} disabled={locked} onChange={sending.turnOn} />
+      </Row>
+      {on && (
+        <button type="button" className="btn sm" aria-pressed={sending.open} onClick={own.toSend}>
+          Send in your own
+        </button>
+      )}
+    </section>
+  );
+}
+
 /** What others made, to look at and to add. */
-export function MarketPage({ own }: { own: MarketState }) {
+export function MarketPage({ own, sending }: { own: MarketState; sending: SendState }) {
   const { asking, at, shown, items, kind, words } = own;
   const ready = !asking && at !== null;
   return (
     <div className="market">
       <h1>Marketplace</h1>
       <p className="mid">
-        Plugins, layouts and pets that others made. A maintainer of Sift let each of them in. Nothing you add is turned
-        on or chosen until you do that.
+        Plugins, layouts, pets and workspaces that others made. A maintainer of Sift let each of them in. Nothing you
+        add is turned on or chosen until you do that.
       </p>
       <Pick
         value={kind}
@@ -105,6 +130,7 @@ export function MarketPage({ own }: { own: MarketState }) {
       {ready && !shown.length && (
         <p className="mid">{items.length ? 'Nothing in the marketplace fits this.' : 'The marketplace is empty.'}</p>
       )}
+      <Sending own={own} sending={sending} />
     </div>
   );
 }

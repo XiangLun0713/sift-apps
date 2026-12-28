@@ -116,7 +116,9 @@ Then it asks which repositories to show, and when Claude may read them. You can 
 - Every part is a panel. Drag it by its name to the left, the middle, the right or the bottom, or use the menu beside the name. Start from one of six layouts under `L`, keep your own under a name, and share one as a code. What you move while you are in a PR is kept for its repository and comes back when you go into one again. Going past PRs in the list moves nothing.
 - Every key can be changed, or start from Vim or Gmail keys.
 - Plugins: one function that gets a pull request and gives back what to show, in a panel of its own, in the list, in the code or in the brief. It has no network, no files and no way to act, and macOS itself holds it to that.
-- A marketplace of plugins, layouts and pets that others made. You read all of a plugin's code before you add it, it starts off, and nothing updates by itself.
+- A workspace is a name for the way you work: layout, plugins, sync times, density and pet. Save what you have now as one in `⌘K`, and go from one to another in a single press. Sift never switches by itself, and a workspace can't hold what lets Sift do more, such as the repositories you allow.
+- A marketplace of plugins, layouts, pets and workspaces that others made. You read all of a plugin's code before you add it, it starts off, and nothing updates by itself.
+- Send in your own, once you turn that on. You see every letter first, and Sift refuses keys and names from your pull requests.
 - A pet, if you want one. It tells you what is worth stopping for, in Sift or on the desktop, and you can design your own.
 
 ## Keys
@@ -153,7 +155,7 @@ A link you copied works too. Paste it in Sift with ⌘V, anywhere outside a text
 - **GitHub:** Sift works through your own `gh` login, and only with the repositories you choose. It asks how many pull requests wait for you in others, and gets a number, never what they are. It never sees your token's value beyond that tool.
 - **Claude:** when Claude is on, the title, description, diff and comments of a pull request go to Claude through your own Claude Code account. For a drafted review, Claude can also read the rest of that repository's code. Reading in the background costs about US$0.10 for a typical PR at API prices, or counts towards your plan. Questions are one more read, when you stay on a pull request that is not low risk or press `Q`. Each version of the code is read once. Choose **Off** and nothing goes to Claude.
 - **Another AI, only if you let it in:** the titles, descriptions, sizes and check results of the pull requests in your repositories of the organisations you gave it, and the summaries Claude wrote. The diff goes too only if you turn that on. It goes to the company behind that AI, through its own session on your Mac.
-- **This repository:** once a day Sift asks GitHub whether there is a new release. When you open the marketplace, it also asks for the folder `marketplace/` here, whichever repositories you chose. Nothing about you or your pull requests goes with that.
+- **This repository:** once a day Sift asks GitHub whether there is a new release. When you open the marketplace, it also asks for the folder `marketplace/` here, whichever repositories you chose. Nothing about you or your pull requests goes with that. Something of yours goes there only when you send it in: a public issue under your GitHub name, with exactly the text you saw. That is off until you turn it on, and an administrator can lock it off for a Mac with `{ "sendToMarketplace": false }` in `/Library/Application Support/Sift/company.json`.
 - **Nowhere else.** There are no analytics. Everything Sift remembers is in `~/Library/Application Support/dev.sift.desktop` on your Mac. The code, descriptions and Claude's answers are deleted 30 days after a pull request closes. Your own work stays until you remove Sift: drafts, what you approved or commented, and what Sift learned from it.
 
 ## Known limits

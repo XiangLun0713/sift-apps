@@ -34,9 +34,9 @@ export const sameWeek = (a: Week, b: Week) => JSON.stringify(a) === JSON.stringi
 
 const whole = (v: unknown, least: number, most: number) =>
   typeof v === 'number' && Number.isInteger(v) && v >= least && v <= most;
-/** The quick choice as it was kept, or the one Sift starts with. It is on only while the week is what it says. */
-export function quickOf({ quick, week }: Times): Quick {
-  const q = quick as Quick | null;
+/** Only the fields that a quick choice has, or null when one of them cannot be. */
+function toQuick(raw: unknown): Quick | null {
+  const q = raw as Quick | null;
   const good =
     q &&
     (q.days === 'all' || q.days === 'weekdays') &&
@@ -44,8 +44,31 @@ export function quickOf({ quick, week }: Times): Quick {
     whole(q.to, q.from + 1, 24) &&
     whole(q.every, 1, MOST) &&
     whole(q.rest, 0, MOST);
-  const found = good ? q : START;
-  return { ...found, on: (good ? q.on === true : true) && sameWeek(weekOf(found), week) };
+  return good ? { on: q.on === true, days: q.days, from: q.from, to: q.to, every: q.every, rest: q.rest } : null;
+}
+/** The quick choice as it was kept, or the one Sift starts with. It is on only while the week is what it says. */
+export function quickOf({ quick, week }: Times): Quick {
+  const q = toQuick(quick);
+  const found = q ?? START;
+  return { ...found, on: (q ? q.on : true) && sameWeek(weekOf(found), week) };
+}
+/** Times from somewhere else. Null when they are not times that Sift can go by. */
+export function toTimes(raw: unknown): Times | null {
+  const { quick, week, away } = (raw && typeof raw === 'object' ? raw : {}) as Record<string, unknown>;
+  const lines = (all: unknown, n: number): all is unknown[] => Array.isArray(all) && all.length === n;
+  if (!lines(week, 7) || !week.every((d) => lines(d, 24) && d.every((m) => whole(m, 0, MOST)))) return null;
+  if (away !== null && !whole(away, 0, MOST)) return null;
+  return { quick: toQuick(quick), week: week as Week, away: away as number | null };
+}
+/** When GitHub is checked, in a few words. */
+export function timesWords(times: Times): string {
+  const { on, days, from, to, every } = quickOf(times);
+  const often = on ? every : shortest(times.week);
+  if (!often) return 'GitHub is checked only when you ask';
+  const words = `GitHub is checked every ${often === 1 ? 'minute' : `${often} minutes`}`;
+  if (!on) return `${words} at most, by hours of its own`;
+  const day = days === 'weekdays' ? ' on weekdays' : '';
+  return `${words}${day}${from > 0 || to < 24 ? `, ${hourName(from)} to ${hourName(to)}` : ''}`;
 }
 
 /** What someone typed, or null when it is not a number of minutes that Sift takes. */

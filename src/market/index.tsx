@@ -2,18 +2,20 @@ import { feature } from '../feature';
 import { ItemPage } from './ItemPage';
 import { MarketPage } from './MarketPage';
 import { PAGE } from './open';
+import { SendPage } from './SendPage';
 import { type MarketState, useMarket } from './useMarket';
+import { type SendState, useSend } from './useSend';
 import './market.css';
 
 /** What others made for Sift: a folder in its repository, which a maintainer keeps. */
-export const market = feature<MarketState>({
+export const market = feature<MarketState & { sending: SendState }>({
   id: 'market',
-  use: useMarket,
+  use: (sift) => ({ ...useMarket(sift), sending: useSend(sift) }),
   actions: ({ moves }) => [
     {
       name: 'Browse the marketplace',
       group: 'act',
-      also: 'plugins layouts pets others add share',
+      also: 'plugins layouts pets workspaces others add share',
       run: () => moves.openPage(PAGE),
     },
   ],
@@ -23,8 +25,8 @@ export const market = feature<MarketState>({
       name: 'Marketplace',
       group: 'Connections',
       at: 4,
-      brief: () => <MarketPage own={own} />,
-      code: () => <ItemPage own={own} />,
+      brief: () => <MarketPage own={own} sending={own.sending} />,
+      code: () => (own.sending.open ? <SendPage own={own.sending} /> : <ItemPage own={own} />),
     },
   ],
 });
