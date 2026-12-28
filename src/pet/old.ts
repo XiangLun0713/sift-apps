@@ -1,6 +1,6 @@
 import { cleanLook, cleanPets, isBuiltIn, type Kept, nextId, type Pet, STARTERS } from './look';
 
-const OLD_DUCK = [
+export const OLD_DUCK = [
   '........................',
   '.............kkkkk......',
   '............kyyyyyk.....',

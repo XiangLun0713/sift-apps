@@ -3,7 +3,7 @@
   .pet :is(.look, .face) {
     transition: transform var(--motion-fast) ease-out;
   }
-  .pet svg {
+  .pet svg:not(.classic) {
     transition: transform var(--motion-base) ease-out;
   }
   .pet .ear {

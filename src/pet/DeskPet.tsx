@@ -1,6 +1,7 @@
 import { listen } from '@tauri-apps/api/event';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { api, type PetAsk, type PetNow } from '../api';
+import { cleanDesign } from './design';
 import type { Watch } from './gaze';
 import { cleanLook, STARTERS } from './look';
 import { PetBody } from './PetBody';
@@ -8,6 +9,7 @@ import { LET_GO, look, type Point } from './take';
 import './pet.css';
 import './pose.css';
 import './moves.css';
+import './classic.css';
 import './desk.css';
 
 /** How often it looks where the pointer is. Often enough to be ready before you press. */
@@ -99,6 +101,7 @@ export function DeskPet() {
     <main className="desk">
       <PetBody
         look={cleanLook(now.look) ?? STARTERS[0]!}
+        design={cleanDesign(now.design)}
         stays={now.stays}
         waits={takes || !!text}
         count={now.count}

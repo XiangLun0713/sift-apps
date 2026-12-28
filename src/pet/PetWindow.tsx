@@ -145,7 +145,14 @@ export function PetWindow({ own }: { own: PetState }) {
         </button>
       </div>
       <div className="petroom">
-        <PetBody look={pet} stays={own.stays} count={own.count} says={own.says} onPress={own.ask} />
+        <PetBody
+          look={pet}
+          design={own.pets.design}
+          stays={own.stays}
+          count={own.count}
+          says={own.says}
+          onPress={own.ask}
+        />
       </div>
       <Talk own={own} />
       <div className="petasks">

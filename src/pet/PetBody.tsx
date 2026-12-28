@@ -1,4 +1,5 @@
 import { type PointerEvent, type ReactNode, useEffect, useRef, useState } from 'react';
+import type { Design } from './design';
 import { gaze, type Watch, watchMouse } from './gaze';
 import type { Look } from './look';
 import { PetArt } from './PetArt';
@@ -26,6 +27,8 @@ const PICKS_UP = 5;
 
 type Props = {
   look: Look;
+  /** Only the new one reacts to the pointer. */
+  design: Design;
   stays: boolean;
   /** Stops where it is, because it speaks or you are at it. */
   waits?: boolean;
@@ -39,12 +42,23 @@ type Props = {
   children?: ReactNode;
 };
 /** The pet in its room, which is the element around it. It walks by itself, and can be pressed, picked up and thrown. */
-export function PetBody({ look, stays, waits = false, count, says, onPress, watch = watchMouse, children }: Props) {
+export function PetBody({
+  look,
+  design,
+  stays,
+  waits = false,
+  count,
+  says,
+  onPress,
+  watch = watchMouse,
+  children,
+}: Props) {
   const box = useRef<HTMLDivElement>(null);
   const body = useRef<Body>(undefined);
   const still = useStill();
   const [near, setNear] = useState(false);
-  const stops = waits || near;
+  const reacts = design === 'new';
+  const stops = waits || (reacts && near);
   const waiting = useRef(stops);
   waiting.current = stops;
   /** Changes what it does, and draws from there on. */
@@ -121,7 +135,7 @@ export function PetBody({ look, stays, waits = false, count, says, onPress, watc
   }, [stops]);
 
   useEffect(() => {
-    if (still) return;
+    if (still || !reacts) return;
     const el = box.current!;
     const off = watch((at) => {
       const r = el.getBoundingClientRect();
@@ -134,10 +148,10 @@ export function PetBody({ look, stays, waits = false, count, says, onPress, watc
       el.style.removeProperty('--look-x');
       el.style.removeProperty('--look-y');
     };
-  }, [watch, still]);
+  }, [watch, still, reacts]);
 
   const pet = (e: PointerEvent) => {
-    if (still || e.buttons) return;
+    if (still || !reacts || e.buttons) return;
     hand.current = stroke(hand.current, e.clientX, performance.now());
     if (!isStroked(hand.current)) return;
     hand.current = NO_STROKE;
@@ -179,7 +193,7 @@ export function PetBody({ look, stays, waits = false, count, says, onPress, watc
           if (!e.detail || !dragged.current) onPress();
         }}
       >
-        <PetArt look={look} />
+        <PetArt look={look} design={design} />
         {count > 0 && <b>{count}</b>}
       </button>
       {children}

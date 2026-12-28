@@ -95,10 +95,10 @@ test.each(CARRIED)('pets from before: %s', (_name, old, oldId, own, id) => {
   expect(old).toEqual(before);
 });
 
-test('every part can be drawn, and each drawn leg moves by itself', () => {
-  const draw = (look: unknown) => renderToStaticMarkup(createElement(PetArt, { look: cleanLook(look)! }));
+test.each(['classic', 'new'] as const)('%s: every part can be drawn, and each drawn leg moves by itself', (design) => {
+  const draw = (look: unknown) => renderToStaticMarkup(createElement(PetArt, { look: cleanLook(look)!, design }));
   for (const part of PART_IDS)
     for (const which of Object.keys(PARTS[part])) expect(draw({ ...KOPI, [part]: which })).toContain('<svg');
-  expect(draw({ name: 'Duck', kind: 'drawn', cells: DUCK }).match(/class="leg/g)).toHaveLength(2);
+  expect(draw({ name: 'Duck', kind: 'drawn', cells: DUCK }).match(/class="(c-)?leg/g)).toHaveLength(2);
   expect(draw({ name: 'Nothing', kind: 'drawn', cells: '.'.repeat(DUCK.length) })).not.toContain('<path fill');
 });
