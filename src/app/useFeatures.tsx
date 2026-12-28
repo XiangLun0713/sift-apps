@@ -1,9 +1,10 @@
 import { Fragment } from 'react';
 import { sheetOf } from '../feature';
 import { FEATURES } from '../features';
-import { placesOf } from '../panels/places';
-import { pageOf, rowOf } from '../shell/slots';
-import { onceDrawn } from './useScroll';
+import { follow } from '../panels/follow';
+import { placeOf } from '../panels/layouts';
+import { LOG } from '../panels/places';
+import { pageOf, rowOf, type Section } from '../shell/slots';
 import type { Sift } from './useSift';
 
 export type Features = ReturnType<typeof useFeatures>;
@@ -28,16 +29,13 @@ export function useFeatures(sift: Sift, all = FEATURES) {
   const pages = live.flatMap((f) =>
     (f.pages?.(sift, f.own) ?? []).filter((p) => !!p).map((p) => ({ ...p, id: pageOf(f.id, p.id) })),
   );
-  const goSection = (id: string) => {
-    const { order, under } = sift.shell;
-    const { side, turn } = sift.layout;
-    const below = placesOf(sections, { order, under, side, log: !!sift.pane.log }).under?.id === id;
-    turn(side === id ? 'talk' : below ? 'code' : 'brief');
-    if (side !== id && !below) sift.shell.openSection(id);
-    onceDrawn(() => {
-      const there = side === id ? '#side button, #side [tabindex]' : below ? '#unpin' : `[id="section ${id}"]`;
-      document.querySelector<HTMLElement>(there)?.focus();
-    });
+  const goSection = ({ id, go }: Section) => {
+    const { layout, pane } = sift;
+    if (go) return go();
+    // A log you opened stands at the bottom, also when you gave it no place.
+    if (id === LOG && pane.log && !placeOf(layout.now, id)) layout.turn('code');
+    else layout.show(id);
+    follow(id);
   };
   return {
     keys: () =>
@@ -46,7 +44,7 @@ export function useFeatures(sift: Sift, all = FEATURES) {
       >,
     actions: () => [
       ...live.flatMap((f) => f.actions?.(sift, f.own) ?? []).filter((c) => !!c),
-      ...sections.map((s) => ({ name: `Go to ${s.title}`, also: 'section', run: () => goSection(s.id) })),
+      ...sections.map((s) => ({ name: `Go to ${s.title}`, also: 'section', run: () => goSection(s) })),
       ...pages.map((p) => ({ name: `Settings: ${p.name}`, run: () => sift.moves.openPage(p.id) })),
     ],
     /** The row or page that is selected, when it is one of theirs. */

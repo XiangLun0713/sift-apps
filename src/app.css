@@ -1,5 +1,5 @@
 /* --t and --code are the two text sizes the sliders change. Everything else is in rem, so it follows --t. */
-:root{color-scheme:dark;--t:13px;--code:12px;--w1:300px;--w2:420px;
+:root{color-scheme:dark;--t:13px;--code:12px;
 --shadow:0 1px 0 light-dark(#fff,#ffffff0f) inset,0 18px 50px light-dark(#00000026,#00000080),0 0 0 .5px light-dark(#0002,#fff2)}
 :root[data-theme=light]{color-scheme:light}
 *{box-sizing:border-box;min-width:0}
@@ -23,15 +23,10 @@ kbd{font:500 var(--type-small-size)/1.35 var(--sans);min-width:1.3em;padding:0 .
 .btn:hover{filter:brightness(light-dark(.97,1.15))}.btn:active{transform:scale(.98)}.btn[disabled]{opacity:.4;pointer-events:none}
 .btn.main{background:var(--ink);color:var(--win);box-shadow:none}.btn.bare{background:none;box-shadow:none;color:var(--mid)}.btn.bare:hover{background:var(--hover);color:var(--ink)}.btn.sm{height:1.9rem;padding:0 .7em;font-size:var(--type-note-size);border-radius:var(--radius-medium)}
 
-/* columns */
-/* --c1 and --c2 are your widths, less when the window is too narrow for them, so the code always shows. */
-#app{--c1:min(var(--w1),30vw);--c2:min(var(--w2),100vw - var(--c1) - 320px);position:relative;display:grid;grid-template:"list mid code" minmax(0,1fr)/var(--c1) var(--c2) minmax(0,1fr);min-height:0}
-#app.nolist{--c1:0px}#app.nolist #list,#app.nolist [data-grip="1"]{display:none}#list{grid-area:list}#mid{grid-area:mid}#code{grid-area:code}#side{grid-area:side}#tabs{grid-area:tabs}
-#list{background:var(--side);border-right:1px solid var(--line);display:grid;grid-template-rows:auto minmax(0,1fr) auto;min-height:0}#lhead{padding:0 var(--space-2) var(--space-1)}#rows{padding:0 var(--space-2) var(--space-6)}
-#mid{display:grid;grid-template-rows:minmax(0,1fr) auto;min-height:0;border-right:1px solid var(--line)}
-#code{display:grid;grid-template-rows:minmax(0,1fr) auto;min-height:0}#diff,.fd{background:var(--src);min-height:0;container-type:inline-size}
+/* columns. Where each stands is in src/panels/ */
+#list{background:var(--side);display:grid;grid-template-rows:auto minmax(0,1fr) auto;min-height:0;height:100%}#lhead{padding:0 var(--space-2) var(--space-1)}#rows{padding:0 var(--space-2) var(--space-6)}
+#mid,#code{display:grid;grid-template-rows:minmax(0,1fr) auto}#diff,.fd{background:var(--src);min-height:0;container-type:inline-size}
 .grip{position:absolute;top:0;bottom:0;width:9px;margin-left:-5px;cursor:col-resize;z-index:9;touch-action:none}.grip::after{content:"";position:absolute;inset:0 4px;background:var(--ink);opacity:0;transition:opacity var(--motion-fast)}.grip:hover::after,.grip.on::after,.grip:focus-visible::after{opacity:.5}.grip:focus-visible{outline:0}
-.grip[data-grip="1"]{left:var(--c1)}.grip[data-grip="2"]{left:calc(var(--c1) + var(--c2))}
 
 /* list */
 .tot{padding:14px var(--space-2) 0 var(--space-3);display:flex;flex-wrap:wrap;align-items:baseline;gap:0 .6em}.tot b{font-size:var(--type-large-size);line-height:1;font-weight:600;letter-spacing:-.03em;font-variant-numeric:tabular-nums}.tot span{color:var(--mid)}
@@ -199,8 +194,7 @@ summary,.grp,.pf>dt,.pf .c>button{cursor:pointer}summary:hover{color:var(--ink)}
 #strip{display:flex;align-items:center;gap:var(--space-half);min-height:3.8rem;padding:6px var(--space-2) 6px var(--space-5);border-top:1px solid var(--line)}.who{flex:1;line-height:1.3}.who b,.who span{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.who b{font-weight:600;min-height:1.3em}.who span{font-size:var(--type-note-size);color:var(--dim)}#strip [data-tip]::after{top:auto;bottom:calc(100% + 6px)}
 .row.one{grid-template-columns:1fr}h2.grp{margin:0}.btn.back{margin:var(--space-2) 0 0 -2px;gap:.5em}.back kbd{margin-left:.2em}
 .secs{margin-top:var(--space-5)}.sec{border-top:1px solid var(--line)}.sh{display:flex;align-items:center;gap:var(--space-1)}.st{flex:1;display:flex;align-items:center;gap:.6em;padding:var(--space-2) 0;font-weight:600;cursor:pointer}.st>span{margin-left:auto;color:var(--dim);font-weight:400}.secs+details{margin-top:0}
-.pinb{flex:none;width:1.9rem;height:1.9rem;display:grid;place-items:center;border-radius:6px;color:var(--dim);opacity:0}.sec:hover .pinb,.pinb:focus-visible{opacity:1}.pinb:hover{background:var(--hover);color:var(--ink)}.sb{padding-bottom:14px;overflow-wrap:anywhere}
-#under{height:min(38vh,22rem);display:grid;grid-template-rows:auto minmax(0,1fr);background:var(--src);border-top:1px solid var(--line)}#under .sh{gap:var(--space-2);padding:var(--space-1) var(--space-2) var(--space-1) 14px}#under .sh b{font-weight:600}#under .sb{padding:var(--space-1) 14px 14px}
+.sb{padding-bottom:14px;overflow-wrap:anywhere}
 /* approving a riskier PR takes a hold, and the button fills meanwhile */
 .holds{position:relative;overflow:hidden;user-select:none;-webkit-user-select:none}.holds>span{position:relative;display:inline-flex;align-items:center;gap:.6em}.holds::before{content:"";position:absolute;inset:0;background:var(--low);transform:scaleX(0);transform-origin:left;transition:transform var(--motion-base)}.holds.filling::before{transform:none;transition:transform var(--hold) linear!important}
 /* the line you are on, and the lines you guard */
@@ -210,23 +204,10 @@ summary,.grp,.pf>dt,.pf .c>button{cursor:pointer}summary:hover{color:var(--ink)}
 .nm{border-bottom:1px dotted var(--dim);cursor:pointer}.nm:hover{border-bottom:1px solid var(--ink)}
 .uses{display:grid;gap:10px;color:var(--mid)}.uses .nms{display:flex;flex-wrap:wrap;gap:var(--space-1)}.uses .nms button{padding:.15em .6em;border-radius:var(--radius-round);background:var(--hover);font:var(--type-note-size) var(--mono);color:var(--ink)}.uses .nms button[aria-pressed=true]{background:var(--ink);color:var(--win)}.uses h3{font-size:var(--type-note-size);font-weight:600;color:var(--mid)}.uses li{padding:var(--space-1) 0;border-top:1px solid var(--hair)}.uses li code{font:var(--type-note-size) var(--mono);color:var(--ink);overflow-wrap:anywhere}.uses li small{display:block;font-size:var(--type-note-size);color:var(--dim);overflow-wrap:anywhere}.uses li button{display:block;width:100%}.uses li button:hover code{text-decoration:underline}
 /* the folded sections, dragged by their names, and the log of a check in one */
-.dragging,.dragging *{cursor:grabbing!important;user-select:none!important;-webkit-user-select:none!important}.sec.drop{box-shadow:0 -2px var(--ink)}.sec.drop.below{box-shadow:0 2px var(--ink)}#code.drop{box-shadow:inset 0 0 0 2px var(--ink)}#code.drop>*{opacity:.6}
-.secs+.refs>details:first-child,details+.secs{margin-top:0}#under .sb.fill{padding:0;min-height:0}.sb.fill{display:grid;grid-template-rows:minmax(0,1fr)}.sec .sb.fill{height:min(40vh,20rem);background:var(--src);border:1px solid var(--line);border-radius:var(--radius-medium);overflow:hidden;padding:0;margin-bottom:14px}
+.dragging,.dragging *{cursor:grabbing!important;user-select:none!important;-webkit-user-select:none!important}.sec.drop{box-shadow:0 -2px var(--ink)}.sec.drop.below{box-shadow:0 2px var(--ink)}
+.secs+.refs>details:first-child,details+.secs{margin-top:0}.sb.fill{display:grid;grid-template-rows:minmax(0,1fr)}.sec .sb.fill{height:min(40vh,20rem);background:var(--src);border:1px solid var(--line);border-radius:var(--radius-medium);overflow:hidden;padding:0;margin-bottom:14px}
 .logv{display:grid;grid-template-rows:auto minmax(0,1fr)}.lh{display:flex;flex-wrap:wrap;gap:var(--space-half) var(--space-2);align-items:center;padding:var(--space-1) 14px;border-bottom:1px solid var(--line);color:var(--mid)}.lh>b{color:var(--ink);font-weight:600}.ls:focus-visible{outline-offset:-2px;border-radius:0}.ls>.mid,.nolog{padding:var(--space-3) 14px}.nolog .btn{margin-top:var(--space-2)}
 .shots{display:grid;grid-template-columns:repeat(auto-fit,minmax(11rem,1fr));gap:var(--space-3)}.shots figure{margin:0}.shots img{display:block;max-width:100%;border-radius:6px;border:1px solid var(--line)}.shots figcaption{font-size:var(--type-note-size);color:var(--mid);margin-top:var(--space-1)}
-/* the layouts. Only the user picks one, so nothing here depends on the PR. */
-#side{display:grid;grid-template-rows:auto minmax(0,1fr);min-height:0;border-right:1px solid var(--line)}#side .sh{gap:var(--space-2);min-height:2.9rem;padding:0 14px;border-bottom:1px solid var(--line)}#side .sh b{font-weight:600}#side .sb{padding:var(--space-2) var(--space-5) 14px}#side .sb.fill{padding:0;background:var(--src)}
-[data-layout=fast]#app{grid-template:"list mid" minmax(0,42fr) "list code" minmax(0,58fr)/var(--c1) minmax(0,1fr)}
-[data-layout=deep]#app{grid-template:"list code mid" minmax(0,1fr)/var(--c1) minmax(0,1fr) var(--c2)}[data-layout=deep] #mid{border-right:0;border-left:1px solid var(--line)}#app[data-layout=deep] [data-grip="2"]{left:calc(100% - var(--c2))}
-[data-layout=red]#app{grid-template:"list side code" minmax(0,56fr) "list side mid" minmax(0,44fr)/var(--c1) minmax(0,45fr) minmax(0,55fr)}[data-layout=red] #mid{border-top:1px solid var(--line)}
-:is([data-layout=stack],[data-layout=talk])#app{grid-template:"list side code" minmax(0,36fr) "list mid code" minmax(0,64fr)/var(--c1) var(--c2) minmax(0,1fr)}:is([data-layout=stack],[data-layout=talk],[data-layout=corner]) #side .sh{background:var(--win)}:is([data-layout=stack],[data-layout=talk]) #side,[data-layout=fast] #mid{border-bottom:1px solid var(--line)}
-[data-layout=corner]#app{grid-template:"list tabs" auto "list pane" minmax(0,1fr) "list act" auto/var(--c1) minmax(0,1fr)}[data-layout=corner] #mid{display:contents}[data-layout=corner] :is(#brief,#code,#side){grid-area:pane}[data-layout=corner] #act{grid-area:act}#tabs{padding:var(--space-2) 14px;border-bottom:1px solid var(--line)}
-/* hidden but still laid out, so each part keeps its place */
-[data-layout=corner]:not([data-tab=brief]) #brief,[data-layout=corner]:not([data-tab=code]) #code,[data-layout=corner]:not([data-tab=talk]) #side{visibility:hidden}
-:is([data-layout=fast],[data-layout=red],[data-layout=corner]) :is(#mid,#side){border-right:0}[data-layout=red] #side{border-right:1px solid var(--line)}:is([data-layout=fast],[data-layout=red],[data-layout=corner]) [data-grip="2"]{display:none}:is([data-layout=fast],[data-layout=corner]) #brief>*{max-width:46rem}:is([data-layout=fast],[data-layout=red]) #under{height:min(24vh,14rem)}
-.lays{width:min(760px,92vw);max-height:82vh;overflow-y:auto}.lays>div{display:grid;grid-template-columns:repeat(auto-fill,minmax(9rem,1fr));gap:var(--space-2);margin-top:14px}.lays button{display:grid;align-content:start;gap:var(--space-1);padding:10px;border-radius:var(--radius-medium);background:var(--hover);cursor:pointer}.lays button:hover{background:var(--sel);--dim:var(--mid)}.lays [aria-pressed=true]{background:var(--sel);--dim:var(--mid);box-shadow:inset 0 0 0 1.5px var(--ink)}.lays .n{display:flex;justify-content:space-between}.lays .n b{font-weight:600}
-.mini{display:grid;gap:var(--space-half);height:54px;margin-bottom:var(--space-1);grid-template:"l m c"/2fr 3fr 5fr}.mini i{border-radius:2px;background:var(--dim);opacity:.45}.mini i:nth-child(1){grid-area:l}.mini i:nth-child(2){grid-area:m}.mini i:nth-child(3){grid-area:c;opacity:.85}.mini i:nth-child(4){grid-area:s;display:none;background:var(--ink)}:is(.mini.red,.mini.stack,.mini.talk) i{display:block}
-.mini.fast{grid-template:"l m" 2fr "l c" 3fr/2fr 8fr}.mini.deep{grid-template:"l c m"/2fr 5fr 3fr}.mini.red{grid-template:"l s c" 3fr "l s m" 2fr/2fr 3.5fr 4.5fr}:is(.mini.stack,.mini.talk){grid-template:"l s c" 2fr "l m c" 3fr/2fr 3fr 5fr}.mini.corner{grid-template:"l c"/3fr 7fr}.mini.corner i:nth-child(2){display:none}
 
 /* other AIs: what they suggest, and who may come in */
 .hints article{padding:var(--space-3) 0 var(--space-3);border-top:1px solid var(--line)}.hints{margin-top:var(--space-4)}.hints .now{box-shadow:-10px 0 var(--sel),10px 0 var(--sel);background:var(--sel);--dim:var(--mid)}.hints pre,.connect pre,.exactly{margin:6px 0;padding:var(--space-2) 10px;border-radius:var(--radius-medium);background:var(--src);white-space:pre-wrap;overflow-wrap:anywhere}.words{white-space:pre-wrap;overflow-wrap:anywhere}

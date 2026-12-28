@@ -58,6 +58,20 @@ export class Sift {
   get actions(): Locator {
     return this.page.locator('#act');
   }
+  /** A panel, by its id or by the place it stands in. */
+  panel = (id: string): Locator => this.page.locator(`.panel[data-panel="${id}"]`);
+  in = (place: string): Locator => this.page.locator(`.panel[data-place="${place}"]`);
+  /** Moves a panel with the menu beside its name, with the keyboard only. */
+  async choose(name: string, choice: string) {
+    await this.page.getByRole('button', { name: `Move ${name}`, exact: true }).focus();
+    await this.press('Enter');
+    const menu = this.page.getByRole('menu', { name: `Move ${name}` });
+    const at = (await menu.locator('.o .z').allTextContents()).indexOf(choice);
+    expect(at, choice).toBeGreaterThanOrEqual(0);
+    for (let i = 0; i < at; i++) await this.press('ArrowDown');
+    await this.press('Enter');
+    await expect(menu).toHaveCount(0);
+  }
   get toast(): Locator {
     return this.page.locator('#toast');
   }

@@ -134,7 +134,7 @@ test('when GitHub does not answer, the stack says why', async ({ sift }) => {
   });
   await sift.pick('Show the dates');
   await section(sift).click();
-  await expect(sift.brief).toContainText('Bad gateway');
+  await expect(sift.toast).toContainText('Bad gateway');
 });
 
 test('merging the top of a stack names the layers that go along, and sends their commits', async ({ sift }) => {
@@ -163,11 +163,31 @@ test('merging the top of a stack names the layers that go along, and sends their
   await expect.poll(() => sift.calls('merge')).toMatchObject([{ way: 'direct', commit: 'a'.repeat(40), under }]);
 });
 
-test('the layout with the stack beside the brief shows the same layers there', async ({ sift, page }) => {
+test('the line of the stack has nothing to move, because it only leads there', async ({ sift, page }) => {
   await sift.open(tell);
-  await sift.press('l');
-  await sift.press('5');
   await sift.pick('Show the dates');
-  await expect(page.locator('#side .layers button')).toHaveCount(3);
-  await expect(section(sift)).toHaveCount(0);
+  await expect(section(sift)).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Move Stack' })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Move Comments' })).toHaveCount(1);
+});
+
+test('the name over a comment starts at its left edge, not where a stack names its PRs', async ({ sift }) => {
+  await sift.open((w) => {
+    w.talk.remarks = [
+      {
+        id: 'a',
+        who: 'kim',
+        bot: false,
+        at: '2026-01-06T09:00:00Z',
+        review: '',
+        html: '<p>Looks good.</p>',
+        hidden: false,
+        reactions: [],
+      },
+    ];
+  });
+  await sift.pick('Tidy the docs');
+  const said = sift.brief.locator('.rem', { hasText: 'Looks good.' });
+  const [name, all] = [(await said.locator('.by b').boundingBox())!, (await said.boundingBox())!];
+  expect(name.x - all.x).toBeLessThan(4);
 });

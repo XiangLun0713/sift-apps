@@ -49,7 +49,7 @@ export function useSift(config: Config, onConfig: (next: Config) => Promise<void
   const clashes = useClashes(queue, notices);
   const guess = useGuess(queue, notices);
   const rows = useRows(queue, guess);
-  const layout = useLayout(rows);
+  const layout = useLayout(rows, shell);
   const claude = useClaude(ai, queue, rows);
   const drafts = useDrafts(stored, notices);
   const scroll = useScroll();
@@ -62,7 +62,7 @@ export function useSift(config: Config, onConfig: (next: Config) => Promise<void
   const remarks = useRemarks(queue, rows, notices);
   const threads = useThreads(queue, rows, reading, own, remarks, notices);
   const moves = useMoves(queue, rows, shell, pane, trail, reading, remarks, threads, sheet, notices);
-  const uses = useUses(rows, layout, shell, pane, trail, notices);
+  const uses = useUses(rows, layout, trail, notices);
   const review = useReview(
     config,
     queue,

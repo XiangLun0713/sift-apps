@@ -4,17 +4,29 @@ import { sheetOf } from '../feature';
 import { LayoutIcon } from '../Icons';
 import { type KeyId, keyLabel, pressed } from '../keys';
 import { Sheet } from '../Sheet';
-import { LAYOUT_IDS, LAYOUTS } from './layouts';
+import { follow } from './follow';
+import { LAYOUT_IDS, preset, PRESETS } from './layouts';
+import { Mini } from './Mini';
+import type { LayoutState } from './useLayout';
 
 const STEPS: Partial<Record<KeyId, 1 | -1>> = { previousPlace: -1, previousPr: -1, nextPlace: 1, nextPr: 1 };
 
-/** The names of the layouts, each with a drawing of it. A number, or the arrows and ⏎, picks one. */
+/** The sections you have hidden, and what they are called. */
+export const hiddenIn = ({ now, nameOf }: LayoutState) =>
+  now.hidden.flatMap((id) => {
+    const name = nameOf(id);
+    return name ? [[id, name] as const] : [];
+  });
+
+/** The names of the layouts, each with a drawing of it. Its number, or the arrows and ⏎, picks one. */
 export function LayoutSheet({ sift: { layout }, onClose }: { sift: Sift; onClose(): void }) {
   const tiles = useRef<HTMLDivElement>(null);
   const pick = (id: (typeof LAYOUT_IDS)[number]) => {
     layout.choose(id);
     onClose();
   };
+  const changed = layout.changed(layout.chosen);
+  const hidden = hiddenIn(layout);
   const latest = useRef({ pick, onClose });
   latest.current = { pick, onClose };
   useEffect(() => {
@@ -24,7 +36,7 @@ export function LayoutSheet({ sift: { layout }, onClose }: { sift: Sift; onClose
       ?.focus();
     const down = (e: KeyboardEvent) => {
       if (e.metaKey || e.ctrlKey || e.altKey || e.repeat) return;
-      const id = LAYOUT_IDS[Number(e.key) - 1];
+      const id = LAYOUT_IDS.find((l) => PRESETS[l].key === e.key);
       const key = pressed(e);
       const by = key && STEPS[key];
       if (id) latest.current.pick(id);
@@ -41,24 +53,52 @@ export function LayoutSheet({ sift: { layout }, onClose }: { sift: Sift; onClose
   return (
     <Sheet name="Layout" className="ask lays" onClose={onClose}>
       <h3>Layout</h3>
-      <p className="mid">Sift keeps the one you pick, for every PR.</p>
-      <div ref={tiles}>
-        {LAYOUT_IDS.map((id, i) => (
+      <p className="mid">
+        Sift keeps the one you pick, for every PR. Drag a panel by its name to move it, or use the menu beside the name.
+        The list, the brief and the code show theirs at the top edge.
+      </p>
+      <div className="tiles" ref={tiles}>
+        {LAYOUT_IDS.map((id) => (
           <button type="button" key={id} aria-pressed={layout.chosen === id} onClick={() => pick(id)}>
-            <span className={`mini ${id}`} aria-hidden="true">
-              <i />
-              <i />
-              <i />
-              <i />
-            </span>
+            <Mini layout={layout.chosen === id ? layout.now : preset(id)} />
             <span className="n">
-              <b>{LAYOUTS[id].name}</b>
-              <kbd>{i + 1}</kbd>
+              <b>{PRESETS[id].name}</b>
+              <kbd>{PRESETS[id].key}</kbd>
             </span>
-            <span className="mid">{LAYOUTS[id].about}</span>
+            <span className="mid">{layout.changed(id) ? 'Changed by you' : PRESETS[id].about}</span>
           </button>
         ))}
       </div>
+      {(changed || hidden.length > 0) && (
+        <div className="also">
+          {changed && (
+            <button
+              type="button"
+              className="btn sm"
+              onClick={() => {
+                layout.putBack();
+                onClose();
+              }}
+            >
+              Put {PRESETS[layout.chosen].name} back
+            </button>
+          )}
+          {hidden.map(([id, name]) => (
+            <button
+              type="button"
+              className="btn sm"
+              key={id}
+              onClick={() => {
+                layout.show(id);
+                onClose();
+                follow(id);
+              }}
+            >
+              Show {name}
+            </button>
+          ))}
+        </div>
+      )}
     </Sheet>
   );
 }
@@ -69,7 +109,7 @@ export const LayoutButton = ({ sift: { layout, sheet } }: { sift: Sift }) => (
     type="button"
     className="btn bare ico"
     aria-label="Layout"
-    data-tip={`Layout: ${LAYOUTS[layout.chosen].name} ${keyLabel('layouts')}`}
+    data-tip={`Layout: ${PRESETS[layout.chosen].name}${layout.changed(layout.chosen) ? ', changed' : ''} ${keyLabel('layouts')}`}
     aria-expanded={sheet.panel === sheetOf('panels')}
     onClick={() => sheet.setPanel(sheetOf('panels'))}
   >

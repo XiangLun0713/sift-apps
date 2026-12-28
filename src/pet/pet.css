@@ -19,8 +19,7 @@
 #code > .petw {
   order: 1;
 }
-#list > #strip,
-#mid > #act {
+#list > #strip {
   order: 2;
 }
 .peth {

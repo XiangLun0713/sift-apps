@@ -56,7 +56,7 @@ function Lines({ piece, id, layers, onGo }: { piece: Piece; id: string } & Omit<
         {says && pr && (
           <button
             type="button"
-            className="by"
+            className="layer"
             title={`Go to this line in #${pr.number}`}
             onClick={() => onGo({ key: keyOf(pr), path: line.path, at: line.was })}
           >

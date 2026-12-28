@@ -25,10 +25,7 @@
   font-size: var(--type-note-size);
   color: var(--mid);
 }
-.sb > .btn {
-  margin-top: var(--space-2);
-}
-.by {
+.layer {
   display: block;
   width: 100%;
   padding: var(--space-half) 14px var(--space-half) calc(50% + 4em + 10px);
@@ -39,11 +36,11 @@
   overflow: hidden;
   text-overflow: ellipsis;
 }
-.by:hover {
+.layer:hover {
   background: var(--hover);
   color: var(--ink);
 }
-.by b {
+.layer b {
   font-weight: 600;
   color: var(--ink);
 }

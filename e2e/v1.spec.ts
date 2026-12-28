@@ -52,7 +52,7 @@ const faults = (page: Page) =>
     const out: string[] = [];
     const named = (e: Element) =>
       `${e.tagName} ${(e.textContent || e.getAttribute('aria-label') || '').trim().slice(0, 40)}`;
-    for (const column of document.querySelectorAll('#mid, #code')) {
+    for (const column of document.querySelectorAll('#mid, #code, #act')) {
       const edge = column.getBoundingClientRect().right + 1;
       for (const e of column.querySelectorAll('button, input, select, h1, h2, h3, p, li'))
         if (e.getBoundingClientRect().right > edge) out.push(`cut off: ${named(e)}`);

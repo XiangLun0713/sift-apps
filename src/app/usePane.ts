@@ -2,6 +2,7 @@ import { useCallback, useRef, useState } from 'react';
 import { api, type Commit } from '../api';
 import type { Check } from '../checks';
 import { useCommits } from '../Contents';
+import { LOG } from '../panels/places';
 import type { LayoutState } from '../panels/useLayout';
 import type { Notices } from './useNotices';
 import type { PanelState } from './usePanel';
@@ -56,7 +57,7 @@ export function usePane(
     if (c.state === 'running') return say('GitHub gives the log once the job has ended');
     if (c.job === log?.job) return closeLog();
     setLog(c);
-    turn('code');
+    turn(LOG);
   };
   const showCommit = (c: Commit) => {
     if (c.oid === commit?.oid) return closeCommit();

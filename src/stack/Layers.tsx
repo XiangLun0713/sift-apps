@@ -52,24 +52,6 @@ export function Layers({ sift: { queue }, stack, current, onGo }: Props) {
   );
 }
 
-/** The folded part of the brief. */
-export function StackSection({ sift, own }: { sift: Sift; own: StackState }) {
-  const { stack, error } = own.asked ?? {};
-  if (!stack) return <p className={error ? 'minus' : 'mid'}>{error ?? 'Asking GitHub for the other layers'}</p>;
-  if (stack.layers.length < 2 && !stack.forks)
-    return <p className="mid">No other open PR is stacked with this one. It goes into {stack.base}.</p>;
-  return (
-    <>
-      <Layers sift={sift} stack={stack} current={own.raw && sift.rows.pr && keyOf(own.raw)} onGo={own.goLayer} />
-      {stack.layers.filter((l) => l.pr.state === 'OPEN').length > 1 && (
-        <button type="button" className="btn sm" onClick={own.readWhole}>
-          Read as one change
-        </button>
-      )}
-    </>
-  );
-}
-
 /** The second column while the whole stack is read. */
 export function WholeBrief({ sift, own }: { sift: Sift; own: StackState }) {
   if (!own.open) return null;
@@ -85,7 +67,7 @@ export function WholeBrief({ sift, own }: { sift: Sift; own: StackState }) {
       <h1>The whole stack</h1>
       <p className="mid">Read as one change. Press a PR above the code to comment on that line in its own PR.</p>
       <h2>Layers</h2>
-      <Layers sift={sift} stack={whole} onGo={own.goLayer} />
+      <Layers sift={sift} stack={whole} current={keyOf(own.open.raw)} onGo={own.goLayer} />
       {skipped > 0 && (
         <p className="note">
           <b>{num(skipped)}</b>{' '}

@@ -2,64 +2,61 @@ import type { Features } from '../app/useFeatures';
 import { onceDrawn } from '../app/useScroll';
 import type { Sift } from '../app/useSift';
 import { Chevron } from '../bits';
-import { UnderIcon } from '../Icons';
-import { Key } from '../Key';
-import { lineUp, LOG, moveBeside, placesOf } from '../panels/places';
-import { useDrag } from '../panels/useDrag';
-import type { Section } from './slots';
+import { sectionId } from '../panels/follow';
+import { PLACES } from '../panels/layouts';
+import { PanelMenu } from '../panels/PanelMenu';
+import { useDrop } from '../panels/PanelName';
+import { inBrief, lineUp, LOG, moveBeside } from '../panels/places';
 
-type Props = { sift: Sift; features: Features };
-/** The button that was pressed goes away with the move, so the cursor follows the section. */
-const follow = (id: string) => onceDrawn(() => document.getElementById(id)?.focus());
-const whereOf = ({ shell, layout, pane }: Sift) => ({
-  order: shell.order,
-  under: shell.under,
-  side: layout.side,
-  log: !!pane.log,
-});
-
-/** The folded parts of the brief that features add, in your order. */
-export function Sections({ sift, features }: Props) {
-  const { shell, layout, notices } = sift;
-  const { brief } = placesOf(features.sections, whereOf(sift));
-  const putUnder = (s: Section) => {
-    if (s.idle) return notices.say(s.idle);
-    shell.setUnder(s.id);
-    layout.turn('code');
-    follow('unpin');
+/** The folded parts of the brief that features add, in your order. Those with a place of their own stand there instead. */
+export function Sections({ sift, features }: { sift: Sift; features: Features }) {
+  const { shell, layout, notices, pane } = sift;
+  const { now } = layout;
+  const nameOf = (id: string) => {
+    const s = features.sections.find((x) => x.id === id);
+    return s?.name ?? s?.title ?? id;
   };
-  const put = (id: string, to: string, below: boolean) => {
-    const all = lineUp(
-      features.sections.map((s) => s.id),
-      shell.order,
-    );
-    shell.setOrder(moveBeside(all, id, to, below));
-  };
-  const drag = useDrag(shell.setOver, (id, { to, below }) => {
-    const s = brief.find((x) => x.id === id);
-    if (to !== 'code') put(id, to, below);
-    else if (s) putUnder(s);
-  });
+  const elsewhere = [...PLACES.flatMap((p) => now[p]), ...now.hidden, ...(pane.log ? [LOG] : [])];
+  const brief = inBrief(features.sections, shell.order, elsewhere);
+  const drag = useDrop(sift, features.sections, nameOf);
   const step = (i: number, by: 1 | -1) => {
     const [s, next] = [brief[i]!, brief[i + by]];
     if (!next) return;
-    put(s.id, next.id, by > 0);
-    follow(`section ${s.id}`);
+    const all = lineUp(
+      features.sections.map((x) => x.id),
+      shell.order,
+    );
+    shell.setOrder(moveBeside(all, s.id, next.id, by > 0));
+    onceDrawn(() => document.getElementById(sectionId(s.id))?.focus());
     notices.say(`${s.title} is now ${i + by + 1} of ${brief.length}`);
   };
+  const { id: dragged, at } = shell.over ?? {};
   if (!brief.length) return null;
   return (
     <div className="secs">
       {brief.map((s, i) => {
         const open = shell.opened.includes(s.id);
-        const drop = shell.over?.to === s.id ? (shell.over.below ? ' drop below' : ' drop') : '';
+        const near = at?.to === 'brief' && at.near?.id === s.id && dragged !== s.id ? at.near : undefined;
+        const drop = near ? (near.after ? ' drop below' : ' drop') : '';
+        if (s.go)
+          return (
+            <section key={s.id} className={`sec${drop}`} data-sec={s.id}>
+              <div className="sh">
+                <button type="button" className="st" id={sectionId(s.id)} onClick={s.go}>
+                  <Chevron />
+                  {s.title}
+                  <span>{s.count}</span>
+                </button>
+              </div>
+            </section>
+          );
         return (
           <section key={s.id} className={`sec${drop}`} data-sec={s.id}>
             <div className="sh">
               <button
                 type="button"
                 className="st"
-                id={`section ${s.id}`}
+                id={sectionId(s.id)}
                 aria-expanded={open}
                 onPointerDown={drag.start(s.id)}
                 onClick={(e) => {
@@ -75,53 +72,12 @@ export function Sections({ sift, features }: Props) {
                 {s.title}
                 <span>{s.count}</span>
               </button>
-              <button
-                type="button"
-                className="pinb"
-                aria-label={`Put ${s.title} under the code`}
-                title="Put it under the code"
-                onClick={() => putUnder(s)}
-              >
-                <UnderIcon />
-              </button>
+              <PanelMenu sift={sift} id={s.id} name={nameOf(s.id)} />
             </div>
-            {open && <div className={`sb${s.fill ? ' fill' : ''}`}>{s.body()}</div>}
+            {open && <div className={`sb${s.fill ? ' fill' : ''}`}>{s.body?.()}</div>}
           </section>
         );
       })}
     </div>
-  );
-}
-
-/** The one section that stands under the code, so both can be read together. */
-export function Under({ sift, features }: Props) {
-  const { shell, layout, pane } = sift;
-  const { under: s } = placesOf(features.sections, whereOf(sift));
-  if (!s) return null;
-  const opened = s.id === LOG && !!pane.log;
-  return (
-    <section id="under" aria-label={s.title}>
-      <div className="sh">
-        <b>{s.title}</b>
-        <span className="dim">{s.count}</span>
-        <span className="sp" />
-        <button
-          type="button"
-          className="btn sm bare"
-          id="unpin"
-          onClick={() => {
-            if (opened) pane.closeLog();
-            if (shell.under === s.id) shell.setUnder(null);
-            layout.turn('brief');
-            follow(`section ${s.id}`);
-          }}
-        >
-          Back to the brief {opened && <Key id="close" />}
-        </button>
-      </div>
-      <div className={`sb ${s.fill ? 'fill' : 'scroll'}`} key={s.id}>
-        {s.body()}
-      </div>
-    </section>
   );
 }
