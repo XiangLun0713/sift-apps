@@ -12,6 +12,7 @@ const WHERE = {
   layouts: 'Choose it in Layout',
   themes: 'Choose it in Appearance',
   pets: 'Choose it in Pet',
+  workspaces: 'Choose it in Workspaces',
 };
 
 /** Adds it, under another name when you have one with this name already. */

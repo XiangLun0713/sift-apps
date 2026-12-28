@@ -77,21 +77,90 @@ fn the_last_text_is_looked_at_and_the_line_is_named() {
     assert!(send("Title", " ").is_err());
 }
 
+/// A code as Sift makes one.
+fn code(name: &str, inside: Value) -> String {
+    format!("{name}1-{}", STANDARD.encode(inside.to_string()))
+}
+fn in_code(text: &str) -> Vec<String> {
+    look(&names(), "Title", &format!("```text\n{text}\n```"))
+        .into_iter()
+        .map(|f| {
+            assert_eq!(f.line, 2);
+            f.what
+        })
+        .collect()
+}
+
 #[test]
-fn a_name_inside_a_code_is_found() {
-    let code = |start: &str, name: &str| {
-        let inside = json!({ "n": name, "l": "1" }).to_string();
-        format!("{start}{}", STANDARD.encode(inside))
-    };
-    for start in ["layout1-", "theme1-", "pet1-"] {
-        let all = look(
-            &names(),
-            "Title",
-            &format!("```\n{}\n```", code(start, "Globex view")),
+fn a_name_inside_any_code_is_found() {
+    // One of these is no code that Sift has yet.
+    for name in ["layout", "pet", "space", "theme"] {
+        let all = in_code(&code(name, json!({ "n": "Globex view", "l": "1" })));
+        assert_eq!(
+            all,
+            ["“globex” is an owner you work with in Sift"],
+            "{name}"
         );
-        assert_eq!(all.len(), 1, "{all:?}");
-        assert_eq!(all[0].line, 2);
-        assert_eq!(look(&names(), "Title", &code(start, "Late view")), []);
+        let clean = code(name, json!({ "n": "Late view", "l": "1" }));
+        assert!(in_code(&clean).is_empty(), "{name}");
+        // Beside a word such as this one it is no key either, wherever it stands.
+        assert!(in_code(&format!("token = '{clean}'")).is_empty(), "{name}");
+    }
+}
+
+#[test]
+fn a_name_is_found_wherever_a_workspace_holds_it() {
+    let space = |on: &str, layout: &str, pet: &str| {
+        code(
+            "space",
+            json!({
+                "n": "Night",
+                "l": code("layout", json!({ "n": layout, "l": "1" })),
+                "p": { "on": [on], "off": [], "order": [] },
+                "a": { "shown": true, "looks": [code("pet", json!({ "name": pet }))] },
+            }),
+        )
+    };
+    assert!(in_code(&space("Count files", "Mine", "Kopi")).is_empty());
+    for text in [
+        space("Globex count", "Mine", "Kopi"),
+        space("Count files", "For globex", "Kopi"),
+        space("Count files", "Mine", "Globex cat"),
+    ] {
+        assert_eq!(
+            in_code(&text),
+            ["“globex” is an owner you work with in Sift"]
+        );
+    }
+    let key = format!("ghp_{}", "a1".repeat(18));
+    let all = in_code(&space("Count files", &key, "Kopi"));
+    assert_eq!(
+        all,
+        ["Inside this code is what looks like a key or a token"]
+    );
+}
+
+#[test]
+fn a_code_that_cannot_be_opened_stays_here() {
+    let whole = code("space", json!({ "n": "Late view", "d": "compact" }));
+    let half = &whole[..whole.len() - 5];
+    let bytes = format!("theme1-{}", STANDARD.encode([0xff; 24]));
+    let around = code("space", json!({ "n": "Night", "l": half }));
+    let deep = (0..=DEEPEST).fold(whole.clone(), |inner, _| code("box", json!({ "l": inner })));
+    for text in [half, &bytes, &around, &deep] {
+        let all = in_code(text);
+        assert_eq!(all.len(), 1, "{text}: {all:?}");
+        assert!(all[0].contains("Sift can't open"), "{all:?}");
+    }
+    // Words that only look a little like one.
+    for text in [
+        "h1-title",
+        "a utf8-encoded name",
+        "col2-wide mp3-player",
+        "2026-12-28",
+        "layout1-",
+    ] {
+        assert!(in_code(text).is_empty(), "{text}");
     }
     let real = include_str!("../../../marketplace/themes/hujan/code.txt");
     assert_eq!(look(&names(), "Title", real), []);

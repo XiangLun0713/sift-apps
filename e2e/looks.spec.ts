@@ -245,7 +245,10 @@ test('a look is made with the keyboard alone', async ({ sift, page }) => {
   await sift.brief.getByRole('button', { name: 'Make your own' }).focus();
   await sift.press('Enter');
   await sift.type('By hand');
-  for (let i = 0; i < 2; i++) await sift.press('Tab');
+  // WebKit goes past the picker of a colour, and Chromium stops at it.
+  await sift.press('Tab');
+  if (await sift.brief.getByLabel('Ground, picker').evaluate((e) => e === document.activeElement))
+    await sift.press('Tab');
   await expect(field(sift, 'Ground')).toBeFocused();
   await sift.press('Meta+a');
   await field(sift, 'Ground').selectText();

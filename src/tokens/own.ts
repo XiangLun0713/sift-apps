@@ -1,5 +1,5 @@
-import dark from './dark.tokens.json';
-import light from './light.tokens.json';
+import dark from './dark.tokens.json' with { type: 'json' };
+import light from './light.tokens.json' with { type: 'json' };
 
 type Token = { $value: { hex: string; alpha?: number }; $description: string };
 export type Name = Exclude<keyof typeof light.color, '$type'>;

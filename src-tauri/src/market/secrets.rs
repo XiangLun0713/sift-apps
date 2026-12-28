@@ -116,10 +116,7 @@ pub fn found(lines: &[&str], at: usize) -> Vec<&'static str> {
         .to_lowercase();
     let beside = BESIDE.iter().any(|w| near.contains(w));
     // The code of a layout or a pet is long and random too, and is read by itself.
-    let plain: Vec<&str> = (line.split_whitespace())
-        .filter(|w| super::send::inside(w).is_none())
-        .collect();
-    let plain = plain.join(" ");
+    let plain = super::send::without_codes(line);
     let is_long = beside && plain.split(|c| !part(c)).any(is_random);
     if line.contains("-----BEGIN") && line.contains("PRIVATE KEY") {
         all.push("a private key");

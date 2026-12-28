@@ -111,6 +111,24 @@ test('a name from your PRs or a key keeps it here, and there is no way around', 
   await expect(send(sift)).toBeEnabled();
 });
 
+test('a workspace can be sent in, as the code that holds it', async ({ sift, page }) => {
+  await page.addInitScript(() => {
+    localStorage.setItem('sift.spaces', '{"at":"usual","all":[{"id":"n","name":"Night","holds":["density"]}]}');
+    localStorage.setItem('sift.space.n.density', '"compact"');
+  });
+  await open(sift);
+  await own(sift).getByRole('button', { name: 'Send in your own' }).click();
+  await sift.diff.getByLabel('Which one').selectOption({ label: 'Night, workspace' });
+  await sift.diff.getByLabel('What it does, in one line').fill('Closer lines.');
+  await sift.diff.getByLabel(/^Icon/).fill('🌙');
+  await sift.diff.getByLabel(/^About it/).fill('For the evening.');
+  await button(sift, 'See what will be sent').click();
+  await expect(all(sift)).toContainText('A workspace for the marketplace of Sift.');
+  await expect(all(sift)).toContainText(/space1-/);
+  await tick(sift).check();
+  await expect(send(sift)).toBeEnabled();
+});
+
 test('Rust has the last word when it is sent', async ({ sift, page }) => {
   await open(sift, (w) => {
     w.market.refuses = 'Nothing was sent. Line 9: This looks like a key or a token.';

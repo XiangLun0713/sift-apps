@@ -1,6 +1,7 @@
 import { listen } from '@tauri-apps/api/event';
 import { useSyncExternalStore } from 'react';
-import { read } from '../settings';
+import { onAgain, read } from '../settings';
+import { store } from '../spaces/kept';
 import { BUILT, isBuilt, nameOfNew, OWN } from './built';
 import { clean, cleanSaved, type Look, MOST, plainLook, type Saved } from './look';
 import { paint } from './paint';
@@ -8,7 +9,7 @@ import { type Choice, cleanChoice, type Theme, themeOf } from './theme';
 
 const THEME = 'theme';
 const LOOKS = 'looks';
-/** Your own looks, and the one for a light and for a dark Sift. */
+/** Your own looks, which every workspace has, and the one for a light and for a dark Sift. */
 export type Looks = { own: Saved[]; light: string; dark: string };
 /** One you are making or changing. Without an id it is new. */
 export type Draft = { id: string | null; look: Look };
@@ -71,14 +72,18 @@ export function startTheme() {
   looks = cleanLooks(read<unknown>(LOOKS, null));
   mac = night.matches ? 'dark' : 'light';
   decide();
+  // Another workspace may have another two.
+  onAgain(LOOKS, () => {
+    looks = cleanLooks(read<unknown>(LOOKS, null));
+    decide();
+  });
   night.addEventListener('change', (e) => macIs(e.matches ? 'dark' : 'light'));
   // A page that nobody sees may not be told by the browser until it is drawn again, and the pet outside follows it.
   void listen<Theme>('tauri://theme-changed', (e) => macIs(e.payload)).catch(() => {});
 }
 
-const keep = (key: string, value: unknown) => localStorage.setItem(`sift.${key}`, JSON.stringify(value));
 export function chooseTheme(next: Choice) {
-  keep(THEME, next);
+  store(THEME, next);
   choice = next;
   turnTo(null);
 }
@@ -87,7 +92,7 @@ export const flipTheme = () => chooseTheme(themeNow() === 'dark' ? 'light' : 'da
 
 /** Keeps it first: when that fails, nothing on screen says that it was kept. What you are making stays on screen. */
 export function keepLooks(next: Looks) {
-  keep(LOOKS, next);
+  store(LOOKS, next);
   looks = next;
   decide();
 }

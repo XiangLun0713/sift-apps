@@ -1,5 +1,6 @@
 import { fromCode as toLayout } from '../panels/code';
 import { fromCode as toPet } from '../pet/code';
+import { fromCode as toSpace } from '../spaces/code';
 import { fromCode as toTheme } from '../themes/code';
 
 type About = {
@@ -30,6 +31,13 @@ export const KINDS = {
     named: (code) => toTheme(code)?.name ?? null,
   },
   pets: { name: 'Pets', one: 'pet', file: 'code.txt', longestName: 16, named: (code) => toPet(code)?.name ?? null },
+  workspaces: {
+    name: 'Workspaces',
+    one: 'workspace',
+    file: 'code.txt',
+    longestName: 40,
+    named: (code) => toSpace(code)?.name ?? null,
+  },
 } satisfies Record<string, About>;
 export type Kind = keyof typeof KINDS;
 export const KIND_IDS = Object.keys(KINDS) as Kind[];
