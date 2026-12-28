@@ -1,17 +1,10 @@
 import type { Page } from '@playwright/test';
-import { farFiles, finder, LINES, open, scrollTo } from './far';
+import { farFiles, fileOf, finder, goFile, LINES, LONG, on, open, row, scrollTo } from './far';
 import { expect, type Sift, test } from './sift';
 
 /** Every test here has to reach a line that is far from what is drawn at first. */
-const LONG = 'src/long.ts';
 const END = 'src/zend.ts';
-const fileOf = (sift: Sift, path: string) => sift.diff.locator('.f', { hasText: path.split('/').pop()! });
-const row = (sift: Sift, path: string, n: number) => fileOf(sift, path).locator(`.l2[data-now="${n}"]`);
-/** Goes to the start of a file with a press on the chart. */
-const goFile = (sift: Sift, n: number) =>
-  sift.diff.locator(`.sieve button[data-file="${n}"]`).first().click({ force: true });
 const drawn = (sift: Sift) => sift.diff.locator('.l2').count();
-const on = (page: Page) => page.locator('#diff [data-on]');
 /** The line in the middle of the view: its words, and how far down it stands. */
 const middle = (page: Page) =>
   page.evaluate(() => {
@@ -228,22 +221,6 @@ test('lines you opened far down are still open when you come back', async ({ sif
   await goFile(sift, 30);
   await expect(file.locator('[data-now="17"]')).toBeInViewport();
   await expect(file.locator('[data-now="50"]')).toHaveCount(1);
-});
-
-test('⇧↓ and ⇧↑ go on where the drawn lines end, and from one file to the next', async ({ sift, page }) => {
-  await open(sift);
-  await goFile(sift, 40);
-  await expect(row(sift, LONG, 1)).toBeInViewport();
-  await page.clock.runFor(1_000);
-  await row(sift, LONG, 1).locator('span').last().click();
-  await expect(on(page)).toHaveAttribute('data-now', '1');
-  for (let n = 2; n <= 100; n++) await sift.press('Shift+ArrowDown');
-  await expect(on(page)).toHaveAttribute('data-now', '100');
-  await expect(on(page)).toBeInViewport();
-  for (let n = 99; n >= 0; n--) await sift.press('Shift+ArrowUp');
-  // The file above ends with an unchanged line.
-  await expect(on(page)).toContainText('p39_166');
-  await expect(on(page)).toBeInViewport();
 });
 
 test('a press on the chart goes to its line, and the frame shows where you are', async ({ sift, page }) => {

@@ -184,6 +184,8 @@ test('another target is looked at before anything can be sent there', async ({ s
   await sift.open(off);
   await branch(sift);
   await sift.press('Enter');
+  // Or a slow machine has looked at the branch before the test does.
+  await sift.page.clock.pauseAt(new Date('2026-01-07T10:00:00Z'));
   await sheet(sift).getByLabel('Into').fill('release');
   await sift.press('Meta+Enter');
   await expect(sheet(sift).getByRole('button', { name: /Open the PR/ })).toBeDisabled();
