@@ -115,6 +115,7 @@ mod tests {
         "set_open",
         "hand_off",
         "decided",
+        "set_truer",
     ];
     /// With one as GitHub gives it.
     const RAW: &[&str] = &[
@@ -130,6 +131,7 @@ mod tests {
         "files_at",
         "file_text",
         "questions",
+        "weigh",
     ];
     /// With a place, which can be a branch or an issue.
     const AT: &[&str] = &[
@@ -204,6 +206,7 @@ mod tests {
         "decide_suggestion",
         "permissions",
         "answer_permission",
+        "weighed",
     ];
 
     fn args(command: &str, repo: &str) -> Value {

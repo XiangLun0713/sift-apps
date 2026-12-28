@@ -18,6 +18,7 @@ mod search;
 mod sift;
 mod talking;
 mod uses;
+mod weigh;
 mod work;
 
 pub struct Feature {
@@ -41,6 +42,7 @@ const FEATURES: &[Feature] = &[
     crate::browser::FEATURE,
     talking::FEATURE,
     uses::FEATURE,
+    weigh::FEATURE,
     work::FEATURE,
     crate::after::FEATURE,
     crate::clash::FEATURE,

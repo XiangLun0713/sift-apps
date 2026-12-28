@@ -45,6 +45,7 @@ mod threads;
 mod tone;
 mod update;
 mod uses;
+mod weigh;
 mod write;
 
 use app::{Shared, config, config_file, follow_link, from_alert, log, reveal, test_alert_now};

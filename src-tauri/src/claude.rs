@@ -6,6 +6,7 @@ use crate::{
     questions,
     same::Same,
     store::Store,
+    weigh,
 };
 use serde_json::Value;
 use sha2::{Digest, Sha256};
@@ -212,6 +213,7 @@ pub fn carry(store: &Store, pr: &Value, was: &str, now: &str, same: &Same) {
             let _ = store.put(&new, &said.to_string());
         }
     }
+    weigh::carry(store, pr, was, now, same);
 }
 
 fn stack_key(text: &str) -> String {
