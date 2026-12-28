@@ -1,6 +1,6 @@
 //! Everything Sift asks GitHub, through the `gh` login.
 
-use crate::{claude, config::Config, poll::limit, pr::PrRef, repos, since, store::Store};
+use crate::{claude, config::Config, poll::limit, pr::PrRef, repos, said, since, store::Store};
 use base64::{Engine, engine::general_purpose::STANDARD};
 use serde::Deserialize;
 use serde_json::{Value, json};
@@ -186,6 +186,11 @@ pub fn graphql(query: &str, vars: &[(&str, &str)]) -> Result<Value, String> {
     }
     let out = asked(&args.iter().map(String::as_str).collect::<Vec<_>>())?;
     serde_json::from_str(&out).map_err(|e| e.to_string())
+}
+
+/// A list of ids for a question that has `$ids`.
+pub fn ids(all: &[String]) -> Vec<(&str, &str)> {
+    all.iter().map(|id| ("ids[]", &**id)).collect()
 }
 
 /// Only the first page of a search.
@@ -478,15 +483,15 @@ fn come_back(asked: Vec<Value>, sure: usize, news: &BTreeSet<usize>) -> Vec<Valu
 
 /// Reads the queue and your own PRs, then the files of every PR that is new or was pushed to.
 /// Only in the repositories you allow.
-pub fn sync(store: &Store, config: &Config) -> Result<String, String> {
+pub fn sync(store: &Store, config: &Config, now: u64) -> Result<String, String> {
     let base = "is:pr is:open archived:false";
-    let search = |what: &str, fields: &str| repos::search(config, what, fields);
+    let fields = said::without();
+    let search = |what: &str| repos::search(config, &format!("{base} {what}"), &fields);
     let (asked, mine, before, agents) = thread::scope(|t| {
-        let asked = t.spawn(|| search(&format!("{base} review-requested:@me"), PR));
-        let mine = t.spawn(|| search(&format!("{base} author:@me"), PR));
-        let before = format!("{base} reviewed-by:@me -author:@me -review-requested:@me");
-        let before = t.spawn(move || search(&before, PR));
-        let agents = t.spawn(|| search(&format!("{base} assignee:@me -author:@me"), PR));
+        let asked = t.spawn(|| search("review-requested:@me"));
+        let mine = t.spawn(|| search("author:@me"));
+        let before = t.spawn(|| search("reviewed-by:@me -author:@me -review-requested:@me"));
+        let agents = t.spawn(|| search("assignee:@me -author:@me"));
         (
             asked.join().unwrap(),
             mine.join().unwrap(),
@@ -494,15 +499,19 @@ pub fn sync(store: &Store, config: &Config) -> Result<String, String> {
             agents.join().unwrap(),
         )
     });
-    let ((me, mut asked), (_, mine)) = (asked?, mine?);
+    let ((me, mut asked), (_, mut mine)) = (asked?, mine?);
+    let (mut before, mut agents) = (before?.1, agents?.1);
+    let lists = [&mut asked, &mut mine, &mut before, &mut agents];
+    let mut all: Vec<&mut Value> = lists.into_iter().flatten().collect();
+    said::fill(store, &mut all, now, said::ask)?;
     let (again, rest): (Vec<Value>, Vec<Value>) =
-        (before?.1.into_iter()).partition(|p| needs_you_again(p, &me));
+        (before.into_iter()).partition(|p| needs_you_again(p, &me));
     asked.extend(again);
     // These come back only when the author's own code changed, which takes their files to tell.
     let sure = asked.len();
     asked.extend(rest.into_iter().filter(|p| since::reviewed(p).is_some()));
     let heads = since::heads(store);
-    let agents = opened_for_you(agents?.1, &asked[..sure]);
+    let agents = opened_for_you(agents, &asked[..sure]);
     let all: Vec<&Value> = asked.iter().chain(&mine).chain(&agents).collect();
     let (next, failed) = (AtomicUsize::new(0), Mutex::new(Vec::new()));
     let news = Mutex::new(BTreeSet::new());
