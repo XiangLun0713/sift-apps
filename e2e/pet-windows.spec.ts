@@ -197,3 +197,43 @@ test('you choose where it walks, and Sift remembers that', async ({ sift, page }
   await page.reload();
   await expect.poll(async () => (await told())?.windows).toBe(false);
 });
+
+/** With these dice it walks at every chance. */
+const WALKS = 0.5;
+test('while it walks, its place is written once and not for each step', async ({ sift, page }) => {
+  await openDesk(sift, {}, {}, WALKS);
+  await page.clock.runFor(1_000);
+  await expect(pet(sift)).toHaveAttribute('data-does', 'walk');
+  await pet(sift).evaluate((e) => {
+    const seen = { n: 0 };
+    Object.assign(window, { seen });
+    new MutationObserver((all) => {
+      seen.n += all.length;
+    }).observe(e, { attributes: true, subtree: true });
+  });
+  const from = await feet(sift);
+  await page.clock.runFor(3_000);
+  await expect.poll(async () => (await feet(sift)).x - from.x).toBeGreaterThan(100);
+  expect(await page.evaluate(() => (window as unknown as { seen: { n: number } }).seen.n)).toBe(0);
+  // All that moves is a layer that WebKit moves by itself. Anything else would be drawn again for each step.
+  const moving = await pet(sift).evaluate((e) =>
+    e.getAnimations({ subtree: true }).map((a) => {
+      const { target } = a.effect as KeyframeEffect;
+      return target instanceof SVGElement && target.ownerSVGElement ? 'inside a picture' : 'a layer';
+    }),
+  );
+  expect(moving.length).toBeGreaterThan(5);
+  expect(new Set(moving)).toEqual(new Set(['a layer']));
+});
+
+test('words that come while it walks stop it where it is seen', async ({ sift, page }) => {
+  await openDesk(sift, {}, {}, WALKS);
+  await page.clock.runFor(3_000);
+  await expect(pet(sift)).toHaveAttribute('data-does', 'walk');
+  const { x } = await feet(sift);
+  expect(x).toBeGreaterThan(60);
+  await page.evaluate((now) => window.__fake.fire('pet', now), { ...MADE_UP, text: 'kim needs your review.' });
+  await expect(pet(sift).getByRole('status')).toBeVisible();
+  await page.clock.runFor(200);
+  expect(Math.abs((await feet(sift)).x - x)).toBeLessThan(15);
+});

@@ -1,6 +1,6 @@
 import { expect, test } from 'bun:test';
 import { PET } from './ground';
-import { type Body, born, hold, hop, letGo, step } from './walk';
+import { type Body, born, hold, hop, lasts, letGo, step, walked } from './walk';
 
 const ROOM = { width: 300, height: 100 };
 const LAST = ROOM.width - PET.width;
@@ -54,4 +54,31 @@ test('in your hand it stays with the pointer, and once let go it falls to the fl
 test('a room that gets smaller takes the pet with it', () => {
   const small = { width: 120, height: 60 };
   expect(step({ ...born(ROOM), x: LAST, until: Infinity }, 0.02, 0, small)).toMatchObject({ x: 40, y: 60 });
+});
+
+test('looked at only when something changes, it is where it would be if it were looked at all the time', () => {
+  for (const seed of [2, 5, 11]) {
+    const often = live(born(ROOM), 60, { random: dice(seed) });
+    const random = dice(seed);
+    let b = born(ROOM);
+    let [now, looks] = [0, 0];
+    while (now < 58_000) {
+      const wait = lasts(b, now);
+      // In between, the picture glides by itself.
+      const half = walked(b, wait / 2_000);
+      const there = often[Math.round((now + wait / 2) / 20)]!;
+      if (half.does === there.does) expect(Math.abs(half.x - there.x)).toBeLessThan(12);
+      now += wait;
+      b = step(b, wait / 1_000, now, ROOM, false, random);
+      looks++;
+    }
+    expect(looks).toBeLessThan(60);
+  }
+});
+
+test('a walk ends at the edge, however late that is noticed', () => {
+  const walking = step({ ...born(ROOM), x: 100, does: 'walk', until: 60_000 }, 0, 0, ROOM);
+  expect(walking).toMatchObject({ vx: 46, end: LAST });
+  expect(lasts(walking, 0)).toBe(Math.ceil((LAST - 100) / 0.046));
+  expect(step(walking, 30, 30_000, ROOM)).toMatchObject({ x: LAST, way: -1, end: 0 });
 });
