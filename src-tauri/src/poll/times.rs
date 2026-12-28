@@ -93,9 +93,10 @@ impl Times {
         self.wait(now as i64 + zone(now), true).is_none()
     }
 
-    /// Whether nothing is asked at this time by itself: an hour that is off, or out of sight when you chose none there.
+    /// Whether nothing is asked by itself now: an hour that is off, or out of sight when you chose none there. It follows
+    /// `next`, so whatever stops the checks stops this too.
     pub fn rests(&self, now: u64, seen: bool, zone: impl Fn(u64) -> i64) -> bool {
-        self.wait(now as i64 + zone(now), seen).is_none()
+        self.next(None, seen, 0, now, zone) != Some(now)
     }
 
     /// When the next check is due, which is now or in the past if it is due already. Nothing when it never is.
