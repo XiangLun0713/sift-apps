@@ -1,4 +1,5 @@
 import base from '../src/tokens/base.tokens.json';
+import compact from '../src/tokens/compact.tokens.json';
 import { contrast, over } from '../src/tokens/contrast';
 import dark from '../src/tokens/dark.tokens.json';
 import light from '../src/tokens/light.tokens.json';
@@ -31,6 +32,9 @@ export const COLOURS: Named[] = walk(light.color, []).map(([name, value, use]) =
   dark: night.get(name) ?? '',
   use,
 }));
+const close = new Map(walk(compact.space, ['space']).map(([name, value]) => [name, value]));
+/** What each space is in compact. */
+export const closer = (name: string) => close.get(name);
 export const SPACES = same(base.space, ['space']).sort(
   (a, b) => Number.parseInt(a.light, 10) - Number.parseInt(b.light, 10),
 );

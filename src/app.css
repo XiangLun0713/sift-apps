@@ -12,6 +12,9 @@ h1,h2,h3,p,ul{margin:0;padding:0}dialog{margin:0;padding:0;border:0;color:inheri
 kbd{font:500 var(--type-small-size)/1.35 var(--sans);min-width:1.3em;padding:0 .3em;text-align:center;border-radius:var(--radius-small);background:var(--key);opacity:.9;display:inline-block}
 .scroll{overflow:hidden auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:var(--line) transparent}
 
+/* Compact takes away space, and still leaves enough to press at any text size (WCAG 2.2, 2.5.8). */
+:root[data-density=compact] :is(.btn,.row,.o,.more,.vw,.grp,.sortb,.sortb select,.seg button,.step button,.keyset button,.keyacts button,.plugs button){min-width:24px;min-height:24px}
+
 /* title bar */
 #bar{display:grid;grid-template-columns:auto 1fr auto;gap:var(--space-5);align-items:center;height:max(40px,3.4rem);background:var(--side);border-bottom:1px solid var(--line);user-select:none;-webkit-user-select:none}
   .lights{display:flex;gap:var(--space-2);padding-left:86px;align-items:center}.lights>i.none{width:12px;height:12px;border-radius:50%;background:#ff5f57}.lights>i:nth-child(2){background:#febc2e}.lights>i:nth-child(3){background:#28c840}

@@ -37,8 +37,19 @@ const cut = (page: Page) =>
   });
 
 for (const theme of ['light', 'dark'])
-  for (const text of [10, 18])
-    test(`every story opens in ${theme} at text size ${text}, and nothing is cut off`, async ({ page }) => {
+  for (const [text, density] of theme === 'light'
+    ? ([
+        [10, 'comfortable'],
+        [18, 'comfortable'],
+      ] as const)
+    : ([
+        [10, 'compact'],
+        [18, 'comfortable'],
+        [18, 'compact'],
+      ] as const))
+    test(`every story opens in ${theme}, ${density}, at text size ${text}, and nothing is cut off`, async ({
+      page,
+    }) => {
       const wrong = hear(page);
       await page.goto('/frame.html');
       const all = await page
@@ -52,7 +63,7 @@ for (const theme of ['light', 'dark'])
       for (const { at, tall } of all) {
         if (tall !== high) await page.setViewportSize({ width: 720, height: tall });
         high = tall;
-        await page.evaluate((hash) => location.replace(hash), `${at}&theme=${theme}&text=${text}`);
+        await page.evaluate((hash) => location.replace(hash), `${at}&theme=${theme}&density=${density}&text=${text}`);
         await page.waitForFunction((shown) => document.body.dataset.shown === shown, at.slice(1));
         const faults = [...wrong.splice(0), ...(await cut(page))];
         if (faults.length) found[at] = faults;
@@ -74,6 +85,14 @@ test('a part, its states and how it looks have an address', async ({ page }) => 
   await page.getByLabel('Theme').selectOption('dark');
   await expect(page.frameLocator('iframe').locator('html')).toHaveAttribute('data-theme', 'dark');
   await expect(page).toHaveURL(/#button\/hover&text=10&width=400$/);
+
+  await page.getByLabel('Density').selectOption('compact');
+  await expect(page.frameLocator('iframe').locator('html')).toHaveAttribute('data-density', 'compact');
+  // The book itself fits a window as narrow as Sift does.
+  await page.setViewportSize({ width: 720, height: 640 });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(720);
+  await expect(page.getByLabel('Density')).toBeInViewport({ ratio: 1 });
+  await page.setViewportSize({ width: 1280, height: 800 });
 
   await page.getByRole('searchbox', { name: 'Search the parts' }).fill('switch');
   await page.getByRole('link', { name: 'Switch', exact: true }).click();

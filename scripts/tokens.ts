@@ -12,7 +12,8 @@ type Size = { value: number; unit: string };
 type Value = Colour | Size | string[] | number;
 type Group = { [name: string]: Group | Value | string | undefined };
 type Token = { path: string[]; type: string; value: Value };
-export type Themes = { base: Group; light: Group; dark: Group };
+/** `compact` has other values for some names of `base`, and none of its own. */
+export type Themes = { base: Group; light: Group; dark: Group; compact: Group };
 
 /** A type written on a group holds for all in it. */
 export function tokens(group: Group, path: string[] = [], type = ''): Token[] {
@@ -40,16 +41,23 @@ function text({ type, value }: Token): string {
 /** Colours and fonts are used everywhere, so their names stay short: `--ink`, not `--color-ink`. */
 const nameOf = ({ path }: Token) => `--${(path[0] === 'color' || path[0] === 'font' ? path.slice(1) : path).join('-')}`;
 
-export function css({ base, light, dark }: Themes): string {
+export function css({ base, light, dark, compact }: Themes): string {
   const night = new Map(tokens(dark).map((t) => [nameOf(t), text(t)]));
   const day = tokens(light);
   const alone = [...day.map(nameOf), ...night.keys()].filter((n) => !night.has(n) || !day.some((t) => nameOf(t) === n));
   if (alone.length) throw new Error(`Only one theme has ${alone.join(', ')}`);
+  const close = tokens(compact);
+  const first = new Set(tokens(base).map(nameOf));
+  // Only the spaces, or a text or a corner would change with them.
+  const odd = close.map(nameOf).filter((n) => !n.startsWith('--space-') || !first.has(n));
+  if (odd.length) throw new Error(`Compact can only change a space that has a name, not ${odd.join(', ')}`);
   const lines = [
     ...tokens(base).map((t) => `${nameOf(t)}: ${text(t)};`),
     ...day.map((t) => `${nameOf(t)}: light-dark(${text(t)}, ${night.get(nameOf(t))});`),
   ];
-  return `/* Made by \`bun run tokens\` from the files beside it. Change those. */\n:root {\n${lines.map((l) => `  ${l}\n`).join('')}}\n`;
+  const block = (where: string, all: string[]) => `${where} {\n${all.map((l) => `  ${l}\n`).join('')}}\n`;
+  const less = close.map((t) => `${nameOf(t)}: ${text(t)};`);
+  return `/* Made by \`bun run tokens\` from the files beside it. Change those. */\n${block(':root', lines)}${block(":root[data-density='compact']", less)}`;
 }
 
 const LENGTH = /(?<![\w.#-])-?\d*\.?\d+(?:px|r?em)\b/g;
@@ -85,7 +93,8 @@ export const counted = (files: Source[]): Counts =>
  * because no style file has such a value left. Otherwise the rarest ones come first.
  */
 export function named(files: Source[], allowed: Counts, made: string): string[] {
-  const names = [...made.matchAll(/(--[\w-]+): ([^;]+);/g)];
+  // The first block is the one that holds everywhere.
+  const names = [...made.split('\n}')[0]!.matchAll(/(--[\w-]+): ([^;]+);/g)];
   const found = looseIn(files);
   const now = counted(files);
   const more = over(now, allowed).map((k) => {
@@ -123,8 +132,8 @@ export const MADE = 'src/tokens/tokens.css';
 export const COUNTS = 'quality/styles.json';
 export async function themes(): Promise<Themes> {
   const read = (name: string) => Bun.file(join(root, `src/tokens/${name}.tokens.json`)).json() as Promise<Group>;
-  const [base, light, dark] = await Promise.all([read('base'), read('light'), read('dark')]);
-  return { base, light, dark };
+  const [base, light, dark, compact] = await Promise.all([read('base'), read('light'), read('dark'), read('compact')]);
+  return { base, light, dark, compact };
 }
 
 if (import.meta.main) {

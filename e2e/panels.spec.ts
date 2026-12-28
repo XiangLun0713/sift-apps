@@ -249,9 +249,17 @@ test('an open menu keeps its keys to itself', async ({ sift, page }) => {
   await expect(page.getByRole('button', { name: 'Move Comments' })).toBeFocused();
 });
 
-for (const text of [10, 13, 18])
-  test(`nothing is cut off beside the code in the smallest window at text size ${text}`, async ({ sift, page }) => {
-    await page.setViewportSize({ width: 1100, height: 640 });
+// Below these widths they go under tabs, which narrow.spec.ts looks at.
+for (const [text, width] of [
+  [10, 1100],
+  [13, 1100],
+  [18, 1300],
+] as const)
+  test(`nothing is cut off beside the code in the smallest window for it at text size ${text}`, async ({
+    sift,
+    page,
+  }) => {
+    await page.setViewportSize({ width, height: 640 });
     await page.addInitScript((t) => localStorage.setItem('sift.text', String(t)), text);
     await sift.open();
     await sift.pick('Change sign-in');

@@ -33,15 +33,16 @@ function Frame() {
     addEventListener('hashchange', go);
     return () => removeEventListener('hashchange', go);
   }, []);
-  const { part, story: id, theme, text } = at;
+  const { part, story: id, theme, density, text } = at;
   const story = PARTS.find((p) => p.id === part)?.stories.find((s) => s.id === id);
   useLayoutEffect(() => {
     // The same names that `useLook.ts` sets, and code that is one smaller, as Sift starts with.
     const { style, dataset } = document.documentElement;
     dataset.theme = theme;
+    dataset.density = density;
     style.setProperty('--t', `${text}px`);
     style.setProperty('--code', `${text - 1}px`);
-  }, [theme, text]);
+  }, [theme, density, text]);
   useEffect(() => {
     const e = stage.current;
     if (!e || !story) return;
