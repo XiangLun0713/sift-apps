@@ -203,6 +203,8 @@ test('it walks inside its room, and can be picked up and thrown', async ({ sift,
     seen.add(Math.round(b.x));
   }
   expect(seen.size).toBeGreaterThan(3);
+  // WebKit moves it, and that goes on while the clock of the test stands still. So it is picked up while it rests.
+  while (!/sit|sleep/.test((await pet(sift).locator('.pet').getAttribute('data-does'))!)) await page.clock.runFor(200);
   const b = (await pet(sift).locator('.pet').boundingBox())!;
   await page.mouse.move(b.x + 40, b.y + 30);
   await page.mouse.down();
