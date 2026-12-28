@@ -3,7 +3,7 @@ import { type Kept, preset, toKept, toLine } from '../panels/layouts';
 import { STARTERS } from '../pet/look';
 import { START as QUICK, weekOf } from '../times/times';
 import { fromCode, LONGEST_CODE, pluginsIn, type Shared, START, toCode, words } from './code';
-import { copyInto, dropPlugins, index, load, setIndex, store, takeAway, USUAL } from './kept';
+import { copyInto, dropPlugins, index, limitsFor, load, setIndex, store, takeAway, USUAL } from './kept';
 import { KEYS, PART_IDS, type PartId } from './parts';
 
 const kept = new Map<string, string>();
@@ -127,6 +127,17 @@ test('a plugin whose file is gone is off in every workspace, so a later file of 
   setIndex({ at: 'n' });
   dropPlugins(['sift/Tagging']);
   expect(raw('plugins')).toEqual([]);
+});
+
+test('a plugin keeps your limit in a workspace that comes from someone else', () => {
+  store('only', { One: ['acme/web'], Two: ['acme/api'] });
+  night();
+  store('only', { One: ['acme/app'] });
+  // The one you are in counts first, and then the others.
+  expect(limitsFor('new')).toEqual({ One: ['acme/app'], Two: ['acme/api'] });
+  setIndex({ at: USUAL });
+  expect(limitsFor('new')).toEqual({ One: ['acme/web'], Two: ['acme/api'] });
+  expect(limitsFor('n').One).toEqual(['acme/app']);
 });
 
 const quick = { ...QUICK, every: 30 };

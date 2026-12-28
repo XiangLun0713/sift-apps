@@ -93,6 +93,15 @@ export function takeAway(id: string) {
     for (const [k, text] of was) if (text !== null) localStorage.setItem(k, text);
   };
 }
+/**
+ * The repositories you chose for each plugin, as `id` has them, or else the one you are in, Usual or any other. A
+ * workspace from someone else starts with these, so going to it never has a plugin run in more of them.
+ */
+export function limitsFor(id: string): Record<string, unknown> {
+  const all = index().all.map((s) => s.id);
+  const from = [...all.filter((s) => s === id), index().at, USUAL, ...all].map((s) => load('only', s));
+  return Object.assign({}, ...from.filter(isRecord).toReversed());
+}
 /** A plugin whose file is gone is off in every other workspace too, or a later file of that name could run unasked. */
 export function dropPlugins(there: string[]) {
   for (const { id } of [{ id: USUAL }, ...index().all]) {

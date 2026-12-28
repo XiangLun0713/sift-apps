@@ -176,7 +176,7 @@ export function useSpaces({ config, chosen, onConfig }: Choices, { suggest, setP
     }
     if (plugins) {
       const { on, off, order } = plugins;
-      Object.assign(values, { plugins: on.filter((p) => there.includes(p)), off, order, only: {} });
+      Object.assign(values, { plugins: on.filter((p) => there.includes(p)), off, order, only: kept.limitsFor(id) });
     }
     if (density) values.density = density;
     if (pets)
@@ -209,6 +209,13 @@ export function useSpaces({ config, chosen, onConfig }: Choices, { suggest, setP
   useEffect(() => {
     if (many && files) pluginsNow().then(kept.dropPlugins, () => {});
   }, [many, files]);
+  // What was on in one that you removed may be another plugin by now, so it can't come back as it was.
+  const written = JSON.stringify(files?.map((p) => [p.id, p.text]));
+  const [before, setBefore] = useState(written);
+  if (written !== before) {
+    setBefore(written);
+    setRemoved(null);
+  }
 
   return {
     /** Another object whenever one of them, or the one you are in, is another. */
@@ -250,12 +257,20 @@ export function useSpaces({ config, chosen, onConfig }: Choices, { suggest, setP
       setRemoved({ space, at: all.indexOf(space), back });
       change({ all: all.filter((s) => s !== space) });
     },
-    bringBack: () => {
+    bringBack: async () => {
       if (!removed || !hasRoom) return;
-      removed.back();
-      kept.setIndex({ all: index().all.toSpliced(removed.at, 0, removed.space) });
       setRemoved(null);
-      go(removed.space.id);
+      try {
+        const there = await pluginsNow();
+        removed.back();
+        kept.setIndex({ all: index().all.toSpliced(removed.at, 0, removed.space) });
+        // Before you are in it, because then its plugins run.
+        kept.dropPlugins(there);
+        go(removed.space.id);
+      } catch (e) {
+        setRemoved(removed);
+        setProblem(`${removed.space.name} could not be put back. ${e}`);
+      }
     },
     /** What the sheet opens with. */
     start,
