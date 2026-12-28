@@ -16,7 +16,7 @@ export const RULES: Required<RiskRules> = {
   shared: [],
 };
 /** A rule that is not a valid expression matches nothing, so a typing mistake cannot stop the app. */
-const fits = (path: string) => {
+export const fits = (path: string) => {
   try {
     return new RegExp(path, 'i');
   } catch {
@@ -28,7 +28,7 @@ export type Kind = 'code' | 'test' | 'doc' | 'generated';
 
 const TEST = /(^|\/)(__tests?__|__mocks__|e2e)\/|\.(spec|test)\.[cm]?[jt]sx?$/;
 const DOC = /\.mdx?$|(^|\/)(docs|openwiki)\//;
-const LOCK = /(^|\/)(bun\.lock|package-lock\.json|pnpm-lock\.yaml|yarn\.lock|Cargo\.lock|Podfile\.lock)$/;
+export const LOCK = /(^|\/)(bun\.lock|package-lock\.json|pnpm-lock\.yaml|yarn\.lock|Cargo\.lock|Podfile\.lock)$/;
 const GENERATED = /\.(snap|svg)$|(^|\/)generated\//;
 /** What AI agents obey on the computer of whoever opens the code. */
 const AGENTS = /(^|\/)(\.claude|\.agents)\/|(^|\/)(AGENTS|CLAUDE)\.md$/;

@@ -21,7 +21,7 @@ export function Given() {
     </div>
   );
   return (
-    <>
+    <div className="setpage">
       <h1>Asked and given</h1>
       <p className="mid">Reviews in the last two weeks. Only you see this.</p>
       {error ? (
@@ -32,6 +32,6 @@ export function Given() {
           {bar('You gave', found?.given, found?.more)}
         </dl>
       )}
-    </>
+    </div>
   );
 }

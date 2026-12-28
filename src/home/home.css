@@ -58,6 +58,7 @@
   margin: var(--space-4) 0 0;
 }
 .away {
+  display: block;
   margin-bottom: var(--space-4);
   color: var(--med);
 }

@@ -137,6 +137,7 @@ test('an AI that asks for a yes gets your answer, and Sift does nothing else wit
 test('every AI is off until you let it in, by name and organisation', async ({ sift, page: p }) => {
   await sift.open();
   await page(sift);
+  await expect(sift.brief).toContainText('Ask what changed since it last looked');
   for (const name of ['Claude Code', 'Codex', 'Gemini CLI']) {
     await expect(ai(sift, name)).toContainText('Off');
     await expect(ai(sift, name).getByRole('checkbox', { checked: true })).toHaveCount(0);

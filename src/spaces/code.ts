@@ -94,17 +94,19 @@ export function cleanShared(raw: unknown): Shared | null {
   // One that holds nothing would only be another name for Usual.
   return Object.keys(space).length > 1 ? space : null;
 }
-/** The workspace in a pasted code, or null when it cannot be read. It is read as data and never run. */
-export function fromCode(text: string): Shared | null {
+/** What a pasted code says before any of it is checked, or null when it cannot be read. It is read as data and never run. */
+export function rawOf(text: string): unknown {
   const code = text.trim();
   if (!code.startsWith(START) || code.length > LONGEST_CODE) return null;
   try {
     const bytes = Uint8Array.from(atob(code.slice(START.length)), (c) => c.charCodeAt(0));
-    return cleanShared(JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(bytes)));
+    return JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(bytes));
   } catch {
     return null;
   }
 }
+/** The workspace in a pasted code, or null when it holds none. */
+export const fromCode = (text: string): Shared | null => cleanShared(rawOf(text));
 
 /** The plugins it turns on or has a panel of, by id. */
 export function pluginsIn({ layout, plugins }: Shared): string[] {

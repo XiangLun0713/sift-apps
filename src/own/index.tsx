@@ -1,5 +1,7 @@
 import type { Sift } from '../app/useSift';
 import { feature, sheetOf } from '../feature';
+import { beside } from '../pages/Beside';
+import { Owed } from '../pages/shows/Owed';
 import { Digest } from './Digest';
 import { Given } from './Given';
 import { daysOf, late, moveOf, names } from './move';
@@ -36,6 +38,18 @@ export const own = feature({
       run: () => sheet.setPanel(sheetOf('own')),
     },
   ],
-  pages: () => [{ id: 'given', name: 'Asked and given', group: 'Work', at: 6, brief: () => <Given /> }],
+  pages: (sift) => [
+    {
+      id: 'given',
+      name: 'Asked and given',
+      group: 'Work',
+      at: 6,
+      ...beside(
+        sift,
+        () => <Given />,
+        () => <Owed sift={sift} />,
+      ),
+    },
+  ],
   Sheet: Digest,
 });
