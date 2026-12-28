@@ -29,6 +29,7 @@ export type RawPr = {
   autoMergeRequest?: { enabledAt: string } | null;
   /** The stack it is in on GitHub, if any. */
   stack?: { size: number } | null;
+  isCrossRepository?: boolean;
   /** Set by the Rust side when the author changed their own code after your review. */
   changedSince?: boolean;
   viewerLatestReview: { state: string; submittedAt: string; commit: { oid: string } | null } | null;

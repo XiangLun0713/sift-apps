@@ -134,7 +134,7 @@ fn look(pr: &PrRef) -> Result<Stack, String> {
 }
 
 /// The layers of a stack that was made on GitHub, as GitHub orders them.
-fn native(pr: &PrRef) -> Result<Vec<Value>, String> {
+pub fn native(pr: &PrRef) -> Result<Vec<Value>, String> {
     let query = format!(
         "query($o:String!,$r:String!,$n:Int!,$a:String){{repository(owner:$o,name:$r){{pullRequest(number:$n){{stack{{entries(first:30,after:$a){{pageInfo{{hasNextPage endCursor}} nodes{{position pullRequest{{...F isCrossRepository}}}}}}}}}}}}}} {}",
         github::PR

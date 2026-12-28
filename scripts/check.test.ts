@@ -39,10 +39,12 @@ test('a change runs what it needs, and names the rest', () => {
   const [pet, queue] = ['e2e/pet.spec.ts', 'e2e/queue.spec.ts'];
   const web = needed(MAC, { rust: false, web: true, specs: [] }, [pet], [queue]);
   expect(names(web)).not.toContain('rust');
+  expect(names(web)).toContain('packages');
+  expect(names(web)).not.toContain('rust packages');
   expect(web.stages.at(-1)?.[0]?.steps.at(-1)).toEqual(['bunx', 'playwright', 'test', pet]);
   expect(web.left).toEqual(['the speed test', '1 more screen test files: queue']);
   const rust = needed(LINUX, { rust: true, web: false, specs: [] }, [], []);
-  expect(names(rust)).toContain('rust tests');
+  expect(names(rust)).toEqual(expect.arrayContaining(['rust tests', 'rust packages']));
   expect(names(rust)).not.toContain('screen tests');
   expect(rust.left).toEqual(['the Rust tests on a real Mac, after the merge']);
 });

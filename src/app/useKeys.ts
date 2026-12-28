@@ -116,8 +116,8 @@ function press(e: KeyboardEvent, s: Sift, features: Features) {
     if (!held) goPanel(s, features, to);
     return;
   }
-  // On a button reached with Tab, these two press it.
-  if ((id === 'go' || id === 'scroll') && on(e, 'button,summary')) return;
+  // On a button or a switch reached with Tab, these two press it.
+  if ((id === 'go' || id === 'scroll') && on(e, 'button,summary,input')) return;
   const run = id && { ...keysOf(s), ...features.keys() }[id];
   if (run) {
     e.preventDefault();

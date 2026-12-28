@@ -5,9 +5,9 @@ const names = (sift: Sift) => sift.page.locator('#rows .row');
 const title = (sift: Sift) => sift.brief.locator('h1');
 const setting = (sift: Sift, name: string) => sift.brief.locator(`[data-setting="${name}"]`);
 const PAGES = {
-  Experience: ['Appearance', 'Pet', 'Keyboard', "What's new"],
+  Experience: ['Appearance', 'Pet', 'Keyboard', "What's new", 'Updates'],
   Work: ['Repositories', 'Sync and alerts', 'Risk', 'Comments', 'Your judgement', 'Asked and given'],
-  Connections: ['Claude', 'AI sessions', 'Plugins', 'Marketplace', 'Terminal', 'Links'],
+  Connections: ['Claude', 'AI sessions', 'Plugins', 'Marketplace', 'Terminal', 'Links', 'Check Sift'],
 };
 
 test('every page opens from ⌘, in three groups, and ⌘, comes back to the last one', async ({ sift, page }) => {
@@ -28,10 +28,10 @@ test('every page opens from ⌘, in three groups, and ⌘, comes back to the las
   await page.reload();
   await expect(names(sift).first()).toBeVisible();
   await sift.press('Meta+,');
-  await expect(title(sift)).toHaveText('Links');
+  await expect(title(sift)).toHaveText('Check Sift');
   // Once more changes nothing, and Esc still knows the way back.
   await sift.press('Meta+,');
-  await expect(title(sift)).toHaveText('Links');
+  await expect(title(sift)).toHaveText('Check Sift');
   await sift.press('Escape');
   await expect(sift.actions).toBeVisible();
 });
@@ -300,4 +300,12 @@ test('nothing is cut off at the smallest window and any text size', async ({ sif
         ).toBeLessThanOrEqual(0);
     }
   }
+});
+
+test('Space turns a switch on and off when you reached it with the keyboard', async ({ sift }) => {
+  await sift.open();
+  await sift.settings('Sync and alerts');
+  await sift.brief.getByRole('checkbox', { name: 'Start at login' }).focus();
+  await sift.press('Space');
+  await expect.poll(() => sift.calls('set_at_login')).toEqual([{ on: true }]);
 });
