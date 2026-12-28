@@ -144,6 +144,7 @@ export const config: Config = {
   terminal: false,
   service: '',
   sync: { by: 'schedule', quick: START, week: weekOf(START), away: 15 },
+  hear: { on: false, asked: true, mentioned: true, failed: true },
   send: false,
   stacks: false,
 };
@@ -171,6 +172,7 @@ export const world = {
     syncing: false,
     synced_at: 1_767_600_000,
     later: null as Later | null,
+    deaf: false,
     version: '1.0.0',
     alerts: 'allowed',
     at_login: false,

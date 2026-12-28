@@ -122,6 +122,12 @@ impl Times {
         self.by() == By::Schedule && self.wait(now as i64 + zone(now), true).is_none()
     }
 
+    /// Whether nothing is asked by itself now: an hour that is off, or out of sight when you chose none there. It follows
+    /// `next`, so whatever stops the checks stops this too.
+    pub fn rests(&self, now: u64, seen: bool, zone: impl Fn(u64) -> i64) -> bool {
+        self.next(None, seen, 0, now, zone) != Some(now)
+    }
+
     /// Whether you coming back to the window is a reason to check now.
     pub fn back(&self, last: Option<Last>, hold: u64, now: u64) -> bool {
         let fresh = last.is_some_and(|l| {
@@ -344,8 +350,13 @@ mod tests {
         assert_eq!(next(&t, from, false), Some(from + 300));
         t.away = Some(0);
         assert_eq!(next(&t, from, false), None);
+        assert!(t.rests(from, false, UTC) && !t.rests(from, true, UTC));
+        assert!(t.rests(at(0, 20, 0), true, UTC));
         // An hour that is off is not made up for by the time out of sight.
         assert!(t.quiet(at(0, 20, 0), UTC) && !t.quiet(from, UTC));
+        // With every hour off nothing is asked by itself, at no time.
+        t.week = [[0; 24]; 7];
+        assert!((0..7 * 24).all(|h| t.rests(at(0, h, 0), true, UTC)));
     }
 
     #[test]
@@ -409,6 +420,7 @@ mod tests {
                 for last in [None, ok(at(0, 9, 0)), failed] {
                     for seen in [true, false] {
                         assert_eq!(t.next(last, seen, 0, now, UTC), None);
+                        assert!(t.rests(now, seen, UTC));
                     }
                     assert!(!t.back(last, 0, now));
                     assert_eq!(t.later(last, now + 60, now, UTC), never);
@@ -443,7 +455,7 @@ mod tests {
             assert_eq!(t.next(last, true, 0, from + 9000, UTC), None);
             assert_eq!(t.later(last, 0, from + 9000, UTC), None);
         }
-        assert!(!t.quiet(from, UTC));
+        assert!(!t.quiet(from, UTC) && t.rests(from, true, UTC));
         assert!(!office().back(None, 0, at(0, 10, 0)));
     }
 

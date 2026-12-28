@@ -1,6 +1,7 @@
 //! What you choose in the first-run setup and in Settings, kept in `config.json`.
 
 use crate::{
+    hear::Hear,
     poll::Times,
     pr::{is_name, is_repository},
 };
@@ -56,6 +57,8 @@ pub struct Config {
     pub service: String,
     /// When Sift checks GitHub by itself.
     pub sync: Times,
+    /// Whether GitHub's own notifications tell Sift what to look at in between, and which of them alert you.
+    pub hear: Hear,
     /// Whether you may send things of your own in to the marketplace, where everyone can read them.
     pub send: bool,
     /// Whether Sift may join PRs into one stack on GitHub. Off, because nobody tried it on a real repository yet.
@@ -76,6 +79,7 @@ impl Default for Config {
             risk: Value::Null,
             service: String::new(),
             sync: Times::default(),
+            hear: Hear::default(),
             send: false,
             stacks: false,
         }

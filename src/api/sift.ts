@@ -17,6 +17,8 @@ export type Status = {
   synced_at: number | null;
   /** The next check, when it is not simply a few minutes away. */
   later: Later | null;
+  /** GitHub does not let this sign-in read notifications, although you want to hear sooner. */
+  deaf: boolean;
   version: string;
   alerts: string;
   at_login: boolean;
@@ -39,6 +41,8 @@ export const sift = {
   checkNow: () => invoke<void>('check_now'),
   setWaiting: (count: number) => invoke<void>('set_waiting', { count }),
   browse: (url: string) => invoke<void>('browse', { url }),
+  /** Fails with the reason when this sign-in may not read notifications. */
+  canHear: () => invoke<void>('can_hear'),
   testAlert: () => invoke<void>('test_alert'),
   whoDoesWhat: () => invoke<Does[]>('who_does_what'),
   setAtLogin: (on: boolean) => invoke<void>('set_at_login', { on }),

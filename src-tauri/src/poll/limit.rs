@@ -35,12 +35,15 @@ pub fn note(head: &str, error: &str) {
     UNTIL.fetch_max(until, SeqCst);
 }
 
+/// One header of an answer.
+pub fn header<'a>(head: &'a str, name: &str) -> Option<&'a str> {
+    let mut all = head.lines().filter_map(|l| l.split_once(':'));
+    let (_, value) = all.find(|(k, _)| k.eq_ignore_ascii_case(name))?;
+    Some(value.trim())
+}
+
 fn told(head: &str, now: u64) -> Option<u64> {
-    let value = |name: &str| -> Option<u64> {
-        let mut all = head.lines().filter_map(|l| l.split_once(':'));
-        let (_, value) = all.find(|(k, _)| k.eq_ignore_ascii_case(name))?;
-        value.trim().parse().ok()
-    };
+    let value = |name: &str| -> Option<u64> { header(head, name)?.parse().ok() };
     let until = match value("retry-after") {
         Some(wait) => now.saturating_add(wait),
         None if value("x-ratelimit-remaining") == Some(0) => value("x-ratelimit-reset")?,
