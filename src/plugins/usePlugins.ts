@@ -1,9 +1,9 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useState, useSyncExternalStore } from 'react';
 import { api, type Plugin } from '../api';
 import type { Sift } from '../app/useSift';
 import { useSetting } from '../settings';
+import { runs, stateOf, subscribe, turnOn } from './live';
 import { useAhead } from './useAhead';
-import { useRuns } from './useRuns';
 
 /** What you are writing. `was` is the code in its file, or null when it has none yet. */
 export type Writing = { name: string; code: string; was: string | null };
@@ -31,7 +31,14 @@ export function usePlugins(sift: Sift) {
   }, [load]);
 
   const shown = all.filter((p) => on.includes(p.name) && !p.problem);
-  const runs = useRuns();
+  const live = JSON.stringify(shown);
+  // Before the page is drawn, so that one you turned off is gone everywhere at once.
+  useLayoutEffect(() => turnOn(JSON.parse(live) as Plugin[]), [live]);
+  const { pr } = sift.rows;
+  // The brief is drawn again only when a plugin on this PR has news for its own panel.
+  useSyncExternalStore(subscribe, () =>
+    pr ? shown.map((p) => p.fills.includes('panel') && stateOf(p.code, pr)).join() : '',
+  );
   useAhead(sift, shown, runs);
 
   const flip = (name: string, to: boolean) => setOn((o) => [...o.filter((x) => x !== name), ...(to ? [name] : [])]);
@@ -47,7 +54,7 @@ export function usePlugins(sift: Sift) {
     // A new one is shown at once. One that you turned off stays off.
     if (was === null) flip(name, true);
     await load();
-    say(was === null ? `${name} is now a section in the brief` : `${name} is saved`);
+    say(was === null ? `${name} is on` : `${name} is saved`);
   };
   const remove = async (name: string) => {
     try {
@@ -71,7 +78,6 @@ export function usePlugins(sift: Sift) {
     setWriting,
     triedOn,
     tryOn,
-    runs,
     save,
     remove,
     openFolder: () => void api.openPlugins().catch(say),

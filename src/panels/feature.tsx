@@ -1,5 +1,5 @@
 import { feature, sheetOf } from '../feature';
-import { CheckLog, countOf } from './CheckLog';
+import { CheckLog, countOf, stateOf } from './CheckLog';
 import { Comments } from './Comments';
 import { follow } from './follow';
 import { LAYOUT_IDS, PLACES, PRESETS, type Way, WAYS } from './layouts';
@@ -95,6 +95,7 @@ export const panels = feature({
         id: 'log',
         title: 'Check log',
         count: countOf(sift, pr),
+        state: stateOf(sift),
         fill: true,
         body: () => <CheckLog sift={sift} pr={pr} />,
       },
@@ -102,6 +103,7 @@ export const panels = feature({
         id: 'comments',
         title: 'Comments',
         count: said === undefined ? 'Loading' : said || 'None',
+        state: said === undefined ? 'loading' : said ? undefined : 'empty',
         body: () => <Comments sift={sift} pr={pr} />,
       },
     ];

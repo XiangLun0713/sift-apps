@@ -10,7 +10,9 @@ use objc2::{
 };
 use objc2_app_kit::{
     NSApplicationDidChangeScreenParametersNotification, NSPanel, NSWindow,
-    NSWindowCollectionBehavior, NSWindowStyleMask, NSWorkspace, NSWorkspaceDidWakeNotification,
+    NSWindowCollectionBehavior, NSWindowStyleMask, NSWorkspace,
+    NSWorkspaceActiveSpaceDidChangeNotification, NSWorkspaceDidActivateApplicationNotification,
+    NSWorkspaceDidWakeNotification,
 };
 use objc2_foundation::{NSNotificationCenter, NSOperationQueue};
 use std::cell::{Cell, RefCell};
@@ -46,8 +48,9 @@ thread_local! {
     static BEFORE: Cell<Option<&'static AnyClass>> = const { Cell::new(None) };
 }
 
-/// Calls back when a screen comes, goes or changes, and after sleep, for as long as the pet is out.
-pub fn watch(on: bool, changed: impl Fn() + Clone + 'static) {
+/// Calls back for as long as the pet is out: `changed` when a screen comes, goes or changes, and after sleep, and
+/// `went` when another app comes to the front or you go to another desktop.
+pub fn watch(on: bool, changed: impl Fn() + Clone + 'static, went: impl Fn() + Clone + 'static) {
     WATCHES.with_borrow_mut(|watches| {
         if !on {
             for (center, token) in watches.drain(..) {
@@ -60,19 +63,24 @@ pub fn watch(on: bool, changed: impl Fn() + Clone + 'static) {
             return;
         }
         // SAFETY: these are names that AppKit sets before the app starts, and they never change.
-        let (screens, woke) = unsafe {
+        let (screens, woke, app, desktop) = unsafe {
             (
                 NSApplicationDidChangeScreenParametersNotification,
                 NSWorkspaceDidWakeNotification,
+                NSWorkspaceDidActivateApplicationNotification,
+                NSWorkspaceActiveSpaceDidChangeNotification,
             )
         };
         let workspace = NSWorkspace::sharedWorkspace().notificationCenter();
-        for (center, name) in [
-            (NSNotificationCenter::defaultCenter(), screens),
-            (workspace, woke),
+        for (center, name, is_screen) in [
+            (NSNotificationCenter::defaultCenter(), screens, true),
+            (workspace.clone(), woke, true),
+            (workspace.clone(), app, false),
+            (workspace, desktop, false),
         ] {
-            let changed = changed.clone();
-            let block = RcBlock::new(move |_| changed());
+            let (changed, went) = (changed.clone(), went.clone());
+            // It says which app that is, and nobody looks.
+            let block = RcBlock::new(move |_| if is_screen { changed() } else { went() });
             // SAFETY: the block runs on the main queue, which is the thread it was made on.
             let token = unsafe {
                 center.addObserverForName_object_queue_usingBlock(

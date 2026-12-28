@@ -2,16 +2,19 @@
 
 mod engine;
 mod kept;
+mod shape;
+mod wall;
 
 use crate::{
     app::{config_file, log, ours},
     feature,
     store::Store,
 };
+use engine::myself;
 pub use engine::ran_as_child;
-use engine::{Part, myself};
 use kept::{Asked, ROUND, Said};
 use serde::Serialize;
+use shape::{Adds, Place};
 use std::{fs, io::Write, path::Path, path::PathBuf, process::Command};
 use tauri::{AppHandle, State};
 
@@ -25,13 +28,47 @@ feature![
 ];
 
 const MOST: u64 = 64 << 10;
-/// To start from. They come with Sift and never run by themselves.
-const EXAMPLES: [(&str, &str); 3] = [
-    ("Missing tests", include_str!("../plugins/missing-tests.js")),
-    ("Clock watch", include_str!("../plugins/clock-watch.js")),
+/// To start from, one for each place and a few more. They come with Sift and never run by themselves.
+const EXAMPLES: [(&str, &str, Place); 8] = [
+    (
+        "Missing tests",
+        include_str!("../plugins/missing-tests.js"),
+        Place::Panel,
+    ),
+    (
+        "Clock watch",
+        include_str!("../plugins/clock-watch.js"),
+        Place::Panel,
+    ),
     (
         "Where the lines are",
         include_str!("../plugins/where-the-lines-are.js"),
+        Place::Panel,
+    ),
+    (
+        "No tests in the list",
+        include_str!("../plugins/no-tests.js"),
+        Place::List,
+    ),
+    (
+        "Left behind",
+        include_str!("../plugins/left-behind.js"),
+        Place::Code,
+    ),
+    (
+        "Largest file",
+        include_str!("../plugins/largest-file.js"),
+        Place::Brief,
+    ),
+    (
+        "Worth asking",
+        include_str!("../plugins/worth-asking.js"),
+        Place::Comments,
+    ),
+    (
+        "What the checks run on",
+        include_str!("../plugins/what-the-checks-run-on.js"),
+        Place::Log,
     ),
 ];
 
@@ -39,6 +76,8 @@ const EXAMPLES: [(&str, &str); 3] = [
 struct Plugin {
     name: String,
     code: String,
+    /// Where it adds something.
+    fills: Vec<Place>,
     /// Why its file cannot be used.
     problem: Option<String>,
 }
@@ -83,6 +122,7 @@ fn all(dir: &Path) -> Result<Vec<Plugin>, String> {
             let code = file(dir, &name).and_then(|_| read(&p));
             Some(Plugin {
                 name,
+                fills: vec![],
                 problem: code.as_ref().err().cloned(),
                 code: code.unwrap_or_default(),
             })
@@ -120,14 +160,19 @@ fn save(dir: &Path, name: &str, code: &str, was: Option<&str>) -> Result<(), Str
 }
 
 #[tauri::command(async)]
-fn plugins(app: AppHandle) -> Result<Plugins, String> {
-    let example = |(name, code): (&str, &str)| Plugin {
+fn plugins(app: AppHandle, store: State<'_, Store>) -> Result<Plugins, String> {
+    let example = |(name, code, place): (&str, &str, Place)| Plugin {
         name: name.into(),
         code: code.into(),
+        fills: vec![place],
         problem: None,
     };
+    let mut yours = all(&folder(&app)?)?;
+    for p in yours.iter_mut().filter(|p| p.problem.is_none()) {
+        p.fills = kept::fills_of(&store, &p.code, myself);
+    }
     Ok(Plugins {
-        yours: all(&folder(&app)?)?,
+        yours,
         examples: EXAMPLES.map(example).into(),
     })
 }
@@ -155,7 +200,7 @@ fn run_plugin(
     pr: Asked,
     code: String,
     keep: bool,
-) -> Result<Vec<Part>, String> {
+) -> Result<Adds, String> {
     ours(&app, &pr.pr)?;
     kept::one(&store, &code, &pr, keep, myself)
 }

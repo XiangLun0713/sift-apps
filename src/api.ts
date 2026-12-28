@@ -33,10 +33,10 @@ export type { KnownPr, Later, ScarsPage, Suggested, TastePage } from './api/judg
 export type { LinkPlace } from './api/links';
 export type { Branch, BranchLook, NewPr, Pushed } from './api/open';
 export type { Behind, EditNow, Given, Label, Plan, Reviewer, Way } from './api/own';
-export type { PetAsk, PetNow } from './api/pet';
+export type { PetAsk, PetGround, PetNow } from './api/pet';
 export type { PhoneAnswer, PhoneState, PhoneYes } from './api/phone';
 export type { Issue, Place } from './api/plans';
-export type { Asked, Part, Plugin, Round, Said } from './api/plugins';
+export type { Adds, Asked, At, Part, Plugin, PluginPlace, Round, Said } from './api/plugins';
 export type { Question, Questions, Unsure } from './api/questions';
 export type { FoundPr, Queue } from './api/queue';
 export type { Commit, Left } from './api/reading';

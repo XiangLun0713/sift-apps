@@ -1,12 +1,23 @@
 use super::*;
+use crate::plugins::shape::{Mark, NO_LIST, Part, Shows};
 use rquickjs::Promise;
 use serde_json::json;
+use std::ffi::OsStr;
 
 const CHILD: &str = "SIFT_TEST_PLUGIN";
 
 fn try_it(code: &str) -> Answer {
-    let pr = json!({ "id": 7, "title": "Tidy", "files": [{ "path": "a.ts", "added": ["x"], "removed": [] }] });
+    let pr = json!({ "id": 7, "title": "Tidy", "files": [{ "path": "a.ts", "added": ["x"], "addedAt": [1], "removed": [] }] });
     run_here(code, &pr.to_string())
+}
+/// What it shows in its own panel.
+fn panel(code: &str) -> Vec<Part> {
+    let said = try_it(code).unwrap();
+    assert_eq!((said.fills, said.problems), (vec![Place::Panel], vec![]));
+    said.panel
+}
+fn plain(shows: Shows) -> Part {
+    Part { shows, at: None }
 }
 fn wrong(code: &str) -> String {
     try_it(code).unwrap_err()
@@ -14,34 +25,76 @@ fn wrong(code: &str) -> String {
 
 #[test]
 fn a_pull_request_goes_in_and_parts_come_out() {
-    let said = try_it(
+    let said = panel(
         "pr => [{ big: pr.files.length, label: 'files' }, { text: pr.title },\n{ list: pr.files.map(f => f.path) }, { bars: [['a', 2]] }];\n",
     );
     let text = |s: &str| s.to_string();
+    let shows = [
+        Shows::Big {
+            big: text("1"),
+            label: text("files"),
+        },
+        Shows::Text { text: text("Tidy") },
+        Shows::List {
+            list: vec![text("a.ts")],
+            more: 0,
+        },
+        Shows::Bars {
+            bars: vec![(text("a"), 2.0)],
+            more: 0,
+        },
+    ];
+    assert_eq!(said, shows.map(plain));
+}
+
+#[test]
+fn one_that_names_its_places_fills_those() {
+    let code = "({
+        fills: ['code', 'list', 'code'],
+        word: 'no tests',
+        run(pr) {
+            const [{ path, addedAt }] = pr.files;
+            return { list: [this.word], code: [{ path, line: addedAt[0], text: 'Here' }] };
+        },
+    });";
+    let said = try_it(code).unwrap();
+    assert_eq!(said.fills, [Place::Code, Place::List]);
+    assert_eq!(said.list, ["no tests"]);
+    let mark = Mark {
+        path: "a.ts".into(),
+        line: 1,
+        text: "Here".into(),
+    };
+    assert_eq!(said.code, [mark]);
+}
+
+#[test]
+fn asking_for_its_places_does_not_call_it() {
+    let ask = |code: &str| run_here(code, NO_PR).map(|a| a.fills);
+    let code = "({ fills: ['list'], run() { throw new Error('called') } })";
+    assert_eq!(ask(code), Ok(vec![Place::List]));
+    assert_eq!(ask("() => nope()"), Ok(vec![Place::Panel]));
+    for fills in ["[]", "'list'", "['list', 'risk']", "undefined", "[1]"] {
+        let said = ask(&format!("({{ fills: {fills}, run: () => ({{}}) }})")).unwrap_err();
+        assert!(said.starts_with("In fills"), "{fills}: {said}");
+    }
+    assert_eq!(ask("({ fills: ['list'] })").unwrap_err(), NO_PLUGIN);
     assert_eq!(
-        said.unwrap(),
-        [
-            Part::Big {
-                big: text("1"),
-                label: text("files")
-            },
-            Part::Text { text: text("Tidy") },
-            Part::List {
-                list: vec![text("a.ts")],
-                more: 0
-            },
-            Part::Bars {
-                bars: vec![(text("a"), 2.0)],
-                more: 0
-            },
-        ]
+        ask("({ get fills() { while (true) {} }, run() {} })").unwrap_err(),
+        TOO_LONG
     );
 }
 
 #[test]
 fn long_answers_are_cut_and_say_so() {
-    let said = try_it("() => [{ list: Array(25).fill('x'.repeat(400)) }]").unwrap();
-    let [Part::List { list, more }] = &said[..] else {
+    let said = panel("() => [{ list: Array(25).fill('x'.repeat(400)) }]");
+    let [
+        Part {
+            shows: Shows::List { list, more },
+            ..
+        },
+    ] = &said[..]
+    else {
         panic!("{said:?}")
     };
     assert_eq!((list.len(), *more), (20, 5));
@@ -68,10 +121,33 @@ fn a_mistake_says_what_and_where() {
     }
 }
 
+/// One PR that gives each example something to say, and one that has nothing for them.
 #[test]
 fn every_example_works() {
-    for e in crate::plugins::EXAMPLES {
-        assert!(!try_it(e.1).unwrap().is_empty(), "{}", e.0);
+    let file = |path: &str, added: &[&str]| {
+        let at: Vec<_> = (10..).take(added.len()).collect();
+        json!({ "path": path, "added": added, "addedAt": at, "removed": [] })
+    };
+    let pr = json!({ "id": 7, "title": "Tidy", "files": [
+        file("src/a.ts", &["const now = Date.now();", "debugger;"]),
+        file("db/migrations/1.sql", &["drop table old;"]),
+        file("package.json", &[]),
+    ] });
+    let none = json!({ "id": 8, "title": "Nothing", "files": [] });
+    let mut filled = Vec::new();
+    for (name, code, place) in crate::plugins::EXAMPLES {
+        assert_eq!(run_here(code, NO_PR).unwrap().fills, [place], "{name}");
+        let said = run_here(code, &pr.to_string()).unwrap().fit(&pr);
+        assert_eq!(said.problems, Vec::<String>::new(), "{name}");
+        let added = [&said.panel, &said.brief, &said.comments, &said.log].map(Vec::len);
+        let all = added.iter().sum::<usize>() + said.list.len() + said.code.len();
+        assert!(all > 0, "{name}");
+        assert!(run_here(code, &none.to_string()).is_ok(), "{name}");
+        filled.push(place);
+    }
+    use Place::*;
+    for place in [Panel, Brief, Comments, Log, List, Code] {
+        assert!(filled.contains(&place), "{place:?} has no example");
     }
 }
 
@@ -183,17 +259,54 @@ pub const STUCK: &str = "const a = []; a.length = 4294967295; a.sort();";
 #[test]
 fn the_process_of_a_plugin_answers_and_can_be_stopped() {
     let said = in_a_child("pr => [{ text: pr.title }]").unwrap();
-    assert_eq!(
-        said,
-        [Part::Text {
-            text: "Tidy".into()
-        }]
-    );
+    let text = "Tidy".into();
+    assert_eq!(said.panel, [plain(Shows::Text { text })]);
     assert!(in_a_child("pr => nope").unwrap_err().contains("nope"));
     let start = Instant::now();
     let stuck = in_a_child(&format!("() => {{ {STUCK} return [] }}"));
     assert_eq!(stuck.unwrap_err(), TOO_LONG);
     assert!(start.elapsed() < LAST + Duration::from_secs(2));
+}
+
+/// Dates need the time zone, which macOS keeps in a file that the plugin's process may not read.
+#[test]
+fn a_date_is_in_your_own_time_zone() {
+    let in_kolkata = || {
+        let mut program = as_child()?;
+        // `env_clear` leaves the arguments of `env` alone.
+        let args: Vec<_> = program.get_args().map(OsStr::to_owned).collect();
+        program = Command::new(program.get_program());
+        program.arg("TZ=Asia/Kolkata").args(args);
+        Ok(program)
+    };
+    let code = "() => [{ big: new Date(0).getHours() }]";
+    let said = Runner::new(code, in_kolkata).run(&json!({}));
+    let hour = Shows::Big {
+        big: "5".into(),
+        label: String::new(),
+    };
+    assert_eq!(said.unwrap().panel, [plain(hour)]);
+}
+
+/// macOS puts only one wall around a process, so here Sift's own cannot go up.
+#[cfg(target_os = "macos")]
+pub fn walled_already() -> Result<Command, String> {
+    let program = as_child()?;
+    let mut outer = Command::new("/usr/bin/sandbox-exec");
+    (outer.args(["-p", "(version 1)(allow default)"]))
+        .arg(program.get_program())
+        .args(program.get_args());
+    Ok(outer)
+}
+
+#[cfg(target_os = "macos")]
+#[test]
+fn without_a_wall_no_plugin_runs() {
+    let mut plugin = Runner::new("() => []", walled_already);
+    for _ in 0..2 {
+        assert_eq!(plugin.run(&json!({})), Err(NO_WALL.into()));
+        assert_eq!(plugin.fills(), Err(NO_WALL.into()));
+    }
 }
 
 #[test]
@@ -218,12 +331,10 @@ fn nothing_gets_from_one_pr_to_the_next() {
         "undefined",
         "1",
     ];
+    let list = clean.map(String::from).into();
     assert_eq!(
-        first,
-        Ok(vec![Part::List {
-            list: clean.map(String::from).into(),
-            more: 0
-        }])
+        first.as_ref().unwrap().panel,
+        [plain(Shows::List { list, more: 0 })]
     );
     for title in ["two", "three"] {
         assert_eq!(plugin.run(&json!({ "title": title })), first);
@@ -236,11 +347,12 @@ fn what_a_limit_stopped_is_not_final() {
         TOO_LONG,
         TOO_BIG,
         NO_ANSWER,
+        NO_WALL,
         "Sift could not start the plugin: busy",
     ] {
-        assert!(!is_final(&Err(why.into())), "{why}");
+        assert!(!is_final::<()>(&Err(why.into())), "{why}");
     }
-    assert!(is_final(&Err("Line 1: nope is not defined".into())));
-    assert!(is_final(&Ok(vec![])));
+    assert!(is_final::<()>(&Err("Line 1: nope is not defined".into())));
+    assert!(is_final(&Ok(())));
     assert_eq!(wrong("() => new ArrayBuffer(1e8)"), TOO_BIG);
 }

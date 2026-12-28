@@ -7,6 +7,7 @@ import { Commits, Files } from '../Contents';
 import { SealLine } from '../judgement/SealLine';
 import type { Pr } from '../model';
 import { Next } from '../own/Next';
+import { Added } from '../plugins/Added';
 import { ToRead } from '../questions/ToRead';
 import { BotRemarks } from '../Remarks';
 import { ReviewList } from '../ReviewPanel';
@@ -35,7 +36,10 @@ export function BriefColumn({ sift, features }: { sift: Sift; features: Features
           <Sections sift={sift} features={features} />
         </>
       ) : pr ? (
-        <PrBrief sift={sift} pr={pr} sections={<Sections sift={sift} features={features} />} />
+        <>
+          <PrBrief sift={sift} pr={pr} sections={<Sections sift={sift} features={features} />} />
+          <Added key={`added ${pr.key}`} place="brief" sift={sift} pr={pr} />
+        </>
       ) : (
         <p className="mid">{queue.queue?.queue ? 'Nothing selected' : 'Reading your queue from GitHub'}</p>
       )}
