@@ -8,9 +8,6 @@ import type {
   Permission,
   PetGround,
   PetNow,
-  PhoneAnswer,
-  PhoneState,
-  PhoneYes,
   Pushed,
   Score,
   Suggestion,
@@ -139,6 +136,7 @@ export const config: Config = {
   language: 'English',
   code: '~/code',
   risk: null,
+  service: '',
   sync: { quick: START, week: weekOf(START), away: 15 },
 };
 export const setup: SetupState = {
@@ -207,10 +205,6 @@ export const world = {
     /** The windows on its screen. */
     ground: { windows: [], front: null, walks: true } as PetGround,
   },
-  phone: { phones: [], address: null, print: null, pairing: null, problem: null } as PhoneState,
-  /** What a phone handed in and the window has not taken yet. */
-  phoneAnswers: [] as PhoneAnswer[],
-  phoneYes: [] as PhoneYes[],
   /** Your PRs after their merge. */
   merged: [] as Merged[],
   /** Pairs of PRs that the Mac could not merge one after the other. */

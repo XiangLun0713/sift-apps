@@ -10,7 +10,7 @@ import { nameOf } from './stops';
 import type { QuestionState } from './useQuestions';
 
 /** The comment that asks the author. One without words is yours to write. */
-export function noteFor(q: Question): Omit<Note, 'id'> {
+function noteFor(q: Question): Omit<Note, 'id'> {
   const text = plain(q.comment);
   const note = { path: q.path, line: q.line, side: 'RIGHT', tag: null, text, asks: nameOf(q) } as const;
   const drafted = { ...note, id: '', tag: 'Q', by: 'claude', keep: true } as const;

@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import type { Rows } from '../app/useRows';
 import { read, useSetting } from '../settings';
 import { isPage } from '../shell/slots';
@@ -30,7 +30,9 @@ import {
   toLine,
   type Way,
 } from './layouts';
+import { drawn, frontOf, isHidden } from './narrow';
 import { LOG, PLUGIN, SECTIONS } from './places';
+import { useForm } from './useForm';
 
 const NAMES = new Map(Object.entries({ ...CORE, ...SECTIONS }));
 const isOn = (plugin: string) => {
@@ -51,16 +53,19 @@ const keptAs = (kept: Kept, at: string, l: Layout): Kept =>
     : { ...kept, at, saved: kept.saved.map((s) => (s.id === at ? { ...s, line: toLine(l) } : s)) };
 
 export type LayoutState = ReturnType<typeof useLayout>;
-/** Which panel stands where. Only you change it: nothing here looks at the PR. */
-export function useLayout({ selected }: Rows, { openSection }: Shell) {
+/** Which panel stands where. Only you change it: nothing here looks at the PR. `text` is the text size. */
+export function useLayout({ selected, running }: Rows, { openSection }: Shell, text: number) {
   const [raw, save] = useSetting<unknown>('panels', null);
   const kept = useMemo<Kept>(() => toKept(raw) ?? old(), [raw]);
   const mine = useMemo(() => layoutOf(kept), [kept]);
   /** The panel in front where the middle shows one at a time. */
-  const [tab, setTab] = useState('brief');
+  const [last, setTab] = useState('brief');
+  /** The settings page whose right column is in front of the page itself. */
+  const [beside, setBeside] = useState<string | null>(null);
   // The settings pages have no other shape than three columns.
   const page = isPage(selected);
   const now = page ? preset('today', mine.size) : mine;
+  const tab = !page ? last : beside === selected ? 'code' : 'brief';
 
   const set = (next: Layout, names = kept.names) => {
     if (next !== mine) save({ ...keptAs(kept, kept.at, next), names });
@@ -85,17 +90,52 @@ export function useLayout({ selected }: Rows, { openSection }: Shell) {
     const id = newId();
     save({ ...kept, at: id, saved: [...saved, { ...layout, id }] });
   };
+  const pick = (id: string) => (page ? setBeside(id === 'code' ? selected : null) : setTab(id));
+  /** What the window has room for. A panel of a plugin that is off takes none. */
+  const fits = { ...now, right: now.right.filter((id) => !id.startsWith(PLUGIN) || hasPanel(id)) };
+  const {
+    form,
+    over: asked,
+    setOver,
+  } = useForm(text, selected, (next) => {
+    const { tabs, ...l } = drawn(fits, next);
+    const at = document.activeElement?.closest<HTMLElement>('[data-panel]')?.dataset.panel ?? '';
+    const front = frontOf({ ...l, tabs }, at);
+    const reads = !isHidden(shown, tab, 'code') && !!document.getElementById('diff')?.scrollTop;
+    // What you write in stays in front. Without that, the code does once you have started to read it.
+    if (tabs.includes(front)) pick(front);
+    else if (reads && tabs.includes('code')) pick('code');
+  });
+  const shown = form === 'wide' ? drawn(now, form) : drawn(fits, form);
+  // Focus mode has no list to lay over the rest.
+  const small = form === 'one' && !running;
+  const over = asked && small;
+  /** Lays the list over the rest where it is only a strip. */
+  const lay = useCallback((on: boolean) => setOver(on && small), [setOver, small]);
+  /** The places that stay folded once this panel is in front. */
+  const shutAfter = (id: string) => {
+    const place = placeOf(shown, id);
+    // The bottom stands under the code, so it is out of sight together with it.
+    const need = [place, ...(place === 'bottom' ? [placeOf(shown, 'code')] : [])].filter(
+      (p) => p && shown.folded.includes(p),
+    );
+    return mine.folded.filter((p) => !need.includes(p));
+  };
+  const toFront = (id: string) => {
+    lay(false);
+    const front = frontOf(shown, id);
+    // Without tabs now, it is still the one in front in a layout that has them.
+    if (shown.tabs.length ? shown.tabs.includes(front) : placeOf(shown, front) === 'middle') pick(front);
+  };
   /** Brings a panel to the front, also when its place is folded or shows another one. */
   const turn = (what: string) => {
     // A log without a place of its own opens under the code.
     const id = what === LOG && !placeOf(mine, LOG) ? 'code' : what;
-    const place = placeOf(mine, id);
-    if (page || !place) return;
-    // The bottom stands under the code, so it is out of sight together with it.
-    const code = placeOf(mine, 'code')!;
-    const front = place === 'bottom' && mine.way === 'one' && code === 'middle' ? 'code' : id;
-    if (placeOf(mine, front) === 'middle') setTab(front);
-    const shut = mine.folded.filter((p) => p !== place && (place !== 'bottom' || p !== code));
+    if (id === 'list' && form === 'one') return lay(true);
+    if (!placeOf(now, id)) return;
+    toFront(id);
+    if (page) return;
+    const shut = shutAfter(id);
     if (shut.length < mine.folded.length) set({ ...mine, folded: shut });
   };
   return {
@@ -127,18 +167,35 @@ export function useLayout({ selected }: Rows, { openSection }: Shell) {
       setRemoved(null);
     },
     at: page ? 'today' : kept.at,
+    /** The layout you chose, and as this window shows it. */
     now,
+    shown,
+    form,
+    /** Whether the list lies over the rest, where it is only a strip. */
+    over,
+    lay,
+    /** Your layout, also while a settings page stands in front of it. */
+    mine,
     /** The built-in layouts in which you moved something. */
     changed: (id: string) => isLayout(id) && isChanged(id, layoutOf({ ...kept, at: id })),
     putBack: () => isLayout(kept.at) && keep(kept.at, preset(kept.at, mine.size)),
     /** What a panel is called, also on a PR that does not have it. Undefined for one that Sift does not know. */
     nameOf,
-    move: (id: string, name: string, to: Place, near?: { id: string; after: boolean }) =>
-      set(move(mine, id, to, near), isCore(id) ? kept.names : { ...kept.names, [id]: name }),
+    move: (id: string, name: string, to: Place, near?: { id: string; after: boolean }) => {
+      set(move(mine, id, to, near), isCore(id) ? kept.names : { ...kept.names, [id]: name });
+      // It may land under a tab now.
+      if (form !== 'wide') setTab(id);
+    },
     step: (id: string, by: 1 | -1) => set(step(mine, id, by)),
-    toBrief: (id: string) => set(toBrief(mine, id)),
+    toBrief: (id: string) => {
+      set(toBrief(mine, id));
+      if (form !== 'wide') setTab('brief');
+    },
     hide: (id: string, name: string) => set(hide(mine, id), { ...kept.names, [id]: name }),
-    fold: (place: Place) => set(fold(mine, place)),
+    fold: (place: Place) => {
+      if (form === 'one' && place === 'left') lay(!over);
+      else set(fold(mine, place));
+    },
     setWay: (way: Way) => set({ ...mine, way }),
     resize: (by: Partial<Size>) => set({ ...mine, size: { ...mine.size, ...by } }),
     tab,
@@ -146,22 +203,12 @@ export function useLayout({ selected }: Rows, { openSection }: Shell) {
     /** Brings a section to the front wherever it is. In the brief it is unfolded. */
     show: (id: string) => {
       if (placeOf(mine, id)) return turn(id);
-      const brief = placeOf(mine, 'brief')!;
-      if (brief === 'middle') setTab('brief');
-      const shut = mine.folded.filter((p) => p !== brief);
+      toFront('brief');
+      const shut = shutAfter('brief');
       if (mine.hidden.includes(id) || shut.length < mine.folded.length) set({ ...toBrief(mine, id), folded: shut });
       openSection(id);
     },
     /** Nothing can be approved while its code is out of sight. */
-    hidesCode: !page && isHidden(now, tab, 'code'),
+    hidesCode: !page && (over || isHidden(shown, tab, 'code')),
   };
-}
-
-/** Whether a panel is folded away, or behind another one in the middle. */
-export function isHidden(l: Layout, tab: string, id: string) {
-  const place = placeOf(l, id);
-  if (!place || l.folded.includes(place)) return true;
-  if (place !== 'middle' || l.way !== 'one') return false;
-  // The tab may be of a panel that has moved away since. Then the first one is in front.
-  return (l.middle.includes(tab) ? tab : l.middle[0]) !== id;
 }

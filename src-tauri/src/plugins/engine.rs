@@ -3,15 +3,19 @@
 //! It runs in a process of its own, which Sift stops when it takes too long. The engine there is only the JavaScript
 //! language. It has no files, no network, no other programs and nothing of Sift, because nobody puts them in.
 //! One process takes one PR after another, always for the same plugin, and makes a new engine for each.
+//! Should the engine have a hole, macOS still keeps a wall around that process.
 
-use super::shape::{Adds, Place, cut, fills};
+use super::{
+    shape::{Adds, Place, cut, fills},
+    wall,
+};
 use rquickjs::{
     CatchResultExt, CaughtError, Context, Ctx, Function, Object, Runtime, Value as Js,
     function::This,
 };
 use serde_json::Value;
 use std::{
-    io::{BufRead, BufReader, Read, Write},
+    io::{self, BufRead, BufReader, Read, Write},
     process::{Child, Command, Stdio},
     sync::mpsc,
     thread,
@@ -40,12 +44,14 @@ const TOO_BIG: &str = "Stopped, because it used too much memory.";
 const NO_ANSWER: &str = "The plugin stopped without an answer.";
 const NO_START: &str = "Sift could not start the plugin";
 const NO_PLUGIN: &str = "A plugin is one function, such as pr => [{ text: pr.title }], or an object with fills and run.";
+const NO_WALL: &str =
+    "Not run, because macOS did not lock the plugin in. Quit Sift and open it again.";
 
 pub type Answer = Result<Adds, String>;
 
 /// Whether it would say the same next time. A busy Mac can stop a plugin that is fine.
 pub fn is_final<T>(said: &Result<T, String>) -> bool {
-    !matches!(said, Err(why) if [TOO_LONG, TOO_BIG, NO_ANSWER].contains(&&**why) || why.starts_with(NO_START))
+    !matches!(said, Err(why) if [TOO_LONG, TOO_BIG, NO_ANSWER, NO_WALL].contains(&&**why) || why.starts_with(NO_START))
 }
 
 /// What went wrong, with the line in the plugin when the engine knows it.
@@ -140,9 +146,19 @@ pub fn ran_as_child() -> bool {
     asked
 }
 
+fn say(answer: &Answer) -> io::Result<()> {
+    let line = serde_json::to_string(answer).unwrap_or_default();
+    writeln!(io::stdout(), "\n{MARK}{line}")
+}
+
 /// The first line it reads is the code, and each one after that a PR.
 fn child() {
-    let mut lines = std::io::stdin().lines().map_while(Result::ok);
+    // Here and not where the process is started, so that nobody can start one without it.
+    if !wall::up() {
+        let _ = say(&Err(NO_WALL.into()));
+        return;
+    }
+    let mut lines = io::stdin().lines().map_while(Result::ok);
     let Some(code) = lines
         .next()
         .and_then(|l| serde_json::from_str::<String>(&l).ok())
@@ -150,8 +166,7 @@ fn child() {
         return;
     };
     for pr in lines {
-        let line = serde_json::to_string(&run_here(&code, &pr)).unwrap_or_default();
-        if writeln!(std::io::stdout(), "\n{MARK}{line}").is_err() {
+        if say(&run_here(&code, &pr)).is_err() {
             return;
         }
     }
@@ -251,7 +266,10 @@ impl<'a, P: Fn() -> Result<Command, String>> Runner<'a, P> {
             None => Running::start((self.program)()?, self.code)?,
         };
         let said = running.ask(pr)?;
-        self.running = Some(running);
+        // Without a wall it has ended, after saying so.
+        if !matches!(&said, Err(why) if why == NO_WALL) {
+            self.running = Some(running);
+        }
         said
     }
 

@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { api } from '../api';
 import type { Sift } from '../app/useSift';
 import type { SetupState } from '../config';
+import { typed } from '../service/said';
 import { Field, Row } from '../settingParts';
 import { ReadingChoice } from '../Setup';
 import { SettingPage, type Tools } from './SettingPage';
@@ -51,6 +52,18 @@ export const Claude = ({ sift }: { sift: Sift }) => {
               value={config.code}
               placeholder="~/code"
               onSave={(code) => save({ ...config, code })}
+            />
+          </Row>
+          <Row
+            wide
+            name="Your own service"
+            note="If a service of yours reviews pull requests on GitHub, Sift shows what it said. Nothing is sent to it."
+          >
+            <Field
+              name="Your own service"
+              value={config.service}
+              placeholder="The name of its GitHub account"
+              onSave={(service) => save({ ...config, service: typed(service) })}
             />
           </Row>
         </>

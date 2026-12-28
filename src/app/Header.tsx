@@ -2,15 +2,41 @@ import { FocusBar } from '../FocusBar';
 import { FocusIcon, GearIcon, KeysIcon, SearchIcon, SyncIcon } from '../Icons';
 import { Key } from '../Key';
 import { keyLabel } from '../keys';
+import { barNeeds } from '../panels/narrow';
 import { isPage } from '../shell/slots';
 import { Update } from '../Update';
 import { laterWords } from '../when';
+import './bar.css';
+import { type BarItem, BarMenu } from './BarMenu';
+import { useBelow } from './useBelow';
 import type { Sift } from './useSift';
+
+function BarButton({ name, id, icon, run, open, news }: BarItem) {
+  return (
+    <button
+      type="button"
+      className={`btn bare ico${news ? ' fresh' : ''}`}
+      aria-label={name}
+      aria-describedby={news && 'fresh'}
+      data-tip={`${name === 'Keyboard shortcuts' ? 'Shortcuts' : name} ${keyLabel(id)}${news ? ` · ${news}` : ''}`}
+      aria-expanded={open}
+      onClick={run}
+    >
+      {icon}
+      {news && (
+        <span id="fresh" hidden>
+          {news}
+        </span>
+      )}
+    </button>
+  );
+}
 
 /** The bar at the top. In focus mode it shows how far you are instead. */
 export function Header({ sift, synced }: { sift: Sift; synced: string }) {
   const { queue, rows, moves, sheet, notices, news } = sift;
   const { status, count } = queue;
+  const tight = useBelow(barNeeds(sift.look.text));
   if (rows.running)
     return (
       <FocusBar
@@ -28,8 +54,20 @@ export function Header({ sift, synced }: { sift: Sift; synced: string }) {
   const said = status?.syncing ? 'Syncing' : next && (!stuck || later.limited) ? next : last;
   const why = later && later.limited ? 'GitHub was asked too often and says to wait' : stuck && status.problem;
   const tip = [why, next && last, next && said !== next && next, `Sync now ${keyLabel('sync')}`];
+  const buttons: BarItem[] = [
+    { name: 'Focus mode', id: 'focus', icon: <FocusIcon />, run: moves.startFocus },
+    { name: 'Keyboard shortcuts', id: 'help', icon: <KeysIcon />, run: () => sheet.setPanel('help') },
+    {
+      name: 'Settings',
+      id: 'settings',
+      icon: <GearIcon />,
+      run: () => moves.openSettings(),
+      open: isPage(rows.selected),
+      news: news.fresh ? "See what's new" : undefined,
+    },
+  ];
   return (
-    <header id="bar" data-tauri-drag-region>
+    <header id="bar" className={tight ? 'tight' : undefined} data-tauri-drag-region>
       <div className="lights" data-tauri-drag-region>
         <div className="seg">
           {(
@@ -42,6 +80,7 @@ export function Header({ sift, synced }: { sift: Sift; synced: string }) {
               type="button"
               key={v}
               aria-pressed={rows.view === v && !isPage(rows.selected)}
+              title={`${v === 'queue' ? 'PRs to review' : 'Your PRs'} ${keyLabel(v)}`}
               onClick={() => moves.show(v)}
             >
               {name}
@@ -74,40 +113,7 @@ export function Header({ sift, synced }: { sift: Sift; synced: string }) {
           <SyncIcon />
           <span className={stuck ? 'minus' : ''}>{said}</span>
         </button>
-        <button
-          type="button"
-          className="btn bare ico"
-          aria-label="Focus mode"
-          data-tip={`Focus mode ${keyLabel('focus')}`}
-          onClick={moves.startFocus}
-        >
-          <FocusIcon />
-        </button>
-        <button
-          type="button"
-          className="btn bare ico"
-          aria-label="Keyboard shortcuts"
-          data-tip={`Shortcuts ${keyLabel('help')}`}
-          onClick={() => sheet.setPanel('help')}
-        >
-          <KeysIcon />
-        </button>
-        <button
-          type="button"
-          className={`btn bare ico${news.fresh ? ' fresh' : ''}`}
-          aria-label="Settings"
-          aria-describedby={news.fresh ? 'fresh' : undefined}
-          data-tip={`Settings ${keyLabel('settings')}${news.fresh ? " · See what's new" : ''}`}
-          aria-expanded={isPage(rows.selected)}
-          onClick={() => moves.openSettings()}
-        >
-          <GearIcon />
-          {news.fresh && (
-            <span id="fresh" hidden>
-              See what's new
-            </span>
-          )}
-        </button>
+        {tight ? <BarMenu items={buttons} /> : buttons.map((b) => <BarButton key={b.name} {...b} />)}
       </div>
     </header>
   );

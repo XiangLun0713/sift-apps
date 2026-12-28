@@ -1,7 +1,7 @@
 import { HELP, type KeyId, type Keymap, PLAIN } from '../keys';
 
-/** Actions with an arrow or a ⌘ key only. They can have a plain key as well. */
-const MORE: KeyId[] = ['previousPr', 'nextPr', 'previousPlace', 'nextPlace', 'search', 'find'];
+/** Actions with only an arrow or a key with ⌘. They can have a plain key as well. */
+const MORE: KeyId[] = ['previousPr', 'nextPr', 'previousPlace', 'nextPlace', 'queue', 'mine', 'search', 'find'];
 const canChange = (id: KeyId) => id in PLAIN || MORE.includes(id);
 
 /** Where the sheet behind ? has one line for two keys. */
@@ -48,7 +48,8 @@ export function keymapOf(changed: Keymap): Keymap {
   // First those that can keep their own, so that a free key is not somebody's.
   for (const { id } of rest) if (!holderOf(map, PLAIN[id]!)) map[id] = PLAIN[id];
   for (const { id } of rest)
-    map[id] ??= [...id.toLowerCase(), ...'abcdefghijklmnopqrstuvwxyz1234567890-=[];'].find((k) => !holderOf(map, k));
+    // The digits come last, because they are the numbers of the panels.
+    map[id] ??= [...id.toLowerCase(), ...'abcdefghijklmnopqrstuvwxyz-=[];0987654321'].find((k) => !holderOf(map, k));
   return map;
 }
 export const changedIn = (map: Keymap): Keymap =>

@@ -3,6 +3,7 @@ import { createElement, useState } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { type Feature, feature, sheetOf } from '../feature';
 import { FEATURES } from '../features';
+import { preset } from '../panels/layouts';
 import { type Page, pageOf, rowOf } from '../shell/slots';
 import { type Features, useFeatures } from './useFeatures';
 import type { PanelState } from './usePanel';
@@ -28,7 +29,10 @@ const plain = feature({ id: 'plain', actions: () => [{ name: 'Plain' }] });
 let live: Features;
 /** Draws the features as the window does, with this sheet open. */
 function Window({ all, panel }: { all: Feature[]; panel: PanelState['panel'] }) {
-  live = useFeatures({ sheet: { panel, setPanel: () => {} } } as unknown as Sift, all);
+  live = useFeatures(
+    { sheet: { panel, setPanel: () => {} }, layout: { mine: preset('today') } } as unknown as Sift,
+    all,
+  );
   return live.sheets;
 }
 const draw = (all: Feature[], panel: PanelState['panel'] = null) =>
