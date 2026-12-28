@@ -1,4 +1,6 @@
-const clock = (d: Date) => d.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
+const two = (n: number) => String(n).padStart(2, '0');
+/** By hand, because the title bar says it again at every key and the browser takes a millisecond for it. */
+const clock = (d: Date) => `${two(d.getHours())}:${two(d.getMinutes())}`;
 /** When Sift last had an answer from GitHub: "today 10:52" or "23 Dec 18:05". */
 export function syncedWords(seconds: number | null, now: Date): string {
   if (!seconds) return 'never';

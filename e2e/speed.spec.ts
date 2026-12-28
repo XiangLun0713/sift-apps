@@ -177,6 +177,16 @@ test('speed: Sift draws no more and takes no longer than quality/speed.json allo
     spent.push(`${name}: busy ${ms(busy)}, longest pause ${ms(longest)}, fixed work ${ms(fixed)}`);
   };
 
+  const [opening, idle]: [number[], number[]] = [[], []];
+  for (let i = 0; i < TRIES; i++) {
+    idle.push(await fixedWork(other));
+    await page.reload();
+    await page.waitForFunction(() => !!document.querySelector('#diff .l2'));
+    opening.push(await page.evaluate(() => new Promise<number>((r) => requestAnimationFrame(r))));
+  }
+  now['Opening Sift: time up to the code, against the fixed work'] = median(opening) / median(idle);
+  spent.push(`Opening Sift: ${opening.map(Math.round).join(', ')} ms`);
+  await expect(page.locator('#rows .pwords')).toHaveCount(ROWS);
   await look('Opening the large PR', { row: LARGE }, { before: { row: small(1) }, tries: 3, more: 1 });
   await expect(sift.brief.locator('h1')).toHaveText(LARGE);
   now['The large PR: elements on the page'] = await page.locator('*').count();

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useEffectEvent, useMemo, useState } from 'react';
+import { type ReactNode, useCallback, useEffect, useEffectEvent, useMemo, useState } from 'react';
 import { api, type Commit, refOf } from '../api';
 import { age } from '../bits';
 import { Key } from '../Key';
@@ -12,7 +12,7 @@ const never = () => {};
 type CommitProps = {
   pr: Pr;
   commit: Commit;
-  position: string;
+  position: ReactNode;
   find: string;
   onHop(by: 1 | -1): void;
   onStep: (by: 1 | -1) => void;

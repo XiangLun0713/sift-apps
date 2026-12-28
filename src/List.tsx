@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import { memo, type ReactNode } from 'react';
 import { ago, Chevron, Grain, num } from './bits';
 import { time } from './day/glance';
 import {
@@ -15,7 +15,8 @@ import {
   updated,
 } from './groups';
 import { Key } from './Key';
-import { called } from './model';
+import { called, type Pr } from './model';
+import { sameVersion } from './plugins/asked';
 import { RowWords } from './plugins/RowWords';
 
 export type View = 'queue' | 'mine';
@@ -103,38 +104,72 @@ type Props = {
   foot: ReactNode;
 };
 
+type RowProps = {
+  id: string;
+  pr: Pr;
+  risk: Item['risk'];
+  title: string;
+  said: string;
+  draft: string | undefined;
+  about: string;
+  value: string;
+  done: boolean;
+  on: boolean;
+  onSelect(id: string): void;
+};
+/** A PR by itself. It is given all of its words, so that a key draws the two rows it changes and not the whole list. */
+const PrRow = memo(
+  function PrRow({ id, pr, risk, title, said, draft, about, value, done, on, onSelect }: RowProps) {
+    return (
+      <button type="button" className={`row${done ? ' out' : ''}`} aria-current={on} onClick={() => onSelect(id)}>
+        <span className="g">
+          <Grain risk={risk} />
+        </span>
+        <span className="t">{title}</span>
+        <span className="s">
+          <span>
+            {said}
+            {draft && <b> · {draft}</b>}
+            {about}
+          </span>
+          <RowWords pr={pr} />
+          <span>{value}</span>
+        </span>
+      </button>
+    );
+  },
+  ({ pr, ...a }, { pr: now, ...b }) =>
+    sameVersion(pr, now) && (Object.keys(b) as (keyof typeof b)[]).every((k) => a[k] === b[k]),
+);
+
 export function List(p: Props) {
   const value = (i: Item) => {
     if (p.sort === 'small' || p.sort === 'large') return `${num(size(i))} lines`;
     if (p.sort === 'newest' || p.sort === 'oldest') return ago(opened(i));
     return p.sort === 'updated' || p.view === 'mine' ? ago(updated(i)) : `${time(i)} min`;
   };
-  const about = (i: Item) => p.about(i) && ` · ${p.about(i)}`;
+  const about = (i: Item) => {
+    const words = p.about(i);
+    return words && ` · ${words}`;
+  };
   const row = (i: Item) => {
     const first = i.prs[0]!;
     if (!isStack(i))
       return (
-        <button
-          type="button"
+        <PrRow
           key={i.id}
-          className={`row${p.done[i.id] ? ' out' : ''}`}
-          aria-current={p.selected === i.id}
-          onClick={() => p.onSelect(i.id)}
-        >
-          <span className="g">
-            <Grain risk={i.risk} />
-          </span>
-          <span className="t">{first.title}</span>
-          <span className="s">
-            <span>
-              {p.view === 'mine' ? called(first.key) : `#${first.n} · ${first.author}`}
-              {p.drafts[i.id] && <b> · {p.drafts[i.id]}</b>}
-              {about(i)}
-            </span>
-            <RowWords pr={first} />
-            <span>{value(i)}</span>
-          </span>
-        </button>
+          id={i.id}
+          pr={first}
+          risk={i.risk}
+          title={first.title}
+          said={p.view === 'mine' ? called(first.key) : `#${first.n} · ${first.author}`}
+          draft={p.drafts[i.id]}
+          about={about(i)}
+          value={value(i)}
+          done={!!p.done[i.id]}
+          on={p.selected === i.id}
+          onSelect={p.onSelect}
+        />
       );
     const id = `stack:${i.id}`;
     return (
