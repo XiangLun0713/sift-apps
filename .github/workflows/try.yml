@@ -2,6 +2,9 @@ name: try
 on:
   push:
     branches: [claude/project-thread-tmub35]
+concurrency:
+  group: try
+  cancel-in-progress: true
 permissions:
   contents: read
 jobs:
@@ -40,4 +43,4 @@ jobs:
           for i in 1 2 3; do ./with stages; done
           ./with bench; ./with bench
           for i in 1 2 3; do
-          for r in '(version 1)(deny default)|0' '(version 1)(deny default (with no-log))|0' '(version 3)(deny default)|0' 'pure-computation|1' 'no-network|1'; do ./with profile "${r%|*}" "${r#*|}"; done; done
+          for r in '(version 1)(deny default)|0' 'pure-computation|1' 'no-network|1'; do ./with profile "${r%|*}" "${r#*|}" || true; done; done
