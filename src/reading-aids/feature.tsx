@@ -5,6 +5,7 @@ import { GuardList } from './GuardList';
 import { neighbour, pathOf, textOf } from './rows';
 import { useBack } from './useBack';
 import { Uses } from './Uses';
+import { USES } from './useUses';
 
 /** Guards the line, or stops guarding it. */
 export function guardRow({ rows, guards, notices, layout, pane }: Sift, row: HTMLElement | null) {
@@ -42,13 +43,14 @@ export const readingAids = feature({
   }),
   actions: (sift, { goBack }) => [
     { name: 'Back to the line you left', group: 'go', key: 'goBack', also: 'return previous', run: goBack },
-    !!sift.rows.pr && {
-      name: 'Who else uses a name',
-      group: 'go',
-      key: 'inspect',
-      also: 'inspect peek callers references',
-      run: () => sift.uses.inspect(),
-    },
+    !!sift.rows.pr &&
+      !sift.shell.parts.isOff(USES) && {
+        name: 'Who else uses a name',
+        group: 'go',
+        key: 'inspect',
+        also: 'inspect peek callers references',
+        run: () => sift.uses.inspect(),
+      },
     !!sift.rows.pr && {
       name: 'Guard this line, or stop',
       group: 'act',

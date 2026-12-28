@@ -1,13 +1,13 @@
 import type { Features } from '../app/useFeatures';
 import { onceDrawn } from '../app/useScroll';
 import type { Sift } from '../app/useSift';
-import { isPage } from '../shell/slots';
+import { isPage, pageOf } from '../shell/slots';
 import { enter, focusIn, panelOf } from './follow';
 import { isCore, type Place, placeOf } from './layouts';
 import { frontOf, isHidden } from './narrow';
 import { AT, SIDES } from './PanelMenu';
-import { LOG, PLUGIN } from './places';
-import { hasPanel } from './useLayout';
+import { LOG, PLUGIN, pluginName, SECTIONS } from './places';
+import { isOff } from './useLayout';
 
 /** Where you were before you went to a panel with its number: what had the cursor, its panel, and the tab in front. */
 type Before = { at: Element | null; panel?: string; tab?: string };
@@ -30,24 +30,42 @@ function goBack(sift: Sift, id: string) {
   });
 }
 
+/** What a panel is called, also when it is off. */
+const nameOf = ({ layout }: Sift, id: string) =>
+  layout.nameOf(id) ?? (id.startsWith(PLUGIN) ? pluginName(id) : SECTIONS[id]);
+
 /** Why a panel can't be gone to now, in one line. */
-function whyNot({ rows, layout }: Sift, features: Features, id: string) {
+function whyNot(sift: Sift, features: Features, id: string) {
+  const { rows } = sift;
   if (id === 'list') return rows.running ? 'Focus mode has no list' : '';
   if (isCore(id)) return '';
   const section = features.sections.find((s) => s.id === id);
-  const name = layout.nameOf(id) ?? section?.name ?? section?.title ?? 'This panel';
+  const name = nameOf(sift, id) ?? section?.name ?? section?.title ?? 'This panel';
   if (isPage(rows.selected)) return `Close the settings to go to ${name}`;
-  if (id.startsWith(PLUGIN) && !hasPanel(id)) return `${id.slice(PLUGIN.length)} is turned off`;
+  // First, because a comment you are writing shows also while the comments are off.
   if (section?.body) return '';
+  if (isOff(id)) return `${name} is turned off`;
   return rows.pr ? `${name}: nothing for this PR` : `Select a PR to go to ${name}`;
 }
+
+/**
+ * What brings back a panel that is off. A plugin is turned on only in its line: its file may be gone, and one with the
+ * same name that comes later must start turned off.
+ */
+const wayBack = ({ shell, moves }: Sift, id: string) =>
+  id.startsWith(PLUGIN)
+    ? { name: 'Open Plugins', run: () => moves.openPage(pageOf('plugins', 'plugins')) }
+    : { name: 'Turn it on', run: () => shell.parts.turnPart(id, true) };
 
 /** What the number of a panel does. In a panel other than the list, the brief and the code, it goes back to where you were. */
 export function goPanel(sift: Sift, features: Features, id: string) {
   const at = document.activeElement;
   if (panelOf(id)?.contains(at)) return isCore(id) ? undefined : goBack(sift, id);
   const why = whyNot(sift, features, id);
-  if (why) return sift.notices.say(why);
+  if (why) {
+    if (!isOff(id) || isPage(sift.rows.selected)) return sift.notices.say(why);
+    return sift.notices.suggest(why, wayBack(sift, id));
+  }
   const { shown, tab } = sift.layout;
   const front = shown.tabs.find((x) => !isHidden(shown, tab, x));
   before.set(id, { at, panel: at?.closest<HTMLElement>('.panel')?.dataset.panel, tab: front });

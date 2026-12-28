@@ -87,6 +87,20 @@ test('a number brings a panel under a tab to the front, and then the last tab ba
   await expect(sift.panel('list')).toBeVisible();
 });
 
+test('a comment you start behind a tab comes to the front, with the cursor in its box', async ({ sift, page }) => {
+  await page.setViewportSize({ width: 1000, height: 640 });
+  await layout(page, RIGHT);
+  await sift.open();
+  await sift.yours();
+  await sift.pick('My ready change');
+  const box = sift.panel(COMMENTS).getByLabel('Comment on the whole PR');
+  await expect(sift.panel(COMMENTS)).toBeHidden();
+  await sift.press('c');
+  await expect(box).toBeFocused();
+  await sift.type('Ready for you');
+  await expect(box).toHaveValue('Ready for you');
+});
+
 test('a list you hid stays hidden in a wide window, and focus mode has none to lay over', async ({ sift, page }) => {
   await sift.open();
   await sift.press('\\');

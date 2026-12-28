@@ -6,13 +6,13 @@ import { SettingPage } from './SettingPage';
 /** Which paths make a change high risk. */
 export const Risk = ({ sift }: { sift: Sift }) => (
   <SettingPage sift={sift} name="Risk">
-    {({ save }) => (
+    {({ config, save }) => (
       <Row
         wide
         name="What makes a change high risk"
         note="Large changes, native code and release workflows are always high. Lockfiles and what AI agents obey are never low. Claude can never lower a rating."
       >
-        <RiskRules config={sift.config} onSave={save} onLost={sift.notices.say} />
+        <RiskRules config={config} onSave={save} onLost={sift.notices.say} />
       </Row>
     )}
   </SettingPage>

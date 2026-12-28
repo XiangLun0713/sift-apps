@@ -6,6 +6,8 @@ import { onceDrawn } from '../app/useScroll';
 import { fileKey } from '../model';
 import type { LayoutState } from '../panels/useLayout';
 import type { SectionState } from '../shell/slots';
+import { isThere } from '../shell/useParts';
+import type { Shell } from '../shell/useShell';
 import { namesOf, WORD } from './names';
 import { textOf } from './rows';
 import type { Trail } from './useTrail';
@@ -13,7 +15,7 @@ import type { Trail } from './useTrail';
 /** Null is code that is not on this Mac. */
 type Answer = { found?: Found | null; error?: string };
 const NONE: string[] = [];
-const SECTION = 'reading-aids/uses';
+export const USES = 'reading-aids/uses';
 function stateOf(answer: Answer | undefined, getting: boolean, uses: number): SectionState | undefined {
   if (getting) return 'loading';
   if (answer?.error) return 'failed';
@@ -22,12 +24,14 @@ function stateOf(answer: Answer | undefined, getting: boolean, uses: number): Se
 
 export type UsesState = ReturnType<typeof useUses>;
 /** Who else uses the names that a PR changes, by name, from the code on this Mac. */
-export function useUses({ pr }: Rows, { show }: LayoutState, { row }: Trail, { say }: Notices) {
+export function useUses({ parts }: Shell, { pr }: Rows, { show }: LayoutState, { row }: Trail, notices: Notices) {
+  const { say } = notices;
+  const off = parts.isOff(USES);
   const [picked, setPicked] = useState<{ pr: string; name: string } | null>(null);
   const [answers, setAnswers] = useState<Record<string, Answer>>({});
   /** The versions of PRs whose code is on its way. */
   const [getting, setGetting] = useState<string[]>([]);
-  const names = useMemo(() => (pr?.files ? namesOf(pr.files) : NONE), [pr?.files]);
+  const names = useMemo(() => (pr?.files && !off ? namesOf(pr.files) : NONE), [pr?.files, off]);
   const code = pr ? fileKey(pr.raw) : '';
   const name = picked && picked.pr === pr?.key ? picked.name : names[0];
   const answer = answers[`${code} ${name}`];
@@ -50,11 +54,12 @@ export function useUses({ pr }: Rows, { show }: LayoutState, { row }: Trail, { s
   /** Opens the section at a name, with the cursor on it. */
   const open = (what: string) => {
     pick(what);
-    show(SECTION);
+    show(USES);
     onceDrawn(() => document.querySelector<HTMLElement>('.nms [aria-pressed=true]')?.focus());
   };
   /** The word you marked, or else a name on the line you are on, or else the one that was shown last. */
   const inspect = () => {
+    if (!isThere(parts, notices, USES)) return;
     const marked = String(getSelection() ?? '').trim();
     const words = marked.split(WORD);
     if (words.length === 3 && !words[0] && !words[2]) return open(marked);

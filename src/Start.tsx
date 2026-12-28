@@ -5,6 +5,7 @@ import { useEsc } from './app/useKeys';
 import { type Config, withOwner } from './config';
 import { startNews } from './news/useNews';
 import { Setup } from './Setup';
+import { useChoices } from './useChoices';
 import { loadDrafts } from './work';
 
 const SNOOZES = 'sift.snoozes';
@@ -22,29 +23,31 @@ const HELP = {
 /** Loads your choices and your drafts first. Without them nothing can be shown, or a draft could be written over. */
 export function Start() {
   useEsc();
-  const [config, setConfig] = useState<Config>();
+  const { config, chosen, loaded, choose } = useChoices();
   const [drafts, setDrafts] = useState<StoredDrafts>();
   const [error, setError] = useState<{ of: keyof typeof HELP; why: string }>();
-  const enter = useCallback(async (c: Config) => {
-    const [owner] = c.owners;
-    if (owner || c.repos) {
-      if (owner) bringOver(owner);
-      try {
-        setDrafts(await loadDrafts(owner));
-      } catch (e) {
-        return setError({ of: 'your drafts', why: String(e) });
+  const enter = useCallback(
+    async (c: Config) => {
+      const [owner] = c.owners;
+      if (owner || c.repos) {
+        if (owner) bringOver(owner);
+        try {
+          setDrafts(await loadDrafts(owner));
+        } catch (e) {
+          return setError({ of: 'your drafts', why: String(e) });
+        }
       }
-    }
-    setConfig(c);
-  }, []);
+      loaded(c);
+    },
+    [loaded],
+  );
   useEffect(() => {
     api.settings().then(enter, (e) => setError({ of: 'its settings', why: String(e) }));
   }, [enter]);
-  const save = async (next: Config) => {
+  const setUp = async (next: Config) => {
     await api.saveSettings(next);
-    if (!drafts) startNews();
-    // The window has the newest drafts once they are loaded.
-    await (drafts ? setConfig(next) : enter(next));
+    startNews();
+    await enter(next);
   };
   if (error)
     return (
@@ -56,6 +59,8 @@ export function Start() {
         </div>
       </main>
     );
-  if (!config) return null;
-  return drafts ? <App config={config} drafts={drafts} onConfig={save} /> : <Setup config={config} onDone={save} />;
+  if (!config || !chosen) return null;
+  if (!drafts) return <Setup config={config} onDone={setUp} />;
+  // The window has the newest drafts once they are loaded.
+  return <App config={config} chosen={chosen} drafts={drafts} onConfig={choose} />;
 }

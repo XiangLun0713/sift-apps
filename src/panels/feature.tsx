@@ -79,6 +79,7 @@ export const panels = feature({
         group: 'panel' as const,
         also: 'panel hidden',
         run: () => {
+          layout.unhide(id);
           layout.show(id);
           follow(id);
         },
@@ -115,6 +116,7 @@ export const panels = feature({
         title: 'Comments',
         count: said === undefined ? 'Loading' : said || 'None',
         state: said === undefined ? 'loading' : said ? undefined : 'empty',
+        keep: !!sift.remarks.saying,
         body: () => <Comments sift={sift} pr={pr} />,
       },
     ];
