@@ -7,7 +7,7 @@ import { BackPart } from './BackPart';
 import { ColourField } from './fields';
 import { CORNER, FONTS, type Fonts, LONGEST_NAME, type Look, ROOM } from './look';
 import { solve } from './solve';
-import { type Draft, dropDraft, looksNow, nameDraft, resume, saveDraft, setDraft, setLooks } from './store';
+import { type Draft, dropDraft, looksNow, nameDraft, saveDraft, setDraft, setLooks } from './store';
 
 const USUAL = { text: 'system', claude: 'newyork', code: 'sf' } as const;
 /** One size for all three: a key has half of it, and a pop-up half as much again. */
@@ -24,10 +24,6 @@ export function Maker({ sift, draft, tell }: Props) {
   const { colours, changed } = solved;
   const colour = (n: 'win' | 'ink', hex: string) => setDraft({ colours: { ...look.colours, [n]: hex } });
   const font = (part: Fonts) => setDraft({ fonts: { ...look.fonts, ...part } });
-  const cancel = () => {
-    dropDraft();
-    suggest('Nothing was kept', { name: 'Undo', run: () => resume(draft) });
-  };
   const save = () => {
     const was = looksNow();
     try {
@@ -41,7 +37,7 @@ export function Maker({ sift, draft, tell }: Props) {
     if (e.key !== 'Escape') return;
     // Esc closes one thing at a time.
     e.preventDefault();
-    cancel();
+    dropDraft();
   };
   return (
     <form
@@ -116,7 +112,7 @@ export function Maker({ sift, draft, tell }: Props) {
         <button type="submit" className="btn main" disabled={!look.name.trim()}>
           Save
         </button>
-        <button type="button" className="btn" onClick={cancel}>
+        <button type="button" className="btn" onClick={dropDraft}>
           Cancel
         </button>
       </div>

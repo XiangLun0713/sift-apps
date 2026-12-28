@@ -5,7 +5,7 @@ import { pageOf } from '../shell/slots';
 import { BUILT } from './built';
 import { fromCode, toCode } from './code';
 import { type Look, plainLook } from './look';
-import { add, looksNow, setLooks, useLooks } from './store';
+import { add, keepLooks, looksNow, useLooks } from './store';
 
 export const PAGE = pageOf('settings', 'appearance');
 
@@ -33,7 +33,7 @@ export function useMarketed({ moves }: Sift) {
       const mine = looksNow().own.find((l) => l.id === id);
       if (copy && mine) add({ ...plainLook(mine), name: copy });
       const now = looksNow();
-      setLooks({ ...now, own: now.own.map((l) => (l.id === id ? { ...look, id } : l)) });
+      keepLooks({ ...now, own: now.own.map((l) => (l.id === id ? { ...look, id } : l)) });
       return { id, name, text: toCode(look) };
     },
   });

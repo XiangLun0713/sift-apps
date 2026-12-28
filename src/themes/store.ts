@@ -48,6 +48,16 @@ function decide() {
   count++;
   for (const f of heard) f();
 }
+let dropped: (was: Draft) => void = () => {};
+/** Hears of each look that was being made and is no longer on screen, so that there is a way back to it. */
+export const onDropped = (f: typeof dropped) => void (dropped = f);
+/** Puts another one in place of what you are making, or none. */
+function turnTo(next: Draft | null) {
+  const was = draft;
+  draft = next;
+  decide();
+  if (was) dropped(was);
+}
 const macIs = (theme: Theme) => {
   if (theme === mac) return;
   mac = theme;
@@ -70,18 +80,21 @@ const keep = (key: string, value: unknown) => localStorage.setItem(`sift.${key}`
 export function chooseTheme(next: Choice) {
   keep(THEME, next);
   choice = next;
-  draft = null;
-  decide();
+  turnTo(null);
 }
 /** The other one of what you see, which is then a choice of your own. */
 export const flipTheme = () => chooseTheme(themeNow() === 'dark' ? 'light' : 'dark');
 
-/** Keeps it first: when that fails, nothing on screen says that it was kept. */
-export function setLooks(next: Looks) {
+/** Keeps it first: when that fails, nothing on screen says that it was kept. What you are making stays on screen. */
+export function keepLooks(next: Looks) {
   keep(LOOKS, next);
   looks = next;
-  draft = null;
   decide();
+}
+/** The same for a choice, which you want to see. */
+export function setLooks(next: Looks) {
+  keepLooks(next);
+  turnTo(null);
 }
 export const chooseLook = ({ id, for: theme }: Saved) => setLooks({ ...looks, [theme]: id });
 /** Chooses it and shows it, also when Sift is light and it is a dark one. */
@@ -96,8 +109,7 @@ const newId = () => `own-${crypto.randomUUID()}`;
 /** A new one starts from the one you use. Changing one that comes with Sift makes a copy. */
 export function startDraft(from: Saved, change: boolean) {
   const same = change && !isBuilt(from.id);
-  draft = { id: same ? from.id : null, look: same ? plainLook(from) : { ...plainLook(from), name: nameOfNew(from) } };
-  decide();
+  turnTo({ id: same ? from.id : null, look: same ? plainLook(from) : { ...plainLook(from), name: nameOfNew(from) } });
 }
 export function setDraft(part: Partial<Look>) {
   if (!draft) return;
@@ -111,26 +123,27 @@ export function nameDraft(name: string) {
   decide();
 }
 /** Goes on with one that was cancelled. */
-export function resume(was: Draft) {
-  draft = was;
-  decide();
-}
-export function dropDraft() {
-  draft = null;
-  decide();
-}
+export const resume = (was: Draft) => turnTo(was);
+export const dropDraft = () => turnTo(null);
 export function saveDraft() {
-  const look = draft && clean(draft.look);
-  if (!draft || !look) return;
-  const { id } = draft;
-  if (id) return setLooks({ ...looks, own: looks.own.map((l) => (l.id === id ? { ...look, id } : l)) });
-  add(look, true);
+  const was = draft;
+  const look = was && clean(was.look);
+  if (!look) return;
+  const { id } = was;
+  draft = null;
+  try {
+    if (!looks.own.some((l) => l.id === id)) add(look, true);
+    else keepLooks({ ...looks, own: looks.own.map((l) => (l.id === id ? { ...look, id: l.id } : l)) });
+  } catch (e) {
+    draft = was;
+    throw e;
+  }
 }
 /** Keeps one more. It is not used until you choose it, unless it is one you made here. */
 export function add(look: Look, use = false): Saved {
   if (isFull()) throw new Error(`${MOST} looks of your own is the most. Remove one first.`);
   const saved = { ...look, id: newId() };
-  setLooks({ ...looks, own: [...looks.own, saved], ...(use && { [look.for]: saved.id }) });
+  keepLooks({ ...looks, own: [...looks.own, saved], ...(use && { [look.for]: saved.id }) });
   return saved;
 }
 export const removeLook = (id: string) => setLooks(cleanLooks({ ...looks, own: looks.own.filter((l) => l.id !== id) }));

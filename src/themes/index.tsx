@@ -3,7 +3,7 @@ import { feature } from '../feature';
 import { BackdropLayer, pictureOf } from './Backdrop';
 import { OWN } from './built';
 import { tidyPictures } from './pictures';
-import { allLooks, backToOwn, isFull, lookNow, looksNow, startDraft, wear } from './store';
+import { allLooks, backToOwn, isFull, lookNow, looksNow, onDropped, resume, startDraft, wear } from './store';
 import { PAGE, useMarketed } from './useMarketed';
 import './themes.css';
 
@@ -12,6 +12,11 @@ export const themes = feature({
   id: 'themes',
   use: (sift) => {
     useMarketed(sift);
+    const { suggest } = sift.notices;
+    useEffect(
+      () => onDropped((was) => suggest('Nothing was kept', { name: 'Undo', run: () => resume(was) })),
+      [suggest],
+    );
     useEffect(() => void tidyPictures(looksNow().own.flatMap((l) => pictureOf(l) ?? [])).catch(() => {}), []);
   },
   over: () => <BackdropLayer />,

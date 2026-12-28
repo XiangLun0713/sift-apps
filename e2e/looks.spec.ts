@@ -299,3 +299,46 @@ for (const [text, room] of [
     await sift.brief.getByRole('checkbox', { name: 'On a gradient' }).click();
     expect(await faults(page)).toEqual([]);
   });
+
+test('a look you are making stays when one from the marketplace is added', async ({ sift, page }) => {
+  const code = `theme1-${btoa(JSON.stringify({ name: 'Hujan', for: 'dark', colours: {} }))}`;
+  await sift.open((w) => {
+    w.market.items.push(item('themes', 'Hujan', {}, { 'code.txt': code }));
+  });
+  await sift.settings('Appearance');
+  await press(sift, 'Make your own');
+  await field(sift, 'Ground').fill('#102030');
+  await sift.settings('Marketplace');
+  await press(sift, 'Add Hujan');
+  await expect(sift.brief.getByRole('listitem').filter({ hasText: 'Hujan' })).toContainText('Added');
+  await sift.settings('Appearance');
+  await expect(field(sift, 'Ground')).toHaveValue('#102030');
+  expect(await ground(page)).toBe('rgb(16, 32, 48)');
+  await press(sift, 'Save');
+  await expect(tile(sift, 'Hujan')).toBeVisible();
+  await expect(tile(sift, 'My Sift dark')).toHaveAttribute('aria-pressed', 'true');
+});
+
+test('a look you are making can be brought back when another choice took its place', async ({ sift, page }) => {
+  await start(page, mine({}));
+  await sift.open();
+  await sift.settings('Appearance');
+  const undo = sift.toast.getByRole('button', { name: 'Undo' });
+  const back = async () => {
+    await expect(sift.toast).toContainText('Nothing was kept');
+    await undo.click();
+    await expect(field(sift, 'Ground')).toHaveValue('#102030');
+  };
+  await press(sift, 'Remove');
+  await press(sift, 'Make your own');
+  await field(sift, 'Ground').fill('#102030');
+  // This Undo is of the message from before.
+  await undo.click();
+  await back();
+  for (const words of ['light and dark', 'make a look']) {
+    await sift.press('Meta+k');
+    await sift.type(words);
+    await sift.press('Enter');
+    await back();
+  }
+});
