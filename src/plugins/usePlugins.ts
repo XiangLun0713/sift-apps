@@ -2,11 +2,10 @@ import { useCallback, useEffect, useLayoutEffect, useState, useSyncExternalStore
 import { api, type Plugin } from '../api';
 import type { Sift } from '../app/useSift';
 import { useSetting } from '../settings';
+import type { Made } from '../typed/checker';
 import { runs, stateOf, subscribe, turnOn } from './live';
 import { useAhead } from './useAhead';
-
-/** What you are writing. `was` is the code in its file, or null when it has none yet. */
-export type Writing = { name: string; code: string; was: string | null };
+import { useWriting } from './useWriting';
 
 export type Plugins = ReturnType<typeof usePlugins>;
 /** The plugins in your folder, which of them you turned on, and the one you are writing. */
@@ -17,8 +16,7 @@ export function usePlugins(sift: Sift) {
     examples: [],
   });
   const [on, setOn] = useSetting<string[]>('plugins', []);
-  const [writing, setWriting] = useState<Writing | null>(null);
-  const at = writing ?? { name: examples[0]?.name ?? '', code: examples[0]?.code ?? '', was: null };
+  const box = useWriting(all, examples);
   /** The PR you try it on, by its key. Null is the first one. */
   const [triedOn, tryOn] = useState<string | null>(null);
   const load = useCallback(() => api.plugins().then(setAll, say), [say]);
@@ -30,7 +28,7 @@ export function usePlugins(sift: Sift) {
     return () => removeEventListener('focus', back);
   }, [load]);
 
-  const shown = all.filter((p) => on.includes(p.name) && !p.problem);
+  const shown = all.filter((p) => on.includes(p.name) && p.code);
   const live = JSON.stringify(shown);
   // Before the page is drawn, so that one you turned off is gone everywhere at once.
   useLayoutEffect(() => turnOn(JSON.parse(live) as Plugin[]), [live]);
@@ -42,18 +40,23 @@ export function usePlugins(sift: Sift) {
   useAhead(sift, shown, runs);
 
   const flip = (name: string, to: boolean) => setOn((o) => [...o.filter((x) => x !== name), ...(to ? [name] : [])]);
-  const save = async () => {
-    const { was, code } = at;
-    const name = at.name.trim();
+  /** Only what the type checker found no fault in goes over the good one. `asked` is what it was asked about. */
+  const save = async ({ source, code, faults }: Made, asked: string) => {
+    const { was } = box.writing;
+    const name = box.writing.name.trim();
+    if (faults.length || code === null) {
+      const n = faults.length === 1 ? 'There is 1 error' : `There are ${faults.length} errors`;
+      return say(`Not saved. ${n} in it.${box.saved?.code ? ' The older one still runs.' : ''}`);
+    }
     try {
-      await api.savePlugin(name, code, was);
+      await api.savePlugin(name, source, code, was);
     } catch (e) {
       return say(e);
     }
-    setWriting({ name, code, was: code });
     // A new one is shown at once. One that you turned off stays off.
     if (was === null) flip(name, true);
     await load();
+    box.isSaved(name, source, asked);
     say(was === null ? `${name} is on` : `${name} is saved`);
   };
   const remove = async (name: string) => {
@@ -63,8 +66,7 @@ export function usePlugins(sift: Sift) {
       return say(e);
     }
     flip(name, false);
-    // The code stays in the box, so removing the wrong one costs nothing.
-    setWriting((w) => (w?.name === name ? { ...w, was: null } : w));
+    box.isRemoved(name);
     await load();
     say(`${name} is removed. Its code is still here, so you can save it again.`);
   };
@@ -74,8 +76,8 @@ export function usePlugins(sift: Sift) {
     shown,
     isOn: (name: string) => on.includes(name),
     flip,
-    writing: at,
-    setWriting,
+    box,
+    say,
     triedOn,
     tryOn,
     save,

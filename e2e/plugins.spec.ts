@@ -37,7 +37,7 @@ test('an example becomes a folded section, which runs only once it is open', asy
       by: 'lee',
       risk: 'high',
     },
-    code: 'pr => [{ big: pr.files.length }]',
+    code: '(pr) => [{ big: pr.files.length }]',
     keep: true,
   });
   // The same code on the same version of a PR is not run again.
@@ -63,6 +63,7 @@ test('an open plugin has its answer ready for the next PR, and runs again only o
   await sift.open();
   await openPlugins(sift);
   await add(sift, 'Count files');
+  await expect(drawn(sift)).toContainText('files');
   await sift.press('Escape');
   await sift.pick('Change sign-in');
   // Folded, it is of no use to anyone.
@@ -172,13 +173,14 @@ test('a plugin is changed, switched off and removed, and its code can be saved a
   await sift.open();
   await openPlugins(sift);
   await add(sift, 'Stay quiet');
-  await code(sift).fill('pr => [{ text: "hi" }]');
+  await code(sift).fill('() => [{ text: "hi" }]');
   await sift.diff.getByRole('button', { name: 'Save', exact: true }).click();
-  await expect(sift.diff.getByRole('button', { name: 'Saved' })).toBeDisabled();
+  await expect(sift.diff.getByRole('button', { name: 'Saved', exact: true })).toBeDisabled();
   expect((await sift.calls('save_plugin')).at(-1)).toEqual({
     name: 'Stay quiet',
-    code: 'pr => [{ text: "hi" }]',
-    was: 'pr => []',
+    source: '() => [{ text: "hi" }]',
+    code: '() => [{ text: "hi" }]',
+    was: '() => []',
   });
   const shown = sift.brief.getByLabel('Turn on Stay quiet');
   await shown.uncheck();

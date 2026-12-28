@@ -1,12 +1,20 @@
 import type { Part } from '../fake';
 
-type Plugin = { name: string; code: string; fills: string[]; problem: string | null };
+type Plugin = {
+  name: string;
+  source: string;
+  code: string;
+  state: 'checked' | 'unchecked' | 'elsewhere';
+  fills: string[];
+  problem: string | null;
+};
 /**
  * Kept for the session, as the folder is. A made-up plugin says how much it saw, unless its code tells another story:
  * `fills: [...]` names its places, and a comment `says {...}` holds what it adds, by the number of the PR or for `all`.
  */
 export const plugins: Part = (world, { keyOf }) => {
-  type Kept = Omit<Plugin, 'fills'>;
+  /** One without a source is from before there were types. */
+  type Kept = { name: string; source?: string; code: string; state?: Plugin['state'] };
   const read = () => JSON.parse(sessionStorage.getItem('fake.plugins') ?? '[]') as Kept[];
   const write = (all: Kept[]) => sessionStorage.setItem('fake.plugins', JSON.stringify(all));
   type Asked = { number: number; commit: string; title: string };
@@ -45,20 +53,32 @@ export const plugins: Part = (world, { keyOf }) => {
   };
   return {
     plugins: () => ({
-      yours: read().map((p) => ({ ...p, fills: fillsOf(p.code) })),
-      examples: ['Count files', 'Stay quiet'].map((name, i) => ({
+      yours: read().map((p): Plugin => ({
+        name: p.name,
+        source: p.source ?? p.code,
+        code: p.code,
+        state: p.state ?? (p.source === undefined ? 'unchecked' : 'checked'),
+        fills: p.code ? fillsOf(p.code) : [],
+        problem: null,
+      })),
+      examples: ['Count files', 'Stay quiet'].map((name, i): Plugin => ({
         name,
-        code: i ? 'pr => []' : 'pr => [{ big: pr.files.length }]',
+        source: i ? '() => []' : '(pr) => [{ big: pr.files.length }]',
+        code: '',
+        state: 'checked',
         fills: ['panel'],
         problem: null,
       })),
     }),
     save_plugin: (a) => {
-      const { name, code, was } = a as unknown as { name: string; code: string; was: string | null };
+      const { name, source, code, was } = a as unknown as Record<'name' | 'source' | 'code', string> & {
+        was: string | null;
+      };
       const old = read().find((p) => p.name === name);
       if (was === null && old) throw `There is already a plugin called “${name}”. Choose another name.`;
-      if (was !== null && old?.code !== was) throw `The file of “${name}” has changed since you opened it.`;
-      write([...read().filter((p) => p.name !== name), { name, code, problem: null }]);
+      if (was !== null && (old?.source ?? old?.code) !== was)
+        throw `The file of “${name}” has changed since you opened it.`;
+      write([...read().filter((p) => p.name !== name), { name, source, code }]);
       return null;
     },
     remove_plugin: (a) => {

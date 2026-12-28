@@ -24,7 +24,7 @@
   "src/phone/phone.css space": 5,
   "src/plans/plans.css space": 2,
   "src/plugins/plugins.css corner": 1,
-  "src/plugins/plugins.css space": 8,
+  "src/plugins/plugins.css space": 7,
   "src/plugins/plugins.css text": 2,
   "src/questions/questions.css space": 3,
   "src/stack/stack.css space": 3

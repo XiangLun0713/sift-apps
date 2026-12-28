@@ -88,7 +88,8 @@
 }
 .plugcode {
   display: grid;
-  grid-template-rows: auto minmax(14rem, 1fr) auto;
+  grid-template-rows: auto minmax(16rem, 1fr) auto auto;
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--space-3);
   height: 100%;
   padding: 14px var(--space-6) var(--space-5);
@@ -107,17 +108,8 @@
   margin: 0;
   overflow-wrap: anywhere;
 }
-.plugcode textarea {
-  width: 100%;
-  resize: none;
-  padding: 10px var(--space-3);
-  border: 1px solid var(--line);
-  border-radius: var(--radius-medium);
-  background: var(--src);
-  font: var(--code) / 1.6 var(--mono);
-  tab-size: 2;
-  white-space: pre;
-  overflow: auto;
+.plugstand {
+  min-height: 1.5em;
 }
 .plugcode p {
   margin: 0 0 var(--space-1);

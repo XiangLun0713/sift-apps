@@ -128,3 +128,21 @@ fn the_window_gets_these_names() {
     // It is kept as text, and has to come back the same.
     assert_eq!(serde_json::from_value::<Adds>(json).unwrap(), said);
 }
+
+/// `scripts/plugins.test.ts` asks the type checker the same, so that it lets through what Sift draws and nothing else.
+#[test]
+fn what_it_takes_is_what_the_types_say() {
+    let cases: Vec<Value> = serde_json::from_str(include_str!("../../plugins/cases.json")).unwrap();
+    let every = [
+        Place::Panel,
+        Place::Brief,
+        Place::Comments,
+        Place::Log,
+        Place::List,
+        Place::Code,
+    ];
+    for c in cases {
+        let said = Adds::of_places(every.into(), &c["gives"].to_string());
+        assert_eq!(said.is_ok(), c["fits"] == true, "{}", c["why"]);
+    }
+}
