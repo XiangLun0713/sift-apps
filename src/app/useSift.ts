@@ -18,6 +18,8 @@ import { useHold } from '../shell/useHold';
 import { useShell } from '../shell/useShell';
 import { useSpaces } from '../spaces/useSpaces';
 import { TERMINAL } from '../terminal/place';
+import { inTheMiddle } from '../update/open';
+import { useUpdates } from '../update/useUpdates';
 import { useChecked } from './useChecked';
 import { useClaude } from './useClaude';
 import { useDrafting } from './useDrafting';
@@ -94,6 +96,14 @@ export function useSift(choices: Choices, stored: StoredDrafts) {
   useLinks(config, moves, notices);
   const why = useWhy(rows, sheet, notices);
   const spaces = useSpaces(choices, notices, sheet);
+  const open = inTheMiddle({
+    undo: notices.outbox.label,
+    reply: threads.reply,
+    draft: review.draft,
+    // ⌘K is where you can ask for it.
+    sheet: sheet.panel !== null && sheet.panel !== 'search',
+  });
+  const updates = useUpdates(open, moves, notices);
   return {
     ...choices,
     look,
@@ -130,5 +140,6 @@ export function useSift(choices: Choices, stored: StoredDrafts) {
     github: why.github,
     why,
     spaces,
+    updates,
   };
 }

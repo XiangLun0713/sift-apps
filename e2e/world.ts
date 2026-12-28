@@ -13,6 +13,7 @@ import type {
   Pushed,
   Score,
   Suggestion,
+  Updates,
   Weighed,
 } from '../src/api';
 import type { Question } from '../src/api/questions';
@@ -191,6 +192,28 @@ export const world = {
     } as Here | null,
     /** Set by the made-up shell: what its last one writes by itself. */
     says: undefined as ((text: string) => void) | undefined,
+  },
+  /** `now` is what Sift knows. A look finds `finds`, unless it is offline. `came` is what the first start of another version gives. */
+  updates: {
+    now: {
+      version: '1.2',
+      by_itself: true,
+      beta: false,
+      has_beta: false,
+      looking: false,
+      loading: null,
+      ready: null,
+      before: null,
+      left: null,
+      problem: null,
+      looked_at: null,
+      next: null,
+      place: 'free',
+      folder: '/Applications',
+    } as Updates,
+    finds: null as string | null,
+    offline: null as string | null,
+    came: null as { version: string; newer: boolean } | null,
   },
   /** What there is to choose from. */
   repos: { repos: ['acme/web', 'globex/web', 'acme/secret', 'robin/notes'], more: false },

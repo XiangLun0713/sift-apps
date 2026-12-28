@@ -1,0 +1,44 @@
+/* Each step has a dot, and a line to the next one. */
+.way {
+  margin: 0;
+  padding: var(--space-6);
+  list-style: none;
+}
+.way li {
+  position: relative;
+  display: grid;
+  gap: var(--space-half);
+  padding: 0 0 var(--space-6) var(--space-6);
+  color: var(--dim);
+}
+.way li::before {
+  content: '';
+  position: absolute;
+  top: 0.35em;
+  left: 0;
+  width: 0.75em;
+  height: 0.75em;
+  box-sizing: border-box;
+  border: 2px solid var(--dim);
+  border-radius: var(--radius-round);
+  background: var(--src);
+}
+.way li:not(:last-child)::after {
+  content: '';
+  position: absolute;
+  top: 1.3em;
+  bottom: 0;
+  left: calc(0.375em - 0.5px);
+  width: 1px;
+  background: var(--line);
+}
+.way :is(.done, .now)::before {
+  background: var(--ink);
+  border-color: var(--ink);
+}
+.way .now b {
+  color: var(--ink);
+}
+[data-setting='Which versions'] button:disabled {
+  opacity: 0.5;
+}

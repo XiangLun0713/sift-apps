@@ -26,6 +26,7 @@ import { stack } from './stack';
 import { start } from './start/index';
 import { terminal } from './terminal';
 import { themes } from './themes';
+import { update } from './update';
 
 /**
  * One line for each feature. A feature itself imports from `feature.ts`, never from here, or neither could load.
@@ -58,6 +59,7 @@ export const FEATURES: Feature[] = [
   themes,
   news,
   report,
+  update,
   readingAids,
   service,
 ];

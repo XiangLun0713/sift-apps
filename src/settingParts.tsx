@@ -33,11 +33,12 @@ export const Switch = ({ name, on, disabled, onChange }: SwitchProps) => (
   />
 );
 
-type PickProps<T extends string> = { value: T; names: Record<T, string>; onPick(v: T): void };
-export const Pick = <T extends string>({ value, names, onPick }: PickProps<T>) => (
+/** `off` are the ones that cannot be chosen now. Say why beside it. */
+type PickProps<T extends string> = { value: T; names: Record<T, string>; off?: T[]; onPick(v: T): void };
+export const Pick = <T extends string>({ value, names, off, onPick }: PickProps<T>) => (
   <span className="seg">
     {(Object.keys(names) as T[]).map((k) => (
-      <button type="button" key={k} aria-pressed={value === k} onClick={() => onPick(k)}>
+      <button type="button" key={k} aria-pressed={value === k} disabled={off?.includes(k)} onClick={() => onPick(k)}>
         {names[k]}
       </button>
     ))}
