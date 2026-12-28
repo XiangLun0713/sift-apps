@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { api, type StoredDrafts } from './api';
 import { App } from './App';
+import { useEsc } from './app/useKeys';
 import { type Config, withOwner } from './config';
 import { Setup } from './Setup';
 import { loadDrafts } from './work';
@@ -19,6 +20,7 @@ const HELP = {
 
 /** Loads your choices and your drafts first. Without them nothing can be shown, or a draft could be written over. */
 export function Start() {
+  useEsc();
   const [config, setConfig] = useState<Config>();
   const [drafts, setDrafts] = useState<StoredDrafts>();
   const [error, setError] = useState<{ of: keyof typeof HELP; why: string }>();
