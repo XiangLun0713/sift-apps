@@ -52,6 +52,8 @@ for (const theme of ['light', 'dark'])
     }) => {
       const wrong = hear(page);
       await page.goto('/frame.html');
+      // The page can be loaded a moment before its links are drawn.
+      await expect(page.locator('#every a').first()).toBeVisible();
       const all = await page
         .locator('#every a')
         .evaluateAll((links) =>
