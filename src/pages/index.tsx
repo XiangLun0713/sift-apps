@@ -15,7 +15,7 @@ export const pages = feature({
       group: 'Experience',
       at: 1,
       finds: [
-        ['Theme', 'dark light colour'],
+        ['Theme', 'dark light colour system mac automatic'],
         ['Density', 'compact comfortable space closer lines'],
         ['Text size', 'font larger smaller'],
         ['Code size', 'font larger smaller'],

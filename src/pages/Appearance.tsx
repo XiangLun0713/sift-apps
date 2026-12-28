@@ -12,8 +12,8 @@ export const Appearance = ({ sift }: { sift: Sift }) => {
         <>
           <Row name="Theme">
             <Pick
-              value={look.theme}
-              names={{ dark: 'Dark', light: 'Light' }}
+              value={look.chosenTheme}
+              names={{ light: 'Light', dark: 'Dark', system: 'Same as this Mac' }}
               onPick={(theme) => look.setTheme(theme)}
             />
           </Row>
