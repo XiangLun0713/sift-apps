@@ -123,6 +123,8 @@ export function usePet({ queue, own, moves, look }: Sift) {
     shown && out
       ? {
           look: pets.pet,
+          others: pets.along,
+          design: pets.design,
           stays,
           count: unseen.length,
           says,

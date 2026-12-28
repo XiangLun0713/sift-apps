@@ -119,7 +119,7 @@ for (const [on, all] of Object.entries(FINDS))
 test('one setting of each old section does what it did, and is there after a restart', async ({ sift, page }) => {
   await sift.open();
   await sift.settings('Appearance');
-  await sift.brief.getByRole('button', { name: 'Light' }).click();
+  await sift.brief.getByRole('button', { name: 'Light', exact: true }).click();
   await sift.settings('Claude');
   await sift.brief.getByRole('button', { name: 'When I open it' }).click();
   await sift.settings('Comments');
@@ -141,7 +141,7 @@ test('one setting of each old section does what it did, and is there after a res
   await page.reload();
   await expect(names(sift).first()).toBeVisible();
   await sift.settings('Appearance');
-  await expect(sift.brief.getByRole('button', { name: 'Light' })).toHaveAttribute('aria-pressed', 'true');
+  await expect(sift.brief.getByRole('button', { name: 'Light', exact: true })).toHaveAttribute('aria-pressed', 'true');
   await sift.settings('Claude');
   await expect(sift.brief.getByRole('button', { name: 'When I open it' })).toHaveAttribute('aria-pressed', 'true');
   await sift.settings('Comments');

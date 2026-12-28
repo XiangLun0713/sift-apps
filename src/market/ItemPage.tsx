@@ -10,6 +10,7 @@ import { OwnersWords } from './Words';
 const WHERE = {
   plugins: 'It is off. Turn it on in Plugins',
   layouts: 'Choose it in Layout',
+  themes: 'Choose it in Appearance',
   pets: 'Choose it in Pet',
   workspaces: 'Choose it in Workspaces',
 };

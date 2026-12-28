@@ -18,6 +18,7 @@ import { reading } from './fake/reading';
 import { repos } from './fake/repos';
 import { search } from './fake/search';
 import { sift } from './fake/sift';
+import { solid } from './fake/solid';
 import { stack } from './fake/stack';
 import { talking } from './fake/talking';
 import { terminal } from './fake/terminal';
@@ -61,6 +62,7 @@ const PARTS: Part[] = [
   repos,
   search,
   sift,
+  solid,
   stack,
   talking,
   terminal,

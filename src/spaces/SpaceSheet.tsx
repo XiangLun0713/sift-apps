@@ -97,8 +97,8 @@ export function SpaceSheet({ sift, onClose }: { sift: Sift; onClose(): void }) {
     <Sheet name="Workspaces" className="ask lays spaces" onClose={onClose} onKeyDown={press}>
       <h3>Workspaces</h3>
       <p className="mid">
-        A workspace is a name for the way you work: the layout, the plugins, the sync times, the density and the pet.
-        What you change is kept in the one you are in. Sift never goes to another one by itself.
+        A workspace is a name for the way you work: the layout, the plugins, the sync times, the density, the looks and
+        the pet. What you change is kept in the one you are in. Sift never goes to another one by itself.
       </p>
       <div className="spacelist" ref={list}>
         {all.map((space) => (

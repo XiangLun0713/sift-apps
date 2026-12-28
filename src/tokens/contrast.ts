@@ -1,12 +1,12 @@
 /** A colour as a style file writes it: #rgb, #rgba, #rrggbb or #rrggbbaa. */
-type Rgba = [r: number, g: number, b: number, a: number];
-const read = (hex: string): Rgba => {
+export type Rgba = [r: number, g: number, b: number, a: number];
+export const read = (hex: string): Rgba => {
   const short = hex.length < 6;
   const at = (i: number) => (short ? hex.slice(1 + i, 2 + i).repeat(2) : hex.slice(1 + i * 2, 3 + i * 2));
   const [r, g, b, a] = [0, 1, 2, 3].map((i) => Number.parseInt(at(i) || 'ff', 16));
   return [r!, g!, b!, a! / 255];
 };
-const write = (rgb: number[]) => `#${rgb.map((n) => Math.round(n).toString(16).padStart(2, '0')).join('')}`;
+export const write = (rgb: number[]) => `#${rgb.map((n) => Math.round(n).toString(16).padStart(2, '0')).join('')}`;
 
 /** What you see when a see-through colour lies on a solid one. */
 export function over(top: string, ground: string): string {

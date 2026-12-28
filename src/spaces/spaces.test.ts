@@ -31,7 +31,20 @@ test('only these settings belong to a workspace, and none of them lets Sift do m
   // Not the repositories you allow, your account, the terminal, an AI service, the rules for risk or sending something.
   // Those are in `config.json`, of which a workspace changes only the sync times, or in settings that are not here.
   expect(KEYS.toSorted()).toEqual([
-    ...['density', 'off', 'only', 'order', 'panels', 'pet', 'pet.out', 'pets.kept', 'plugins', 'repo-layouts'],
+    ...[
+      'density',
+      'looks',
+      'off',
+      'only',
+      'order',
+      'panels',
+      'pet',
+      'pet.out',
+      'pets.along',
+      'pets.kept',
+      'plugins',
+      'repo-layouts',
+    ],
   ]);
 });
 
@@ -106,6 +119,21 @@ test('pets are in every workspace, and which one you have is not', () => {
   expect(load('pets.kept')).toEqual({ own: [pet], id: 9 });
 });
 
+test('looks are in every workspace, and which two you have is not', () => {
+  const sea = { id: 'own-sea', name: 'Sea', for: 'dark', colours: {} };
+  night();
+  store('looks', { own: [sea], light: 'kopi', dark: 'own-sea' });
+  expect(raw('looks')).toEqual({ own: [sea], light: 'sift-light', dark: 'sift-dark' });
+  expect(load('looks')).toEqual({ own: [sea], light: 'kopi', dark: 'own-sea' });
+});
+
+test('looks that cannot be read, or are for the wrong time of day, are left out', () => {
+  const c = JSON.parse(Buffer.from(toCode(space).slice(START.length), 'base64').toString()).c as string[];
+  expect(fromCode(code({ n: 'N', c }))?.looks).toEqual(space.looks);
+  for (const bad of [c.toReversed(), [c[0]], [c[0], 'theme1-x'], [1, 2], 'theme1-x'])
+    expect(fromCode(code({ n: 'N', d: 'compact', c: bad }))).toEqual({ name: 'N', density: 'compact' });
+});
+
 test('one that cannot be read gives Usual, and one that is taken away can come back', () => {
   kept.set('sift.spaces', '{"at":"n","all":[{"id":"n"},7]}');
   expect(index()).toEqual({ at: USUAL, all: [], unsaved: null });
@@ -147,6 +175,10 @@ const space: Shared = {
   plugins: { on: ['One', 'sift/Tagging'], off: ['panels/pictures'], order: ['plugins/One', 'panels/log'] },
   sync: { quick, week: weekOf(quick), away: 60 },
   density: 'compact',
+  looks: {
+    light: { name: 'Sift light', for: 'light', colours: {} },
+    dark: { name: 'Sea', for: 'dark', colours: { win: '#102030' }, room: 110 },
+  },
   pets: { shown: true, out: false, looks: [{ ...STARTERS[3]! }].map(({ id: _, ...look }) => look) },
 };
 const code = (x: unknown) => START + Buffer.from(JSON.stringify(x)).toString('base64');

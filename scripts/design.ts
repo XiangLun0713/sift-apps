@@ -9,7 +9,10 @@ import type { Source } from './rules';
 /** A part that this many files use is shared, so it needs a story. */
 const SHARED = 3;
 /** Shared parts that cannot stand alone, as `src/File.tsx Name`, and why. Nothing else may go without a story. */
-export const LEFT_OUT: Record<string, string> = {};
+export const LEFT_OUT: Record<string, string> = {
+  'src/pet/Cells.tsx Cells': 'the coloured cells inside a drawn pet, which has a story',
+  'src/pet/Part.tsx Part': 'the empty box around one part of a pet, which has a story',
+};
 
 /** The parts a file draws: names it imports from a .tsx file and writes as `<Name`. */
 function drawn({ path, text }: Source, files: Set<string>): string[] {

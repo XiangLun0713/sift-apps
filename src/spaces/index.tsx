@@ -12,7 +12,7 @@ export const spaces = feature({
     hasRoom && {
       name: 'Save as a workspace',
       group: 'panel',
-      also: 'preset mode layout plugins sync density pet',
+      also: 'preset mode layout plugins sync density looks themes pet',
       run: () => open('save'),
     },
     ...(many ? all : []).map(({ id, name }) => ({

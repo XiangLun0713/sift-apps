@@ -1,3 +1,4 @@
+import { isEmoji } from '../emoji';
 import { aboutKind, isKind, type Kind } from './kinds';
 import { svgFault } from './svg';
 
@@ -27,11 +28,6 @@ const HIDDEN = /(?![\t\u200c\u200d])[\p{Cc}\p{Cf}\p{Zl}\p{Zp}]/u;
 
 /** The folder of a name. Two names that look alike have the same one, so only one of them can be there. */
 export const folderOf = (name: string) => name.toLowerCase().replace(/[ -]+/g, '-').replace(/^-|-$/g, '');
-const signs = new Intl.Segmenter('en', { granularity: 'grapheme' });
-const isEmoji = (text: string) =>
-  text.length <= 16 &&
-  [...signs.segment(text)].length === 1 &&
-  /^(?:\p{Extended_Pictographic}|\p{Regional_Indicator}{2})/u.test(text);
 
 /** What is wrong with an item, in words for who made it, and the item itself once nothing is. */
 export function readItem({ kind, folder, files }: Raw): { item: Item | null; faults: string[] } {

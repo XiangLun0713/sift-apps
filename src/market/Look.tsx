@@ -3,22 +3,32 @@ import { keyed } from '../keyed';
 import { fromCode as toLayout } from '../panels/code';
 import { Holds } from '../panels/OwnLayouts';
 import { fromCode as toPet } from '../pet/code';
+import { cleanDesign, type Design } from '../pet/design';
 import { PetArt } from '../pet/PetArt';
+import { useSetting } from '../settings';
 import { fromCode as toSpace } from '../spaces/code';
 import { SpaceHolds } from '../spaces/SpaceHolds';
+import { fromCode as toTheme } from '../themes/code';
+import { LookPic } from '../themes/LookPic';
 import { differs } from './differs';
 import type { Item } from './item';
 import type { Kind } from './kinds';
 
+/** In the design you chose for your own. */
 const Pet = ({ code }: { code: string }) => {
+  const [design] = useSetting<Design>('pet.design', 'classic');
   const look = toPet(code);
-  return look && <PetArt look={look} />;
+  return look && <PetArt look={look} design={cleanDesign(design)} />;
 };
 const Layout = ({ code }: { code: string }) => {
   const layout = toLayout(code);
   return layout && <Holds layout={layout} />;
 };
 
+const Theme = ({ code }: { code: string }) => {
+  const look = toTheme(code);
+  return look && <LookPic look={look} />;
+};
 const Workspace = ({ code }: { code: string }) => {
   const space = toSpace(code);
   return space && <SpaceHolds space={space} />;
@@ -38,6 +48,11 @@ const LOOKS: Record<Kind, (text: string) => ReactNode> = {
   layouts: (text) => (
     <div className="itemlook lays">
       <Layout code={text} />
+    </div>
+  ),
+  themes: (text) => (
+    <div className="itemlook">
+      <Theme code={text} />
     </div>
   ),
   pets: (text) => (

@@ -2,6 +2,7 @@ import { type RefObject, useEffect, useRef, useState } from 'react';
 import { Copy } from '../own/Copy';
 import { Pick } from '../settingParts';
 import { fromCode, toCode } from './code';
+import type { Design } from './design';
 import { DrawGrid } from './DrawGrid';
 import { type Built, cleanName, type Look, PART_IDS, type PartId, PARTS, type Pet } from './look';
 import { PetArt } from './PetArt';
@@ -10,11 +11,15 @@ import type { Does } from './walk';
 import './maker.css';
 
 const TITLES: Record<PartId, string> = { ears: 'Ears', tail: 'Tail', coat: 'Coat', eyes: 'Eyes', wear: 'Wearing' };
-const SHOWS = { walk: 'Walk', sit: 'Sit', wave: 'Wave', sleep: 'Sleep', held: 'Pick up' } satisfies Partial<
-  Record<Does, string>
->;
+const CLASSIC = { walk: 'Walk', sit: 'Sit', wave: 'Wave', sleep: 'Sleep', held: 'Pick up' };
+/** What each design has a pose for. */
+const SHOWS: Record<Design, Partial<Record<Does, string>>> = {
+  classic: CLASSIC,
+  new: { ...CLASSIC, happy: 'Stroke', dizzy: 'Drop' },
+};
 
-function Parts({ look, onChange }: { look: Built & { name: string }; onChange(look: Look): void }) {
+type PartsProps = { look: Built & { name: string }; design: Design; onChange(look: Look): void };
+function Parts({ look, design, onChange }: PartsProps) {
   return (
     <>
       <h2>Main colour</h2>
@@ -59,7 +64,7 @@ function Parts({ look, onChange }: { look: Built & { name: string }; onChange(lo
               return (
                 <button type="button" key={which} aria-pressed={look[part] === which} onClick={() => onChange(with_)}>
                   <span className="petpic">
-                    <PetArt look={with_} />
+                    <PetArt look={with_} design={design} />
                   </span>
                   {name}
                 </button>
@@ -159,15 +164,17 @@ function Share({ pet, onAdd }: { pet: Pet; onAdd(look: Look): void }) {
 
 /** Where you design the pet you have now. Every change is kept at once. One that comes with Sift can only be copied. */
 export function PetMaker({ own }: { own: Pets }) {
-  const { pet, builtIn, change } = own;
-  const [does, setDoes] = useState<keyof typeof SHOWS>('walk');
+  const { pet, builtIn, change, design } = own;
+  const [does, setDoes] = useState<string>('walk');
+  const shows = SHOWS[design];
+  const shown = does in shows ? does : 'walk';
   /** The next pet shown is a copy that was just made. */
   const copied = useRef(false);
   return (
     <div className="petmaker" key={pet.id}>
       <div className="petshow">
-        <div data-does={does} data-way="right">
-          <PetArt look={pet} />
+        <div data-does={shown} data-way="right">
+          <PetArt look={pet} design={design} />
         </div>
         <div>
           {builtIn ? (
@@ -178,7 +185,7 @@ export function PetMaker({ own }: { own: Pets }) {
           ) : (
             <Name pet={pet} copied={copied} onChange={change} />
           )}
-          <Pick value={does} names={SHOWS} onPick={(v) => setDoes(v)} />
+          <Pick value={shown} names={shows} onPick={setDoes} />
           <div className="petasks">
             {builtIn ? (
               <button
@@ -214,7 +221,7 @@ export function PetMaker({ own }: { own: Pets }) {
           {pet.kind === 'drawn' ? (
             <DrawGrid cells={pet.cells} onChange={(cells) => change({ ...pet, cells })} />
           ) : (
-            <Parts look={pet} onChange={change} />
+            <Parts look={pet} design={design} onChange={change} />
           )}
         </>
       )}

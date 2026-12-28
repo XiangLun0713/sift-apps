@@ -107,7 +107,7 @@ test('a window that goes away in the middle of the jump lets it fall to the floo
   const all = until(
     born(room([LOW])),
     (b) => (b.does === 'air' && b.vy > -200 ? room([], { goal: 1 }) : room([LOW], { goal: 1 })),
-    (b) => b.does === 'sit' && b.y === SIZE.height,
+    (b) => b.does === 'dizzy' && b.y === SIZE.height,
   );
   expect(all.map((b) => b.does)).toContain('air');
   expect(all.at(-1)?.on).toBe('floor');

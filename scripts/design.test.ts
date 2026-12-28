@@ -73,9 +73,18 @@ test('a part is left out only by name, and only while that is needed', () => {
 });
 
 test('an address says the same after it was read', () => {
-  const at = { part: 'button', story: 'off', theme: 'light', density: 'compact', text: 18, width: 400 } as const;
-  expect(write(at)).toBe('#button/off&theme=light&density=compact&text=18&width=400');
+  const at = {
+    part: 'button',
+    story: 'off',
+    theme: 'light',
+    look: 'kopi',
+    room: 75,
+    density: 'compact',
+    text: 18,
+    width: 400,
+  } as const;
+  expect(write(at)).toBe('#button/off&theme=light&look=kopi&room=75&density=compact&text=18&width=400');
   expect(read(write(at))).toEqual(at);
   expect(write(read('#button'))).toBe('#button');
-  expect(read('#button&text=900&width=x')).toMatchObject({ text: 18, width: 720 });
+  expect(read('#button&text=900&width=x&room=1&look=<b>')).toMatchObject({ text: 18, width: 720, room: 75, look: '' });
 });

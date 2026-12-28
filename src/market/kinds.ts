@@ -1,6 +1,7 @@
 import { fromCode as toLayout } from '../panels/code';
 import { fromCode as toPet } from '../pet/code';
 import { fromCode as toSpace } from '../spaces/code';
+import { fromCode as toTheme } from '../themes/code';
 
 type About = {
   /** What the filter and one of them are called. */
@@ -21,6 +22,13 @@ export const KINDS = {
     file: 'code.txt',
     longestName: 40,
     named: (code) => toLayout(code)?.name ?? null,
+  },
+  themes: {
+    name: 'Looks',
+    one: 'look',
+    file: 'code.txt',
+    longestName: 40,
+    named: (code) => toTheme(code)?.name ?? null,
   },
   pets: { name: 'Pets', one: 'pet', file: 'code.txt', longestName: 16, named: (code) => toPet(code)?.name ?? null },
   workspaces: {

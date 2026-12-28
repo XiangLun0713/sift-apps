@@ -22,8 +22,13 @@ import {
 } from '../panels/layouts';
 import { SHIPPED } from '../panels/places';
 import { toCode as fromPet } from '../pet/code';
+import { cleanAlong } from '../pet/company';
 import { cleanKept, type Look, STARTERS } from '../pet/look';
 import { readAgain } from '../settings';
+import { BUILT } from '../themes/built';
+import { fromCode as toTheme, toCode as fromTheme } from '../themes/code';
+import { LONGEST_NAME as LONGEST_LOOK, type Look as Theme, plainLook } from '../themes/look';
+import { cleanLooks } from '../themes/store';
 import { type Times, toTimes } from '../times/times';
 import { pluginsIn, type Shared, toCode } from './code';
 import * as kept from './kept';
@@ -137,9 +142,15 @@ export function useSpaces({ config, chosen, onConfig }: Choices, { suggest, setP
       shared.plugins = { on: texts(get('plugins')), off: texts(get('off')), order: texts(get('order')) };
     if (holds('sync')) shared.sync = timesIn(id);
     if (holds('density')) shared.density = get('density') === 'compact' ? 'compact' : 'comfortable';
+    if (holds('looks')) {
+      const { own, light, dark } = cleanLooks(get('looks'));
+      const lookOf = (it: string) => plainLook([...BUILT, ...own].find((l) => l.id === it)!);
+      shared.looks = { light: lookOf(light), dark: lookOf(dark) };
+    }
     if (holds('pets')) {
       const { own, id: pet } = cleanKept(get('pets.kept'));
-      const looks = [...STARTERS, ...own].filter((p) => p.id === pet);
+      const all = [...STARTERS, ...own];
+      const looks = [pet, ...cleanAlong(get('pets.along'), all)].flatMap((n) => all.find((p) => p.id === n) ?? []);
       shared.pets = { shown: get('pet') === true, out: get('pet.out') === true, looks };
     }
     return shared;
@@ -156,18 +167,47 @@ export function useSpaces({ config, chosen, onConfig }: Choices, { suggest, setP
     const { id } = has ?? (await shelf.add(free(layout.name, shelf.taken), code));
     return { at: id, own: {} };
   };
-  const withPet = async (look: Look | undefined) => {
-    if (!look) return { id: STARTERS[0]!.id };
-    const code = fromPet(look);
-    const builtIn = STARTERS.find((s) => fromPet(s) === code);
-    if (builtIn) return { id: builtIn.id };
+  /** The number of each pet, added when you do not have it. The first one is the one that speaks. */
+  const withPets = async (looks: Look[]) => {
     const shelf = shelfOf('pets')!;
-    const has = shelf.yours.find((m) => m.text === code);
-    return { id: Number((has ?? (await shelf.add(freeName(look.name, shelf.taken, 16), code))).id) };
+    // The shelf shows what was added only once Sift is drawn again, so this keeps count itself.
+    const taken = [...shelf.taken];
+    const has = new Map([
+      ...shelf.yours.map((m) => [m.text, Number(m.id)] as const),
+      ...STARTERS.map((s) => [fromPet(s), s.id] as const),
+    ]);
+    const ids: number[] = [];
+    for (const look of looks) {
+      const code = fromPet(look);
+      if (!has.has(code)) {
+        const added = await shelf.add(freeName(look.name, taken, 16), code);
+        taken.push(added.name);
+        has.set(code, Number(added.id));
+      }
+      ids.push(has.get(code)!);
+    }
+    const [id = STARTERS[0]!.id, ...along] = ids;
+    return { 'pets.kept': { id }, 'pets.along': along };
+  };
+  /** The same for both looks. Yours may have another name, and a picture that never came along. */
+  const withLooks = async (looks: NonNullable<Shared['looks']>) => {
+    const shelf = shelfOf('themes')!;
+    const taken = [...shelf.taken];
+    const ids: string[] = [];
+    for (const look of [looks.light, looks.dark]) {
+      const code = fromTheme(look);
+      const bare = (l: Theme) => fromTheme({ ...l, name: 'Look' });
+      const isSame = (l: Theme | null) => !!l && bare(l) === bare(look);
+      const has = BUILT.find((b) => isSame(plainLook(b))) ?? shelf.yours.find((m) => isSame(toTheme(m.text)));
+      const name = freeName(look.name, taken, LONGEST_LOOK);
+      ids.push((has ?? (await shelf.add(name, code))).id);
+      taken.push(name);
+    }
+    return { light: ids[0], dark: ids[1] };
   };
   /** Has a workspace hold what came from someone else. A plugin you do not have is left out, so that it can't come on later. */
   const fill = async (id: string, name: string, shared: Shared) => {
-    const { layout, plugins, sync, density, pets } = shared;
+    const { layout, plugins, sync, density, looks, pets } = shared;
     const there = await pluginsNow();
     const values: Record<string, unknown> = {};
     if (layout) {
@@ -179,8 +219,8 @@ export function useSpaces({ config, chosen, onConfig }: Choices, { suggest, setP
       Object.assign(values, { plugins: on.filter((p) => there.includes(p)), off, order, only: kept.limitsFor(id) });
     }
     if (density) values.density = density;
-    if (pets)
-      Object.assign(values, { pet: pets.shown, 'pet.out': pets.out, 'pets.kept': await withPet(pets.looks[0]) });
+    if (looks) values.looks = await withLooks(looks);
+    if (pets) Object.assign(values, { pet: pets.shown, 'pet.out': pets.out, ...(await withPets(pets.looks)) });
     const { all, at } = index();
     const had = at === id && kept.holderOf(id, 'sync');
     const space = { id, name, holds: PART_IDS.filter((p) => shared[p] !== undefined) };

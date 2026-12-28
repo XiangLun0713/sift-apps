@@ -6,6 +6,7 @@ const MADE_UP: PetNow = {
     ...{ name: 'Kopi', kind: 'parts', body: '#f0b445', mark: '#fff1cf' },
     ...{ ears: 'cat', tail: 'curl', coat: 'plain', eyes: 'dot', wear: 'none' },
   },
+  design: 'classic',
   stays: false,
   count: 0,
   says: 1,
@@ -134,6 +135,22 @@ test('it takes the mouse only while you are at it', async ({ sift }) => {
   await expect.poll(() => sift.calls('pet_takes')).toEqual([{ takes: true }, { takes: false }]);
 });
 
+test('its eyes follow the pointer over other apps', async ({ sift }) => {
+  await openDesk(sift, { ...MADE_UP, design: 'new', text: '', stays: true });
+  const looks = () => pet(sift).evaluate((e) => Number((e as HTMLElement).style.getPropertyValue('--look-x')));
+  await point(sift, 1400, 100);
+  await expect.poll(looks).toBeGreaterThan(0.5);
+  expect(await sift.calls('pet_takes')).toEqual([]);
+});
+
+test('it is stroked on the desktop, where its window hears no mouse', async ({ sift }) => {
+  await openDesk(sift, { ...MADE_UP, design: 'new', says: 0, text: '', stays: true });
+  const [x, y] = await middle(sift);
+  await point(sift, x + 200, y);
+  for (const by of [-20, 20, -20, 20, -20, 20]) await point(sift, x + by, y);
+  await expect(pet(sift)).toHaveAttribute('data-does', 'happy');
+});
+
 test('its words stay on the screen on both sides', async ({ sift, page }) => {
   await openDesk(sift, { ...MADE_UP, stays: true });
   const bubble = page.locator('.petbubble');
@@ -181,7 +198,19 @@ test('it speaks only on the screen with the pointer, and asks for the pointer on
   });
   await expect(words).toHaveText('kim needs your review of web #11.');
   await page.clock.runFor(1_000);
-  expect(await looks(sift)).toBeGreaterThan(asked + 5);
+  await point(sift, ...(await middle(sift)));
+  await expect.poll(() => lastTakes(sift)).toBe(true);
+});
+
+test('while the mouse lies still it asks for nothing, and a move is noticed at once', async ({ sift, page }) => {
+  await openDesk(sift, { ...MADE_UP, text: '', stays: true });
+  await point(sift, 700, 100);
+  await page.clock.runFor(1_000);
+  const asked = await looks(sift);
+  await page.clock.runFor(4_000);
+  expect((await looks(sift)) - asked).toBeLessThanOrEqual(2);
+  await point(sift, ...(await middle(sift)));
+  await expect.poll(() => lastTakes(sift)).toBe(true);
 });
 
 test('it hops once for what it says, and not again when the pointer comes back', async ({ sift, page }) => {

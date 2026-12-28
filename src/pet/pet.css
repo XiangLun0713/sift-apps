@@ -113,6 +113,20 @@
   white-space: nowrap;
 }
 
+.along {
+  padding: 0;
+  list-style: none;
+}
+.along .setrow > .petpic {
+  flex: none;
+}
+.along .petname {
+  flex: 1;
+}
+.bring + .pets {
+  margin-top: var(--space-2);
+}
+
 /* the pet itself. Its colours are its own, so they mean nothing about risk. */
 .pet {
   position: absolute;
@@ -120,6 +134,8 @@
   top: 0;
   width: 80px;
   height: 63px;
+  /* A layer of its own, so moving it draws nothing again. */
+  will-change: transform;
 }
 .pet > button {
   position: relative;
@@ -148,191 +164,4 @@
   line-height: 20px;
   text-align: center;
   font-variant-numeric: tabular-nums;
-}
-[data-does] svg,
-.petpic svg {
-  display: block;
-  width: 100%;
-  overflow: visible;
-}
-.zz {
-  display: none;
-  stroke: var(--ink);
-}
-.shut,
-.paw {
-  display: none;
-}
-.leg,
-.open {
-  transform-box: fill-box;
-}
-.leg {
-  transform-origin: 50% 0;
-}
-.open {
-  transform-origin: center;
-}
-.head {
-  transform-origin: 69px 48px;
-}
-.tail {
-  transform-origin: 20px 46px;
-}
-.all {
-  transform-origin: 48px 74px;
-}
-.trunk {
-  transform-origin: 45px 62px;
-}
-.paw {
-  transform-origin: 74px 58px;
-}
-[data-way='left'] svg {
-  transform: scaleX(-1);
-}
-[data-does='wave'] .paw,
-[data-does='sleep'] .shut,
-[data-does='sleep'][data-way='right'] .zz {
-  display: block;
-}
-[data-does='wave'] .paw {
-  transform: rotate(120deg);
-}
-[data-does='wave'] .head {
-  transform: rotate(-5deg);
-}
-[data-does='sleep'] .all {
-  transform: translateY(11px);
-}
-[data-does='sleep'] .leg {
-  transform: scaleY(0.35);
-}
-[data-does='sleep'] .head {
-  transform: translate(2px, 7px) rotate(5deg);
-}
-[data-does='sleep'] .open {
-  display: none;
-}
-[data-does='held'] .all {
-  transform-origin: 69px 10px;
-}
-:is([data-does='air'], [data-does='held']) .leg.a {
-  transform: rotate(-24deg);
-}
-:is([data-does='air'], [data-does='held']) .leg.b {
-  transform: rotate(26deg);
-}
-
-/* All that moves is in here, so with less motion the pet stands still. */
-@media (prefers-reduced-motion: no-preference) {
-  [data-does] .tail {
-    animation: pet-tail 1.6s ease-in-out infinite alternate;
-  }
-  [data-does] .open {
-    animation: pet-blink 4.5s infinite;
-  }
-  [data-does='sit'] .all {
-    animation: pet-breathe 2.4s ease-in-out infinite alternate;
-  }
-  [data-does='sleep'] .trunk {
-    animation: pet-breathe 2s ease-in-out infinite alternate;
-  }
-  [data-does='sleep'] .zz {
-    animation: pet-doze 2.2s infinite;
-  }
-  [data-does='held'] .all {
-    animation: pet-swing 0.5s ease-in-out infinite alternate;
-  }
-  [data-does='held'] .leg {
-    animation: pet-leg 0.24s infinite alternate;
-  }
-  [data-does='walk'] :is(.head, .dbody) {
-    animation: pet-bob 0.46s ease-in-out infinite alternate;
-  }
-  [data-does='wave'] .paw {
-    animation: pet-wave 0.3s ease-in-out infinite alternate;
-  }
-  [data-does='wave'] .cells .all {
-    animation: pet-rock 0.4s ease-in-out infinite alternate;
-  }
-  [data-does='walk'] .leg.a {
-    animation: pet-leg 0.46s ease-in-out infinite alternate;
-  }
-  [data-does='walk'] .leg.b {
-    animation: pet-leg 0.46s ease-in-out infinite alternate-reverse;
-  }
-}
-@keyframes pet-tail {
-  from {
-    transform: rotate(-9deg);
-  }
-  to {
-    transform: rotate(11deg);
-  }
-}
-@keyframes pet-blink {
-  0%,
-  94%,
-  100% {
-    transform: none;
-  }
-  97% {
-    transform: scaleY(0.1);
-  }
-}
-@keyframes pet-leg {
-  from {
-    transform: rotate(26deg);
-  }
-  to {
-    transform: rotate(-26deg);
-  }
-}
-@keyframes pet-bob {
-  to {
-    transform: translateY(2.5px) rotate(1.5deg);
-  }
-}
-@keyframes pet-breathe {
-  to {
-    transform: scaleY(0.965);
-  }
-}
-@keyframes pet-wave {
-  from {
-    transform: rotate(95deg);
-  }
-  to {
-    transform: rotate(145deg);
-  }
-}
-@keyframes pet-rock {
-  from {
-    transform: rotate(-7deg);
-  }
-  to {
-    transform: rotate(5deg);
-  }
-}
-@keyframes pet-doze {
-  from {
-    opacity: 0;
-    transform: translate(-4px, 6px);
-  }
-  50% {
-    opacity: 1;
-  }
-  to {
-    opacity: 0;
-    transform: translate(5px, -7px);
-  }
-}
-@keyframes pet-swing {
-  from {
-    transform: rotate(9deg);
-  }
-  to {
-    transform: rotate(-9deg);
-  }
 }

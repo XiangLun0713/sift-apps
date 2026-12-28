@@ -18,6 +18,7 @@
     "tokens": "bun scripts/tokens.ts",
     "design": "bun scripts/design.ts",
     "prepare": "git config core.hooksPath .githooks || true",
+    "pets": "bun scripts/pets.ts",
     "pictures": "bun scripts/ui.ts build && bun scripts/pictures/take.ts"
   },
   "dependencies": {

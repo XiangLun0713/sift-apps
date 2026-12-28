@@ -7,7 +7,7 @@ const MADE_UP: PetNow = {
     ...{ ears: 'cat', tail: 'curl', coat: 'plain', eyes: 'dot', wear: 'none' },
   },
   ...{ stays: false, count: 0, says: 0, text: '', opens: false },
-  ...{ theme: 'dark', size: 13, everywhere: true, windows: true },
+  ...{ theme: 'dark', size: 13, everywhere: true, windows: true, design: 'classic' },
 };
 /** The screen is 1512 by 945. */
 const FLOOR = 945;
@@ -96,7 +96,8 @@ test('inside a window it is half see-through and gets out of the way of the poin
   const before = await feet(sift);
   await point(sift, before.x - 20, 870);
   await sift.page.clock.runFor(1_000);
-  expect((await feet(sift)).x).toBeGreaterThan(before.x + 60);
+  // WebKit moves it by its own clock, which can be a little behind this one.
+  await expect.poll(async () => (await feet(sift)).x).toBeGreaterThan(before.x + 60);
   expect(await sift.calls('pet_takes')).toEqual([]);
 });
 
@@ -196,4 +197,87 @@ test('you choose where it walks, and Sift remembers that', async ({ sift, page }
   await expect.poll(async () => (await told())?.windows).toBe(false);
   await page.reload();
   await expect.poll(async () => (await told())?.windows).toBe(false);
+});
+
+/** With these dice it walks at every chance. */
+const WALKS = 0.5;
+test('while it walks, its place is written once and not for each step', async ({ sift, page }) => {
+  await openDesk(sift, {}, {}, WALKS);
+  await page.clock.runFor(1_000);
+  await expect(pet(sift)).toHaveAttribute('data-does', 'walk');
+  await pet(sift).evaluate((e) => {
+    const seen = { n: 0 };
+    Object.assign(window, { seen });
+    new MutationObserver((all) => {
+      seen.n += all.length;
+    }).observe(e, { attributes: true, subtree: true });
+  });
+  const from = await feet(sift);
+  await page.clock.runFor(3_000);
+  await expect.poll(async () => (await feet(sift)).x - from.x).toBeGreaterThan(100);
+  expect(await page.evaluate(() => (window as unknown as { seen: { n: number } }).seen.n)).toBe(0);
+  // WebKit moves a box by itself. A picture, or a part of one, it works out again for each step.
+  const moving = await pet(sift).evaluate((e) =>
+    e.getAnimations({ subtree: true }).map((a) => {
+      const { target } = a.effect as KeyframeEffect;
+      return target instanceof HTMLElement ? 'a box' : 'a picture';
+    }),
+  );
+  expect(moving.length).toBeGreaterThan(5);
+  expect(new Set(moving)).toEqual(new Set(['a box']));
+});
+
+test('in both designs every move is that of a box, whatever it does', async ({ sift, page }) => {
+  for (const design of ['classic', 'new']) {
+    const now = { ...MADE_UP, design, stays: true };
+    if (design === 'classic') await openDesk(sift, {}, now as PetNow);
+    else await page.evaluate((then) => window.__fake.fire('pet', then), now);
+    await expect(pet(sift).locator('.classic')).toHaveCount(design === 'classic' ? 1 : 0);
+    const pictures = await pet(sift).evaluate((e) =>
+      ['walk', 'sit', 'yawn', 'sleep', 'wake', 'wave', 'happy', 'air', 'land', 'dizzy', 'held'].filter((does) => {
+        e.dataset.does = does;
+        const all = e.getAnimations({ subtree: true }).map((a) => (a.effect as KeyframeEffect).target);
+        // Without a layer from the start, WebKit works out each step itself.
+        return all.some((el) => !(el instanceof HTMLElement) || getComputedStyle(el).willChange !== 'transform');
+      }),
+    );
+    expect(pictures).toEqual([]);
+  }
+});
+
+test('the eyes of one that walks past a still pointer stay on it, and macOS is not asked again', async ({
+  sift,
+  page,
+}) => {
+  await openDesk(sift, {}, { design: 'new' }, WALKS);
+  await point(sift, 200, FLOOR - 200);
+  await page.clock.runFor(1_000);
+  const eyes = () => pet(sift).evaluate((e) => Number((e as HTMLElement).style.getPropertyValue('--look-x')));
+  expect(await eyes()).toBeGreaterThan(0);
+  const asked = (await sift.calls('pet_pointer')).length;
+  for (let n = 0; n < 80 && (await feet(sift)).x < 220; n++) await page.clock.runFor(100);
+  await page.clock.runFor(300);
+  await expect.poll(eyes).toBeLessThan(0);
+  expect((await sift.calls('pet_pointer')).length - asked).toBeLessThan(4);
+});
+
+test('words that come while it walks stop it where it is seen', async ({ sift, page }) => {
+  await openDesk(sift, {}, {}, WALKS);
+  await page.clock.runFor(3_000);
+  await expect(pet(sift)).toHaveAttribute('data-does', 'walk');
+  const { x } = await feet(sift);
+  expect(x).toBeGreaterThan(60);
+  await page.evaluate((now) => window.__fake.fire('pet', now), { ...MADE_UP, text: 'kim needs your review.' });
+  await expect(pet(sift).getByRole('status')).toBeVisible();
+  await page.clock.runFor(200);
+  expect(Math.abs((await feet(sift)).x - x)).toBeLessThan(15);
+});
+
+test('one that walked under a still pointer leaves the next press to the app below', async ({ sift, page }) => {
+  await openDesk(sift, {}, {}, WALKS);
+  await point(sift, 200, FLOOR - 30);
+  for (let n = 0; n < 60 && (await feet(sift)).x < 150; n++) await page.clock.runFor(100);
+  await point(sift, 203, FLOOR - 30);
+  await page.clock.runFor(200);
+  expect(await sift.calls('pet_takes')).toEqual([]);
 });

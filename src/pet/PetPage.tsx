@@ -3,6 +3,7 @@ import { keyLabel } from '../keys';
 import { Newer, ToMarket } from '../market/open';
 import { useOrigin } from '../market/store';
 import { Pick, Row, Switch } from '../settingParts';
+import { MorePets } from './MorePets';
 import { type Kind, KINDS, LEVELS } from './news';
 import { PetArt } from './PetArt';
 import { type PetState, PLACES } from './usePet';
@@ -46,6 +47,13 @@ export function PetPage({ sift, own }: { sift: Sift; own: PetState }) {
         <Row name="Its window" note="Or drag it by its name. It floats where a column has no room" wide>
           <Pick value={own.spot.place} names={PLACES} onPick={(place) => own.setSpot({ place, x: null, y: null })} />
         </Row>
+        <Row name="New design" note="Redrawn pets that watch your pointer and like to be stroked">
+          <Switch
+            name="New design"
+            on={own.pets.design === 'new'}
+            onChange={(on) => own.pets.setDesign(on ? 'new' : 'classic')}
+          />
+        </Row>
         <Row name="Movement" wide>
           <Pick
             value={own.stays ? 'stays' : 'walks'}
@@ -59,7 +67,7 @@ export function PetPage({ sift, own }: { sift: Sift; own: PetState }) {
         {own.pets.pets.map((p) => (
           <button type="button" key={p.id} aria-pressed={p.id === own.pets.pet.id} onClick={() => own.pets.pick(p.id)}>
             <span className="petpic">
-              <PetArt look={p} />
+              <PetArt look={p} design={own.pets.design} />
             </span>
             <span className="petname">{p.name}</span>
           </button>
@@ -72,6 +80,7 @@ export function PetPage({ sift, own }: { sift: Sift; own: PetState }) {
       {origin && <p className="mid">{pet.name} is from the marketplace.</p>}
       <Newer sift={sift} kind="pets" id={pet.id} />
       <ToMarket sift={sift} kind="pets" />
+      <MorePets own={own.pets} />
       <h2>What it tells you</h2>
       <p className="mid">Speak is a sentence. Count is a number on the pet, until you ask what changed.</p>
       <div className="petset">

@@ -2,9 +2,13 @@ import { invoke } from '@tauri-apps/api/core';
 
 /** What you can ask a pet on the desktop. The main window answers. */
 export type PetAsk = 'tell' | 'open' | 'hush' | 'home';
-/** All that a pet on the desktop is told. `look` is checked again there. */
+/** All that the pets on the desktop are told. `look` and `others` are checked again there. */
 export type PetNow = {
+  /** The first one, which speaks. */
   look: unknown;
+  /** Up to three more, which never do. */
+  others?: unknown[];
+  design: 'classic' | 'new';
   stays: boolean;
   count: number;
   says: number;
@@ -32,8 +36,8 @@ export const pet = {
   /** Lets it out, or changes it. Without one it leaves the desktop. */
   setPet: (pet: PetNow | null) => invoke<void>('set_pet', { pet }),
   petNow: () => invoke<PetNow | null>('pet_now'),
-  /** Null when it is over another screen, where another window of the pet looks after it. */
-  petPointer: () => invoke<[x: number, y: number, pressed?: boolean] | null>('pet_pointer'),
+  /** With `waits` the answer comes once the mouse was used, or after some seconds. Null when it is over another screen, where another window of the pet looks after it. */
+  petPointer: (waits: boolean) => invoke<[x: number, y: number, pressed?: boolean] | null>('pet_pointer', { waits }),
   /** Null while it may not walk on windows. */
   petGround: () => invoke<PetGround | null>('pet_ground'),
   petTakes: (takes: boolean) => invoke<void>('pet_takes', { takes }),

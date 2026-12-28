@@ -54,6 +54,7 @@ const FEATURES: &[Feature] = &[
     crate::plugins::FEATURE,
     crate::repos::FEATURE,
     crate::setup::FEATURE,
+    crate::solid::FEATURE,
     crate::stacks::FEATURE,
     terminal::FEATURE,
     terminal::page::FEATURE,

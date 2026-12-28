@@ -217,6 +217,7 @@ mod tests {
         "terminal_end",
         "terminal_pass",
         "weighed",
+        "wants_solid",
     ];
 
     fn args(command: &str, repo: &str) -> Value {

@@ -19,6 +19,7 @@ import { reading } from './api/reading';
 import { repos } from './api/repos';
 import { search } from './api/search';
 import { sift } from './api/sift';
+import { solid } from './api/solid';
 import { stack } from './api/stack';
 import { talking } from './api/talking';
 import { terminal } from './api/terminal';
@@ -70,6 +71,7 @@ export const api = {
   ...repos,
   ...search,
   ...sift,
+  ...solid,
   ...stack,
   ...talking,
   ...terminal,

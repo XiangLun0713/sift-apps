@@ -59,7 +59,7 @@ test('an item is read as it is', () => {
 
 test('what is wrong with an item is said, and it is not shown', () => {
   for (const [raw, says] of [
-    [{ ...good(), kind: 'themes' }, 'no kind called'],
+    [{ ...good(), kind: 'icons' }, 'no kind called'],
     [{ ...good(), kind: 'constructor' }, 'no kind called'],
     [{ ...good(), folder: 'other' }, 'is count-files'],
     [good({ 'item.json': '[]' }), 'The name needs'],

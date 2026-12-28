@@ -8,6 +8,22 @@ export const LET_GO: Taking = { at: [0, 0], over: false, takes: false, back: 0 }
 /** Longer than a hop, and too short to walk away and return. */
 const HOP = 10;
 
+/** How often it looks where the pointer is. Often enough to be ready before you press. */
+export const LOOKS = 80;
+/** Far away it looks less often, because each look wakes all of Sift. But always before the pointer can be there. */
+export const FAR = 250;
+/** Pixels in a millisecond. Hardly anyone moves a pointer faster. */
+const FASTEST = 5;
+/** The same while the pointer moves this near to it, in pixels, so that a quick press is not too early. */
+const SOON = 20;
+const NEAR = 120;
+
+/** How long it can wait until the next look, for a pointer this far away. */
+export const nextLook = (far: number, moves: boolean, pressed: boolean) => {
+  if (moves && far < NEAR) return SOON;
+  return pressed ? LOOKS : Math.min(FAR, Math.max(LOOKS, far / FASTEST));
+};
+
 /** What it sees at one look. `speaks` is whether its words show, and then it stands still. */
 export type Seen = { at: Point; over: boolean; pressed: boolean; speaks: boolean };
 
