@@ -12,6 +12,7 @@ use std::{
 };
 use tauri::{AppHandle, Emitter, Manager};
 
+mod changed;
 mod proof;
 mod tools;
 

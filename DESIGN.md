@@ -2,13 +2,21 @@
 
 `bun run design` shows every part of Sift on one page, in light and dark, at every text size and in any width. `bun run design build` puts the same page in `dist-design/`, which opens without a server. The page shows the real parts and never a copy, and nothing of it is in the app.
 
+## How it should feel
+
+- One hand does a review: `↑` `↓` go through the PRs, `←` `→` through what to read, `A` approves. New keys are the first letter of what they do, and appear in `src/keys.ts`.
+- Colour means risk or status, nothing else. Serif text means Claude wrote it.
+- Nothing on screen moves when something slow arrives. Keep its place from the start.
+- Words are plain and short, in sentence case, in British English. No em dashes, exclamation marks or emoji. An error says what happened and what to do.
+- Everything works with the keyboard, in light and dark, and at every text size.
+
 ## Space
 
 A 4-point grid, with 8 as the usual step. The names are in `src/tokens/tokens.css`: `--space-1` is 4, `--space-2` is 8. `--space-half` is 2 and only for the inside of a small part, such as a key. Corners are 4, 8, 12 or fully round.
 
 Compact is a second set of values for these spaces, in `compact.tokens.json`, and nothing else. A part never asks which one is on. What can be pressed stays at least 24 by 24.
 
-Change a value in the JSON files of `src/tokens/`, then run `bun run tokens`. `bun run check` refuses a new space, corner, text size, time or colour that has no name.
+A style uses these names, never a size or colour of its own. Change a value in the JSON files of `src/tokens/`, then run `bun run tokens`, which writes `tokens.css` and lowers the counts in `quality/styles.json`. `bun run check` refuses a new space, corner, text size, time or colour that has no name.
 
 ## Colour
 

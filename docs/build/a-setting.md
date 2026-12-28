@@ -1,0 +1,19 @@
+# Add a setting
+
+First say who reads it.
+
+| Read by                | Kept in                                    | Example                        |
+| ---------------------- | ------------------------------------------ | ------------------------------ |
+| Only the interface     | `useSetting` from `src/settings.ts`        | `density` in `src/app/useLook.ts` |
+| The Rust side too      | `Config` in `src-tauri/src/config.rs` and `src/config.ts` | `service`       |
+
+1. Give it a value for people who never touch it. That is today's behaviour, and off for anything that lets Sift do more.
+2. Draw it with `Row` and a control from `src/settingParts.tsx`, on the page it belongs to. `SettingPage` saves each change at once and says what went wrong.
+3. Add it to `finds` of that page, with other words for it, so ⌘K finds it. The name there is that of its `Row`.
+4. Does it belong to a way of working, such as a look or a layout? Then it is one line in `PARTS` and one in `STARTS` in `src/spaces/parts.ts`. Never what lets Sift do more, such as repositories, an account or an AI service. A test names each setting that is there.
+
+`src/pages/Appearance.tsx` shows most kinds of control.
+
+## A page of its own
+
+A feature brings its page in `pages`: an `id`, a name, a group and its place `at` in the group. `brief` is the middle column and `code` the right one. `src/links/feature.tsx` has both. The test in `e2e/settings.spec.ts` lists every page, so add yours there.
