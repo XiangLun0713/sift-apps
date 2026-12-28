@@ -222,6 +222,7 @@ mod tests {
         "terminal_pass",
         "weighed",
         "wants_solid",
+        "who_does_what",
     ];
 
     fn args(command: &str, repo: &str) -> Value {

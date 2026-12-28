@@ -1,6 +1,7 @@
 //! Sift itself: its state, its settings and what it opens.
 
 use crate::{
+    ai,
     app::{Shared, Shell, config, config_file, log, test_alert_now},
     browser,
     claude::Reader,
@@ -24,7 +25,8 @@ feature![
     check_now,
     browse,
     test_alert,
-    set_at_login
+    set_at_login,
+    who_does_what
 ];
 
 #[derive(Serialize)]
@@ -56,6 +58,11 @@ fn status(app: AppHandle, shell: State<'_, Shared>, store: State<'_, Store>) -> 
             .load(std::sync::atomic::Ordering::SeqCst),
         at_login: app.autolaunch().is_enabled().unwrap_or(false),
     }
+}
+
+#[tauri::command]
+fn who_does_what() -> Vec<ai::Does> {
+    ai::who_does_what()
 }
 
 #[tauri::command(async)]

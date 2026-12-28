@@ -8,8 +8,10 @@ use std::{
     sync::{Mutex, MutexGuard},
 };
 
+mod changes;
 mod doors;
 mod permissions;
+pub use changes::Change;
 pub use doors::{Comment, Door, Suggestion};
 pub use permissions::{Answer, Permission};
 
@@ -52,6 +54,7 @@ impl Store {
         db.execute_batch(crate::weigh::TABLE)?;
         db.execute_batch(doors::TABLES)?;
         db.execute_batch(permissions::TABLE)?;
+        db.execute_batch(changes::TABLES)?;
         // Answers were once stored under the repository's name, which can change.
         for kind in ["brief:1:", "check:1:"] {
             db.execute(
@@ -179,6 +182,7 @@ impl Store {
             "delete from doc where used < unixepoch() - ? * 86400",
             "delete from suggestion where at < unixepoch() - ? * 86400",
             "delete from permission where at < unixepoch() - ? * 86400",
+            "delete from change where at < unixepoch() - ? * 86400",
         ] {
             let _ = self.db().execute(old, [days]);
         }

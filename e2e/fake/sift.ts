@@ -18,6 +18,7 @@ export const sift: Part = (world) => {
     browse: () => null,
     test_alert: () => null,
     set_at_login: () => null,
+    who_does_what: () => world.does.map(([work, model]) => ({ work, model })),
     set_waiting: () => null,
   };
 };

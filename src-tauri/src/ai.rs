@@ -2,6 +2,7 @@
 //! service so far, and all that is its own is in `claude.rs`.
 
 use crate::config::{Config, Reading, voiced};
+use serde::Serialize;
 use serde_json::Value;
 use std::{
     path::{Path, PathBuf},
@@ -15,7 +16,7 @@ mod locks;
 pub mod testing;
 
 /// What kind of work a question is. The service picks its model and effort from this.
-#[derive(Clone, Copy, Debug, PartialEq)]
+#[derive(Clone, Copy, Debug, PartialEq, Serialize)]
 pub enum Work {
     /// Say what a change is, and what is left to do on it.
     Read,
@@ -38,6 +39,20 @@ pub enum Work {
     /// Answer plain questions about a change, for the fixed rules that judge its risk.
     Weigh,
 }
+
+/// Every kind, for the page that says what is asked.
+const ALL: [Work; 10] = [
+    Work::Read,
+    Work::Find,
+    Work::Describe,
+    Work::Check,
+    Work::Question,
+    Work::Draft,
+    Work::Verify,
+    Work::Word,
+    Work::Learn,
+    Work::Weigh,
+];
 
 /// What a service can see besides the question.
 #[derive(Clone, Copy)]
@@ -70,6 +85,8 @@ struct Can {
 trait Service {
     fn name(&self) -> &'static str;
     fn can(&self) -> Can;
+    /// What it calls the model that does this.
+    fn model(&self, work: Work) -> &'static str;
     /// Gives `{ said, usd }`: the answer in its form, and the cost where it is known.
     fn answer(&self, question: &Question) -> Result<Value, String>;
     /// What its stored answers start with, so that no service is taken for another.
@@ -85,6 +102,21 @@ fn service() -> impl Service {
 /// The key under which an answer of the service in use is stored.
 pub fn shelf(key: String) -> String {
     format!("{}{key}", service().shelf())
+}
+
+#[derive(Serialize)]
+pub struct Does {
+    work: Work,
+    model: &'static str,
+}
+/// Which model of the service in use does what. Nothing is asked for this.
+pub fn who_does_what() -> Vec<Does> {
+    let service = service();
+    ALL.map(|work| Does {
+        work,
+        model: service.model(work),
+    })
+    .into()
 }
 
 static SETTINGS: OnceLock<PathBuf> = OnceLock::new();
@@ -158,9 +190,22 @@ mod tests {
         fn can(&self) -> Can {
             Can { ..self.0 }
         }
+        fn model(&self, _: Work) -> &'static str {
+            "Another"
+        }
         fn answer(&self, _: &Question) -> Result<Value, String> {
             self.1.set(self.1.get() + 1);
             Ok(json!({ "said": {}, "usd": null }))
+        }
+    }
+
+    #[test]
+    fn the_settings_name_a_model_for_every_kind() {
+        let all = json!(who_does_what());
+        assert_eq!(all.as_array().unwrap().len(), ALL.len());
+        assert_eq!(all[0]["work"], "Read");
+        for does in all.as_array().unwrap() {
+            assert_ne!(does["model"], "", "{does}");
         }
     }
 

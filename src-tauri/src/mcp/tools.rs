@@ -1,7 +1,7 @@
-//! The four things an AI can do: see what is waiting, read one PR, hand in comments, and ask you to allow something.
-//! There is no fifth.
+//! The five things an AI can do: see what is waiting, ask what changed, read one PR, hand in comments, and ask you to
+//! allow something. There is no sixth.
 
-use super::proof;
+use super::{changed, proof};
 use crate::{
     claude,
     config::Config,
@@ -43,13 +43,20 @@ struct Tool {
     run: Run,
 }
 
-const TOOLS: [Tool; 4] = [
+const TOOLS: [Tool; 5] = [
     Tool {
         name: "whats_waiting",
         about: "The pull requests that wait for this person's review in Sift, and their own open ones.",
         input: || json!({ "type": "object", "properties": {}, "additionalProperties": false }),
         reads: true,
         run: waiting,
+    },
+    Tool {
+        name: "what_changed",
+        about: changed::ABOUT,
+        input: changed::input,
+        reads: true,
+        run: changed::changed,
     },
     Tool {
         name: "read_pull_request",
@@ -112,11 +119,15 @@ pub fn find(name: &str) -> Option<Run> {
     TOOLS.iter().find(|t| t.name == name).map(|t| t.run)
 }
 
-fn s(v: &Value) -> &str {
+pub fn s(v: &Value) -> &str {
     v.as_str().unwrap_or_default()
 }
 
 impl Guest<'_> {
+    pub fn may_see(&self, owner: &str, repo: &str) -> bool {
+        self.chosen.has(owner, repo) && (self.owners.iter()).any(|o| o.eq_ignore_ascii_case(owner))
+    }
+
     /// Your queue as Sift last saw it, without the PRs this AI may not see.
     fn queue(&self, which: &str) -> Vec<Value> {
         let all = self.store.get("queue");
@@ -129,8 +140,7 @@ impl Guest<'_> {
         (prs.into_iter())
             .filter(|pr| {
                 let at = PrRef::of(pr);
-                self.chosen.has(&at.owner, &at.repo)
-                    && (self.owners.iter()).any(|o| o.eq_ignore_ascii_case(&at.owner))
+                self.may_see(&at.owner, &at.repo)
             })
             .collect()
     }
