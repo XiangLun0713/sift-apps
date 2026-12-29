@@ -198,7 +198,7 @@ test('no key reaches a panel from a text box or a sheet', async ({ sift, page })
   await all();
   await sift.press('Escape');
   for (const [open, name] of [
-    ['?', 'Keys'],
+    ['?', 'Help'],
     ['Meta+k', 'Search'],
     ['f', /./],
   ] as const) {
@@ -271,7 +271,7 @@ test('the number is in the menu, in the help and in ⌘K, and works from there',
   await expect(menu.getByRole('menuitem', { name: /^Fold the left side/ }).locator('kbd')).toHaveText('⌘B');
   await menu.getByRole('menuitem', { name: /^Go to it/ }).click();
   await goes(page, COMMENTS);
-  await sift.press('?');
+  await sift.keys();
   await sift.type('⌥⌘B');
   await expect(sift.dialog('Keys').locator('li')).toContainText(['Fold or unfold']);
   await sift.press('Escape');

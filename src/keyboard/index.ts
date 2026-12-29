@@ -12,7 +12,7 @@ export const keyboard = feature({
       name: 'Keyboard',
       group: 'Experience',
       at: 3,
-      brief: () => createElement(KeyActions, { keys, onAll: () => sift.sheet.setPanel('help') }),
+      brief: () => createElement(KeyActions, { keys, onAll: () => sift.sheet.setPanel('keys') }),
       code: () => createElement(KeyBoard, { keys, busy: !!sift.sheet.panel }),
     },
   ],

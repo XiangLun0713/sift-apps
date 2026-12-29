@@ -4,7 +4,7 @@ import type { World } from './world';
 const says = (sift: Sift) => sift.page.getByRole('region', { name: 'Pet' }).getByRole('status');
 const played = (sift: Sift) => sift.page.evaluate(() => (window as unknown as { __played: string[] }).__played);
 /** Counts what is played, because nobody listens to a test. Shows the pet once the queue is there. */
-async function show(sift: Sift) {
+async function show(sift: Sift, change?: (w: World) => void) {
   await sift.page.addInitScript(() => {
     const all: string[] = [];
     (window as unknown as { __played: string[] }).__played = all;
@@ -13,7 +13,7 @@ async function show(sift: Sift) {
       return Promise.resolve();
     };
   });
-  await sift.open();
+  await sift.open(change);
   await expect(sift.brief.locator('h1')).toBeVisible();
   await sift.press('p');
   await expect(says(sift)).toBeVisible();
@@ -78,6 +78,17 @@ test('news it only counts makes no sound', async ({ sift, page }) => {
   await turnOn(sift);
   const kind = sift.brief.locator('.setrow', { hasText: 'Someone needs your review' });
   await kind.getByRole('button', { name: 'Count' }).click();
+  await sift.news(asked);
+  await expect(page.locator('.pet b')).toHaveText('1');
+  expect(await played(sift)).toEqual([]);
+});
+
+test('in an hour without checks the news is only counted, so that makes no sound either', async ({ sift, page }) => {
+  await show(sift, (w) => {
+    // Wednesday, the day of the made-up clock. With no hour left at all, checks would be off and not quiet.
+    w.settings.sync.week[2] = w.settings.sync.week[2]!.map(() => 0);
+  });
+  await turnOn(sift);
   await sift.news(asked);
   await expect(page.locator('.pet b')).toHaveText('1');
   expect(await played(sift)).toEqual([]);

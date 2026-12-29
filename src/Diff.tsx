@@ -1,5 +1,7 @@
 import { type ReactNode, useCallback, useMemo } from 'react';
 import { api } from './api';
+import { Levels } from './critical/Levels';
+import type { CriticalState } from './critical/useCritical';
 import { type Aids, File, NONE, type Spot } from './diff/File';
 import { Key } from './Key';
 import type { ChangedFile, Pr } from './model';
@@ -34,6 +36,8 @@ type Props = {
   map: ReactNode;
   aids: Aids;
   cursor: LineAt | null;
+  /** What opens the critical code first. Its plans are null where everything shows as always. */
+  first: Pick<CriticalState, 'plans' | 'level' | 'counts' | 'choose' | 'onOpen'>;
 };
 export const isShut = (
   pr: Pr,
@@ -43,11 +47,14 @@ export const isShut = (
   viewed: Props['viewed'],
   since: boolean,
   noted: boolean,
+  /** The rule says what is open in each file, so no file is folded for its kind. */
+  ruled: boolean,
 ) => {
   const k = `${pr.key}|${f.path}`;
   if (k in folds) return folds[k]!;
   if (noted) return false;
   if (viewed[k] || !f.patch) return true;
+  if (ruled) return false;
   if (since) return kindOf(f.path) === 'generated';
   if (stops.some((x) => x.path === f.path)) return false;
   if (pr.raw.reviewThreads.nodes.some((t) => !t.isResolved && t.path === f.path)) return false;
@@ -74,6 +81,7 @@ export function Diff({
   map,
   aids,
   cursor,
+  first,
 }: Props) {
   const threads = useMemo(() => Map.groupBy(pr.raw.reviewThreads.nodes, (t) => t.path), [pr.raw]);
   const placesBy = useMemo(() => Map.groupBy(stops, (x) => x.path), [stops]);
@@ -105,7 +113,7 @@ export function Diff({
   const files = (n: number) => `${n} ${n === 1 ? 'file' : 'files'}`;
   const flip = onWhole && (
     <button type="button" className="btn sm" onClick={onWhole}>
-      {whole ? 'Show less' : 'Show the whole diff'} <Key id="whole" />
+      {whole ? 'Show less' : 'Show the whole diff'} {!first.plans && <Key id="whole" />}
     </button>
   );
   const seen = pr.files.filter((f) => viewed[`${pr.key}|${f.path}`]).length;
@@ -131,6 +139,7 @@ export function Diff({
         </span>
       </div>
       {!since && <div className="mapbar">{map}</div>}
+      {first.plans && first.counts && <Levels level={first.level} counts={first.counts} onChoose={first.choose} />}
       {since && !shown.length && !since.gone.length && (
         <p className="mid" style={{ padding: 26 }}>
           Nothing in this PR has changed since your review. The push only brought in work from other branches.
@@ -143,7 +152,7 @@ export function Diff({
           file={f}
           index={i}
           shut={
-            isShut(pr, f, stops, folds, viewed, !!since, spotsBy.has(f.path)) &&
+            isShut(pr, f, stops, folds, viewed, !!since, spotsBy.has(f.path), !!first.plans) &&
             !(wanted && f.patch?.toLowerCase().includes(wanted))
           }
           viewed={!!viewed[`${pr.key}|${f.path}`]}
@@ -158,6 +167,8 @@ export function Diff({
           cursor={cursor?.path === f.path ? cursor : null}
           onFold={onFold}
           onViewed={onViewed}
+          plan={first.plans?.get(f.path)}
+          onOpen={first.onOpen}
         />
       ))}
       {since && since.gone.length > 0 && (

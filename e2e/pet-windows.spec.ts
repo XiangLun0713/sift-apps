@@ -1,4 +1,5 @@
 import type { PetGround, PetNow } from '../src/api';
+import { STYLE_IDS } from '../src/pet/design';
 import { expect, type Sift, test } from './sift';
 
 const MADE_UP: PetNow = {
@@ -6,7 +7,7 @@ const MADE_UP: PetNow = {
     ...{ name: 'Kopi', kind: 'parts', body: '#f0b445', mark: '#fff1cf' },
     ...{ ears: 'cat', tail: 'curl', coat: 'plain', eyes: 'dot', wear: 'none' },
   },
-  ...{ stays: false, count: 0, says: 0, text: '', opens: false },
+  ...{ stays: false, tells: [], by: 0, says: 0, text: '', opens: false },
   ...{ theme: 'dark', size: 13, everywhere: true, windows: true, design: 'classic' },
 };
 /** The screen is 1512 by 945. */
@@ -227,8 +228,8 @@ test('while it walks, its place is written once and not for each step', async ({
   expect(new Set(moving)).toEqual(new Set(['a box']));
 });
 
-test('in both designs every move is that of a box, whatever it does', async ({ sift, page }) => {
-  for (const design of ['classic', 'new']) {
+test('in every style each move is that of a box, whatever it does', async ({ sift, page }) => {
+  for (const design of STYLE_IDS) {
     const now = { ...MADE_UP, design, stays: true };
     if (design === 'classic') await openDesk(sift, {}, now as PetNow);
     else await page.evaluate((then) => window.__fake.fire('pet', then), now);

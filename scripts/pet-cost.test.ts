@@ -1,4 +1,5 @@
 import { expect, test } from 'bun:test';
+import { born, step } from '../src/pet/walk';
 import { partAt, PARTS, seconds, table, wanted } from './pet-cost';
 
 test('it reads how long a process has run', () => {
@@ -23,4 +24,14 @@ test('a folder can say which design its pets have and how many there are', () =>
   expect(wanted('../before')).toEqual({ folder: '../before', design: 'classic', count: 1 });
   expect(wanted('.#new')).toEqual({ folder: '.', design: 'new', count: 1 });
   expect(wanted('.#classic,4')).toEqual({ folder: '.', design: 'classic', count: 4 });
+});
+
+test('pets that wait for their turn sit and sleep too in the parts of those names', () => {
+  const room = { width: 1000, height: 600 };
+  const does = (name: string, waits: boolean) => {
+    const { dice, stays } = PARTS.find((p) => p.name === name)!;
+    return step(born(room), 0, 1, { ...room, waits }, stays, () => dice).does;
+  };
+  expect([false, true].map((waits) => does('sits', waits))).toEqual(['sit', 'sit']);
+  expect([false, true].map((waits) => does('sleeps', waits))).toEqual(['sleep', 'sleep']);
 });

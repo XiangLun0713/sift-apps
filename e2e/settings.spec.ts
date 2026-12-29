@@ -5,9 +5,9 @@ const names = (sift: Sift) => sift.page.locator('#rows .row');
 const title = (sift: Sift) => sift.brief.locator('h1');
 const setting = (sift: Sift, name: string) => sift.brief.locator(`[data-setting="${name}"]`);
 const PAGES = {
-  Experience: ['Appearance', 'Pet', 'Keyboard', "What's new"],
+  Experience: ['Appearance', 'Pet', 'Keyboard', "What's new", 'Updates'],
   Work: ['Repositories', 'Sync and alerts', 'Risk', 'Comments', 'Your judgement', 'Asked and given'],
-  Connections: ['Claude', 'AI sessions', 'Plugins', 'Marketplace', 'Terminal', 'Links'],
+  Connections: ['Claude', 'AI sessions', 'Plugins', 'Marketplace', 'Terminal', 'Links', 'Check Sift'],
 };
 
 test('every page opens from ⌘, in three groups, and ⌘, comes back to the last one', async ({ sift, page }) => {
@@ -28,10 +28,10 @@ test('every page opens from ⌘, in three groups, and ⌘, comes back to the las
   await page.reload();
   await expect(names(sift).first()).toBeVisible();
   await sift.press('Meta+,');
-  await expect(title(sift)).toHaveText('Links');
+  await expect(title(sift)).toHaveText('Check Sift');
   // Once more changes nothing, and Esc still knows the way back.
   await sift.press('Meta+,');
-  await expect(title(sift)).toHaveText('Links');
+  await expect(title(sift)).toHaveText('Check Sift');
   await sift.press('Escape');
   await expect(sift.actions).toBeVisible();
 });
@@ -40,9 +40,9 @@ test('the menu of macOS opens settings, also over a sheet', async ({ sift, page 
   await sift.open();
   await sift.pick('Tidy the docs');
   await sift.press('?');
-  await expect(sift.dialog('Keys')).toBeVisible();
+  await expect(sift.dialog('Help')).toBeVisible();
   await page.evaluate(() => window.__fake.fire('settings'));
-  await expect(sift.dialog('Keys')).toHaveCount(0);
+  await expect(sift.dialog('Help')).toHaveCount(0);
   await expect(title(sift)).toHaveText('Appearance');
   await sift.press('Escape');
   await expect(title(sift)).toHaveText('Tidy the docs');
@@ -77,6 +77,8 @@ const FINDS = {
     ['timetable', 'When Sift checks GitHub'],
     ['background', 'Out of sight'],
     ['notifications', 'Alerts for your own PRs'],
+    ['hear sooner', 'Hear sooner from GitHub'],
+    ['mailbox', 'Outlook rule'],
   ],
   Risk: [['high risk rules', 'What makes a change high risk']],
   Comments: [
@@ -286,18 +288,25 @@ test('an update takes away the yes to approving from a watch, and keeps the rest
 for (const size of [10, 13, 18])
   test(`nothing is cut off at the smallest window and text size ${size}`, async ({ sift, page }) => {
     await page.setViewportSize({ width: 1100, height: 640 });
+    await page.addInitScript((s) => localStorage.setItem('sift.text', String(s)), size);
     await sift.open((w) => {
       w.repos.repos = ['acme/a-repository-with-quite-a-long-name-in-it', ...w.repos.repos];
     });
-    await page.evaluate((s) => localStorage.setItem('sift.text', String(s)), size);
-    await page.reload();
     await expect(names(sift).first()).toBeVisible();
     for (const name of Object.values(PAGES).flat()) {
       await sift.settings(name);
       for (const column of ['#rows', '#brief', '#diff'])
         expect(
           await page.locator(column).evaluate((e) => e.scrollWidth - e.clientWidth),
-          `${name} in ${column} at ${size}`,
+          `${name} in ${column}`,
         ).toBeLessThanOrEqual(0);
     }
   });
+
+test('Space turns a switch on and off when you reached it with the keyboard', async ({ sift }) => {
+  await sift.open();
+  await sift.settings('Sync and alerts');
+  await sift.brief.getByRole('checkbox', { name: 'Start at login' }).focus();
+  await sift.press('Space');
+  await expect.poll(() => sift.calls('set_at_login')).toEqual([{ on: true }]);
+});

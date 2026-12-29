@@ -6,7 +6,7 @@ use ground::Ground;
 pub use screens::WINDOWS;
 use screens::{Places, Pointer};
 use serde::{Deserialize, Serialize};
-use serde_json::Value;
+use serde_json::{Value, json};
 use std::{
     collections::HashSet,
     sync::{Mutex, MutexGuard},
@@ -155,13 +155,17 @@ fn pet_takes(window: WebviewWindow, takes: bool) -> Result<(), String> {
         .map_err(|e| e.to_string())
 }
 
-/// Passes on what you asked the pet. The main window answers, and shows itself when there is a PR to see.
+/// Passes on what you asked, and which of the pets, by its place in the row. The main window answers, and shows itself
+/// when there is a PR to see.
 #[tauri::command(async)]
-fn ask_pet(app: AppHandle, ask: Ask) -> Result<(), String> {
+fn ask_pet(app: AppHandle, ask: Ask, who: usize) -> Result<(), String> {
+    if who >= others::most() {
+        return Err("There is no such pet".into());
+    }
     if matches!(ask, Ask::Open | Ask::Home) {
         reveal(&app);
     }
-    app.emit_to("main", "ask-pet", ask)
+    app.emit_to("main", "ask-pet", json!({ "ask": ask, "who": who }))
         .map_err(|e| e.to_string())
 }
 

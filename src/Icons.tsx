@@ -31,6 +31,11 @@ export const IdeaIcon = () => (
     <path d="M6 11.2c0-1.4-2-2.1-2-4.5a4 4 0 0 1 8 0c0 2.4-2 3.1-2 4.5zM6.4 13.6h3.2" />
   </Icon>
 );
+export const StackIcon = () => (
+  <Icon>
+    <path d="M8 2 14 5 8 8 2 5zM2.4 8.2 8 11l5.6-2.8M2.4 11.2 8 14l5.6-2.8" />
+  </Icon>
+);
 export const GearIcon = () => (
   <svg
     className="icon"
@@ -46,10 +51,10 @@ export const GearIcon = () => (
     <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-2.82 1.18V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0-1.18-2.82H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.6a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 2.82 1.18l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" />
   </svg>
 );
-export const KeysIcon = () => (
+export const HelpIcon = () => (
   <Icon>
-    <rect x="1.4" y="3.8" width="13.2" height="8.4" rx="1.8" />
-    <path d="M4.2 6.6h.01M6.7 6.6h.01M9.3 6.6h.01M11.8 6.6h.01M5.2 9.5h5.6" />
+    <circle cx="8" cy="8" r="6.4" />
+    <path d="M6.1 6.3a1.9 1.9 0 1 1 2.7 1.8c-.5.3-.8.6-.8 1.2M8 11.4h.01" />
   </Icon>
 );
 export const LayoutIcon = () => (
@@ -68,11 +73,6 @@ export const SearchIcon = () => (
   <Icon>
     <circle cx="7" cy="7" r="4.4" />
     <path d="M10.4 10.4 14 14" />
-  </Icon>
-);
-export const GripIcon = () => (
-  <Icon>
-    <path d="M6 4h.01M10 4h.01M6 8h.01M10 8h.01M6 12h.01M10 12h.01" strokeWidth="2" />
   </Icon>
 );
 export const MoreIcon = () => (

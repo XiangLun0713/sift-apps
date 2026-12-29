@@ -1,0 +1,62 @@
+.levels {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-2);
+  align-items: center;
+  min-width: 0;
+  margin: 0;
+  padding: var(--space-2) var(--space-3);
+  border: 0;
+  border-bottom: 1px solid var(--line);
+}
+.levels .seg {
+  flex-wrap: wrap;
+}
+.levels .seg button {
+  min-height: 24px;
+  font-variant-numeric: tabular-nums;
+}
+.hr.closedcode {
+  display: block;
+  width: 100%;
+  min-height: 24px;
+  color: var(--mid);
+  font-family: var(--sans);
+  text-align: left;
+  white-space: normal;
+}
+.hr.closedcode:hover {
+  --dim: var(--mid);
+  background: var(--sel);
+  color: var(--ink);
+}
+.hr.cant {
+  color: var(--med);
+  white-space: normal;
+}
+.hr.whyfirst {
+  margin: 0;
+  background: none;
+  font-family: var(--sans);
+  font-weight: 600;
+  color: var(--mid);
+}
+.holds .unopened {
+  font-weight: 400;
+  font-variant-numeric: tabular-nums;
+}
+.stacklayer {
+  display: block;
+  width: 100%;
+  padding: var(--space-3);
+  border-bottom: 1px solid var(--line);
+  color: var(--mid);
+  text-align: left;
+}
+.stacklayer:hover {
+  background: var(--hover);
+}
+.stacklayer b {
+  font-weight: 600;
+  color: var(--ink);
+}

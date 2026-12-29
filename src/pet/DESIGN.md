@@ -2,19 +2,31 @@
 
 Read this before you change how a pet looks or moves. `AGENTS.md` holds the rules for all of Sift.
 
-## Two designs
+## Five styles
 
-| Design    | Who gets it                               | Drawing                       | Pose and movement       |
-| --------- | ----------------------------------------- | ----------------------------- | ----------------------- |
-| `classic` | Everyone, until they choose the other one | `ClassicArt.tsx`              | `classic.css`           |
-| `new`     | Whoever turns on "New design"             | `PetArt.tsx`, `PetParts.tsx`  | `pose.css`, `moves.css` |
+| Style     | On screen | Drawing                                                | Pose and movement                     |
+| --------- | --------- | ------------------------------------------------------ | ------------------------------------- |
+| `classic` | Classic   | `ClassicArt.tsx`                                       | `classic.css`                         |
+| `new`     | Flat      | `PetParts.tsx`, with the brush `new` in `brush.tsx`    | `pose.css`, `moves.css`               |
+| `ink`     | Ink       | The same shapes with the brush `ink`                   | The same                              |
+| `clay`    | Clay      | The same shapes with the brush `clay`                  | The same                              |
+| `pixels`  | Pixels    | `PixelArt.tsx`, from the rows of letters in `sprites.ts` | `pixels.css`, on top of the other two |
 
+- A pet of your own keeps its style as `style`. One without it, and every built-in pet, has the style chosen on the page of the pet. That is Classic until you choose another.
 - The classic pets stay as they are. People chose them. `design.test.ts` fails when their drawing or movement changes.
-- A pet is data: a name, two colours and a choice for each part, or a drawing in cells. That data works in both designs, and in codes that people already shared. Never rename or remove a part.
+- A pet is data: a name, a style, two colours and a choice for each part, or a drawing in cells. The same data works in every style, so another style never loses anything. Never rename or remove a part.
+- A code starts with `pet1-` when an older Sift can read it, so for Classic, Flat and no style. The others start with `pet2-`, which an older Sift refuses.
 - What a pet does comes from `walk.ts`, which knows nothing about drawing. It reaches the styles as `data-does`.
-- The new design follows the pointer and can be stroked. The classic one does neither, and goes to sleep without a yawn.
+- All but the classic one follow the pointer and can be stroked. The classic one does neither, and goes to sleep without a yawn.
+- Everything is drawn from shapes in code. No pictures, also not from other pet apps.
 
-## The look of the new design
+What each of the three newest is about:
+
+- **Ink** is a pen drawing: a dark line around colours as pale as on paper, and small strokes for the cheeks.
+- **Clay** is a small figure: no line, light from the upper left on each shape. It is the only style with gradients. Each pet needs names of its own for them, or two on one page would share their light.
+- **Pixels** is on a grid of 32 pixels wide, with the floor on row 24. A part moves by whole pixels, in steps, and never turns or stretches. What turns in another style has a second picture here.
+
+## The look of Flat, which Ink and Clay build on
 
 The aim is a small, round, friendly animal that you recognise at 40 pixels wide.
 
@@ -35,7 +47,7 @@ The drawing is 96 by 76, looks right, and is mirrored to look left. The middle o
 - **Squash and stretch.** It gets longer as it falls and flat as it lands, and keeps about the same size. It always squashes towards the floor.
 - **No snapping between poses.** Parts glide to their next place. A big change gets a step between, as the yawn does before sleep and the stretch after it.
 - **Reactions are short.** A landing takes under half a second, and nothing you cause lasts more than three.
-- **It is never quite still.** Sitting, it breathes, blinks, twitches an ear and wags its tail.
+- **At rest it is still.** Nothing runs while it sits or sleeps. Now and then it does one small thing: it blinks, looks around, twitches an ear, wags its tail, stretches or breathes. `tics.ts` picks it and says how long it takes, as `data-tic`. A rest animation without `data-tic` in its selector never stops and costs the processor for as long as the pet is out. `e2e/pet-styles.spec.ts` fails on one.
 - **It wants nothing from you.** It is never sad or cross because you were away.
 
 A movement that must add to a pose, and not replace it, uses `scale` or `translate` as a property of its own, as `pet-snooze` does.
@@ -46,7 +58,7 @@ A movement that must add to a pose, and not replace it, uses `scale` or `transla
 - **A small voice, not a bell.** Two calls, "coo-coo", the second a little higher. The pitch always slides, there is some breath in it, and it stops short. A note that holds and rings sounds like metal.
 - **It must never startle.** It swells in, the first call is the quieter one, and it sounds 2 dB softer than Tri-Tone, a notification sound of macOS: -24 against -22 LUFS where each is loudest. At -30 it was too easy to miss, and people turn off a sound that is too loud.
 - **Off until you turn it on.** People have Sift open in offices and calls.
-- **Only for news it speaks.** What it counts, and what you ask it, is silent.
+- **Only for news it speaks.** What it counts, and what you ask it, is silent. In an hour without checks it only counts, so it is silent then too.
 
 `news.wav` was made with [jfxr](https://jfxr.frozenfractal.com), whose sounds belong to who makes them. One call is a sine with these settings, and all others as they start:
 
@@ -64,6 +76,10 @@ Exported as `coo.wav`, this gives it a mouth and breath, and adds the second cal
 ffmpeg -i coo.wav -filter_complex "[0]asplit[x][y];[x]equalizer=f=950:t=o:w=1:g=6,equalizer=f=2300:t=o:w=0.8:g=5,volume=0.75[a];[y]asetrate=44100*1.14,aresample=44100,equalizer=f=950:t=o:w=1:g=6,equalizer=f=2300:t=o:w=0.8:g=5,adelay=260[b];anoisesrc=c=pink:r=44100:d=0.3:seed=7:a=0.5,bandpass=f=1900:w=1500,afade=t=in:d=0.04:curve=hsin,afade=t=out:st=0.135:d=0.165:curve=hsin,volume=0.22,asplit[n][m];[n]volume=0.75[c];[m]adelay=260[d];[a][b][c][d]amix=inputs=4:normalize=0,lowpass=f=4500,volume=0.112,apad=pad_dur=0.03" -ac 1 -ar 22050 -map_metadata -1 -bitexact news.wav
 ```
 
+## What it holds
+
+A pet with a job of its own holds up how many wait: a letter for reviews, a flag for your own PRs, a split card for clashes. `jobs.ts` counts and finds the words, `SignArt.tsx` draws. Each has a shape of its own, because colour alone may not tell them apart. White is plain, red is bad, green is good. It is the same in every style, so that you know it again. Pressing the pet says the same in words, with numbers of PRs and never with their titles.
+
 ## Who they are
 
 | Pet   | What it is                 | What makes it that pet                              |
@@ -77,7 +93,9 @@ A pet drawn in cells moves as a whole, with its legs apart. It cannot shut its e
 
 ## Changing something
 
-- **See it.** `bun run pets` writes a page with every pet, part and pose, in both designs, in light and dark, and says where it is. Look at it before and after, also at the smallest size. A yawn, a waking and a landing play once, so reload to see them again.
-- **A new choice for a part:** add it to `PARTS` in `look.ts`, and draw it in `PetParts.tsx` and in `ClassicArt.tsx`. An older Sift refuses a code that uses it.
+- **See it.** `bun run pets` writes a page with every pet, part and pose, in every style, in light and dark, and what they hold, and says where it is. Look at it before and after, also at the smallest size. A yawn, a waking and a landing play once, so reload to see them again.
+- **A new choice for a part:** add it to `PARTS` in `look.ts`, and draw it in `PetParts.tsx`, `ClassicArt.tsx` and `sprites.ts`. An older Sift refuses a code that uses it.
 - **A new thing to do:** add it to `DOES` in `walk.ts`, with when it starts and what comes after. Give it a pose in `pose.css`, then movement in `moves.css`. Add it to `SHOWS` in `PetMaker.tsx` when people should be able to try it.
+- **A new style:** add it to `STYLES` in `design.ts`. When the shapes of Flat will do, it is one more brush in `brush.tsx`. Raise the start of its codes in `code.ts`.
+- **How many go out:** the number is in `most.json`, and both the interface and Rust read it there.
 - **A built-in pet:** change `STARTERS` in `look.ts`. Leave `old.ts` alone. It holds what Sift 1.0 came with, and tells an untouched old pet from one of your own.

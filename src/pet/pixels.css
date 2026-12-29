@@ -1,0 +1,161 @@
+/* how the pets in pixels stand and move: by whole pixels, 3.125% wide and 3.947% high, and never turned */
+.px-paw {
+  display: none;
+}
+.px-face {
+  transform: translate(
+    calc(round(var(--look-x, 0) * var(--turned, 1), 1) * 3.125%),
+    calc(round(var(--look-y, 0), 1) * 3.947%)
+  );
+}
+[data-does='wave'] .px-arm.b {
+  display: none;
+}
+[data-does='wave'] .px-paw {
+  display: block;
+}
+/* Lying down, with its chin on the floor. */
+[data-does='sleep'] .px-head {
+  transform: translate(6.25%, 23.684%);
+}
+[data-does='sleep'] .px-ear {
+  transform: translateY(3.947%);
+}
+[data-does='sleep'] .px-trunk {
+  transform: translate(-15.625%, 0);
+}
+[data-does='sleep'] :is(.px-arm, .px-neck) {
+  display: none;
+}
+[data-does='sleep'] .px-leg.a {
+  transform: translateX(-9.375%);
+}
+[data-does='sleep'] .px-leg.b {
+  display: none;
+}
+[data-does='sleep'] .px-drawn {
+  transform: translateY(15.789%);
+}
+:is([data-does='held'], [data-does='air'], [data-does='happy'], [data-does='wake']) .px-arm {
+  transform: translateY(-7.895%);
+}
+:is([data-does='held'], [data-does='air']) .px-leg.a {
+  transform: translate(-3.125%, 3.947%);
+}
+:is([data-does='held'], [data-does='air']) .px-leg.b {
+  transform: translate(3.125%, 3.947%);
+}
+
+/* All that moves is in here. It jumps from one place to the next, as pixels do, and so costs next to nothing. */
+@media (prefers-reduced-motion: no-preference) {
+  [data-does='sit'][data-tic='wag'] .px-tail {
+    animation: px-up 0.4s step-end 3;
+  }
+  [data-does='sit'][data-tic='stretch'] .px-head {
+    animation: px-up 0.9s step-end;
+  }
+  [data-does='sleep'][data-tic='breathe'] :is(.px-head, .px-drawn) {
+    animation: px-up 1.6s step-end 2;
+  }
+  [data-does='yawn'] .px-head {
+    animation: px-up 1.8s step-end;
+  }
+  [data-does='walk'] .px-leg {
+    animation: px-step 0.52s step-end infinite;
+  }
+  [data-does='walk'] .px-leg.b {
+    animation-delay: -0.26s;
+  }
+  [data-does='walk'] :is(.px-head, .px-drawn) {
+    animation: px-up 0.26s step-end infinite;
+  }
+  [data-does='walk'] .px-arm {
+    animation: px-up 0.52s step-end infinite;
+  }
+  [data-does='walk'] .px-arm.b {
+    animation-delay: -0.26s;
+  }
+  :is([data-does='walk'], [data-does='happy'], [data-does='wave']) .px-tail {
+    animation: px-up 0.4s step-end infinite;
+  }
+  [data-does='wave'] .px-paw {
+    animation: px-wave 0.48s step-end infinite;
+  }
+  [data-does='wave'] .px-drawn {
+    animation: px-up 0.48s step-end infinite;
+  }
+  [data-does='happy'] .px-all {
+    animation: px-jump 0.42s step-end infinite;
+  }
+  [data-does='land'] :is(.px-head, .px-drawn) {
+    animation: px-down 0.42s step-end;
+  }
+  [data-does='held'] .px-leg {
+    animation: px-kick 0.32s step-end infinite;
+  }
+  [data-does='held'] .px-leg.b {
+    animation-delay: -0.16s;
+  }
+  [data-does='dizzy'] :is(.px-head, .px-drawn) {
+    animation: px-reel 0.9s step-end infinite;
+  }
+}
+@keyframes px-up {
+  50% {
+    translate: 0 -3.947%;
+  }
+}
+@keyframes px-down {
+  0% {
+    translate: 0 7.895%;
+  }
+  40% {
+    translate: 0 3.947%;
+  }
+  70% {
+    translate: none;
+  }
+}
+@keyframes px-jump {
+  25% {
+    translate: 0 -3.947%;
+  }
+  50% {
+    translate: 0 -7.895%;
+  }
+  75% {
+    translate: 0 -3.947%;
+  }
+}
+@keyframes px-step {
+  25% {
+    translate: 3.125% -3.947%;
+  }
+  50% {
+    translate: 3.125% 0;
+  }
+  75% {
+    translate: none;
+  }
+}
+@keyframes px-wave {
+  50% {
+    translate: 3.125% 0;
+  }
+}
+@keyframes px-kick {
+  50% {
+    translate: 0 3.947%;
+  }
+}
+@keyframes px-reel {
+  25% {
+    translate: -3.125% 0;
+  }
+  50% {
+    translate: none;
+  }
+  75% {
+    translate: 3.125% 0;
+  }
+}

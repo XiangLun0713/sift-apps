@@ -1,5 +1,6 @@
 import { type KeyboardEvent, useEffect, useRef, useState } from 'react';
 import type { Sift } from '../app/useSift';
+import { spaceNow } from '../market/moved';
 import { Newer, ToMarket } from '../market/open';
 import { useOrigin } from '../market/store';
 import { Copy } from '../own/Copy';
@@ -11,6 +12,11 @@ import { PART_IDS, type PartId, PARTS } from './parts';
 import { SpaceHolds } from './SpaceHolds';
 
 type Open = 'save' | 'rename' | 'code' | 'share';
+
+const read = (text: string) => {
+  const space = fromCode(text);
+  return space && spaceNow(space);
+};
 
 /** Which parts a new one holds. All of them, until you leave some out. */
 function Parts({ holds, onHolds }: { holds: PartId[]; onHolds(next: PartId[]): void }) {
@@ -184,7 +190,7 @@ export function SpaceSheet({ sift, onClose }: { sift: Sift; onClose(): void }) {
         <FromCode
           one="workspace"
           start={START}
-          read={fromCode}
+          read={read}
           look={(space) => <SpaceHolds space={space} />}
           onAdd={(space) => {
             spaces.add(space).then(

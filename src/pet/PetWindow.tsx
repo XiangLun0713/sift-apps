@@ -41,6 +41,7 @@ export function Talk({ own }: { own: PetState }) {
 export function PetWindow({ own }: { own: PetState }) {
   const { spot, setSpot } = own;
   const { pet } = own.pets;
+  const [tells] = own.tells;
   const box = useRef<HTMLElement>(null);
   const grip = useRef<HTMLButtonElement>(null);
   const [column, setColumn] = useState<HTMLElement | null>(null);
@@ -147,11 +148,13 @@ export function PetWindow({ own }: { own: PetState }) {
       <div className="petroom">
         <PetBody
           look={pet}
-          design={own.pets.design}
+          style={own.pets.styleOf(pet)}
           stays={own.stays}
-          count={own.count}
+          job={tells?.job}
+          sign={tells?.sign}
+          count={tells?.count ?? 0}
           says={own.says}
-          onPress={own.ask}
+          onPress={tells?.job === 'none' ? undefined : () => own.askOne(0)}
         />
       </div>
       <Talk own={own} />

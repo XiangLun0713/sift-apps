@@ -15,6 +15,7 @@ const FAST: Job[] = [
   { name: 'format', steps: [['bun', 'fmt', '--check']] },
   { name: 'lint', steps: [['bun', 'scripts/lint.ts']] },
   { name: 'rules', steps: [['bun', 'scripts/rules.ts']] },
+  { name: 'packages', steps: [['bun', 'scripts/packages.ts', '--interface']] },
   { name: 'unit tests', steps: [['bun', 'test', 'src', 'scripts', './terminal']] },
 ];
 const BUILD = ['bun', 'scripts/ui.ts', 'build'];
@@ -29,13 +30,15 @@ const clippy = (...more: string[]) => ['cargo', 'clippy', ...rust, '--all-target
 const TESTS = ['cargo', 'test', ...rust];
 /** Linux tests with stand-ins for what macOS alone can do (`src-tauri/src/linux/`), and Clippy still reads the Mac code. */
 export function rustJobs(mac: boolean): Job[] {
-  if (mac) return [{ name: 'rust', steps: [clippy(), TESTS] }];
+  const packages = { name: 'rust packages', steps: [['bun', 'scripts/packages.ts']] };
+  if (mac) return [{ name: 'rust', steps: [clippy(), TESTS] }, packages];
   const empty = join(root, 'scripts/empty-cc.sh');
   const target = 'aarch64_apple_darwin';
   const env = { [`CC_${target}`]: empty, [`CXX_${target}`]: empty, [`AR_${target}`]: empty };
   return [
     { name: 'clippy for the Mac', steps: [clippy('--target', 'aarch64-apple-darwin')], env },
     { name: 'rust tests', steps: [TESTS] },
+    packages,
   ];
 }
 
@@ -59,7 +62,7 @@ export function everything({ mac, webkit, tauri }: Can): { stages: Job[][]; left
   return {
     stages: [[...FAST, FORMAT, ...jobs], ...(webkit ? [[screens()], [SPEED]] : [])],
     left: [
-      ...(mac ? [] : ['the Rust tests on a real Mac, after the merge']),
+      ...(mac ? [] : ['the Rust tests that only a Mac can run, which the release runs']),
       ...(mac || tauri ? [] : ['the Rust tests, because the libraries of Tauri are not installed']),
       ...(webkit ? [] : ['the screen tests and the speed test, because WebKit is not installed']),
     ],

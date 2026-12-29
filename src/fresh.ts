@@ -29,7 +29,7 @@ type Said = { text: string; changed: boolean };
 const BREAK = /[\u2028\u2029]|\r(?!$)/;
 
 /** The lines of one side that hold code, with whether each starts inside a string. Null when they cannot be read. */
-function codeOf(lines: Said[]): Map<Said, boolean> | null {
+export function codeOf(lines: Said[]): Map<Said, boolean> | null {
   const tokens = read(lines.map((l) => l.text).join('\n'));
   if (!tokens) return null;
   const out = new Map<Said, boolean>();

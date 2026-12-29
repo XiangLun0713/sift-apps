@@ -18,7 +18,7 @@ test('a changed key works at once, on the button, in the sheet and after a resta
   await sift.press('Escape');
   const approve = sift.actions.getByRole('button', { name: /^Approve/ });
   await expect(approve.locator('kbd')).toHaveText('E');
-  await sift.press('?');
+  await sift.keys();
   await expect(sift.dialog('Keys').locator('li', { hasText: 'Approve' }).locator('kbd')).toHaveText('E');
   await page.reload();
   await expect(approve.locator('kbd')).toHaveText('E');

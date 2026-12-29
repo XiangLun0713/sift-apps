@@ -1,4 +1,6 @@
 import { feature } from '../feature';
+import { beside } from '../pages/Beside';
+import { Opens } from '../pages/shows/Opens';
 import { placeOf } from '../panels/layouts';
 import { TERMINAL } from './place';
 import './terminal.css';
@@ -18,14 +20,18 @@ export const terminal = feature({
       ...(placeOf(layout.now, TERMINAL) ? { body: () => <div id={BOX} />, enter: go } : { go }),
     },
   ],
-  pages: (_, own) => [
+  pages: (sift, own) => [
     {
       id: 'terminal',
       name: 'Terminal',
       group: 'Connections',
       at: 5,
       finds: [['Terminal', 'shell command line zsh']],
-      brief: () => <TerminalPage {...own} />,
+      ...beside(
+        sift,
+        () => <TerminalPage {...own} />,
+        () => <Opens on={own.on} layout={sift.layout.mine} code={sift.chosen.code} />,
+      ),
     },
   ],
 });

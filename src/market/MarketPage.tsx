@@ -35,7 +35,7 @@ function Line({ item, own }: { item: Item; own: MarketState }) {
         </span>
       </button>
       {now && !now.newer ? (
-        <small className="mid">Added</small>
+        <small className="mid">Installed</small>
       ) : (
         <button
           type="button"

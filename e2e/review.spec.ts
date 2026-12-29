@@ -1,6 +1,6 @@
 import type { Page } from '@playwright/test';
 import { expect, type Sift, test } from './sift';
-import { NEXT_HEAD } from './world';
+import { NEXT_HEAD, type World } from './world';
 
 const drafted = [
   { path: 'src/auth/token.ts', line: 2, tag: 'R', text: 'this never expires', why: 'no check' },
@@ -96,6 +96,49 @@ test('undo sends nothing at all', async ({ sift }) => {
   await sift.wait();
   await sift.wait();
   expect(await sift.calls('review')).toEqual([]);
+});
+
+/** Two that need no hold, with different numbers. */
+const twoDocs = (w: World) => {
+  const first = w.queue.queue.asked.find((p) => p.title === 'Tidy the docs')!;
+  w.queue.queue.asked.push({ ...structuredClone(first), number: 31, title: 'Name the guides' });
+  w.files[`acme/web#31@${first.headRefOid}`] = w.files[`acme/web#11@${first.headRefOid}`]!;
+  (w.queue.briefs as Record<string, unknown>)['acme/web#31'] = w.queue.briefs['acme/web#11'];
+};
+
+test('each approval has its own five seconds, and undo takes them back one by one', async ({ sift, page }) => {
+  await sift.open(twoDocs);
+  await sift.pick('Tidy the docs');
+  await sift.press('a');
+  await page.clock.fastForward(3000);
+  await sift.pick('Name the guides');
+  await sift.press('a');
+  await expect(sift.toast).toContainText('and 1 more');
+  // The second one does not send the first.
+  expect(await sift.calls('review')).toEqual([]);
+  await sift.press('z');
+  await expect(sift.brief.locator('h1')).toHaveText('Name the guides');
+  await expect(sift.toast).toContainText('Approving web #11');
+  await sift.press('z');
+  await expect(sift.brief.locator('h1')).toHaveText('Tidy the docs');
+  await sift.wait();
+  expect(await sift.calls('review')).toEqual([]);
+});
+
+test('the first of two approvals leaves on time, and the second can still be undone', async ({ sift, page }) => {
+  await sift.open(twoDocs);
+  await sift.pick('Tidy the docs');
+  await sift.press('a');
+  await page.clock.fastForward(3000);
+  await sift.pick('Name the guides');
+  await sift.press('a');
+  await expect(sift.toast).toContainText('Approving web #31, and 1 more');
+  await page.clock.fastForward(2500);
+  await expect.poll(() => sift.calls('review')).toHaveLength(1);
+  await expect(sift.toast).not.toContainText('and 1 more');
+  await sift.press('z');
+  await sift.wait();
+  expect((await sift.calls('review')).map((c) => (c.pr as { number: number }).number)).toEqual([11]);
 });
 
 test('a review that fails says so and comes back', async ({ sift, page }) => {

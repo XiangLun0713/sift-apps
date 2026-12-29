@@ -1,0 +1,801 @@
+[
+  {
+    "why": "npm: added, removed, raised and lowered",
+    "files": [
+      {
+        "path": "package.json",
+        "patch": "@@ -10,3 +10,3 @@\n \"dependencies\": {\n-    \"react\": \"^18.2.0\",\n+    \"react\": \"^19.0.0\",\n-    \"zod\": \"3.23.8\",\n+    \"zod\": \"3.22.0\",\n-    \"left\": \"~1.0.1\",\n+    \"left\": \"~1.0.4\",\n-    \"tiny\": \"0.3.1\",\n+    \"tiny\": \"0.4.0\",\n-    \"old-one\": \"^2.0.0\"\n+    \"@acme/new-one\": \"^1.0.0\"\n }"
+      },
+      {
+        "path": "bun.lock",
+        "patch": "@@ -10,3 +10,3 @@\n+    \"react\": [\"react@19.0.0\", \"\", {}, \"sha512-x\"],"
+      }
+    ],
+    "says": {
+      "list": ["packages", "big step"],
+      "panel": [
+        {
+          "list": [
+            "Big step: react ^18.2.0 to ^19.0.0",
+            "Big step: tiny 0.3.1 to 0.4.0",
+            "Lowered: zod 3.23.8 to 3.22.0",
+            "Added: @acme/new-one ^1.0.0",
+            "Removed: old-one ^2.0.0",
+            "Raised: left ~1.0.1 to ~1.0.4"
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "why": "npm: a comma, a script and the version of the package itself are no package change",
+    "files": [
+      {
+        "path": "package.json",
+        "patch": "@@ -10,3 +10,3 @@\n-  \"version\": \"1.0.0\",\n+  \"version\": \"1.1.0\",\n-    \"build\": \"tsc\"\n+    \"build\": \"tsc -b\"\n-    \"zod\": \"3.23.8\"\n+    \"zod\": \"3.23.8\",\n-  \"homepage\": \"https://acme.example\",\n+  \"homepage\": \"https://globex.example\",\n-    \"node\": \">=20\"\n+    \"node\": \">=22\""
+      }
+    ],
+    "says": {
+      "list": [],
+      "panel": []
+    }
+  },
+  {
+    "why": "npm: a script that runs on install",
+    "files": [
+      {
+        "path": "package.json",
+        "patch": "@@ -10,3 +10,3 @@\n-    \"prepare\": \"husky\"\n+    \"prepare\": \"husky\",\n+    \"postinstall\": \"node setup.js\""
+      },
+      {
+        "path": "package-lock.json",
+        "patch": "@@ -10,3 +10,3 @@\n+    \"node_modules/@acme/native\": {\n+      \"version\": \"1.0.0\",\n+      \"hasInstallScript\": true,\n+    },\n x\n+      \"hasInstallScript\": true,"
+      }
+    ],
+    "says": {
+      "list": ["packages", "install script"],
+      "panel": [
+        {
+          "text": "“postinstall” runs on install: node setup.js",
+          "at": {
+            "path": "package.json",
+            "line": 11
+          }
+        },
+        {
+          "text": "@acme/native has a script that runs on install, says package-lock.json.",
+          "at": {
+            "path": "package-lock.json",
+            "line": 12
+          }
+        },
+        {
+          "text": "A package has a script that runs on install, says package-lock.json.",
+          "at": {
+            "path": "package-lock.json",
+            "line": 15
+          }
+        },
+        {
+          "list": ["package-lock.json changes, but no package was seen to change in package.json."]
+        }
+      ]
+    }
+  },
+  {
+    "why": "npm: other places",
+    "files": [
+      {
+        "path": "package.json",
+        "patch": "@@ -10,3 +10,3 @@\n+    \"a\": \"git+https://robin:secret@acme/a.git#v1.2\",\n+    \"b\": \"globex/b#main\",\n+    \"c\": \"latest\",\n+    \"d\": \"workspace:*\",\n+    \"e\": \"https://files.example.com/e.tgz?key=secret\""
+      },
+      {
+        "path": "package-lock.json",
+        "patch": "@@ -10,3 +10,3 @@\n+      \"resolved\": \"https://npm.example.com/x/-/x-1.0.0.tgz\",\n+      \"resolved\": \"https://registry.npmjs.org/y/-/y-1.0.0.tgz\","
+      },
+      {
+        "path": ".npmrc",
+        "patch": "@@ -10,3 +10,3 @@\n+registry=https://npm.example.com/\n+//npm.example.com/:_authToken=secret"
+      }
+    ],
+    "says": {
+      "list": ["packages", "other source"],
+      "panel": [
+        {
+          "text": "a comes from acme/a at v1.2, not from the usual registry.",
+          "at": {
+            "path": "package.json",
+            "line": 10
+          }
+        },
+        {
+          "text": "b comes from github.com/globex/b at main, not from the usual registry.",
+          "at": {
+            "path": "package.json",
+            "line": 11
+          }
+        },
+        {
+          "text": "e comes from files.example.com/e.tgz, not from the usual registry.",
+          "at": {
+            "path": "package.json",
+            "line": 14
+          }
+        },
+        {
+          "text": "package-lock.json takes packages from npm.example.com, which is not the usual registry.",
+          "at": {
+            "path": "package-lock.json",
+            "line": 10
+          }
+        },
+        {
+          "text": ".npmrc takes packages from npm.example.com, which is not the usual registry.",
+          "at": {
+            "path": ".npmrc",
+            "line": 10
+          }
+        },
+        {
+          "text": "c has no fixed version: latest.",
+          "at": {
+            "path": "package.json",
+            "line": 12
+          }
+        },
+        {
+          "list": [
+            "Added: a from acme/a at v1.2",
+            "Added: b from github.com/globex/b at main",
+            "Added: c latest",
+            "Added: d workspace:*",
+            "Added: e from files.example.com/e.tgz"
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "why": "npm: other places in the other lock files",
+    "files": [
+      {
+        "path": "yarn.lock",
+        "patch": "@@ -10,3 +10,3 @@\n+  resolved \"https://one.example.com/x/-/x-1.0.0.tgz#abc\"\n+  resolved \"https://registry.yarnpkg.com/y/-/y-1.0.0.tgz#abc\""
+      },
+      {
+        "path": "web/pnpm-lock.yaml",
+        "patch": "@@ -10,3 +10,3 @@\n+    resolution: {integrity: sha512-x, tarball: https://two.example.com/x.tgz}"
+      },
+      {
+        "path": "app/bun.lock",
+        "patch": "@@ -10,3 +10,3 @@\n+    \"x\": [\"x@github:acme/x#1a2b3c4\", {}, \"acme-x-1a2b3c4\"],\n+    \"y\": [\"y@1.0.0\", \"https://three.example.com/y.tgz\", {}, \"sha512-x\"],\n+    \"z\": [\"z@1.0.0\", \"\", {}, \"sha512-x\"],"
+      }
+    ],
+    "says": {
+      "list": ["packages", "other source"],
+      "panel": [
+        {
+          "text": "yarn.lock takes packages from one.example.com, which is not the usual registry.",
+          "at": {
+            "path": "yarn.lock",
+            "line": 10
+          }
+        },
+        {
+          "text": "pnpm-lock.yaml takes packages from two.example.com, which is not the usual registry.",
+          "at": {
+            "path": "web/pnpm-lock.yaml",
+            "line": 10
+          }
+        },
+        {
+          "text": "bun.lock takes packages from github.com/acme/x, which is not the usual registry.",
+          "at": {
+            "path": "app/bun.lock",
+            "line": 10
+          }
+        },
+        {
+          "text": "bun.lock takes packages from three.example.com, which is not the usual registry.",
+          "at": {
+            "path": "app/bun.lock",
+            "line": 11
+          }
+        },
+        {
+          "list": ["yarn.lock changes, but no package.json does."]
+        }
+      ]
+    }
+  },
+  {
+    "why": "npm: many workspaces with the same change",
+    "files": [
+      {
+        "path": "packages/a/package.json",
+        "patch": "@@ -10,3 +10,3 @@\n-    \"vite\": \"^6.0.0\",\n+    \"vite\": \"^7.0.0\","
+      },
+      {
+        "path": "packages/b/package.json",
+        "patch": "@@ -10,3 +10,3 @@\n-    \"vite\": \"^6.0.0\",\n+    \"vite\": \"^7.0.0\","
+      },
+      {
+        "path": "packages/c/package.json",
+        "patch": "@@ -10,3 +10,3 @@\n-    \"vite\": \"^6.0.0\",\n+    \"vite\": \"^7.0.0\","
+      },
+      {
+        "path": "pnpm-workspace.yaml",
+        "patch": "@@ -10,3 +10,3 @@\n-  react: ^18.2.0\n+  react: ^18.3.0"
+      },
+      {
+        "path": "pnpm-lock.yaml",
+        "patch": "@@ -10,3 +10,3 @@\n+  react@18.3.0:"
+      }
+    ],
+    "says": {
+      "list": ["packages", "big step"],
+      "panel": [
+        {
+          "list": ["Big step: vite ^6.0.0 to ^7.0.0, in 3 files", "Raised: react ^18.2.0 to ^18.3.0"]
+        }
+      ]
+    }
+  },
+  {
+    "why": "a list without its lock file",
+    "files": [
+      {
+        "path": "package.json",
+        "patch": "@@ -10,3 +10,3 @@\n+    \"zod\": \"3.23.8\""
+      }
+    ],
+    "says": {
+      "list": ["packages", "new package"],
+      "panel": [
+        {
+          "list": ["Added: zod 3.23.8"]
+        },
+        {
+          "list": ["package.json changes packages, but no lock file changes with it."]
+        }
+      ]
+    }
+  },
+  {
+    "why": "a lock file without its list",
+    "files": [
+      {
+        "path": "web/package-lock.json",
+        "patch": "@@ -10,3 +10,3 @@\n-      \"version\": \"1.0.0\",\n+      \"version\": \"1.0.1\","
+      }
+    ],
+    "says": {
+      "list": ["packages", "lock file"],
+      "panel": [
+        {
+          "list": ["web/package-lock.json changes, but no package.json does."]
+        }
+      ]
+    }
+  },
+  {
+    "why": "a lock file whose list changes something else",
+    "files": [
+      {
+        "path": "package.json",
+        "patch": "@@ -10,3 +10,3 @@\n+    \"build\": \"tsc\""
+      },
+      {
+        "path": "bun.lock",
+        "patch": "@@ -10,3 +10,3 @@\n+    \"zod\": [\"zod@3.23.8\", \"\", {}, \"sha512-x\"],"
+      }
+    ],
+    "says": {
+      "list": ["packages", "lock file"],
+      "panel": [
+        {
+          "list": ["bun.lock changes, but no package was seen to change in package.json."]
+        }
+      ]
+    }
+  },
+  {
+    "why": "a lock file that is too large to read",
+    "files": [
+      {
+        "path": "package.json",
+        "patch": "@@ -10,3 +10,3 @@\n+    \"zod\": \"3.23.8\""
+      },
+      {
+        "path": "package-lock.json",
+        "add": 9000,
+        "patch": null
+      }
+    ],
+    "says": {
+      "list": ["packages", "new package"],
+      "panel": [
+        {
+          "list": ["Added: zod 3.23.8"]
+        },
+        {
+          "list": ["package-lock.json was too large to read."]
+        }
+      ]
+    }
+  },
+  {
+    "why": "a list that is too large to read",
+    "files": [
+      {
+        "path": "package.json",
+        "add": 9000,
+        "patch": null
+      },
+      {
+        "path": "bun.lock",
+        "patch": "@@ -10,3 +10,3 @@\n+    \"zod\": [\"zod@3.23.8\", \"\", {}, \"sha512-x\"],"
+      }
+    ],
+    "says": {
+      "list": ["packages"],
+      "panel": [
+        {
+          "list": ["package.json was too large to read."]
+        }
+      ]
+    }
+  },
+  {
+    "why": "a lock file that is not text",
+    "files": [
+      {
+        "path": "bun.lockb",
+        "patch": null
+      }
+    ],
+    "says": {
+      "list": ["packages", "lock file"],
+      "panel": [
+        {
+          "list": ["bun.lockb changes, but no package.json does."]
+        },
+        {
+          "list": ["bun.lockb is not text, so it was not read."]
+        }
+      ]
+    }
+  },
+  {
+    "why": "Cargo",
+    "files": [
+      {
+        "path": "Cargo.toml",
+        "patch": "@@ -10,3 +10,3 @@\n-serde = \"1.0.100\"\n+serde = \"1.0.200\"\n-tokio = { version = \"1\", features = [\"rt\"] }\n+tokio = { version = \"1\", features = [\"full\"] }\n+acme = { git = \"https://git.example.com/acme/acme\", rev = \"1a2b3c4\" }\n+near = { path = \"../near\" }\n+shared.workspace = true\n+any = \"*\"\n [package]\n-version = \"0.1.0\"\n+version = \"0.2.0\"\n-edition = \"2021\"\n+edition = \"2024\"\n+default = [\"std\"]\n+opt-level = \"z\"\n-rand = \"0.8\"\n+rand = \"0.9\"\n \n+[dependencies.regex]\n+version = \"1.10\""
+      },
+      {
+        "path": "Cargo.lock",
+        "patch": "@@ -10,3 +10,3 @@\n+source = \"registry+https://github.com/rust-lang/crates.io-index\"\n+source = \"git+https://git.example.com/acme/acme?rev=1a2b3c4#1a2b3c4\"\n+source = \"registry+https://crates.example.com/index\""
+      }
+    ],
+    "says": {
+      "list": ["packages", "other source"],
+      "panel": [
+        {
+          "text": "acme comes from git.example.com/acme/acme at 1a2b3c4, not from the usual registry.",
+          "at": {
+            "path": "Cargo.toml",
+            "line": 12
+          }
+        },
+        {
+          "text": "Cargo.lock takes packages from git.example.com/acme/acme, which is not the usual registry.",
+          "at": {
+            "path": "Cargo.lock",
+            "line": 11
+          }
+        },
+        {
+          "text": "Cargo.lock takes packages from crates.example.com, which is not the usual registry.",
+          "at": {
+            "path": "Cargo.lock",
+            "line": 12
+          }
+        },
+        {
+          "text": "any has no fixed version: *.",
+          "at": {
+            "path": "Cargo.toml",
+            "line": 15
+          }
+        },
+        {
+          "list": [
+            "Big step: rand 0.8 to 0.9",
+            "Added: acme from git.example.com/acme/acme at 1a2b3c4",
+            "Added: near from a folder here",
+            "Added: shared as the workspace says",
+            "Added: any *",
+            "Added: regex 1.10",
+            "Other settings: tokio 1",
+            "Raised: serde 1.0.100 to 1.0.200"
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "why": "Go",
+    "files": [
+      {
+        "path": "go.mod",
+        "patch": "@@ -10,3 +10,3 @@\n-go 1.22\n+go 1.23\n-\tgithub.com/acme/one v1.4.0\n+\tgithub.com/acme/one/v2 v2.0.1\n+\tgolang.org/x/sync v0.10.0 // indirect\n-require github.com/acme/gone v1.0.0\n+replace github.com/acme/three => ../three\n+\tgithub.com/acme/four v1.0.0 => github.com/robin/four v1.0.1"
+      },
+      {
+        "path": "go.sum",
+        "patch": "@@ -10,3 +10,3 @@\n+github.com/acme/one/v2 v2.0.1 h1:x="
+      }
+    ],
+    "says": {
+      "list": ["packages", "other source"],
+      "panel": [
+        {
+          "text": "github.com/acme/three is replaced by ../three.",
+          "at": {
+            "path": "go.mod",
+            "line": 13
+          }
+        },
+        {
+          "text": "github.com/acme/four is replaced by github.com/robin/four v1.0.1.",
+          "at": {
+            "path": "go.mod",
+            "line": 14
+          }
+        },
+        {
+          "list": [
+            "Big step: github.com/acme/one v1.4.0 to v2.0.1",
+            "Added: golang.org/x/sync v0.10.0, indirect",
+            "Removed: github.com/acme/gone v1.0.0"
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "why": "Gradle",
+    "files": [
+      {
+        "path": "app/build.gradle.kts",
+        "patch": "@@ -10,3 +10,3 @@\n-    implementation(\"com.example:one:1.2.0\")\n+    implementation(\"com.example:one:2.0.0\")\n+    testImplementation(\"com.example:bare\")\n+    id(\"com.example.build\") version \"1.0\"\n+    kotlin(\"jvm\") version \"2.1.0\"\n+    implementation(project(\":core:ui\"))\n+    // implementation(\"com.example:no:1.0\")\n+    maven(\"https://maven.example.com/releases\")\n+    maven { url = uri(\"https://plugins.gradle.org/m2/\") }"
+      },
+      {
+        "path": "lib/build.gradle",
+        "patch": "@@ -10,3 +10,3 @@\n-    api 'com.example:two:1.5'\n+    api 'com.example:two:1.4'\n+    maven { url \"https://other.example.com\" }"
+      },
+      {
+        "path": "gradle/libs.versions.toml",
+        "patch": "@@ -10,3 +10,3 @@\n-ktor = \"3.0.1\"\n+ktor = \"3.0.3\"\n+ktor-core = { module = \"io.ktor:ktor-core\", version.ref = \"ktor\" }\n+plug = { id = \"com.example.plug\", version = \"1.1\" }"
+      },
+      {
+        "path": "gradle/wrapper/gradle-wrapper.properties",
+        "patch": "@@ -10,3 +10,3 @@\n-distributionUrl=https\\://services.gradle.org/distributions/gradle-8.5-bin.zip\n+distributionUrl=https\\://files.example.com/gradle-9.0-bin.zip"
+      }
+    ],
+    "says": {
+      "list": ["packages", "other source"],
+      "panel": [
+        {
+          "text": "build.gradle.kts takes packages from maven.example.com, which is not the usual registry.",
+          "at": {
+            "path": "app/build.gradle.kts",
+            "line": 16
+          }
+        },
+        {
+          "text": "build.gradle takes packages from other.example.com, which is not the usual registry.",
+          "at": {
+            "path": "lib/build.gradle",
+            "line": 11
+          }
+        },
+        {
+          "text": "gradle-wrapper.properties takes packages from files.example.com, which is not the usual registry.",
+          "at": {
+            "path": "gradle/wrapper/gradle-wrapper.properties",
+            "line": 10
+          }
+        },
+        {
+          "list": [
+            "Big step: com.example:one 1.2.0 to 2.0.0",
+            "Big step: Gradle itself 8.5 to 9.0",
+            "Lowered: com.example:two 1.5 to 1.4",
+            "Added: com.example:bare, without a version",
+            "Added: com.example.build 1.0",
+            "Added: kotlin-jvm 2.1.0",
+            "Added: io.ktor:ktor-core as “ktor” says",
+            "Added: com.example.plug 1.1",
+            "Raised: ktor 3.0.1 to 3.0.3"
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "why": "Python",
+    "files": [
+      {
+        "path": "requirements.txt",
+        "patch": "@@ -10,3 +10,3 @@\n-Django==4.2.1\n+Django==5.0\n+requests[socks]>=2.31,<3 ; python_version >= \"3.8\"\n+flask\n+git+https://git.example.com/acme/tool.git@v1.0#egg=tool\n+--extra-index-url https://pip.example.com/simple\n+    --hash=sha256:abc\n+# a remark"
+      },
+      {
+        "path": "api/pyproject.toml",
+        "patch": "@@ -10,3 +10,3 @@\n-requires-python = \">=3.10\"\n+requires-python = \">=3.11\"\n+dependencies = [\"httpx>=0.27\", \"rich>=13\"]\n+    \"acme-x @ https://files.example.com/x.whl\",\n+    \"E501\",\n+target-version = \"py311\"\n+minversion = \"6.0\"\n-pydantic = \"^1.10\"\n+pydantic = \"^2.0\"\n+name = \"api\""
+      },
+      {
+        "path": "api/uv.lock",
+        "patch": "@@ -10,3 +10,3 @@\n+source = { registry = \"https://pypi.org/simple\" }\n+source = { registry = \"https://pip.example.com/simple\" }"
+      }
+    ],
+    "says": {
+      "list": ["packages", "other source"],
+      "panel": [
+        {
+          "text": "tool comes from git.example.com/acme/tool at v1.0, not from the usual registry.",
+          "at": {
+            "path": "requirements.txt",
+            "line": 13
+          }
+        },
+        {
+          "text": "acme-x comes from files.example.com/x.whl, not from the usual registry.",
+          "at": {
+            "path": "api/pyproject.toml",
+            "line": 12
+          }
+        },
+        {
+          "text": "requirements.txt takes packages from pip.example.com, which is not the usual registry.",
+          "at": {
+            "path": "requirements.txt",
+            "line": 14
+          }
+        },
+        {
+          "text": "uv.lock takes packages from pip.example.com, which is not the usual registry.",
+          "at": {
+            "path": "api/uv.lock",
+            "line": 11
+          }
+        },
+        {
+          "text": "flask has no fixed version.",
+          "at": {
+            "path": "requirements.txt",
+            "line": 12
+          }
+        },
+        {
+          "list": [
+            "Big step: Django ==4.2.1 to ==5.0",
+            "Big step: pydantic ^1.10 to ^2.0",
+            "Added: requests >=2.31,<3",
+            "Added: flask, without a version",
+            "Added: tool from git.example.com/acme/tool at v1.0",
+            "Added: httpx >=0.27",
+            "Added: rich >=13",
+            "Added: acme-x from files.example.com/x.whl"
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "why": "Swift",
+    "files": [
+      {
+        "path": "Package.swift",
+        "patch": "@@ -10,3 +10,3 @@\n-        .package(url: \"https://github.com/acme/kit.git\", from: \"1.2.0\"),\n+        .package(url: \"https://github.com/acme/kit.git\", from: \"1.3.0\"),\n+        .package(url: \"https://git.example.com/globex/net\", branch: \"main\"),\n+        .package(url: \"https://github.com/acme/range\", \"1.0.0\"..<\"2.0.0\"),\n+        .package(\n+            url: \"https://github.com/acme/lines\",\n+            exact: \"0.4.0\"\n+        ),\n x\n-            from: \"1.0.0\"\n+            from: \"2.0.0\"\n+        .package(path: \"../Near\"),"
+      },
+      {
+        "path": "Package.resolved",
+        "patch": "@@ -10,3 +10,3 @@\n+        \"version\" : \"1.3.0\""
+      }
+    ],
+    "says": {
+      "list": ["packages", "no fixed version"],
+      "panel": [
+        {
+          "text": "git.example.com/globex/net has no fixed version: branch main.",
+          "at": {
+            "path": "Package.swift",
+            "line": 11
+          }
+        },
+        {
+          "list": [
+            "Big step: a package named on another line 1.0.0 to 2.0.0",
+            "Added: git.example.com/globex/net branch main",
+            "Added: github.com/acme/range 1.0.0..<2.0.0",
+            "Added: github.com/acme/lines 0.4.0",
+            "Raised: github.com/acme/kit 1.2.0 to 1.3.0"
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "why": "an app in Xcode keeps its list elsewhere",
+    "files": [
+      {
+        "path": "App.xcodeproj/project.pbxproj",
+        "patch": "@@ -10,3 +10,3 @@\n+x"
+      },
+      {
+        "path": "App.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved",
+        "patch": "@@ -10,3 +10,3 @@\n+        \"version\" : \"1.3.0\""
+      }
+    ],
+    "says": {
+      "list": ["packages", "lock file"],
+      "panel": [
+        {
+          "list": [
+            "App.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved changes. Xcode keeps the list for it in App.xcodeproj/project.pbxproj, which is not read here."
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "why": "GitHub Actions",
+    "files": [
+      {
+        "path": ".github/workflows/ci.yml",
+        "patch": "@@ -10,3 +10,3 @@\n-      - uses: actions/checkout@v4\n+      - uses: actions/checkout@v5\n+      - uses: acme/deploy@main\n+      - uses: ./.github/actions/own\n-        uses: acme/pin@1111111111111111111111111111111111111111 # v1.2.0\n+        uses: acme/pin@2222222222222222222222222222222222222222 # v1.2.0"
+      },
+      {
+        "path": ".github/workflows/release.yml",
+        "patch": "@@ -10,3 +10,3 @@\n-      - uses: actions/checkout@v4\n+      - uses: actions/checkout@v5"
+      }
+    ],
+    "says": {
+      "list": ["packages", "no fixed version"],
+      "panel": [
+        {
+          "text": "acme/deploy has no fixed version: branch or tag main.",
+          "at": {
+            "path": ".github/workflows/ci.yml",
+            "line": 11
+          }
+        },
+        {
+          "list": [
+            "Big step: actions/checkout v4 to v5, in 2 files",
+            "Added: acme/deploy branch or tag main",
+            "Changed: acme/pin v1.2.0, commit 1111111, now v1.2.0, commit 2222222"
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "why": "nothing about packages",
+    "files": [
+      {
+        "path": "src/a.ts",
+        "patch": "@@ -10,3 +10,3 @@\n+import x from \"x\";"
+      },
+      {
+        "path": "docs/package.md",
+        "patch": "@@ -10,3 +10,3 @@\n+    \"zod\": \"3.23.8\""
+      },
+      {
+        "path": "moved/package.json",
+        "patch": null
+      },
+      {
+        "path": "node_modules/x/package.json",
+        "patch": "@@ -10,3 +10,3 @@\n+    \"zod\": \"3.23.8\""
+      }
+    ],
+    "says": {
+      "list": [],
+      "panel": []
+    }
+  },
+  {
+    "why": "more to look at than there is room for",
+    "files": [
+      {
+        "path": ".github/workflows/ci.yml",
+        "patch": "@@ -10,3 +10,3 @@\n+      - uses: acme/a0@main\n+      - uses: acme/a1@main\n+      - uses: acme/a2@main\n+      - uses: acme/a3@main\n+      - uses: acme/a4@main\n+      - uses: acme/a5@main\n+      - uses: acme/a6@main\n+      - uses: acme/a7@main\n+      - uses: acme/a8@main\n+      - uses: acme/a9@main\n+      - uses: acme/a10@main\n+      - uses: acme/a11@main\n+      - uses: acme/a12@main\n+      - uses: acme/a13@main\n+      - uses: acme/a14@main\n+      - uses: acme/a15@main\n+      - uses: acme/a16@main\n+      - uses: acme/a17@main\n+      - uses: acme/a18@main\n+      - uses: acme/a19@main\n+      - uses: acme/a20@main\n+      - uses: acme/a21@main"
+      }
+    ],
+    "says": {
+      "list": ["packages", "no fixed version"],
+      "panel": [
+        {
+          "text": "acme/a0 has no fixed version: branch or tag main.",
+          "at": {
+            "path": ".github/workflows/ci.yml",
+            "line": 10
+          }
+        },
+        {
+          "text": "acme/a1 has no fixed version: branch or tag main.",
+          "at": {
+            "path": ".github/workflows/ci.yml",
+            "line": 11
+          }
+        },
+        {
+          "text": "acme/a2 has no fixed version: branch or tag main.",
+          "at": {
+            "path": ".github/workflows/ci.yml",
+            "line": 12
+          }
+        },
+        {
+          "text": "acme/a3 has no fixed version: branch or tag main.",
+          "at": {
+            "path": ".github/workflows/ci.yml",
+            "line": 13
+          }
+        },
+        {
+          "text": "acme/a4 has no fixed version: branch or tag main.",
+          "at": {
+            "path": ".github/workflows/ci.yml",
+            "line": 14
+          }
+        },
+        {
+          "text": "acme/a5 has no fixed version: branch or tag main.",
+          "at": {
+            "path": ".github/workflows/ci.yml",
+            "line": 15
+          }
+        },
+        {
+          "text": "acme/a6 has no fixed version: branch or tag main.",
+          "at": {
+            "path": ".github/workflows/ci.yml",
+            "line": 16
+          }
+        },
+        {
+          "text": "And 15 more like these."
+        },
+        {
+          "list": [
+            "Added: acme/a0 branch or tag main",
+            "Added: acme/a1 branch or tag main",
+            "Added: acme/a2 branch or tag main",
+            "Added: acme/a3 branch or tag main",
+            "Added: acme/a4 branch or tag main",
+            "Added: acme/a5 branch or tag main",
+            "Added: acme/a6 branch or tag main",
+            "Added: acme/a7 branch or tag main",
+            "Added: acme/a8 branch or tag main",
+            "Added: acme/a9 branch or tag main",
+            "Added: acme/a10 branch or tag main",
+            "Added: acme/a11 branch or tag main",
+            "Added: acme/a12 branch or tag main",
+            "Added: acme/a13 branch or tag main",
+            "Added: acme/a14 branch or tag main",
+            "Added: acme/a15 branch or tag main",
+            "Added: acme/a16 branch or tag main",
+            "Added: acme/a17 branch or tag main",
+            "Added: acme/a18 branch or tag main",
+            "Added: acme/a19 branch or tag main",
+            "Added: acme/a20 branch or tag main",
+            "Added: acme/a21 branch or tag main"
+          ]
+        }
+      ]
+    }
+  }
+]

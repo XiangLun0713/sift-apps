@@ -66,6 +66,7 @@ fn no_tool_approves_posts_or_merges() {
         names,
         [
             "whats_waiting",
+            "what_changed",
             "read_pull_request",
             "suggest_comments",
             "ask_first"
@@ -85,6 +86,8 @@ fn the_door_has_no_way_to_github() {
     let code = [
         include_str!("../mcp.rs"),
         include_str!("tools.rs"),
+        include_str!("changed.rs"),
+        include_str!("../store/changes.rs"),
         include_str!("proof.rs"),
         include_str!("../store/doors.rs"),
         include_str!("../store/permissions.rs"),
@@ -100,6 +103,8 @@ fn the_door_has_no_way_to_github() {
         "plans::",
         "after::",
         "clash::",
+        "changes::ask",
+        "changes::note",
         "edit::",
         "threads::",
         "commands::",
@@ -129,6 +134,7 @@ fn an_ai_changes_nothing_but_its_suggestions() {
     let queue = d.store.get("queue");
     for (tool, input) in [
         ("whats_waiting", json!({})),
+        ("what_changed", json!({})),
         ("read_pull_request", json!({ "pr": "acme/web#1" })),
         ("suggest_comments", comment("retry(Infinity)")),
     ] {
@@ -144,7 +150,12 @@ fn an_ai_changes_nothing_but_its_suggestions() {
 #[test]
 fn an_ai_is_off_until_it_is_let_in_and_a_change_counts_at_once() {
     let d = desk("off", false);
-    let seen = || using(&d, "whats_waiting", json!({}));
+    let seen = || {
+        let both = ["whats_waiting", "what_changed"].map(|tool| using(&d, tool, json!({})));
+        assert_eq!(both[0].1, both[1].1);
+        assert!(!both[0].1 || both[0].0 == both[1].0);
+        both[0].clone()
+    };
     assert!(!seen().1);
     d.store.save_door("Codex", &[], false).unwrap();
     let (why, wrong) = seen();
@@ -283,3 +294,5 @@ fn only_the_flag_starts_a_session() {
     assert_eq!(args(&["sift", "--at-login"]), None);
     assert_eq!(args(&["sift", "--mcp"]), Some(String::new()));
 }
+
+mod changed;

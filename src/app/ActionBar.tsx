@@ -1,3 +1,4 @@
+import { ApproveLast } from '../calm/ApproveLast';
 import { blockers, merging } from '../groups';
 import { Key } from '../Key';
 import type { Pr } from '../model';
@@ -13,7 +14,7 @@ type Props = { sift: Sift; features: Features; start: Arranged['bar'] };
 /** What you can do now, always in the same place at the foot of the window, whatever the layout. */
 export function ActionBar({ sift, features, start }: Props) {
   const style = { marginLeft: start.margin, paddingLeft: start.pad };
-  const { queue, rows, own, review, drafting, moves } = sift;
+  const { queue, rows, own, review, drafting, moves, calm } = sift;
   const { pr, stack } = rows;
   const { draft, writes, stale } = review;
   const extra = features.at(rows.selected);
@@ -25,6 +26,7 @@ export function ActionBar({ sift, features, start }: Props) {
       </div>
     ) : null;
   }
+  if (sift.home.on) return null;
   return (
     <div id="act" style={style}>
       {pr && queue.doneNow[pr.key] && <span className="mid">{queue.doneNow[pr.key]}.</span>}
@@ -69,9 +71,16 @@ export function ActionBar({ sift, features, start }: Props) {
       {pr && !draft && (
         <>
           <span className="sp" />
-          <button type="button" className="btn bare spare" onClick={sift.github}>
-            GitHub <Key id="github" />
-          </button>
+          {rows.view === 'queue' && calm.has('snooze') && (
+            <button type="button" className="btn bare spare" onClick={sift.snooze.askSnooze}>
+              Snooze <Key id="snooze" />
+            </button>
+          )}
+          {calm.has('github') && (
+            <button type="button" className="btn bare spare" onClick={sift.github}>
+              GitHub <Key id="github" />
+            </button>
+          )}
         </>
       )}
       {stack && (
@@ -83,7 +92,7 @@ export function ActionBar({ sift, features, start }: Props) {
   );
 }
 
-function OwnActions({ sift: { own }, pr }: { sift: Sift; pr: Pr }) {
+function OwnActions({ sift: { own, calm }, pr }: { sift: Sift; pr: Pr }) {
   return (
     <>
       <button
@@ -93,20 +102,22 @@ function OwnActions({ sift: { own }, pr }: { sift: Sift; pr: Pr }) {
       >
         {pr.raw.isDraft ? 'Mark ready' : merging(pr.raw) ? 'Stop merging' : 'Merge'} <Key id="merge" />
       </button>
-      <button
-        type="button"
-        className="btn"
-        title="Open Claude Code on this PR, in your own checkout"
-        onClick={own.handOff}
-      >
-        Fix in Claude Code <Key id="handOff" />
-      </button>
+      {calm.has('handOff') && (
+        <button
+          type="button"
+          className="btn"
+          title="Open Claude Code on this PR, in your own checkout"
+          onClick={own.handOff}
+        >
+          Fix in Claude Code <Key id="handOff" />
+        </button>
+      )}
     </>
   );
 }
 
 function Decide({ sift }: { sift: Sift }) {
-  const { claude, config, review, answers, drafting, layout, rows } = sift;
+  const { claude, config, review, answers, drafting, layout, rows, calm } = sift;
   const open = answers.left.length;
   const asks = claude.ai && !drafting.step;
   return (
@@ -114,10 +125,12 @@ function Decide({ sift }: { sift: Sift }) {
       {asks && rows.pr && reviewedNow(rows.pr.raw, config.service) && (
         <span className="mid already">{nameOf(config.service)} already reviewed this version.</span>
       )}
-      {open ? (
+      {open && calm.all ? (
         <button type="button" className="btn main" onClick={answers.next}>
           {open} {open === 1 ? 'question' : 'questions'} left <Key id="questions" />
         </button>
+      ) : !calm.all && rows.pr && !layout.hidesCode ? (
+        <ApproveLast sift={sift} pr={rows.pr} />
       ) : layout.hidesCode ? (
         <button type="button" className="btn main" onClick={() => layout.turn('code')}>
           Show the code to approve
@@ -127,7 +140,7 @@ function Decide({ sift }: { sift: Sift }) {
           Approve <Key id="approve" />
         </HoldButton>
       )}
-      {asks && (
+      {asks && calm.has('draft') && (
         <button
           type="button"
           className="btn"

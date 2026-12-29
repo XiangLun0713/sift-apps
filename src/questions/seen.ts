@@ -35,6 +35,15 @@ export function toSee(files: ChangedFile[], since: Since | null): { path: string
   });
 }
 
+/** Files with changed lines that GitHub left out of the diff, and how many. Nobody can see those here. */
+export function notShown(files: ChangedFile[], since: Since | null): { path: string; lines: number }[] {
+  return files.flatMap((f) => {
+    const steps = since ? since.files.get(f.path) : 'whole';
+    const lines = f.add + f.del - changedLines(f).size;
+    return steps !== 'whole' || lines <= 0 || kindOf(f.path) === 'generated' ? [] : [{ path: f.path, lines }];
+  });
+}
+
 /** What has been on your screen, by file of one version of a PR. Not kept over a restart. */
 const seen = new Map<string, Set<string>>();
 const listeners = new Set<() => void>();
@@ -63,12 +72,16 @@ export function progress(id: string, files: { path: string; lines: Set<string> }
   let on = 0;
   let total = 0;
   const unopened: string[] = [];
+  /** The lines that were not on screen, by file. A file you ticked has none left. */
+  const left = new Map<string, string[]>();
   for (const { path, lines } of files) {
     const had = seenIn(id, path);
-    const here = [...lines].filter((l) => had.has(l)).length;
+    const rest = [...lines].filter((l) => !had.has(l));
+    const here = lines.size - rest.length;
+    if (rest.length && !viewed(path)) left.set(path, rest);
     on += here;
     total += lines.size;
     if (!here && !viewed(path)) unopened.push(path);
   }
-  return { on, total, unopened };
+  return { on, total, unopened, left };
 }

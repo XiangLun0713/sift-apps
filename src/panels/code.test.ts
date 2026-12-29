@@ -14,6 +14,12 @@ test('a layout comes back from its code, with its name and what its panels are c
   expect(fromCode(`  ${toCode(layout)}\n`)).toEqual(layout);
 });
 
+test('a code from when a layout said which tools were pinned still works, without them', () => {
+  const layout = { name: 'Evening', line, names };
+  for (const k of [['sort', 'take'], 'all', 'approve'])
+    expect(fromCode(encode({ n: 'Evening', l: line, p: names, k }))).toEqual(layout);
+});
+
 test('a broken or too long code gives nothing', () => {
   const good = toCode({ name: 'Evening', line, names });
   for (const code of [

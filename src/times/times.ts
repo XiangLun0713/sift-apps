@@ -11,8 +11,12 @@ export type Quick = {
   /** For all other hours. 0 is off. */
   rest: number;
 };
-/** The same fields as `Times` in Rust, which goes only by `week` and `away`. */
+/** What makes Sift check by itself: the week, you coming back to its window, or nothing. */
+export type By = 'schedule' | 'back' | 'off';
+/** The same fields as `Times` in Rust, which never reads `quick`. */
 export type Times = {
+  /** The rest stays as it was while this is not the schedule, for the way back. */
+  by: By;
   quick: unknown;
   week: Week;
   /** The fewest minutes while the window is out of sight. Null means the same as in sight, and 0 no checks. */
@@ -46,25 +50,40 @@ function toQuick(raw: unknown): Quick | null {
     whole(q.rest, 0, MOST);
   return good ? { on: q.on === true, days: q.days, from: q.from, to: q.to, every: q.every, rest: q.rest } : null;
 }
+/** An hour that is off, when nothing speaks up by itself. Rust goes by the same. */
+export const isQuiet = (times: Times, now: Date) =>
+  byOf(times) === 'schedule' && times.week[(now.getDay() + 6) % 7]?.[now.getHours()] === 0;
 /** The quick choice as it was kept, or the one Sift starts with. It is on only while the week is what it says. */
-export function quickOf({ quick, week }: Times): Quick {
+export function quickOf({ quick, week }: Pick<Times, 'quick' | 'week'>): Quick {
   const q = toQuick(quick);
   const found = q ?? START;
   return { ...found, on: (q ? q.on : true) && sameWeek(weekOf(found), week) };
 }
 /** Times from somewhere else. Null when they are not times that Sift can go by. */
 export function toTimes(raw: unknown): Times | null {
-  const { quick, week, away } = (raw && typeof raw === 'object' ? raw : {}) as Record<string, unknown>;
+  const { by, quick, week, away } = (raw && typeof raw === 'object' ? raw : {}) as Record<string, unknown>;
   const lines = (all: unknown, n: number): all is unknown[] => Array.isArray(all) && all.length === n;
   if (!lines(week, 7) || !week.every((d) => lines(d, 24) && d.every((m) => whole(m, 0, MOST)))) return null;
   if (away !== null && !whole(away, 0, MOST)) return null;
-  return { quick: toQuick(quick), week: week as Week, away: away as number | null };
+  // Sift 1.1 did not have `by`, and always went by the week.
+  const known = by === 'back' || by === 'off' ? by : 'schedule';
+  return { by: known, quick: toQuick(quick), week: week as Week, away: away as number | null };
+}
+/** What Sift goes by. A week with every hour off is off, however it came about. */
+export const byOf = ({ by, week }: Times): By => (by === 'schedule' && !shortest(week) ? 'off' : by);
+/** These times by something else. A schedule without a single hour would be off, so it starts from the quick choice. */
+export function goneBy(times: Times, by: By): Times {
+  if (by !== 'schedule' || shortest(times.week)) return { ...times, by };
+  const quick = { ...quickOf(times), on: true };
+  return { ...times, by, quick, week: weekOf(quick) };
 }
 /** When GitHub is checked, in a few words. */
 export function timesWords(times: Times): string {
+  const by = byOf(times);
+  if (by === 'off') return 'GitHub is checked only when you ask';
+  if (by === 'back') return 'GitHub is checked when you come back to Sift';
   const { on, days, from, to, every } = quickOf(times);
   const often = on ? every : shortest(times.week);
-  if (!often) return 'GitHub is checked only when you ask';
   const words = `GitHub is checked every ${often === 1 ? 'minute' : `${often} minutes`}`;
   if (!on) return `${words} at most, by hours of its own`;
   const day = days === 'weekdays' ? ' on weekdays' : '';

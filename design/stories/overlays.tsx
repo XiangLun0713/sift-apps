@@ -39,9 +39,9 @@ const Asked = ({ says = 'It leaves your queue and comes back by itself.' }) => (
 
 const COMMANDS: Command[] = [
   { name: 'Approve', key: 'approve', often: true, run: nothing },
-  { name: 'Snooze', key: 'snooze', often: true, run: nothing },
+  { name: 'Snooze', tool: 'snooze', key: 'snooze', often: true, run: nothing },
   {
-    ...{ name: 'Sort the list', note: 'Suggested', often: true },
+    ...{ name: 'Sort the list', note: 'Suggested', tool: 'sort', often: true },
     menu: [{ name: 'Suggested', on: true }, { name: 'Highest risk', note: 'High first' }, { name: 'Smallest' }],
   },
   { name: LONG, note: 'web #482', risk: 'high', group: 'go', often: true },

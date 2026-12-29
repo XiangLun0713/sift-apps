@@ -9,9 +9,9 @@ const search = async (sift: Sift, text: string) => {
   await sift.type(text);
 };
 
-test('each key stands in exactly one group of the help, in the order of a review', async ({ sift }) => {
+test('each key stands in exactly one group of the keys, in the order of a review', async ({ sift }) => {
   await sift.open();
-  await sift.press('?');
+  await sift.keys();
   await expect(keys(sift).locator('h4')).toHaveText([
     ...['Move', 'Read', 'Review', 'Your own PR', 'App'],
     'With the mouse',
@@ -29,9 +29,9 @@ test('each key stands in exactly one group of the help, in the order of a review
   expect(drawn.toSorted()).toEqual(all.toSorted());
 });
 
-test('the help is searched by words and by a key, and also knows the mouse', async ({ sift }) => {
+test('the keys are searched by words and by a key, and also knows the mouse', async ({ sift }) => {
   await sift.open();
-  await sift.press('?');
+  await sift.keys();
   const rows = keys(sift).locator('li');
   await sift.type('comment');
   await expect(rows.filter({ hasText: 'Comment, or ask the author' })).toBeVisible();
@@ -50,7 +50,7 @@ test('the help is searched by words and by a key, and also knows the mouse', asy
 test('a key you changed shows as it is now, and says that it is yours', async ({ sift, page }) => {
   await page.addInitScript(() => localStorage.setItem('sift.keys', '{"comment":"n"}'));
   await sift.open();
-  await sift.press('?');
+  await sift.keys();
   const row = (name: string) => keys(sift).locator('li', { hasText: name });
   await expect(row('Comment, or ask').locator('.k')).toHaveText('yoursN');
   await expect(row('Snooze, or wake').locator('.k')).toHaveText('S');
@@ -62,7 +62,7 @@ test('a key stands in the middle of its line, and nothing is cut off at any text
     await page.evaluate((s) => localStorage.setItem('sift.text', String(s)), size);
     await page.reload();
     await expect(page.locator('#app')).toBeVisible();
-    await sift.press('?');
+    await sift.keys();
     const list = keys(sift).locator('.scroll');
     expect(await list.evaluate((e) => e.scrollWidth - e.clientWidth)).toBe(0);
     const sheet = (await keys(sift).boundingBox())!;
@@ -80,7 +80,7 @@ test('a key stands in the middle of its line, and nothing is cut off at any text
       );
     expect(Math.max(...off)).toBeLessThanOrEqual(1);
     // The arrows scroll the list while the cursor is in the box, so the last line is in reach.
-    for (let i = 0; i < 20; i++) await sift.press('ArrowDown');
+    for (let i = 0; i < 22; i++) await sift.press('ArrowDown');
     await expect(keys(sift).locator('li').last()).toBeInViewport();
   }
 });
@@ -138,9 +138,10 @@ test('Tab goes to the next group and ⇧Tab to the one before, with the cursor i
   await sift.pick('Tidy the docs');
   await search(sift, 'comments');
   const first = () =>
-    chosen(sift).evaluate((o) =>
-      o.previousElementSibling?.tagName === 'H3' ? o.previousElementSibling.textContent : '',
-    );
+    chosen(sift).evaluate((o) => {
+      const before = o.previousElementSibling;
+      return before?.tagName === 'H3' ? before.textContent : '';
+    });
   const titles = await heads(sift).allTextContents();
   expect(titles.length).toBeGreaterThan(2);
   for (const title of [...titles.slice(1), titles[0]!]) {

@@ -113,6 +113,7 @@ impl Store {
         for table in [
             "delete from suggestion where door = ?",
             "delete from permission where door = ?",
+            "delete from told where door = ?",
             "delete from door where name = ?",
         ] {
             all.execute(table, [name]).map_err(said)?;

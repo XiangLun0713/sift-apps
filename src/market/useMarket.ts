@@ -4,13 +4,27 @@ import type { Sift } from '../app/useSift';
 import { idOf, type Item, readItem } from './item';
 import { aboutKind, KINDS } from './kinds';
 import { PAGE } from './open';
-import { cameFrom, freeName, hasAny, itemsNow, setItems, setView, shelfOf, standing, useStore, viewNow } from './store';
+import {
+  cameFrom,
+  freeName,
+  fromOf,
+  hasAny,
+  itemsNow,
+  keepFrom,
+  setItems,
+  setView,
+  shelfOf,
+  standing,
+  type Taken,
+  useStore,
+  viewNow,
+} from './store';
 
 /** What was asked, and what came of it. */
 type Seen = { asking: boolean; at: number | null; problem: string; unread: number };
 export type MarketState = ReturnType<typeof useMarket>;
 /** The marketplace. GitHub is asked when you open the page, and at no other time. */
-export function useMarket({ rows, notices: { say }, layout }: Sift) {
+export function useMarket({ rows, notices: { say, suggest }, layout }: Sift) {
   useStore();
   const [seen, setSeen] = useState<Seen>({ asking: false, at: null, problem: '', unread: 0 });
   const [busy, setBusy] = useState<string | null>(null);
@@ -51,14 +65,15 @@ export function useMarket({ rows, notices: { say }, layout }: Sift) {
       (kind === 'all' || i.kind === kind) &&
       `${i.name} ${i.line} ${i.owner} ${KINDS[i.kind].one}`.toLowerCase().includes(asked),
   );
-  /** `run` gives what to say. One thing at a time, so that two presses never add two. */
+  /** `run` gives what to say, unless it says it itself. One thing at a time, so that two presses never add two. */
   const doing = useRef(false);
-  const during = async (item: Item, run: () => Promise<string>) => {
+  const during = async (item: Item, run: () => Promise<string | undefined>) => {
     if (doing.current) return;
     doing.current = true;
     setBusy(idOf(item));
     try {
-      say(await run());
+      const words = await run();
+      if (words) say(words);
     } catch (e) {
       say(e instanceof Error ? e.message : e);
     } finally {
@@ -66,6 +81,12 @@ export function useMarket({ rows, notices: { say }, layout }: Sift) {
       setBusy(null);
     }
   };
+  const putBack = (item: Item, { undo }: Taken, from: ReturnType<typeof fromOf>) =>
+    during(item, async () => {
+      const back = await undo();
+      if (from) keepFrom(item.kind, back.id, from);
+      return `${back.name} is back`;
+    });
   const toSend = () => {
     setView({ picked: null, send: true });
     layout.turn('code');
@@ -107,6 +128,17 @@ export function useMarket({ rows, notices: { say }, layout }: Sift) {
           : null;
         cameFrom(item.kind, await shelf.replace(now.mine, item.text, copy), item);
         return copy ? `${now.mine.name} is the newer one. Yours is ${copy}` : `${now.mine.name} is the newer one`;
+      }),
+    /** Takes yours off this Mac. The item stays in the marketplace. */
+    remove: (item: Item) =>
+      during(item, async () => {
+        const [shelf, now] = [shelfOf(item.kind), standing(item)];
+        if (!shelf || !now) throw new Error('This is no longer yours');
+        const from = fromOf(item.kind, now.mine.id);
+        const taken = await shelf.remove(now.mine);
+        const words = `${now.mine.name} is removed.${taken.fell ? ` ${taken.fell}` : ''}`;
+        suggest(words, { name: 'Undo', run: () => void putBack(item, taken, from) });
+        return undefined;
       }),
   };
 }

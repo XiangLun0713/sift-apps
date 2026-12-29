@@ -8,6 +8,7 @@ import type { Doors } from './useDoors';
 
 const CAN: [can: boolean, what: string][] = [
   [true, 'Read the PRs in your queue'],
+  [true, 'Ask what changed since it last looked'],
   [true, 'Suggest a comment, for you to keep or drop'],
   [true, 'Ask you to allow something it wants to do itself'],
   [false, 'Approve'],
@@ -66,7 +67,7 @@ export function DoorsPage({ own, owners }: { own: Doors; owners: string[] }) {
     void own.add(text.trim()).then((done) => done && setText(''));
   };
   return (
-    <>
+    <div className="setpage">
       <h1>AI sessions</h1>
       <p className="mid">Let another AI into Sift, for the organisations you choose. This is all it gets.</p>
       <ul className="can">
@@ -100,6 +101,6 @@ export function DoorsPage({ own, owners }: { own: Doors; owners: string[] }) {
           Add
         </button>
       </form>
-    </>
+    </div>
   );
 }

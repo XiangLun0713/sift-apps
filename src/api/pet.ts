@@ -2,15 +2,25 @@ import { invoke } from '@tauri-apps/api/core';
 
 /** What you can ask a pet on the desktop. The main window answers. */
 export type PetAsk = 'tell' | 'open' | 'hush' | 'home';
+/** What one pet has for you: its job, how much news it counts, and how its job stands. */
+export type PetTells = {
+  job: string;
+  count: number;
+  sign: { about: 'reviews' | 'own' | 'clashes'; count: number; is: 'plain' | 'bad' | 'good' } | null;
+};
 /** All that the pets on the desktop are told. `look` and `others` are checked again there. */
 export type PetNow = {
-  /** The first one, which speaks. */
+  /** The first one. */
   look: unknown;
-  /** Up to three more, which never do. */
+  /** The others that are out. */
   others?: unknown[];
-  design: 'classic' | 'new';
+  /** The style of each that has none of its own. */
+  design: string;
   stays: boolean;
-  count: number;
+  /** What each of them counts and holds up, the first one first. */
+  tells: PetTells[];
+  /** Which of them says `text`, by its place in the row. */
+  by: number;
   says: number;
   text: string;
   /** What it says is about a PR that can be opened. */
@@ -41,5 +51,6 @@ export const pet = {
   /** Null while it may not walk on windows. */
   petGround: () => invoke<PetGround | null>('pet_ground'),
   petTakes: (takes: boolean) => invoke<void>('pet_takes', { takes }),
-  askPet: (ask: PetAsk) => invoke<void>('ask_pet', { ask }),
+  /** `who` is the pet that you ask, by its place in the row. */
+  askPet: (ask: PetAsk, who = 0) => invoke<void>('ask_pet', { ask, who }),
 };

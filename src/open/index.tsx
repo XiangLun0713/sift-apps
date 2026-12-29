@@ -1,17 +1,46 @@
 import { ago } from '../bits';
 import { feature } from '../feature';
+import { StackIcon } from '../Icons';
+import { rowOf } from '../shell/slots';
 import { keyOfBranch } from './branch';
 import { BranchDiff } from './BranchDiff';
 import { BranchActions, BranchBrief } from './BranchView';
 import './open.css';
 import { OpenSheet } from './OpenSheet';
-import { ID, useOpen } from './useOpen';
+import { MakingActions, MakingBrief, nameOfRun, shortOfRun } from './stacking/Making';
+import './stacking/stacking.css';
+import { StackSheet } from './stacking/StackSheet';
+import { MAKING } from './stacking/useStacking';
+import { useAll } from './useAll';
+import { ID } from './useOpen';
 
 /** Branches you pushed that have no PR yet, and opening one from Sift. */
 export const open = feature({
   id: ID,
-  use: useOpen,
+  use: useAll,
   groups: (sift, own) => [
+    ...[own.stacking.running.run].flatMap((run) =>
+      run
+        ? [
+            {
+              id: 'making',
+              name: 'New stack',
+              view: 'mine' as const,
+              rows: [
+                {
+                  id: MAKING,
+                  title: nameOfRun(run),
+                  note: `${run.done} of ${run.steps.length} steps`,
+                  value: shortOfRun(run),
+                  brief: () => <MakingBrief run={run} />,
+                  actions: () => <MakingActions own={own.stacking} run={run} />,
+                  code: () => <p className="nocode">Each PR shows its own code once it is there.</p>,
+                },
+              ],
+            },
+          ]
+        : [],
+    ),
     {
       id: 'branches',
       name: 'Pushed, no PR yet',
@@ -34,18 +63,53 @@ export const open = feature({
       })),
     },
   ],
-  keys: (_, own) => {
-    const { at } = own;
+  keys: ({ rows }, own) => {
+    const { at, stacking } = own;
+    if (rows.selected === rowOf(ID, MAKING)) return { go: stacking.running.goOn };
     return at ? { go: () => own.write(at) } : {};
   },
-  actions: (_, own) =>
-    own.all
+  strip: ({ rows }, own) =>
+    rows.view === 'mine' &&
+    own.stacking.canPrs && (
+      <button
+        type="button"
+        className="btn bare ico"
+        aria-label="Make a stack"
+        data-tip="Make a stack"
+        onClick={own.stacking.fromPrs}
+      >
+        <StackIcon />
+      </button>
+    ),
+  actions: (_, own) => [
+    own.stacking.canPrs && {
+      name: 'Make a stack from open PRs',
+      tool: 'stack',
+      group: 'act',
+      also: 'create stacked pull request layers chain',
+      run: own.stacking.fromPrs,
+    },
+    ...own.stacking.pushed
+      .filter((b) => b.commits > 1)
+      .map((b) => ({
+        name: `Cut ${b.at.branch} into a stack`,
+        group: 'act' as const,
+        also: 'create split stacked pull request layers',
+        run: () => own.stacking.fromBranch(b),
+      })),
+    ...own.all
       .filter((b) => !own.isSent(b))
       .map((b) => ({
         name: `Open a PR from ${b.at.branch}`,
-        group: 'act',
+        group: 'act' as const,
         also: 'new create branch pull request',
         run: () => own.go(b),
       })),
-  Sheet: OpenSheet,
+  ],
+  Sheet: (props) =>
+    props.own.stacking.shows ? (
+      <StackSheet own={props.own.stacking} onClose={props.onClose} />
+    ) : (
+      <OpenSheet {...props} />
+    ),
 });

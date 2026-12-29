@@ -3,7 +3,10 @@ import { Pick, Row } from '../settingParts';
 import { HourTable } from './HourTable';
 import { Minutes } from './Minutes';
 import {
+  type By,
+  byOf,
   costWords,
+  goneBy,
   hasRest,
   hourName,
   HOURS,
@@ -74,83 +77,109 @@ function QuickTimes({ quick, onQuick, tell }: { quick: Quick; onQuick(next: Part
   );
 }
 
+const KINDS: Record<By, string> = { schedule: 'On a schedule', back: 'When I come back', off: 'Off' };
+const NOTES: Record<By, string> = {
+  schedule:
+    'An hour that is off is quiet: no check, no alert, and Claude reads nothing by itself. Sync now always works.',
+  back: 'Checks once when you come back to Sift, if the last check is more than 5 minutes old. No alerts while you are away.',
+  off: 'Sift checks only when you sync. Until then there are no alerts, and Claude reads nothing new.',
+};
+
 type Props = { times: Times; onTimes(next: Times): void; tell: Tell };
-/** How often Sift checks GitHub by itself: a quick choice, or a number for each hour of the week. */
+/** What makes Sift check GitHub by itself, and for a schedule a quick choice or a number for each hour of the week. */
 export function TimesRows({ times, onTimes, tell }: Props) {
   const { week, away } = times;
   const quick = quickOf(times);
   /** The table you left for a quick choice, until you leave the page. */
   const [left, setLeft] = useState<Week>();
+  /** You emptied the table just now. It stays until you leave the page, or it would go from under your hand. */
+  const [emptied, setEmptied] = useState(false);
+  const real = byOf(times);
+  const by = emptied ? times.by : real;
   const change = (next: Partial<Quick>) => {
     const all = { ...quick, on: true, ...next };
     onTimes({ ...times, quick: all, week: weekOf(all) });
   };
-  const own = (next: Week) => onTimes({ ...times, quick: { ...quick, on: false }, week: next });
+  const own = (next: Week) => {
+    setEmptied(!shortest(next));
+    onTimes({ ...times, quick: { ...quick, on: false }, week: next });
+  };
   const cost = costWords(shortest(week) || Infinity);
   return (
     <>
-      <Row
-        name="When Sift checks GitHub"
-        note="An hour that is off is quiet: no check, no alert, and Claude reads nothing by itself. Sync now always works."
-        wide
-      >
+      <Row name="When Sift checks GitHub" note={NOTES[real]} wide>
         <div className="synctimes">
-          <span className="kinds">
-            <Pick
-              value={quick.on ? 'quick' : 'custom'}
-              names={{ quick: 'Quick', custom: 'Custom' }}
-              onPick={(kind) => {
-                if ((kind === 'quick') === quick.on) return;
-                if (kind === 'custom') return own(week);
-                setLeft(week);
-                change({});
-              }}
-            />
-            {!quick.on && left && !sameWeek(left, week) && (
-              <button
-                type="button"
-                className="btn sm"
-                onClick={() => {
-                  own(left);
-                  setLeft(undefined);
-                }}
-              >
-                Bring back my last table
-              </button>
-            )}
-          </span>
-          {quick.on ? (
-            <QuickTimes quick={quick} onQuick={change} tell={tell} />
-          ) : (
-            <HourTable week={week} onWeek={own} tell={tell} />
-          )}
-          {cost && <p className="mid">{cost}</p>}
-        </div>
-      </Row>
-      <Row
-        name="Out of sight"
-        note="While Sift is closed, covered or on another desktop. It never checks more often than in sight, and checks when you come back."
-        wide
-      >
-        <div className="synctimes away">
           <Pick
-            value={away === null ? 'same' : away ? 'every' : 'off'}
-            names={{ every: 'Slower', same: 'The same', off: 'Off' }}
-            onPick={(kind) => onTimes({ ...times, away: { every: away || AWAY, same: null, off: 0 }[kind] })}
+            value={by}
+            names={KINDS}
+            onPick={(next) => {
+              if (next === by) return;
+              setEmptied(false);
+              onTimes(goneBy(times, next));
+            }}
           />
-          <span>
-            Every
-            <Minutes
-              name="Minutes out of sight"
-              value={away || null}
-              disabled={!away}
-              onSave={(minutes) => onTimes({ ...times, away: minutes })}
-              tell={tell}
-            />
-            minutes
-          </span>
+          {by === 'schedule' && (
+            <>
+              <span className="kinds">
+                <Pick
+                  value={quick.on ? 'quick' : 'custom'}
+                  names={{ quick: 'Quick', custom: 'Custom' }}
+                  onPick={(kind) => {
+                    if ((kind === 'quick') === quick.on) return;
+                    if (kind === 'custom') return own(week);
+                    setLeft(week);
+                    change({});
+                  }}
+                />
+                {!quick.on && left && !sameWeek(left, week) && (
+                  <button
+                    type="button"
+                    className="btn sm"
+                    onClick={() => {
+                      own(left);
+                      setLeft(undefined);
+                    }}
+                  >
+                    Bring back my last table
+                  </button>
+                )}
+              </span>
+              {quick.on ? (
+                <QuickTimes quick={quick} onQuick={change} tell={tell} />
+              ) : (
+                <HourTable week={week} onWeek={own} tell={tell} />
+              )}
+              {cost && <p className="mid">{cost}</p>}
+            </>
+          )}
         </div>
       </Row>
+      {real === 'schedule' && (
+        <Row
+          name="Out of sight"
+          note="While Sift is closed, covered or on another desktop. It never checks more often than in sight, and checks when you come back."
+          wide
+        >
+          <div className="synctimes away">
+            <Pick
+              value={away === null ? 'same' : away ? 'every' : 'off'}
+              names={{ every: 'Slower', same: 'The same', off: 'Off' }}
+              onPick={(kind) => onTimes({ ...times, away: { every: away || AWAY, same: null, off: 0 }[kind] })}
+            />
+            <span>
+              Every
+              <Minutes
+                name="Minutes out of sight"
+                value={away || null}
+                disabled={!away}
+                onSave={(minutes) => onTimes({ ...times, away: minutes })}
+                tell={tell}
+              />
+              minutes
+            </span>
+          </div>
+        </Row>
+      )}
     </>
   );
 }

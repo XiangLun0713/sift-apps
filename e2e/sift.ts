@@ -6,8 +6,16 @@ import { type World, world as start } from './world';
 
 export class Sift {
   constructor(readonly page: Page) {}
-  /** Opens the app. `change` tells another story before it starts. */
+  /** Opens the app with everything on screen and no last look, so each part is there to test. `change` tells another story before it starts. */
   async open(change: (w: World) => void = () => {}) {
+    await this.page.addInitScript(() => {
+      if (!localStorage.getItem('sift.everything')) localStorage.setItem('sift.everything', 'true');
+      localStorage.removeItem('sift.looked');
+    });
+    await this.start(change);
+  }
+  /** Opens the app as someone new sees it. */
+  async start(change: (w: World) => void = () => {}) {
     const world = structuredClone(start);
     change(world);
     await this.page.addInitScript({ content: fakeScript(world) });
@@ -54,6 +62,12 @@ export class Sift {
     await name.click();
     await expect(name).toHaveAttribute('aria-current', 'true');
   }
+  /** Opens the list of all keys, the second part of the help. */
+  async keys() {
+    await this.press('?');
+    await this.dialog('Help').getByRole('button', { name: 'Keys', exact: true }).click();
+    await expect(this.dialog('Keys')).toBeVisible();
+  }
   press = (key: string) => this.page.keyboard.press(key);
   /** Holds a key for this long. */
   async hold(key: string, ms: number) {
@@ -85,6 +99,8 @@ export class Sift {
     await this.page.getByRole('button', { name: `Move ${name}`, exact: true }).focus();
     await this.press('Enter');
     const menu = this.page.getByRole('menu', { name: `Move ${name}` });
+    // The choices are read at once, so they have to be there.
+    await expect(menu.locator('.o').first()).toBeFocused();
     const at = (await menu.locator('.o .z').allTextContents()).indexOf(choice);
     expect(at, choice).toBeGreaterThanOrEqual(0);
     for (let i = 0; i < at; i++) await this.press('ArrowDown');

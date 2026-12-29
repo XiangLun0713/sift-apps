@@ -48,20 +48,24 @@
 
 /* All that moves is in here, so with less motion the pet stands still. */
 @media (prefers-reduced-motion: no-preference) {
-  [data-does] .c-tail {
+  /* Resting, it is still. Now and then it does one small thing, for as long as `data-tic` says so. */
+  [data-tic='blink'] .c-open {
+    animation: classic-blink 0.3s;
+  }
+  [data-does='sit'][data-tic='wag'] .c-tail {
+    animation: classic-tail 0.6s ease-in-out 4 alternate;
+  }
+  [data-does='sit'][data-tic='breathe'] .c-all {
+    animation: classic-breathe 1.2s ease-in-out 4 alternate;
+  }
+  [data-does='sleep'][data-tic='breathe'] .c-trunk {
+    animation: classic-breathe 1.6s ease-in-out 2 alternate;
+  }
+  [data-does='sleep'][data-tic='breathe'] .c-zz {
+    animation: classic-doze 3.2s;
+  }
+  :is([data-does='walk'], [data-does='held'], [data-does='wave']) .c-tail {
     animation: classic-tail 1.6s ease-in-out infinite alternate;
-  }
-  [data-does] .c-open {
-    animation: classic-blink 4.5s infinite;
-  }
-  :is([data-does='sit'], [data-does='land'], [data-does='dizzy']) .c-all {
-    animation: classic-breathe 2.4s ease-in-out infinite alternate;
-  }
-  [data-does='sleep'] .c-trunk {
-    animation: classic-breathe 2s ease-in-out infinite alternate;
-  }
-  [data-does='sleep'] .c-zz {
-    animation: classic-doze 2.2s infinite;
   }
   [data-does='held'] .c-all {
     animation: classic-swing 0.5s ease-in-out infinite alternate;
@@ -94,12 +98,7 @@
   }
 }
 @keyframes classic-blink {
-  0%,
-  94%,
-  100% {
-    transform: none;
-  }
-  97% {
+  50% {
     transform: scaleY(0.1);
   }
 }
@@ -138,16 +137,13 @@
   }
 }
 @keyframes classic-doze {
-  from {
-    opacity: 0;
-    transform: translate(-4.2%, 7.9%);
-  }
-  50% {
-    opacity: 1;
-  }
-  to {
+  45% {
     opacity: 0;
     transform: translate(5.2%, -9.2%);
+  }
+  46% {
+    opacity: 0;
+    transform: translate(-4.2%, 7.9%);
   }
 }
 @keyframes classic-swing {

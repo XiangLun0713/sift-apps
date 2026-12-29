@@ -1,4 +1,5 @@
 import { Fragment } from 'react';
+import { SECTION_TOOLS, STRIP_TOOLS } from '../calm/tools';
 import { sheetOf } from '../feature';
 import { FEATURES } from '../features';
 import { follow } from '../panels/follow';
@@ -55,6 +56,7 @@ export function useFeatures(sift: Sift, all = FEATURES) {
         group: 'go' as const,
         key: numberOf(sift.layout.mine, s.id),
         also: 'section',
+        tool: SECTION_TOOLS[s.id],
         run: () => goSection(s),
       })),
       ...pages.map((p) => ({
@@ -76,9 +78,15 @@ export function useFeatures(sift: Sift, all = FEATURES) {
     /** The row or page that is selected, when it is one of theirs. */
     at: (selected: string | null) => [...groups.flatMap((g) => g.rows), ...pages].find((x) => x.id === selected),
     groups,
+    goSection,
     sections,
     pages,
-    strip: live.map((f) => f.strip && <Fragment key={f.id}>{f.strip(sift, f.own)}</Fragment>),
+    /** Only what is there now, so that a foot without anything on it is not drawn. */
+    strip: live.flatMap((f) => {
+      const tool = STRIP_TOOLS[f.id];
+      const own = (!tool || sift.calm.has(tool)) && f.strip?.(sift, f.own);
+      return own ? [<Fragment key={f.id}>{own}</Fragment>] : [];
+    }),
     over: live.map((f) => f.over && <Fragment key={f.id}>{f.over(sift, f.own)}</Fragment>),
     sheets: live.map(
       ({ id, Sheet, own }) =>

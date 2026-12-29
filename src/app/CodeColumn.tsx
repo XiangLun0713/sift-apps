@@ -16,6 +16,8 @@ import type { Sift } from './useSift';
 export function CodeColumn({ sift, features }: { sift: Sift; features: Features }) {
   const { stack, pr, selected } = sift.rows;
   const extra = features.at(selected);
+  // The calm brief asks the question itself, so here it only marks its line, unless the brief is out of sight.
+  const can = sift.answers.can && (sift.calm.all || sift.layout.hidesBrief);
   return (
     <section id="diff" className="scroll" ref={sift.scroll.diff}>
       {extra ? (
@@ -24,7 +26,7 @@ export function CodeColumn({ sift, features }: { sift: Sift; features: Features 
         <StackMap item={stack} onSelect={sift.moves.select} />
       ) : (
         pr && (
-          <AskContext value={{ all: sift.questions.all, author: pr.author, ...sift.answers }}>
+          <AskContext value={{ all: sift.questions.all, author: pr.author, ...sift.answers, can }}>
             <Code sift={sift} pr={pr} />
           </AskContext>
         )
@@ -85,6 +87,7 @@ function Code({ sift, pr }: { sift: Sift; pr: Pr }) {
       note={reading.sinceNote}
       aids={aids}
       cursor={sift.trail.cursor}
+      first={sift.critical}
     />
   );
 }

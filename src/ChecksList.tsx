@@ -77,8 +77,9 @@ type Props = {
   at: number | null;
   onLog(c: Check): void;
   onRerun: (() => void) | null;
+  still: boolean;
 };
-export const CiFact = ({ tone, label, checks, error, at, onLog, onRerun }: Props) => (
+export const CiFact = ({ tone, label, checks, error, at, onLog, onRerun, still }: Props) => (
   <PopFact
     name="CI"
     tone={tone}
@@ -86,6 +87,7 @@ export const CiFact = ({ tone, label, checks, error, at, onLog, onRerun }: Props
     says={checks?.all.length ? `${label}, ${tally(checks.all)}` : label}
     below={<CheckBar checks={checks} />}
     className="checks"
+    still={still}
   >
     {(hide) => (
       <>

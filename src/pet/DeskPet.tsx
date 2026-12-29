@@ -4,16 +4,18 @@ import { api, type PetAsk, type PetNow } from '../api';
 import { company } from './company';
 import { cleanDesign } from './design';
 import type { Watch } from './gaze';
+import { jobAt } from './jobs';
 import { PetBody } from './PetBody';
 import { FAR, hasMoved, LET_GO, look, LOOKS, nextLook, type Point } from './take';
 import { type Land, useGround } from './useGround';
 import './pet.css';
 import './pose.css';
 import './moves.css';
+import './pixels.css';
 import './classic.css';
 import './desk.css';
 
-/** The pets and the words of the first. */
+/** The pets, and the words of the one that speaks. */
 const PARTS = '.pet > button, .petbubble';
 /** Pixels from the pointer to what is nearest of it. */
 const farFrom = ([x, y]: Point) =>
@@ -23,7 +25,7 @@ const farFrom = ([x, y]: Point) =>
       return Math.max(b.left - x, x - b.right, b.top - y, y - b.bottom, 0);
     }),
   );
-const ask = (what: PetAsk) => void api.askPet(what).catch(() => {});
+const ask = (what: PetAsk, who?: number) => void api.askPet(what, who).catch(() => {});
 
 /**
  * Takes the mouse while you are at the pet, and lets it through otherwise. There is a window like this on each screen,
@@ -142,7 +144,7 @@ export function DeskPet() {
   const [now, setNow] = useState<PetNow | null>(null);
   const land = useGround(!!now?.windows && !now.stays);
   const { here, at, watch } = useMouse(land);
-  /** What it said last on this screen. It hops once for that, and not again when the pointer comes back. */
+  /** What was said last on this screen. The pet hops once for that, and not again when the pointer comes back. */
   const heard = useRef(0);
   const told = useRef(false);
   useEffect(() => {
@@ -167,43 +169,51 @@ export function DeskPet() {
   }, [now?.theme, now?.size]);
   if (!now) return null;
   const text = here ? now.text : '';
-  const same = { design: cleanDesign(now.design), stays: now.stays, watch, land };
-  const [first, ...more] = company(now.look, now.others);
+  const design = cleanDesign(now.design);
   if (text) heard.current = now.says;
   return (
     <main className="desk">
-      <PetBody
-        {...same}
-        key={first.id}
-        id={first.id}
-        look={first.look}
-        waits={at === first.id || !!text}
-        count={now.count}
-        says={heard.current}
-        onPress={() => ask('tell')}
-      >
-        {text && (
-          <div className="petbubble">
-            <output>{text}</output>
-            <div>
-              {now.opens && (
-                <button type="button" className="btn sm" onClick={() => ask('open')}>
-                  Open it
-                </button>
-              )}
-              <button type="button" className="btn sm" onClick={() => ask('hush')}>
-                Close
-              </button>
-              <button type="button" className="btn sm bare" onClick={() => ask('home')}>
-                Go home
-              </button>
-            </div>
-          </div>
-        )}
-      </PetBody>
-      {more.map(({ id, look }) => (
-        <PetBody {...same} key={id} id={id} look={look} waits={at === id} count={0} says={0} />
-      ))}
+      {company(now.look, now.others).map(({ id, look, at: place }) => {
+        const speaks = place === now.by && !!text;
+        const tells = now.tells[place];
+        const job = jobAt(place, tells?.job);
+        return (
+          <PetBody
+            key={id}
+            id={id}
+            look={look}
+            style={look.style ?? design}
+            stays={now.stays}
+            watch={watch}
+            land={land}
+            waits={at === id || speaks}
+            job={job}
+            sign={tells?.sign}
+            count={tells?.count ?? 0}
+            says={place === now.by ? heard.current : 0}
+            onPress={job === 'none' ? undefined : () => ask('tell', place)}
+          >
+            {speaks && (
+              <div className="petbubble">
+                <output>{text}</output>
+                <div>
+                  {now.opens && (
+                    <button type="button" className="btn sm" onClick={() => ask('open')}>
+                      Open it
+                    </button>
+                  )}
+                  <button type="button" className="btn sm" onClick={() => ask('hush')}>
+                    Close
+                  </button>
+                  <button type="button" className="btn sm bare" onClick={() => ask('home')}>
+                    Go home
+                  </button>
+                </div>
+              </div>
+            )}
+          </PetBody>
+        );
+      })}
     </main>
   );
 }

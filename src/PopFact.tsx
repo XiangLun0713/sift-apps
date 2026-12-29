@@ -9,10 +9,12 @@ type Props = {
   says: string;
   below?: ReactNode;
   className?: string;
+  /** There is nothing more behind it, so there is nothing to press. */
+  still?: boolean;
   children(hide: () => void): ReactNode;
 };
 /** A fact at the top of a PR. Pointing at it, or pressing it, shows what is behind it. */
-export function PopFact({ name, tone, value, says, below, className = '', children }: Props) {
+export function PopFact({ name, tone, value, says, below, className = '', still, children }: Props) {
   const [place, setPlace] = useState<{ left: number; top: number } | null>(null);
   const box = useRef<HTMLDivElement>(null);
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
@@ -52,6 +54,14 @@ export function PopFact({ name, tone, value, says, below, className = '', childr
       pane?.removeEventListener('scroll', hide);
     };
   }, [open, hide]);
+  if (still)
+    return (
+      <div className={`pf ${tone}`} data-fact={name}>
+        <dt>{name}</dt>
+        <dd className="c">{value}</dd>
+        {below && <dd>{below}</dd>}
+      </div>
+    );
   return (
     <div
       ref={box}
