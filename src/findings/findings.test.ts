@@ -83,6 +83,11 @@ test('what the code did before, and what only moved, is not found', () => {
   expect(says("-log.info('a', user.email);", "+log.info('b', user.email);", '+log.info(user.email);')).toHaveLength(1);
 });
 
+test('a line that moves to another file is not found there', () => {
+  const line = 'log.info(user.email);';
+  expect(of(diff('src/a.ts', [`-${line}`]), diff('src/b.ts', [`+  ${line}`])).was).toBeUndefined();
+});
+
 test('a protection that is turned off is found, and only one that surely opens a door is loud', () => {
   expect(of(diff('src/a.ts', ['+const agent = new Agent({ rejectUnauthorized: false });']), tested)).toMatchObject({
     risk: 'high',
