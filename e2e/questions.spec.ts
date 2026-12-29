@@ -43,6 +43,7 @@ test('a whole review with the keys: one question is fine, one goes to the author
     commit: HEAD,
     body: '',
     comments: [{ path: TOKEN, line: 4, side: 'RIGHT', body: 'Why three?' }],
+    files: [],
   });
   await expect.poll(() => sift.calls('mark')).toHaveLength(1);
   const [{ marks }] = (await sift.calls('mark')) as [{ marks: { what: string }[] }];

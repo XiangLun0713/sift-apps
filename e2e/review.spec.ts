@@ -28,7 +28,7 @@ test('approving waits five seconds, then sends one approval for the commit on sc
   const [sent] = await sift.calls('review');
   expect(sent).toEqual({
     pr: { owner: 'acme', repo: 'web', number: 11 },
-    review: { event: 'APPROVE', commit: 'a'.repeat(40), body: '', comments: [] },
+    review: { event: 'APPROVE', commit: 'a'.repeat(40), body: '', comments: [], files: [] },
   });
 });
 
