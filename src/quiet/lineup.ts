@@ -28,30 +28,55 @@ export function heaviest<T>(a: T[], b: T[], weight: (a: T, b: T) => number, cell
   return out;
 }
 
+/** Its words by number, from low to high, how often each is there and what it is worth, and what all are worth together. */
+type Bag = { words: number[]; often: number[]; worths: number[]; worth: number };
 /** What the comparisons need of a line. `key` is its text without what does not count. The rest is worked out once. */
-export type Keyed = { key: string; text: string; size?: number; bag?: string[] };
+export type Keyed = { key: string; text: string; size?: number; bag?: Bag };
 /** The same line. Many words count for more than a bracket, and standing as far in counts a little more. */
 export const sameLine = (a: Keyed, b: Keyed) =>
   a.key === b.key ? 0.5 + (a.size ??= Math.min(20, content(a.key))) + (a.text === b.text ? 0.25 : 0) : 0;
 
-const worth = (t: string) => (/[\p{L}\p{N}]/u.test(t) ? 1 : 0.25);
-const bagOf = (l: Keyed) =>
-  (l.bag ??= parts(l.key)
-    .map((p) => p.t)
-    .filter((t) => t.trim()));
-/** How much of two lines is the same, from 0 to 1, or 0 when that is less than half. */
-export function nearLine(a: Keyed, b: Keyed): number {
-  const [x, y] = [bagOf(a), bagOf(b)];
-  if (!x.length || !y.length) return 0;
-  const left = new Map<string, number>();
-  for (const t of x) left.set(t, (left.get(t) ?? 0) + 1);
-  let both = 0;
-  for (const t of y) {
-    const n = left.get(t) ?? 0;
-    if (!n) continue;
-    left.set(t, n - 1);
-    both += worth(t);
+let numbers = new Map<string, number>();
+/** Starts the numbers of the words again. Lines from before may not be compared with later ones. */
+export const newWords = () => void (numbers = new Map());
+const numberOf = (t: string) => {
+  const had = numbers.get(t);
+  if (had === undefined) numbers.set(t, numbers.size);
+  return had ?? numbers.size - 1;
+};
+function bagOf(l: Keyed): Bag {
+  if (l.bag) return l.bag;
+  // A word that says something is odd and a mark is even, so its worth is known from its number.
+  const all: number[] = [];
+  for (const { t } of parts(l.key)) if (t.trim()) all.push(numberOf(t) * 2 + (content(t) ? 1 : 0));
+  all.sort((a, b) => a - b);
+  const bag: Bag = { words: [], often: [], worths: [], worth: 0 };
+  for (const n of all) {
+    const worth = n % 2 ? 1 : 0.25;
+    bag.worth += worth;
+    if (bag.words.at(-1) === n) bag.often[bag.often.length - 1]!++;
+    else {
+      bag.words.push(n);
+      bag.often.push(1);
+      bag.worths.push(worth);
+    }
   }
-  const share = (2 * both) / [...x, ...y].reduce((n, t) => n + worth(t), 0);
+  return (l.bag = bag);
+}
+/** How much of two lines is the same, from 0 to 1, or 0 when that is less than half. A large PR asks this very often. */
+export function nearLine(a: Keyed, b: Keyed): number {
+  const x = bagOf(a);
+  const y = bagOf(b);
+  const all = x.worth + y.worth;
+  // Even if the shorter one were in the other as a whole.
+  if (!x.worth || !y.worth || (4 * Math.min(x.worth, y.worth)) / all < 1) return 0;
+  let both = 0;
+  for (let i = 0, j = 0; i < x.words.length && j < y.words.length;) {
+    const d = x.words[i]! - y.words[j]!;
+    if (!d) both += Math.min(x.often[i]!, y.often[j]!) * x.worths[i]!;
+    if (d <= 0) i++;
+    if (d >= 0) j++;
+  }
+  const share = (2 * both) / all;
   return share >= 0.5 ? share : 0;
 }
