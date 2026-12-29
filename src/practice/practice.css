@@ -247,6 +247,84 @@
   }
 }
 
+/* Holding ?: the whole window is blue, because none of it is real for now. */
+.veil:has(> .practice.whole) {
+  align-items: center;
+  padding: 0;
+  background: var(--pretend);
+}
+.sheet.practice.whole {
+  width: min(76rem, 96vw);
+  max-height: 96vh;
+  box-shadow: none;
+}
+.pretend.any {
+  grid-template: auto minmax(24rem, auto) auto / minmax(0, 2fr) minmax(0, 5fr);
+}
+.pretend.any > section:nth-child(2) {
+  grid-column: 1 / -1;
+}
+.pretend.any > header p {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  min-height: 4rem;
+}
+.pretend .big {
+  flex: none;
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-medium);
+  font-size: var(--type-title-size);
+}
+.pretend .letgo {
+  flex: none;
+}
+.pretend li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-half) var(--space-2);
+  padding: var(--space-2);
+  border-radius: var(--radius-small);
+}
+.pretend li > span:nth-child(2) {
+  flex: 1;
+}
+.pretend li[data-at] {
+  --dim: var(--mid);
+  background: var(--sel);
+}
+.pretend li[data-gone] {
+  color: var(--mid);
+  text-decoration: line-through;
+}
+.pretend .lines p {
+  display: flex;
+  align-items: center;
+  min-height: 2.2rem;
+  padding: 0 var(--space-3);
+  overflow: hidden;
+  font-family: var(--mono);
+  white-space: pre;
+}
+.pretend .lines [data-at] {
+  box-shadow: inset 4px 0 var(--ink);
+}
+.pretend .lines b {
+  margin-inline-start: auto;
+  padding: var(--space-half) var(--space-2);
+  border-radius: var(--radius-round);
+  background: var(--ink);
+  color: var(--win);
+  font: 600 var(--type-note-size) var(--sans);
+}
+
 .try1 {
   align-self: center;
+}
+/* Last, because it wins over the two columns above. */
+@container (max-width: 46rem) {
+  .pretend.any {
+    grid-template: auto auto auto / minmax(0, 1fr);
+  }
 }

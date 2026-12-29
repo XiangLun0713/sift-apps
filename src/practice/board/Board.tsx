@@ -1,9 +1,8 @@
 import { type MouseEvent, useEffect, useEffectEvent, useReducer, useRef, useState } from 'react';
 import { Key } from '../../Key';
-import { keyed } from '../../keyed';
-import { type KeyId, ownKey, pressed } from '../../keys';
-import type { Risk } from '../../risk';
+import { type KeyId, pressed } from '../../keys';
 import { holdFor } from '../../shell/hold';
+import { Risked, SIGNS, Told } from './parts';
 import { type Act, helps, isOut, isOver, start, type State, step } from './play';
 import { PRS } from './prs';
 import { Shop } from './Shop';
@@ -28,25 +27,6 @@ const MOVES: Partial<Record<KeyId, Act>> = {
 };
 /** How long you can look for yourself before a key lights, by PR. The last one is yours to find. */
 const LIGHTS = [600, 1_500, 3_000, 10_000];
-
-const Risked = ({ risk }: { risk: Risk }) => (
-  <span className={`risked ${risk}`} title={`${risk} risk`}>
-    <span className={`grain ${risk}`}>
-      <i />
-      <i />
-      <i />
-    </span>
-    <span className="aloud">{risk} risk</span>
-  </span>
-);
-const Told = ({ children }: { children: string }) =>
-  keyed(children.split(/(\[\w+\])/), (t) => t).map(([key, t]) => {
-    if (!t.startsWith('[')) return t;
-    const id = t.slice(1, -1) as KeyId;
-    // With single letters off, only its button does it.
-    return ownKey(id) ? <Key key={key} id={id} /> : <b key={key}>{KEYS.find(([k]) => k === id)![1]}</b>;
-  });
-const SIGNS = { '+': 'Added', '-': 'Taken away', '': 'Unchanged' };
 
 /** The key that helps, once you have not moved for a while. */
 function useLight(s: State) {
@@ -118,7 +98,9 @@ export function Board({ wait, onClose }: { wait: number; onClose(): void }) {
     <div className="pretend">
       <header>
         <p aria-live="polite">
-          <Told>{asked === s.at ? `Approve this ${pr.risk}-risk PR? Press the button once more.` : s.says}</Told>
+          <Told names={KEYS}>
+            {asked === s.at ? `Approve this ${pr.risk}-risk PR? Press the button once more.` : s.says}
+          </Told>
         </p>
         <button type="button" className={`btn${over ? ' main' : ''}`} onClick={onClose}>
           {over ? 'Done' : 'Skip'}

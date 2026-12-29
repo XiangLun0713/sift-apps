@@ -20,7 +20,7 @@ import { panels } from './panels/feature';
 import { pet } from './pet';
 import { plans } from './plans';
 import { plugins } from './plugins';
-import { practice } from './practice';
+import { practice, pretend } from './practice';
 import { questions } from './questions/feature';
 import { readingAids } from './reading-aids/feature';
 import { report } from './report';
@@ -67,6 +67,7 @@ export const FEATURES: Feature[] = [
   news,
   help,
   practice,
+  pretend,
   lit,
   report,
   update,
