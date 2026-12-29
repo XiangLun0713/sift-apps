@@ -47,3 +47,37 @@
 #bar.tight:has(.right > .sm) #find kbd {
   display: none;
 }
+/* While ⌘ is held, the key slides in from the right to where the count was. Both have the room of the wider one, so nothing else moves. */
+.lists button {
+  padding-right: var(--space-1);
+}
+.lists span {
+  display: inline-grid;
+  place-items: center;
+  margin-left: var(--space-1);
+}
+.lists :is(b, kbd) {
+  grid-area: 1 / 1;
+  margin: 0;
+  transition:
+    opacity var(--motion-fast) ease-out,
+    transform var(--motion-fast) ease-out;
+}
+.lists kbd {
+  opacity: 0;
+  transform: translateX(var(--space-2)) scale(0.9);
+}
+/* It waits a moment, or each ⌘C would show it. */
+.lists.keyed :is(b, kbd) {
+  transition-delay: var(--motion-base);
+}
+.lists.keyed b {
+  opacity: 0;
+}
+.lists.keyed kbd {
+  opacity: 0.9;
+  transform: none;
+  /* The slide of the short messages. */
+  transition-duration: var(--motion-fast), var(--motion-slow);
+  transition-timing-function: ease-out, cubic-bezier(0.2, 0.9, 0.3, 1.1);
+}
