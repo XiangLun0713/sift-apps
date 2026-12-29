@@ -19,6 +19,8 @@ type State = {
   /** The frame in which more is drawn ahead. */
   ahead: number;
   watch: ResizeObserver;
+  /** The one page around the code, where there is one. */
+  page: Element | null;
 };
 const states = new WeakMap<HTMLElement, State>();
 
@@ -199,6 +201,7 @@ function start(pane: HTMLElement): State {
     sizes,
     ahead: 0,
     watch,
+    page: null,
   };
   states.set(pane, state);
   watch.observe(pane);
@@ -219,6 +222,13 @@ export function follow(file: HTMLElement) {
   const pane = file.closest<HTMLElement>('.scroll');
   const state = pane && (states.get(pane) ?? start(pane));
   state?.watch.observe(file);
+  // On the one page, what the PR is about stands above the code, and pushes it when that gets longer or shorter.
+  const page = file.closest('.onepage');
+  if (page && state && state.page !== page) {
+    if (state.page) state.watch.unobserve(state.page);
+    state.page = page;
+    state.watch.observe(page);
+  }
   return () => {
     state?.watch.unobserve(file);
     state?.fresh.delete(file);

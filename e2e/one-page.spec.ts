@@ -93,6 +93,23 @@ test.describe('with the new page on', () => {
     }
   });
 
+  test('the line you are at stays when the text above the code gets longer', async ({ sift, page }) => {
+    await sift.start((w) => {
+      withFiles(w, [file('src/auth/token.ts', many(200, 'row'))]);
+      w.questions.all = [ask(150, 'And this one?')];
+    });
+    await sift.pick('Change sign-in');
+    await sift.press('ArrowRight');
+    await page.clock.runFor(1000);
+    const row = sift.diff.locator('.l2[data-now="150"]');
+    const before = (await row.boundingBox())!.y;
+    await sift.diff.locator('#brief').evaluate((e) => {
+      e.style.paddingTop = '300px';
+    });
+    await page.clock.runFor(1000);
+    expect(Math.abs((await row.boundingBox())!.y - before)).toBeLessThan(3);
+  });
+
   test('the queue is a row of shapes, which open a PR, and the list comes over the page', async ({ sift, page }) => {
     await sift.start(two);
     const shelf = page.getByRole('navigation', { name: 'Your list' });

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef } from 'react';
 import { placeOf } from '../diff/held';
-import { letGo, type Place, placeIn, putBack } from '../diff/settle';
+import { letGo, type Place, placeIn, putBack, settle } from '../diff/settle';
 
 /** Runs once the page has been drawn with the latest change. */
 export const onceDrawn = (then: () => void) => requestAnimationFrame(() => requestAnimationFrame(then));
@@ -27,6 +27,9 @@ export function useScroll() {
           e.getBoundingClientRect().top - pane.getBoundingClientRect().top - Math.max(96, pane.clientHeight * height);
         const before = pane.scrollTop;
         pane.scrollTop += off;
+        const moved = Math.abs(pane.scrollTop - before) >= 1;
+        // The line is held from now on. The browser tells of the scroll later, and what is above can change before that.
+        if (moved) settle(pane);
         still = Math.abs(pane.scrollTop - before) < 2 ? still + 1 : 0;
         if (left && still < 8) next(pane, () => land(left - 1));
       };
