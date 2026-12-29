@@ -2,72 +2,81 @@ import type { Sift } from '../app/useSift';
 import { Words } from '../bits';
 import { Key } from '../Key';
 import type { Pr } from '../model';
+import { Would } from '../questions/QuestionPin';
 import type { Step } from './useSteps';
 
 type Props = { sift: Sift; pr: Pr; step: Step; there: boolean };
-/** One question or place, with what you can do about it. `there` says whether the code shows it already. */
+/** One doubt or place, with what you can do about it. `there` says whether the code shows it already. */
 export function Asking({ sift, pr, step, there }: Props) {
   const { questions, answers, reading } = sift;
   const { id, path, stop } = step;
-  const q = questions.all.find((x) => x.id === id);
+  const doubt = questions.all.find((x) => x.id === id);
+  const answer = doubt?.answer;
   const name = path.split('/').pop();
   const go = () => reading.goPlace(id);
-  const next = (main: boolean) => (
-    <button type="button" className={`btn${main ? ' main' : ''}`} onClick={() => reading.hop(1)}>
-      Next <Key id="nextPlace" />
-    </button>
-  );
   return (
     <>
       <h2 tabIndex={-1} className={stop && 'claudes'}>
         {stop ? <Words>{stop.why}</Words> : `Claude has not read ${name}`}
       </h2>
-      {q?.why && (
+      {doubt?.why && (
         <p className="why3">
-          <Words>{q.why}</Words>
+          <Words>{doubt.why}</Words>
         </p>
       )}
-      {q?.unsure && (
+      {doubt?.unsure && (
         <p className="mid">
-          {pr.author} is not sure: {q.unsure}
+          {pr.author} is not sure: {doubt.unsure}
         </p>
       )}
       {!stop && <p className="mid">So read this one yourself.</p>}
       <p className="mid">
-        <button type="button" className="line mono" title={path} onClick={go}>
-          {name}
-          {stop && `, line ${stop.line}`}
-        </button>
-        {q?.answer && (q.answer === 'fine' ? ' You said it is fine.' : ` You ask ${pr.author}.`)}
+        {path ? (
+          <button type="button" className="line mono" title={path} onClick={go}>
+            {name}
+            {stop && `, line ${stop.line}`}
+          </button>
+        ) : (
+          'About the whole PR'
+        )}
+        {answer && (answer === 'told' ? ' It is in your review.' : ' You let it go.')}
       </p>
+      {doubt && <Would doubt={doubt} author={pr.author} />}
       <div className="do">
-        {!there ? (
+        {there ? (
+          <>
+            {/* None of these stands out while it is open, because Sift does not know which is right. */}
+            {doubt && answers.can && (
+              <>
+                {answer !== 'told' && (
+                  <button type="button" className="btn" onClick={() => answers.tell(id)}>
+                    Tell {pr.author} <Key id="keep" />
+                  </button>
+                )}
+                {answer !== 'gone' && (
+                  <button type="button" className="btn" onClick={() => answers.letGo(id)}>
+                    Let it go <Key id="drop" />
+                  </button>
+                )}
+                {!answer && (
+                  <button type="button" className="btn" onClick={() => answers.own(id)}>
+                    Own words <Key id="comment" />
+                  </button>
+                )}
+              </>
+            )}
+            <button
+              type="button"
+              className={`btn${doubt && !answer && answers.can ? ' bare' : ' main'}`}
+              onClick={() => reading.hop(1)}
+            >
+              Next <Key id="nextPlace" />
+            </button>
+          </>
+        ) : (
           <button type="button" className="btn main" onClick={go}>
             Show it <Key id="nextPlace" />
           </button>
-        ) : q && !q.answer && answers.can ? (
-          <>
-            <button type="button" className="btn main" onClick={() => answers.fine(id)}>
-              It's fine <Key id="keep" />
-            </button>
-            <button type="button" className="btn" onClick={() => answers.ask(id)}>
-              Ask {pr.author} <Key id="comment" />
-            </button>
-            {next(false)}
-          </>
-        ) : (
-          <>
-            {next(true)}
-            {q && answers.can && (
-              <button
-                type="button"
-                className="btn"
-                onClick={() => (q.answer === 'fine' ? answers.ask(id) : answers.fine(id))}
-              >
-                {q.answer === 'fine' ? `Ask ${pr.author}` : "It's fine"}
-              </button>
-            )}
-          </>
         )}
       </div>
     </>

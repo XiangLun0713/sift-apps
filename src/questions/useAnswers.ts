@@ -5,91 +5,144 @@ import type { Reading } from '../app/useReading';
 import type { Review } from '../app/useReview';
 import { keyLabel } from '../keys';
 import { plain } from '../review';
-import { marked, type Note, undecided, written } from '../talk';
-import { nameOf } from './stops';
+import { marked, type Note, written } from '../talk';
+import { type Doubt, isYours } from './doubts';
 import type { QuestionState } from './useQuestions';
 
-/** The comment that asks the author. One without words is yours to write. */
-function noteFor(q: Question): Omit<Note, 'id'> {
+/** The comment Claude wrote with a question. Null when it has none. */
+function noteFor(q: Question & { name: string }): Omit<Note, 'id'> | null {
   const text = plain(q.comment);
-  const note = { path: q.path, line: q.line, side: 'RIGHT', tag: null, text, asks: nameOf(q) } as const;
-  const drafted = { ...note, id: '', tag: 'Q', by: 'claude', keep: true } as const;
-  return text ? { ...drafted, was: marked(drafted) } : note;
+  const note = { path: q.path, line: q.line, side: 'RIGHT', tag: 'Q', text, asks: q.name } as const;
+  const drafted = { ...note, id: '', by: 'claude', keep: true } as const;
+  return text ? { ...drafted, was: marked(drafted) } : null;
 }
+/** What the author would read if you tell them now, or will read. */
+export const wordsOf = ({ note, draft, asked }: Doubt) =>
+  (note?.text.trim() ? note : draft)?.text ?? (asked ? plain(asked.comment) : '');
 
 export type Answers = ReturnType<typeof useAnswers>;
-/** Going through the questions. "It's fine" and "ask the author" are the only answers, and neither one approves. */
+/**
+ * Going through the doubts. There are three answers: tell the author, let it go, or say it in your own words. None of
+ * them posts or approves, and only `letGo` ever makes a doubt smaller.
+ */
 export function useAnswers(
   { all, setFine }: QuestionState,
   { stop }: Pane,
   { goPlace, onward }: Reading,
-  { draft, writes, stale, put, remove, decide, editNote }: Review,
-  { say }: Notices,
+  { draft, writes, stale, put, putBack, edit, remove, goNote, editNote }: Review,
+  { say, outbox }: Notices,
 ) {
-  const at = all.find((q) => q.id === stop || q.note?.id === stop);
-  const left = writes ? all.filter((q) => !q.answer) : [];
-  /** The first open question after this one, or else from the top. */
+  const find = (id: string) => all.find((d) => d.id === id || d.note?.id === id || d.draft?.id === id);
+  const at = find(stop);
+  const left = writes ? all.filter((d) => !d.answer) : [];
+  /** The first open doubt after this one, or else from the top. */
   const nextAfter = (id: string | undefined) => {
-    const from = all.findIndex((q) => q.id === id);
-    const open = left.filter((q) => q.id !== id);
-    return open.find((q) => all.indexOf(q) > from) ?? open[0];
+    const from = all.findIndex((d) => d.id === id);
+    const open = left.filter((d) => d.id !== id);
+    return open.find((d) => all.indexOf(d) > from) ?? open[0];
   };
   const next = () => {
-    const q = nextAfter(at?.id) ?? left[0];
-    if (q) goPlace(q.id);
+    const d = nextAfter(at?.id) ?? left[0];
+    if (d) goPlace(d.id);
   };
-  const fine = (id: string) => {
-    const q = all.find((x) => x.id === id);
-    if (!q || !writes) return;
-    const { note } = q;
-    if (note?.text.trim() && marked(note) !== note.was)
-      return say(`You changed this comment. ${keyLabel('drop')} removes it.`);
-    if (note) remove(note.id);
-    setFine(q.name, true);
+  const goOn = ({ id, note, draft: drafted }: Doubt, tells: boolean) => {
     const to = nextAfter(id);
     if (to) return goPlace(to.id);
     onward(
       id,
       all.map((x) => x.id),
     );
-    const comments = written(draft).filter((n) => n.id !== note?.id).length;
+    const others = written(draft).filter((n) => n.id !== note?.id && n.id !== drafted?.id).length;
+    const comments = others + Number(tells);
     say(
       comments
         ? `Every question is answered. ${keyLabel('confirm')} posts ${comments} ${comments === 1 ? 'comment' : 'comments'}.`
         : 'Every question is answered. Approving is still up to you.',
     );
   };
-  /** Puts the comment on the line, where you can read and change it. It goes to GitHub only when you post your review. */
-  const ask = (id = stop) => {
-    const q = all.find((x) => x.id === id || x.note?.id === id);
-    if (!q || !writes) return false;
-    if (q.note) {
-      editNote(q.note.id);
+  /** Puts Claude's comment in your review and gives its id. Empty when there is none to put there. */
+  const take = ({ asked, draft: drafted, note }: Doubt) => {
+    if (note) return note.id;
+    if (asked) setFine(asked.name, false);
+    if (!drafted) {
+      const words = asked && noteFor(asked);
+      return words ? put(words) : '';
+    }
+    edit(drafted.id, { keep: true });
+    return drafted.id;
+  };
+  const own = (id = stop): boolean => {
+    const d = find(id);
+    if (!d || !writes) return false;
+    const { asked, draft: drafted, note } = d;
+    if (note && (!note.by || isYours(note))) {
+      editNote(note.id, d.id);
       return true;
     }
-    const note = noteFor(q);
-    if (!put(note)) return true;
-    setFine(q.name, false);
-    goPlace(q.id);
-    if (note.text) say(`On the line. ${keyLabel('edit')} changes the words, ${keyLabel('nextPlace')} goes on.`);
+    // It says that the author pushed, and changes nothing.
+    if (stale) return !put({ path: null, line: 0, side: 'RIGHT', tag: null, text: '' });
+    // Yours takes the place of Claude's, so the author never reads the same thing twice.
+    if (note && note !== drafted) remove(note.id);
+    if (drafted) edit(drafted.id, { keep: undefined });
+    if (asked) setFine(asked.name, false);
+    const { path, start, line } = drafted ?? { path: d.path, start: undefined, line: d.line };
+    const box = put({ path, start, line, side: 'RIGHT', tag: null, text: '', asks: drafted?.id ?? asked!.name });
+    // It takes the cursor by itself.
+    if (box) goNote(box, d.id);
     return true;
+  };
+  const tell = (id: string): void => {
+    const d = find(id);
+    if (!d || !writes) return;
+    // Without words of Claude's, yours are the only ones there can be.
+    if (!wordsOf(d)) return void own(id);
+    if (take(d)) goOn(d, true);
+  };
+  const letGo = (id: string) => {
+    const d = find(id);
+    if (!d || !writes) return;
+    const { asked, draft: drafted, note } = d;
+    const mine = note && isYours(note) ? note : null;
+    if (note && note !== drafted) remove(note.id);
+    if (drafted) edit(drafted.id, { keep: false });
+    if (asked) setFine(asked.name, true);
+    goOn(d, false);
+    if (mine && mine !== drafted)
+      outbox.queue({
+        label: 'Letting your comment go',
+        send: () => Promise.resolve(),
+        back: () => {
+          putBack(mine);
+          if (drafted) edit(drafted.id, { keep: undefined });
+          if (asked) setFine(asked.name, false);
+        },
+      });
+  };
+  /** Does this where you are. Anywhere else it only goes to the first open doubt, so nothing is answered unseen. */
+  const here = (answer: (id: string) => void) => () => {
+    if (at) return answer(at.id);
+    if (left.length) return next();
+    if (writes && all.length) say('Every question is answered');
   };
   return {
     at,
     left,
     next,
-    fine,
-    ask,
-    /** Y: this question is fine, or this drafted comment stays. Elsewhere it goes to the first thing to decide. */
-    keep: () => {
-      if (at?.id === stop) return fine(at.id);
-      if (undecided(draft).length || !left.length) return decide(true);
-      next();
-    },
-    drop: () => {
-      if (!at?.note) return decide(false);
-      remove(at.note.id);
-      if (stop !== at.id) goPlace(at.id);
+    tell,
+    letGo,
+    own,
+    decide: (yes: boolean, id: string) => (yes ? tell : letGo)(id),
+    keep: here(tell),
+    drop: here(letGo),
+    /** Tells the author too, with the cursor in the words. */
+    edit: (id = stop) => {
+      const d = find(id);
+      const mine = draft?.notes.find((n) => n.id === id);
+      if (!d) return mine ? editNote(mine.id) : next();
+      if (!writes) return;
+      const note = take(d);
+      if (note) editNote(note, d.id);
+      else own(id);
     },
     /** Whether an answer can be given now. */
     can: writes && !stale,

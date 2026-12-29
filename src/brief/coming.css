@@ -1,10 +1,8 @@
-/* As high as a comment of one line, so two of them can come without moving what is below. */
-.coming > :is(p, .place) {
+/* As high as one line of a list. */
+.coming > p {
   display: grid;
   align-items: center;
   height: calc(1.45rem + 2 * var(--space-2));
-}
-.coming > p {
   grid-template-columns: auto minmax(0, 1fr);
   gap: var(--space-2);
   color: var(--mid);
@@ -13,15 +11,19 @@
   color: var(--dim);
   text-align: end;
 }
-.coming > .place {
-  grid-template-columns: 1.3rem minmax(0, 1fr);
-  column-gap: var(--space-2);
+/* As high as a drafted comment of one line, with its place under it. */
+.reads > .place {
+  display: grid;
+  padding: var(--space-2) 0;
 }
-.coming .tick {
-  margin: 0;
-  border-color: var(--line);
+.reads > .place > .w {
+  display: flex;
+  align-items: center;
 }
-.coming .place + .place > .ghost {
+.reads > .place .ghost {
+  width: 62%;
+}
+.reads > .place + .place .ghost {
   width: 44%;
 }
 /* In the space under the line above, so it takes none of its own. */
@@ -29,6 +31,13 @@
   display: flex;
   gap: var(--space-1);
   height: 0;
+}
+/* It would keep the space under the heading from joining that of the next one, and what follows would move when it goes. */
+h2 + .far {
+  margin-top: calc(-1 * var(--space-2));
+}
+h2 + .far > i {
+  translate: 0 calc(-50% + var(--space-2) / 2);
 }
 .far > i {
   flex: 1;

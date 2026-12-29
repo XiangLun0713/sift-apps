@@ -6,6 +6,7 @@ import type { First } from '../critical/useFirst';
 import { isShut } from '../Diff';
 import { placeOf, stopIds } from '../diff/held';
 import type { LayoutState } from '../panels/useLayout';
+import { belongs } from '../questions/doubts';
 import type { QuestionState } from '../questions/useQuestions';
 import { rowFrom } from '../reading-aids/rows';
 import type { Trail } from '../reading-aids/useTrail';
@@ -67,9 +68,9 @@ export function useReading(
 
   const noteCount = draft?.notes.length ?? 0;
   const claudes = undecided(draft).length;
-  /** On your comment to the author you are still at its question. */
-  const here = questions.find((q) => q.note?.id === stop)?.id ?? stop;
-  /** Straight down the panel: the comments of your draft, "What to read", then the code Claude has not read. */
+  /** On the comment about a doubt you are still at that doubt. */
+  const here = questions.find((q) => q.note?.id === stop || q.draft?.id === stop)?.id ?? stop;
+  /** Straight down the panel: your own comments, "What to read", then the code Claude has not read. */
   const steps = useSteps(pr, me, stops, pane, everything || beta ? null : scrollTo);
   const canPick = !!running && !beta && !ruled && !draft && !!stops.length;
   /** Focus mode shows only the parts that Claude picked out. */
@@ -81,13 +82,13 @@ export function useReading(
   const canShorten = !!changes || canPick || inRoom;
   const guide = useMemo(() => {
     if (!pr || pr.author === me || commit || !(pr.reading || claudes || stops.length)) return [];
-    const notes = (draft?.notes ?? []).filter((n) => !n.asks);
+    const notes = (draft?.notes ?? []).filter((n) => !belongs(n, questions));
     // Those on the whole PR are shown above those on lines.
     return [...notes.filter((n) => !n.path), ...notes.filter((n) => n.path), ...steps].map(({ id, path }) => ({
       id,
       path,
     }));
-  }, [pr, me, commit, claudes, draft, stops, steps]);
+  }, [pr, me, commit, claudes, draft, questions, stops, steps]);
   useLayoutEffect(() => {
     if (guide.length) return places.set(guide.map((g) => g.id));
     // Without a list every change is a stop, in the order they are on screen.
@@ -140,7 +141,8 @@ export function useReading(
     unfold(p?.path);
     if (focused) setWhole(false);
     setStop(id);
-    reveal(id);
+    // One about the whole PR stands only in the brief, and on the calm screen it has nothing there but its question.
+    if (p?.path || placeOf(id)) reveal(id);
   };
   const hop = (by: 1 | -1) => {
     enter();

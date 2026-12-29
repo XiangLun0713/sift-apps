@@ -5,7 +5,7 @@ import { FileList } from '../Contents';
 import { Key } from '../Key';
 import type { Pr } from '../model';
 import { InTheWay } from '../questions/InTheWay';
-import { Missing, NoQuestions, Reads, ReadsMore } from '../questions/Reads';
+import { LetGo, Missing, NoQuestions, Reads, ReadsMore } from '../questions/Reads';
 import { Asking } from './Asking';
 import { useProgress } from './useProgress';
 import { DECIDE } from './useSteps';
@@ -112,6 +112,7 @@ function Decide({ sift, pr }: { sift: Sift; pr: Pr }) {
             : `${num(on)} of ${num(total)} changed ${total === 1 ? 'line' : 'lines'} seen`}
       </h2>
       <InTheWay sift={sift} pr={pr} bare />
+      <LetGo sift={sift} />
       {generated > 0 && (
         <p className="mid">
           {generated === 1 ? '1 generated file is' : `${generated} generated files are`} not counted.

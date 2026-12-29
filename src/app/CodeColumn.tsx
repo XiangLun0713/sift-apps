@@ -30,7 +30,7 @@ export function CodeColumn({ sift, features }: { sift: Sift; features: Features 
         <StackMap item={stack} onSelect={sift.moves.select} />
       ) : (
         pr && (
-          <AskContext value={{ all: sift.questions.all, author: pr.author, ...sift.answers, can }}>
+          <AskContext value={{ all: sift.questions.all, author: pr.author, answers: sift.answers, can }}>
             <Code sift={sift} pr={pr} features={features} />
           </AskContext>
         )

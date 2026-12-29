@@ -30,14 +30,14 @@ export const doubtsOf = (raw: RawPr): (Unsure & { thread: string })[] =>
   });
 
 /**
- * What to go through: the questions, then the places no question covers. A possible bug always stays, because a question
- * about the same lines may be about something else.
+ * What to go through: the doubts, then the places no question covers. A possible bug always stays, because a question
+ * about the same lines may be about something else. A drafted comment covers nothing, so no place goes when one comes.
  */
-export function stopsOf(questions: (Question & { id: string })[], places: Place[]): Stop[] {
+export function stopsOf(doubts: (Omit<Stop, 'why'> & { question: string; asked: boolean })[], places: Place[]): Stop[] {
   const covered = (p: Place) =>
-    questions.some((q) => q.path === p.path && q.line < p.line + p.lines && p.line < q.line + q.lines);
+    doubts.some((q) => q.asked && q.path === p.path && q.line < p.line + p.lines && p.line < q.line + q.lines);
   return [
-    ...questions.map(({ id, path, line, lines, question }) => ({ id, path, line, lines, why: question })),
+    ...doubts.map(({ id, path, line, lines, question }) => ({ id, path, line, lines, why: question })),
     ...places.filter((p) => p.bug || !covered(p)),
   ];
 }

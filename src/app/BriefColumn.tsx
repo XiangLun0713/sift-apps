@@ -59,7 +59,7 @@ export function BriefColumn({ sift, features }: { sift: Sift; features: Features
 }
 
 function PrBrief({ sift, pr, features }: { sift: Sift; pr: Pr; features: Features }) {
-  const { claude, reading, look, pane, checked, own, remarks, review, calm } = sift;
+  const { claude, reading, look, pane, checked, own, remarks, review, answers, calm } = sift;
   const { extras } = remarks;
   const { unread } = claude;
   const { now } = sift.drafting;
@@ -160,7 +160,9 @@ function PrBrief({ sift, pr, features }: { sift: Sift; pr: Pr; features: Feature
           {review.draft ? (
             <ReviewList
               draft={review.draft}
-              stop={pane.stop}
+              stop={answers.at?.note?.id ?? pane.stop}
+              open={answers.left.length}
+              answers={calm.all}
               coming={coming}
               onNote={review.goNote}
               onPreview={() => sift.sheet.setPanel('preview')}

@@ -15,7 +15,7 @@ const place = (id: string, line: number, lines: number, over: Partial<Place> = {
   to: 0,
   ...over,
 });
-const question = { id: 'ask0', path: 'a.ts', line: 10, lines: 3, question: 'q?', why: 'w', comment: 'c' };
+const question = { id: 'ask0', path: 'a.ts', line: 10, lines: 3, question: 'q?', why: 'w', comment: 'c', asked: true };
 
 test('questions come first, and a place they cover is not listed twice', () => {
   const places = [

@@ -61,7 +61,7 @@ export function keysOf(s: Sift): Partial<Record<KeyId, (e: KeyboardEvent) => voi
       const marked = review.writes ? markedLines() : null;
       const path = marked && pathOf(marked.file, rows.pr!);
       if (marked && path) return review.add(path, marked.to, marked.side, { from: marked.from });
-      if (answers.ask()) return;
+      if (answers.own()) return;
       if (review.writes) review.add(null, 0, 'RIGHT');
       else if (rows.pr?.raw.state === 'OPEN') s.remarks.openSay();
     },
@@ -70,7 +70,7 @@ export function keysOf(s: Sift): Partial<Record<KeyId, (e: KeyboardEvent) => voi
     drop: answers.drop,
     edit: () => {
       if (own.acts) own.openEdit();
-      else review.editNote(answers.at?.note?.id);
+      else answers.edit();
     },
     viewed: reading.viewFile,
     snooze: s.snooze.askSnooze,

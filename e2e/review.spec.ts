@@ -245,13 +245,14 @@ test('with a draft, right goes straight down the panel and never back up', async
   await sift.pick('Add a long table');
   await sift.press('d');
   await expect(sift.brief.locator('.review')).toContainText('3 to check');
-  const all = page.locator('#brief .reads>button');
+  // What your review says so far has a list of its own above this one.
+  const all = page.locator('#brief .reads:not(.marks)>button');
   await expect(all).toHaveCount(6);
   const walk = async () => {
     for (let i = 0; i < 6; i++) {
       await sift.press('ArrowRight');
       await expect(all.nth(i)).toHaveClass(/\bat\b/);
-      await expect(page.locator('#brief .reads>button.at')).toHaveCount(1);
+      await expect(page.locator('#brief .reads:not(.marks)>button.at')).toHaveCount(1);
     }
   };
   await walk();

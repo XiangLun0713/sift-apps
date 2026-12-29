@@ -122,17 +122,17 @@ test.describe('with the new page on', () => {
     await expect(sift.brief.locator('h1')).toHaveText('Change sign-in');
   });
 
-  test('Y goes from question to question, and only at the end Approve stands out', async ({ sift }) => {
+  test('X goes from question to question, and only at the end Approve stands out', async ({ sift }) => {
     await sift.start(two);
     await sift.pick('Change sign-in');
     // The first press only shows what it is about.
-    await sift.press('y');
-    await expect(now(sift).getByRole('button', { name: /^It's fine/ })).toBeVisible();
+    await sift.press('x');
+    await expect(now(sift).getByRole('button', { name: /^Let it go/ })).toBeVisible();
     await expect(title(sift)).toHaveText('What happens when tokens never expire?');
-    await sift.press('y');
+    await sift.press('x');
     await expect(title(sift)).toHaveText('Is three enough?');
     await expect(approve(sift)).not.toHaveClass(/main/);
-    await sift.press('y');
+    await sift.press('x');
     await expect(place(sift)).toHaveText('Decide');
     await expect(title(sift)).toHaveText('Every changed line has been on your screen');
     await expect(approve(sift)).toHaveClass(/main/);
@@ -144,7 +144,7 @@ test.describe('with the new page on', () => {
     await sift.pick('Change sign-in');
     await sift.press('ArrowRight');
     await now(sift)
-      .getByRole('button', { name: /^It's fine/ })
+      .getByRole('button', { name: /^Let it go/ })
       .focus();
     await sift.press('Enter');
     await expect(title(sift)).toHaveText('Is three enough?');
@@ -152,7 +152,7 @@ test.describe('with the new page on', () => {
     await sift.press('Enter');
     await expect(title(sift)).toHaveText('Is three enough?');
     await now(sift)
-      .getByRole('button', { name: /^It's fine/ })
+      .getByRole('button', { name: /^Let it go/ })
       .focus();
     await sift.press('Enter');
     await expect(place(sift)).toHaveText('Decide');
@@ -178,7 +178,7 @@ test.describe('with the new page on', () => {
   test('a push at the end brings you back, because the code is not what you saw', async ({ sift }) => {
     await sift.start(two);
     await sift.pick('Change sign-in');
-    for (let i = 0; i < 3; i++) await sift.press('y');
+    for (let i = 0; i < 3; i++) await sift.press('x');
     await expect(place(sift)).toHaveText('Decide');
     await sift.news((w) => {
       const pr = w.queue.queue.asked.find((p) => p.title === 'Change sign-in')!;

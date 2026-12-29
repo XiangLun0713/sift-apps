@@ -1,0 +1,85 @@
+import type { Question } from '../api/questions';
+import { marked, type Note } from '../talk';
+import { nameOf } from './stops';
+
+/** Something in this PR that only you can answer. Claude asked it, or drafted a comment about it, or both on the same lines. */
+export type Doubt = {
+  id: string;
+  /** Empty when it is about the whole PR. */
+  path: string;
+  line: number;
+  lines: number;
+  /** What it is about, and what follows from it. */
+  question: string;
+  why: string;
+  unsure?: string;
+  /** The question itself, with its name in what you let go before. */
+  asked?: Question & { name: string };
+  /** What Claude drafted here. It is posted only once it is `note` too. */
+  draft?: Note;
+  /** What your review says about it: Claude's words, or a comment of your own in their place. */
+  note?: Note;
+  /** `told` goes to the author when you post, `gone` does not. */
+  answer: 'told' | 'gone' | null;
+};
+
+const bare = (text: string) => text.replace(/^\[\w\] /, '');
+/** What a drafted comment said before anyone changed it, so that the name of a doubt stays as it was. */
+const drafted = (n: Note) => bare(n.was ?? n.text);
+const isAbout = (n: Note, q: Question) =>
+  n.path === q.path && n.side === 'RIGHT' && !!n.line && n.line >= q.line && (n.start ?? n.line) < q.line + q.lines;
+
+/**
+ * The questions, then what Claude drafted on other lines. A comment on the lines of a question is the same doubt, so you
+ * answer it once. One that comes after you let its question go opens it again, because that is news.
+ */
+export function toDoubts(questions: Question[], notes: Note[], gone: string[]): Doubt[] {
+  const drafts = notes.filter((n) => n.by && !n.asks);
+  const taken = new Set<Note>();
+  const answerOf = (draft: Note | undefined, note: Note | undefined, letGo: boolean): Doubt['answer'] =>
+    note?.text.trim() ? 'told' : (draft ? draft.keep === false : letGo) ? 'gone' : null;
+  const inReview = (draft: Note) => notes.find((n) => n.asks === draft.id) ?? (draft.keep ? draft : undefined);
+  const asked = questions.map((q, i): Doubt => {
+    const name = nameOf(q);
+    const said = notes.find((n) => n.asks === name);
+    // What you already told the author stands, so a comment that comes later is a doubt of its own.
+    const draft = said ? undefined : drafts.find((n) => !taken.has(n) && isAbout(n, q));
+    if (draft) taken.add(draft);
+    const note = draft ? inReview(draft) : said;
+    const { path, line, lines, question, why, unsure } = q;
+    const about = { path, line, lines, question, why, ...(unsure ? { unsure } : {}) };
+    return {
+      ...about,
+      id: `ask${i}`,
+      asked: { ...q, name },
+      draft,
+      note,
+      answer: answerOf(draft, note, gone.includes(name)),
+    };
+  });
+  const others = drafts.filter((n) => !taken.has(n));
+  return [
+    ...asked,
+    ...others.map((n): Doubt => {
+      const note = inReview(n);
+      const from = n.start ?? n.line;
+      return {
+        // On a line the comment has a card of its own next to it. One on the whole PR is only that card.
+        id: n.path ? `on-${n.id}` : n.id,
+        path: n.path ?? '',
+        line: from,
+        lines: n.line - from + 1,
+        question: drafted(n),
+        why: n.why ?? '',
+        draft: n,
+        note,
+        answer: answerOf(n, note, false),
+      };
+    }),
+  ];
+}
+
+/** Whether you wrote these words, or changed them. They are never thrown away without a way back. */
+export const isYours = (n: Note) => !!n.text.trim() && (!n.by || marked(n) !== n.was);
+/** Whether a comment stands for one of these doubts. The others are your own, on lines nobody asked about. */
+export const belongs = (n: Note, all: Doubt[]) => all.some((d) => d.note?.id === n.id || d.draft?.id === n.id);

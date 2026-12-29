@@ -43,13 +43,13 @@ test('a PR opens with one question, one line of facts and its code', async ({ si
   await expect(sift.page.locator('#strip')).toHaveCount(0);
 });
 
-test('Y goes from question to question, and only at the end Approve stands out', async ({ sift }) => {
+test('X goes from question to question, and only at the end Approve stands out', async ({ sift }) => {
   await sift.start(two);
   await sift.pick('Change sign-in');
-  await sift.press('y');
+  await sift.press('x');
   await expect(title(sift)).toHaveText('Is three enough?');
   await expect(approve(sift)).not.toHaveClass(/main/);
-  await sift.press('y');
+  await sift.press('x');
   await expect(place(sift)).toHaveText('Decide');
   await expect(title(sift)).toHaveText('Every changed line has been on your screen');
   await expect(approve(sift)).toHaveClass(/main/);
@@ -60,7 +60,7 @@ test('a second Enter answers nothing and approves nothing', async ({ sift, page 
   await sift.start(two);
   await sift.pick('Change sign-in');
   await now(sift)
-    .getByRole('button', { name: /^It's fine/ })
+    .getByRole('button', { name: /^Let it go/ })
     .focus();
   await sift.press('Enter');
   await expect(title(sift)).toHaveText('Is three enough?');
@@ -68,7 +68,7 @@ test('a second Enter answers nothing and approves nothing', async ({ sift, page 
   await sift.press('Enter');
   await expect(title(sift)).toHaveText('Is three enough?');
   await now(sift)
-    .getByRole('button', { name: /^It's fine/ })
+    .getByRole('button', { name: /^Let it go/ })
     .focus();
   await sift.press('Enter');
   await expect(place(sift)).toHaveText('Decide');
@@ -295,8 +295,8 @@ test('someone new gets the calm screen without a word about before', async ({ si
 test('a push at the end brings you back, because the code is not what you saw', async ({ sift }) => {
   await sift.start(two);
   await sift.pick('Change sign-in');
-  await sift.press('y');
-  await sift.press('y');
+  await sift.press('x');
+  await sift.press('x');
   await expect(place(sift)).toHaveText('Decide');
   await sift.news((w) => {
     const pr = w.queue.queue.asked.find((p) => p.title === 'Change sign-in')!;

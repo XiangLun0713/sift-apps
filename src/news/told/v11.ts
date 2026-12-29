@@ -91,7 +91,7 @@ export const NOTE_11: Note = {
         alt: 'The code panel in 1.1, with a question on its line and two buttons',
         name: '1.1',
       },
-      points: [['It is fine', 'keep'], ['Ask the author', 'comment'], ['Approve counts what is left']],
+      points: [['It is fine', 'drop'], ['Ask the author', 'keep'], ['Approve counts what is left']],
       text: 'Each question stands on the line it is about.',
     },
     {

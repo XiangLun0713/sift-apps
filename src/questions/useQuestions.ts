@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 import { api } from '../api';
-import type { Question, Questions } from '../api/questions';
+import type { Questions } from '../api/questions';
 import type { Drafts } from '../app/useDrafts';
 import type { QueueState } from '../app/useQueue';
 import type { Rows } from '../app/useRows';
@@ -10,14 +10,15 @@ import { fileKey, type Pr, type RawPr } from '../model';
 import { firstInView } from '../reading-aids/rows';
 import { useSetting } from '../settings';
 import type { Note } from '../talk';
-import { doubtsOf, finesOf, nameOf, stopsOf } from './stops';
+import { toDoubts } from './doubts';
+import { doubtsOf, finesOf, stopsOf } from './stops';
 
 /** Passing a PR on the way to another should not cost a read. */
 const STAY = 1500;
 /** Answers are remembered for this many versions of PRs. */
 const KEPT = 200;
 
-export type Asked = Question & { id: string; name: string; answer: 'fine' | 'asked' | null; note: Note | undefined };
+const NO_NOTES: Note[] = [];
 /** `since` is there while Claude writes. */
 type Known = { said?: Questions; since?: number; error?: string };
 
@@ -119,35 +120,22 @@ export function useQuestions(
     // eslint-disable-next-line react-hooks/exhaustive-deps -- the same
   }, [due]);
 
-  const notes = pr && drafts[pr.key]?.notes;
-  const all = useMemo(
-    () =>
-      (said?.questions ?? []).map((q, i): Asked => {
-        const name = nameOf(q);
-        const note = notes?.find((n) => n.asks === name);
-        const answer = note ? 'asked' : fine[id]?.includes(name) ? 'fine' : null;
-        return { ...q, id: `ask${i}`, name, note, answer };
-      }),
-    [said, notes, fine, id],
-  );
-  const asked = said?.questions;
+  const notes = (pr && drafts[pr.key]?.notes) || NO_NOTES;
+  /** Everything to answer here, each thing once: what Claude asked and what it drafted. */
+  const all = useMemo(() => toDoubts(said?.questions ?? [], notes, fine[id] ?? []), [said, notes, fine, id]);
   const places = pr?.reading?.places;
   // Kept while you answer, so that the diff is not drawn again for each answer.
-  const stops = useMemo(
-    () =>
-      stopsOf(
-        (asked ?? []).map((q, i) => ({ ...q, id: `ask${i}` })),
-        places ?? [],
-      ),
-    [asked, places],
+  const standing = JSON.stringify(
+    all.map(({ id, path, line, lines, question, asked }) => ({ id, path, line, lines, question, asked: !!asked })),
   );
+  const stops = useMemo(() => stopsOf(JSON.parse(standing), places ?? []), [standing, places]);
   const setFine = (name: string, yes: boolean) =>
     setFines(({ [id]: old = [], ...rest }) => {
       const next = [...old.filter((x) => x !== name), ...(yes ? [name] : [])];
       return Object.fromEntries([...Object.entries(rest), [id, next] as const].slice(-KEPT));
     });
   const marks = finesOf(
-    all.filter((q) => !q.note),
+    all.flatMap((d) => (d.asked && !d.note && !d.draft ? [d.asked] : [])),
     fine[id] ?? [],
   );
   return {
