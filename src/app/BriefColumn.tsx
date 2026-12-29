@@ -6,7 +6,6 @@ import { StackBrief } from '../brief/StackBrief';
 import { FactsLine } from '../calm/FactsLine';
 import { PrMore } from '../calm/menus';
 import { MoreFacts } from '../calm/MoreFacts';
-import { Now } from '../calm/Now';
 import { ShowsLess } from '../calm/ShowsLess';
 import { CiFact } from '../ChecksList';
 import { Commits, Files } from '../Contents';
@@ -29,7 +28,7 @@ export function BriefColumn({ sift, features }: { sift: Sift; features: Features
   const { stack, pr } = rows;
   const extra = features.at(rows.selected);
   return (
-    <div id="brief" className="scroll" key={rows.selected}>
+    <div id="brief" className={sift.layout.sheet ? undefined : 'scroll'} key={rows.selected}>
       {!isPage(rows.selected) && <ShowsLess calm={sift.calm} />}
       {extra ? (
         extra.brief()
@@ -94,13 +93,8 @@ function PrBrief({ sift, pr, features }: { sift: Sift; pr: Pr; features: Feature
               </>
             )
       }
-      read={
-        calm.all ? (
-          <ToRead key={`read ${pr.key}`} sift={sift} pr={pr} />
-        ) : (
-          <Now key={`now ${pr.key}`} sift={sift} pr={pr} />
-        )
-      }
+      // On the calm screen it stands beside its lines.
+      read={calm.all && <ToRead key={`read ${pr.key}`} sift={sift} pr={pr} />}
       sections={<Sections sift={sift} features={features} fixed={calm.all ? undefined : false} />}
       bots={
         (linked || calm.has('bots')) && (

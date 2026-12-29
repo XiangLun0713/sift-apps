@@ -78,16 +78,18 @@ export const SCENES: Record<string, Scene> = {
   focus: {
     things: [
       ...LIST.map((t) => ({ ...t, at: t.at && [0], to: 0 })),
-      { in: 'code', text: 'How long do you have?', as: 'head', from: 1, to: 1 },
-      { in: 'code', text: '10 minutes', as: 'button', from: 1, to: 1 },
-      { in: 'code', text: '1 of 3  Change sign-in', as: 'head', from: 2, to: 2 },
-      { in: 'code', text: '2 of 3  Add a table', as: 'head', from: 3 },
+      { in: 'code', text: 'Change sign-in', as: 'head', from: 1, to: 1 },
+      { in: 'code', text: 'const tries = 5', as: 'add', from: 2, to: 2 },
+      { in: 'code', text: 'Is five enough?', as: 'claude', from: 2, to: 2 },
+      { in: 'code', text: 'Change sign-in', as: 'head', from: 3 },
+      { in: 'code', text: 'const tries = 5', as: 'add', from: 3 },
+      { in: 'code', text: 'return send(order)', from: 3 },
     ],
     steps: [
       { says: 'The whole list is in sight.' },
-      { says: 'Sift asks how long you have.', press: 'focus' },
-      { says: 'The list steps back. One PR is left.', click: true },
-      { says: 'Go on when you are done.', press: 'nextPr' },
+      { says: 'Everything but this PR is gone.', press: 'focus' },
+      { says: 'Only what you judge now is lit.', press: 'scroll' },
+      { says: 'At the end all of the code is back.', press: 'keep' },
     ],
   },
   approve: {

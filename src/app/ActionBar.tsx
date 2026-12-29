@@ -27,7 +27,8 @@ export function ActionBar({ sift, features, start }: Props) {
       </div>
     ) : null;
   }
-  if (sift.home.on) return null;
+  // In focus mode you decide at the end, with all of the code in front of you.
+  if (sift.home.on || sift.reading.only) return null;
   return (
     <div id="act" style={style}>
       {pr && queue.doneNow[pr.key] && <span className="mid">{queue.doneNow[pr.key]}.</span>}

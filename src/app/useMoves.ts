@@ -3,8 +3,9 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react
 import { api, type PrRef } from '../api';
 import { prefetchChecks } from '../ChecksList';
 import { fetchDescription } from '../description';
-import type { Focus } from '../focus';
+import { type Focus, fromHere } from '../focus';
 import type { HomeState } from '../home/useHome';
+import { keyLabel } from '../keys';
 import type { Spot } from '../links/address';
 import { needsYou, opening, type View } from '../List';
 import { keyOf, nameOf, type RawPr } from '../model';
@@ -22,6 +23,9 @@ import type { RemarkState } from './useRemarks';
 import type { Rows } from './useRows';
 import { onceDrawn, type Scroll } from './useScroll';
 import type { Threads } from './useThreads';
+
+/** Said for what focus mode puts away. */
+export const ONLY_THIS = () => `Focus mode is for this PR alone. ${keyLabel('close')} leaves it.`;
 
 export type Moves = ReturnType<typeof useMoves>;
 /** Going from one PR to the next: with the keys, in focus mode, after a decision, or from a link. */
@@ -94,9 +98,19 @@ export function useMoves(
     const key = f.set[f.at];
     if (key) select(key);
   };
+  /** At once, on the PR in front of you. */
   const startFocus = () => {
     setPanel(null);
-    setFocus('asking');
+    const order = shown
+      .filter(needsYou)
+      .flatMap((s) => s.items)
+      .flatMap((i) => i.prs.map((p) => p.key));
+    const set = fromHere(order, rows.pr?.key, doneNow);
+    if (!set.length) return say('Nothing here needs your review now');
+    lay(false);
+    // On the PR you are on, your place in it stays.
+    if (set[0] === selected) return setFocus({ set, at: 0 });
+    goFocus({ set, at: 0 });
   };
   const leaveFocus = () => setFocus(null);
   const step = (by: 1 | -1) => {
@@ -173,7 +187,10 @@ export function useMoves(
     select(id);
     setAim((o) => ({ setting, n: o.n + 1 }));
   };
-  const openSettings = () => openPage(isPage(selected) ? selected! : last);
+  const openSettings = () => {
+    if (running) return say(ONLY_THIS());
+    openPage(isPage(selected) ? selected! : last);
+  };
   const leavePage = () => {
     const was = before.current;
     const key = was?.id;

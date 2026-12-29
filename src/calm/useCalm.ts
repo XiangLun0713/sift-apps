@@ -9,9 +9,11 @@ export const startCalm = () => localStorage.setItem(`sift.${TOLD}`, 'true');
 
 export type CalmState = ReturnType<typeof useCalm>;
 /** How much is on screen: only what you need now, or everything. One switch, and only you turn it. */
-export function useCalm({ facts }: Shell) {
+export function useCalm({ facts }: Shell, focused: boolean) {
   // All tools pinned is what it was called before.
-  const [all, save] = useSetting('everything', read<unknown>('pins', null) === 'all');
+  const [saved, save] = useSetting('everything', read<unknown>('pins', null) === 'all');
+  // Focus mode is always calm, and leaves the switch as you had it.
+  const all = saved && !focused;
   const [told, setTold] = useSetting(TOLD, false);
   const showAll = (on: boolean) => {
     setTold(true);
@@ -23,7 +25,7 @@ export function useCalm({ facts }: Shell) {
     has: (id: ToolId) => all || TOOLS[id] === 'always' || (facts && TOOLS[id] === 'facts'),
     showAll,
     /** The one line for people who knew Sift with everything on screen. */
-    tells: !told && !all,
+    tells: !told && !all && !focused,
     tellNoMore: () => setTold(true),
   };
 }

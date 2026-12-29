@@ -16,7 +16,7 @@ const ask = (line: number, question: string) => ({
 const two = (w: World) => {
   w.questions.all = [ask(2, 'What happens when tokens never expire?'), ask(4, 'Is three enough?')];
 };
-const now = (sift: Sift) => sift.brief.getByRole('region', { name: 'Now' });
+const now = (sift: Sift) => sift.diff.getByRole('region', { name: 'Now' });
 const title = (sift: Sift) => now(sift).locator('h2');
 const place = (sift: Sift) => now(sift).locator('.whereat');
 const facts = (sift: Sift) => sift.brief.locator('.factline');
@@ -41,11 +41,52 @@ test('a PR opens with one question, one line of facts and its code', async ({ si
   await expect(sift.diff).toContainText('const t0');
   await expect(files(sift)).toHaveCount(0);
   await expect(sift.page.locator('#strip')).toHaveCount(0);
+  // One page: what it is about, its code, and no column beside them.
+  await expect(sift.diff.locator('#brief h1')).toHaveText('Change sign-in');
+  await expect(sift.panel('list')).toBeHidden();
+});
+
+test('the question stands beside its line, also in a long file', async ({ sift, page }) => {
+  await sift.start((w) => {
+    withFiles(w, [file('src/auth/token.ts', many(200, 'row'))]);
+    w.questions.all = [ask(60, 'Is row sixty needed?'), ask(150, 'And this one?')];
+  });
+  await sift.pick('Change sign-in');
+  for (const [line, words] of [
+    [60, 'Is row sixty needed?'],
+    [150, 'And this one?'],
+  ] as const) {
+    await sift.press('ArrowRight');
+    await expect(title(sift)).toHaveText(words);
+    await page.clock.runFor(1000);
+    const far = async () => {
+      const row = await sift.diff.locator(`.l2[data-now="${line}"]`).boundingBox();
+      const note = await now(sift).boundingBox();
+      return Math.abs((row?.y ?? 9999) - (note?.y ?? 0));
+    };
+    await expect.poll(far).toBeLessThan(40);
+  }
+});
+
+test('the queue is a row of shapes, which open a PR, and the list comes over the page', async ({ sift, page }) => {
+  await sift.start(two);
+  const shelf = page.getByRole('navigation', { name: 'Your list' });
+  await shelf.getByRole('button', { name: 'Change sign-in, high risk' }).click();
+  await expect(sift.brief.locator('h1')).toHaveText('Change sign-in');
+  await shelf.getByRole('button', { name: 'List' }).click();
+  await expect(sift.panel('list')).toBeVisible();
+  await sift.press('Escape');
+  await expect(sift.panel('list')).toBeHidden();
+  await expect(sift.brief.locator('h1')).toHaveText('Change sign-in');
 });
 
 test('Y goes from question to question, and only at the end Approve stands out', async ({ sift }) => {
   await sift.start(two);
   await sift.pick('Change sign-in');
+  // The first press only shows what it is about.
+  await sift.press('y');
+  await expect(now(sift).getByRole('button', { name: /^It's fine/ })).toBeVisible();
+  await expect(title(sift)).toHaveText('What happens when tokens never expire?');
   await sift.press('y');
   await expect(title(sift)).toHaveText('Is three enough?');
   await expect(approve(sift)).not.toHaveClass(/main/);
@@ -59,6 +100,7 @@ test('Y goes from question to question, and only at the end Approve stands out',
 test('a second Enter answers nothing and approves nothing', async ({ sift, page }) => {
   await sift.start(two);
   await sift.pick('Change sign-in');
+  await sift.press('ArrowRight');
   await now(sift)
     .getByRole('button', { name: /^It's fine/ })
     .focus();
@@ -82,6 +124,7 @@ test('a second Enter answers nothing and approves nothing', async ({ sift, page 
 test('A on an open question goes there first, and approves only at the end', async ({ sift }) => {
   await sift.start(two);
   await sift.pick('Change sign-in');
+  await sift.press('ArrowRight');
   await sift.press('ArrowRight');
   await expect(title(sift)).toHaveText('Is three enough?');
   await sift.press('a');
@@ -190,16 +233,18 @@ test('every tool of the two menus is there under its name, and its key still wor
   expect([...toolsAt('list'), ...toolsAt('pr')]).toHaveLength(
     TOOL_IDS.filter((id) => TOOLS[id] === 'list' || TOOLS[id] === 'pr').length,
   );
+  await sift.list();
   await more(sift, 'More for the list').click();
-  for (const name of ['Sort the list', 'Start focus mode', 'Layout', 'Show the pet', 'Help', 'Settings'])
+  for (const name of ['Sort the list', 'Layout', 'Show the pet', 'Help', 'Settings'])
     await expect(page.getByRole('menuitem', { name: new RegExp(`^${name}`) })).toBeVisible();
   await sift.press('Escape');
+  await sift.press('Escape');
+  await expect(sift.panel('list')).toBeHidden();
   await more(sift, 'More for this PR').click();
   await expect(page.getByRole('menuitem', { name: /Snooze/ })).toBeVisible();
   await expect(page.getByRole('menuitem', { name: /GitHub/ })).toBeVisible();
   await sift.press('Escape');
   for (const [key, name] of [
-    ['f', 'Focus mode'],
     ['?', 'Help'],
     ['l', 'Layout'],
     ['s', 'Snooze'],
@@ -215,6 +260,8 @@ test('every tool of the two menus is there under its name, and its key still wor
 
 test('the list can be sorted from its menu with the keyboard only', async ({ sift, page }) => {
   await sift.start();
+  await expect(facts(sift)).toBeVisible();
+  await sift.list();
   await more(sift, 'More for the list').focus();
   await sift.press('Enter');
   await expect(page.getByRole('menuitem', { name: /^Sort the list/ })).toBeFocused();
@@ -287,7 +334,7 @@ test('someone new gets the calm screen without a word about before', async ({ si
   });
   await page.getByLabel('acme/web').check();
   await page.getByRole('button', { name: 'Start reviewing' }).click();
-  await expect(page.locator('#rows .row').first()).toBeVisible();
+  await expect(sift.brief.locator('h1')).toBeVisible();
   await expect(less(sift)).toHaveCount(0);
   await expect(page.locator('#strip')).toHaveCount(0);
 });
@@ -295,8 +342,7 @@ test('someone new gets the calm screen without a word about before', async ({ si
 test('a push at the end brings you back, because the code is not what you saw', async ({ sift }) => {
   await sift.start(two);
   await sift.pick('Change sign-in');
-  await sift.press('y');
-  await sift.press('y');
+  for (let i = 0; i < 3; i++) await sift.press('y');
   await expect(place(sift)).toHaveText('Decide');
   await sift.news((w) => {
     const pr = w.queue.queue.asked.find((p) => p.title === 'Change sign-in')!;

@@ -212,22 +212,6 @@ test('an error is said on the page, or in the window once you have left', async 
   await expect(sift.toast).toContainText('The disk is full');
 });
 
-test('Esc brings back focus mode', async ({ sift, page }) => {
-  await sift.open();
-  await sift.press('f');
-  await sift.dialog('Focus mode').getByRole('button', { name: /min/ }).first().click();
-  await expect(page.locator('#bar')).toHaveCount(0);
-  const at = await title(sift).textContent();
-  await sift.press('Meta+,');
-  await expect(title(sift)).toHaveText('Appearance');
-  await expect(page.locator('#bar')).toBeVisible();
-  await sift.press('Escape');
-  await expect(title(sift)).toHaveText(at!);
-  await expect(page.locator('#bar')).toHaveCount(0);
-  await sift.press('Escape');
-  await expect(page.locator('#bar')).toBeVisible();
-});
-
 test('Esc brings back the line you were at in a large PR, and the open search', async ({ sift, page }) => {
   await open(sift);
   await sift.press('Meta+f');

@@ -1,5 +1,7 @@
 import { useCallback, useMemo, useRef } from 'react';
 import { StackMap } from '../brief/StackBrief';
+import { OnePage } from '../calm/OnePage';
+import { Room } from '../calm/Room';
 import { Diff } from '../Diff';
 import { CommitView } from '../diff/CommitView';
 import { Find } from '../Find';
@@ -17,8 +19,8 @@ import type { Sift } from './useSift';
 export function CodeColumn({ sift, features }: { sift: Sift; features: Features }) {
   const { stack, pr, selected } = sift.rows;
   const extra = features.at(selected);
-  // The calm brief asks the question itself, so here it only marks its line, unless the brief is out of sight.
-  const can = sift.answers.can && (sift.calm.all || sift.layout.hidesBrief);
+  // On one page the margin asks the question itself, so here it only marks its line.
+  const can = sift.answers.can && !sift.layout.sheet;
   return (
     <section id="diff" className="scroll" ref={sift.scroll.diff}>
       {extra ? (
@@ -28,7 +30,7 @@ export function CodeColumn({ sift, features }: { sift: Sift; features: Features 
       ) : (
         pr && (
           <AskContext value={{ all: sift.questions.all, author: pr.author, ...sift.answers, can }}>
-            <Code sift={sift} pr={pr} />
+            <Code sift={sift} pr={pr} features={features} />
           </AskContext>
         )
       )}
@@ -36,7 +38,7 @@ export function CodeColumn({ sift, features }: { sift: Sift; features: Features 
   );
 }
 
-function Code({ sift, pr }: { sift: Sift; pr: Pr }) {
+function Code({ sift, pr, features }: { sift: Sift; pr: Pr; features: Features }) {
   const { pane, reading, review } = sift;
   const { diff } = sift.scroll;
   const { commit } = pane;
@@ -67,6 +69,8 @@ function Code({ sift, pr }: { sift: Sift; pr: Pr }) {
     }),
     [sift.guards.all, repo, onLine, onGuard, onName, onGo, onFollow, names],
   );
+  const { sheet } = sift.layout;
+  const step = reading.only ? reading.steps.find((s) => s.id === reading.here) : undefined;
   if (commit)
     return (
       <CommitView
@@ -81,7 +85,7 @@ function Code({ sift, pr }: { sift: Sift; pr: Pr }) {
         onClose={pane.closeCommit}
       />
     );
-  return (
+  const code = (
     <Diff
       key={pr.key}
       pr={pr}
@@ -93,7 +97,7 @@ function Code({ sift, pr }: { sift: Sift; pr: Pr }) {
       onFold={reading.onFold}
       onViewed={reading.onViewed}
       onHop={reading.hop}
-      only={reading.only}
+      alone={step ?? null}
       since={reading.since}
       whole={reading.whole}
       find={find}
@@ -114,6 +118,16 @@ function Code({ sift, pr }: { sift: Sift; pr: Pr }) {
       cursor={sift.trail.cursor}
       first={sift.critical}
     />
+  );
+  if (!sheet) return code;
+  return reading.only ? (
+    <Room sift={sift} pr={pr} step={step}>
+      {step && code}
+    </Room>
+  ) : (
+    <OnePage sift={sift} pr={pr} features={features}>
+      {code}
+    </OnePage>
   );
 }
 

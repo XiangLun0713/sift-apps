@@ -47,8 +47,18 @@ export class Sift {
     return all.filter((c) => c.command === command).map((c) => c.args);
   }
   async pick(title: string) {
-    await this.page.locator('#rows .row', { hasText: title }).click();
+    const row = this.page.locator('#rows .row', { hasText: title });
+    // On one page the list is away until you ask for it, and the page comes only once a PR is read.
+    await expect(async () => {
+      if (!(await row.isVisible())) await this.list();
+      await row.click({ timeout: 1_000 });
+    }).toPass();
     await expect(this.brief.locator('h1')).toHaveText(title);
+  }
+  /** Has the list in sight, also where a PR is one page. */
+  async list() {
+    if (await this.page.locator('.onepage').count()) await this.press('\\');
+    await expect(this.panel('list')).toBeVisible();
   }
   async yours() {
     await this.page.keyboard.press('Meta+2');

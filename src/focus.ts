@@ -1,4 +1,4 @@
-import { ACTIVE, type Item, sortItems } from './groups';
+import type { Item } from './groups';
 import type { Pr } from './model';
 import type { Row } from './patch';
 import type { Stop } from './reading';
@@ -28,16 +28,13 @@ export function fill(items: Item[], time: number, done: Record<string, string>):
   }
   return set;
 }
-/** The same for focus mode, which goes in suggested order. */
-export const plan = (items: Item[], time: number, done: Record<string, string>) =>
-  fill(
-    sortItems(
-      items.filter((i) => ACTIVE.includes(i.group)),
-      'suggested',
-    ),
-    time,
-    done,
-  );
+/** What focus mode goes through: the PR you are on, those after it, and then those before it. */
+export function fromHere(order: string[], here: string | undefined, done: Record<string, string>): string[] {
+  const at = here ? order.indexOf(here) : 0;
+  const rest = [...order.slice(at + 1), ...order.slice(0, Math.max(0, at))];
+  const first = here ?? order[0];
+  return [first, ...rest].filter((k) => k !== undefined).filter((k) => k === here || !done[k]);
+}
 /** Only what is in the set. A stack keeps the PRs below the last one in it, because that one sits on them. */
 export const within = (items: Item[], set: string[]): Item[] =>
   items.flatMap((i) => {

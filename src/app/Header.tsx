@@ -1,3 +1,4 @@
+import { Shelf } from '../calm/Shelf';
 import { FocusBar } from '../FocusBar';
 import { FocusIcon, GearIcon, HelpIcon, SearchIcon, SyncIcon } from '../Icons';
 import { Key } from '../Key';
@@ -73,9 +74,9 @@ export function Header({ sift, synced }: { sift: Sift; synced: string }) {
   if (rows.running)
     return (
       <FocusBar
-        focus={rows.running}
-        prs={new Map(queue.items.flatMap((i) => i.prs.map((p) => [p.key, p])))}
-        onStep={moves.step}
+        steps={sift.reading.steps}
+        here={sift.pane.stop && sift.reading.here}
+        open={sift.answers.left.map((q) => q.id)}
         onClose={moves.leaveFocus}
       />
     );
@@ -114,6 +115,7 @@ export function Header({ sift, synced }: { sift: Sift; synced: string }) {
     <header id="bar" className={tight ? 'tight' : undefined} data-tauri-drag-region>
       <div className="lights" data-tauri-drag-region>
         <Lists sift={sift} />
+        {sift.layout.sheet && !tight && <Shelf sift={sift} />}
       </div>
       <button type="button" id="find" onClick={() => sheet.setPanel('search')}>
         <SearchIcon />

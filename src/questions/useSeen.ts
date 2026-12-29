@@ -51,7 +51,11 @@ export function useSeen(pr: Pr, pane: RefObject<HTMLElement | null>, off: boolea
       const flew = last.top < 0 || Math.abs(now.top - last.top) > d.clientHeight / 2;
       last = now;
       // Lines can be drawn after you stopped, in just the room that was kept for them.
-      const place = `${now.top} ${now.height} ${d.clientHeight} ${allRows(d).length} ${d.querySelectorAll(`.${PARTS}`).length}`;
+      const rows = allRows(d);
+      // In focus mode another place can stand there, as tall as the one before.
+      const first = `${rows[0]?.closest('.f')?.id} ${rows[0]?.dataset.row}`;
+      const parts = d.querySelectorAll(`.${PARTS}`).length;
+      const place = `${now.top} ${now.height} ${d.clientHeight} ${rows.length} ${parts} ${first}`;
       if (flew || place === done) return;
       done = place;
       look(d, pr);

@@ -65,8 +65,16 @@ export function useSift(choices: Choices, stored: StoredDrafts) {
   const home = useHome(queue, rows);
   const news = useNews(rows.selected);
   const remarks = useRemarks(queue, rows, notices);
-  const layout = useLayout(rows, shell, remarks, notices, look.text, config.terminal ? [] : [TERMINAL]);
-  const calm = useCalm(shell);
+  const calm = useCalm(shell, !!rows.running);
+  const layout = useLayout(
+    rows,
+    shell,
+    remarks,
+    notices,
+    look.text,
+    config.terminal ? [] : [TERMINAL],
+    !calm.all && !!rows.pr,
+  );
   const claude = useClaude(ai, queue, rows);
   const drafts = useDrafts(stored, notices);
   const scroll = useScroll();
