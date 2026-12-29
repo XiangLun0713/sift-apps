@@ -43,6 +43,10 @@ test('a route in another place, or beside neighbours that do not agree, is not o
   ).toEqual([]);
 });
 
+test('one neighbour without the check is enough to keep quiet, also when the closest one has it', () => {
+  expect(says([" router.get('/admin/help', show);", LIST, ' });', "+router.get('/admin/news', show);"])).toEqual([]);
+});
+
 test('only what keeps people out counts', () => {
   expect(says([" app.get('/a/b', cache(60), show);", "+app.get('/a/c', show);"])).toEqual([]);
   expect(says([" app.get('/a/b', optionalAuth, show);", "+app.get('/a/c', show);"])).toEqual([]);
@@ -62,6 +66,14 @@ test('a route that stays and loses its check is named, and one that gets another
     { line: 1, missing: "requireRole('support')", near: { line: 1, was: true } },
   ]);
   expect(says([was, "+router.get('/admin/orders', requireUser, requireScope('orders'), show);"])).toEqual([]);
+});
+
+test('a route that checks in its own code is not odd', () => {
+  const route = "+router.get('/admin/orders/export', requireUser, async (req, res) => {";
+  expect(says([LIST, ' });', route, '+  if (!isAdmin(req.user)) return res.status(403).end();', '+});'])).toEqual([]);
+  // What the next route does says nothing about this one.
+  const next = [" router.get('/news', (req, res) => {", '   if (!isAdmin(req.user)) return;', ' });'];
+  expect(says([LIST, ' });', route, '+  res.send(all());', '+});', ...next])).toHaveLength(1);
 });
 
 test('a call that asks for a route is none', () => {

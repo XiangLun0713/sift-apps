@@ -22,6 +22,9 @@ const CHECK =
   /auth|login|signed|session|user|role|admin|permi|scope|polic|guard|access|protect|secur|require|ensure|verif|csrf|limit|throttl/i;
 /** These sound like one and open the door. */
 const OPEN = /optional|public|anonym|permitall/i;
+/** Words of a check in the code of a route itself. */
+const INSIDE =
+  /\b40[13]\b|forbidden|unauthori|denied|is_?admin|role|permi|authori[sz]e|\bcan[A-Z(]|(?:check|assert|ensure|require)\w*(?:Access|Auth|User)/i;
 const VERBS = /^(?:get|post|put|patch|delete|del|all)$/;
 const MARKED = /^\s*@(?:\w+\.)*(get|post|put|patch|delete|route)(?:mapping)?\s*(?:\(|$)/i;
 
@@ -147,6 +150,18 @@ function neighbours(r: Route, all: Route[]): Route[] {
   return same.length > 1 ? same : [];
 }
 
+/** The code of the route on this line, up to the line that ends it. */
+function codeOf(lines: Line[], from: number): string {
+  const deep = (l: Line) => l.text.length - l.text.trimStart().length;
+  const first = lines.findIndex((l) => l.new === from);
+  if (first < 0) return '';
+  const end = lines.findIndex((l, i) => i > first && /^\s*[)}]/.test(l.text) && deep(l) <= deep(lines[first]!));
+  return lines
+    .slice(first + 1, end < 0 ? undefined : end)
+    .map((l) => l.text)
+    .join('\n');
+}
+
 const newLines = (f: ChangedFile) =>
   new Map(toLines(f.patch ?? '').flatMap((l) => ('gap' in l || l.type !== '+' ? [] : [[l.new, l.text] as const])));
 /** Asked of every PR when Sift opens, so nothing is taken apart for it. */
@@ -195,6 +210,8 @@ export function oddOnes(files: ChangedFile[], texts: ReadonlyMap<string, string>
       const near = by.toSorted((a, b) => Math.abs(a.line - r.line) - Math.abs(b.line - r.line))[0];
       const missing = near?.checks.filter((c) => !has(r, c) && by.every((x) => has(x, c))) ?? [];
       if (!near || !missing.length) return [];
+      // It may keep people out in its own way, and then nothing is certain.
+      if (pieces.some((p) => INSIDE.test(codeOf(p, r.line)))) return [];
       return [odd(r, near, missing, (names) => `This new route has no ${names}, and the one at line ${near.line} has`)];
     });
   });
