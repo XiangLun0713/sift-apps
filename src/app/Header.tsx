@@ -1,7 +1,7 @@
 import { FocusBar } from '../FocusBar';
 import { FocusIcon, GearIcon, KeysIcon, SearchIcon, SyncIcon } from '../Icons';
 import { Key } from '../Key';
-import { keyLabel } from '../keys';
+import { keyLabel, KEYS } from '../keys';
 import { barNeeds } from '../panels/narrow';
 import { isPage } from '../shell/slots';
 import { spaceItems } from '../spaces/spaceItems';
@@ -10,6 +10,7 @@ import { laterWords } from '../when';
 import './bar.css';
 import { type BarItem, BarMenu } from './BarMenu';
 import { useBelow } from './useBelow';
+import { useCommand } from './useCommand';
 import type { Sift } from './useSift';
 
 function BarButton({ name, id, icon, run, open, news }: BarItem) {
@@ -33,10 +34,40 @@ function BarButton({ name, id, icon, run, open, news }: BarItem) {
   );
 }
 
+/** Your two lists. While you hold ⌘, the key of each stands where its count was. */
+function Lists({ sift: { queue, rows, moves, sheet } }: { sift: Sift }) {
+  const keyed = useCommand() && !sheet.panel;
+  return (
+    <div className={`seg lists${keyed ? ' keyed' : ''}`}>
+      {(
+        [
+          ['queue', 'To review', queue.count],
+          ['mine', 'Yours', queue.mine.length],
+        ] as const
+      ).map(([v, name, n]) => (
+        <button
+          type="button"
+          key={v}
+          aria-pressed={rows.view === v && !isPage(rows.selected)}
+          title={`${v === 'queue' ? 'PRs to review' : 'Your PRs'} ${keyLabel(v)}`}
+          onClick={() => moves.show(v)}
+        >
+          {name}
+          <span>
+            <b>{n}</b>
+            {/* Not the key you gave it yourself: that one works without ⌘. */}
+            <kbd aria-hidden="true">{KEYS[v].label}</kbd>
+          </span>
+        </button>
+      ))}
+    </div>
+  );
+}
+
 /** The bar at the top. In focus mode it shows how far you are instead. */
 export function Header({ sift, synced }: { sift: Sift; synced: string }) {
   const { queue, rows, moves, sheet, notices, news, spaces } = sift;
-  const { status, count } = queue;
+  const { status } = queue;
   const { text } = sift.look;
   const tight = useBelow(barNeeds(text) + (spaces.many ? 12 * text : 0));
   if (rows.running)
@@ -72,25 +103,7 @@ export function Header({ sift, synced }: { sift: Sift; synced: string }) {
   return (
     <header id="bar" className={tight ? 'tight' : undefined} data-tauri-drag-region>
       <div className="lights" data-tauri-drag-region>
-        <div className="seg">
-          {(
-            [
-              ['queue', 'To review', count],
-              ['mine', 'Yours', queue.mine.length],
-            ] as const
-          ).map(([v, name, n]) => (
-            <button
-              type="button"
-              key={v}
-              aria-pressed={rows.view === v && !isPage(rows.selected)}
-              title={`${v === 'queue' ? 'PRs to review' : 'Your PRs'} ${keyLabel(v)}`}
-              onClick={() => moves.show(v)}
-            >
-              {name}
-              <b>{n}</b>
-            </button>
-          ))}
-        </div>
+        <Lists sift={sift} />
       </div>
       <button type="button" id="find" onClick={() => sheet.setPanel('search')}>
         <SearchIcon />

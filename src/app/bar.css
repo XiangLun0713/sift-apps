@@ -46,3 +46,34 @@
 #bar.tight:has(.right > .sm) #find kbd {
   display: none;
 }
+/* While ⌘ is held, the key fades in where the count was. Both have the room of the wider one, so nothing moves. */
+.lists button {
+  padding-right: var(--space-1);
+}
+.lists span {
+  display: inline-grid;
+  place-items: center;
+  margin-left: var(--space-1);
+}
+.lists :is(b, kbd) {
+  grid-area: 1 / 1;
+  margin: 0;
+  transition:
+    opacity var(--motion-fast),
+    transform var(--motion-fast);
+}
+.lists kbd {
+  opacity: 0;
+  transform: scale(0.9);
+}
+/* It waits a moment, or each ⌘C would show it. */
+.lists.keyed :is(b, kbd) {
+  transition-delay: var(--motion-base);
+}
+.lists.keyed b {
+  opacity: 0;
+}
+.lists.keyed kbd {
+  opacity: 0.9;
+  transform: none;
+}
