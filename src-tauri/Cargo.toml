@@ -50,3 +50,9 @@ debug = "line-tables-only"
 
 [profile.dev.package."*"]
 debug = false
+
+# The engine of the plugins. Without this it is many times slower than in the app, and the tests of a plugin's half
+# second measure how busy the machine is.
+[profile.dev.package.rquickjs-sys]
+opt-level = 3
+debug = false

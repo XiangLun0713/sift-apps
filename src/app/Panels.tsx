@@ -2,7 +2,6 @@ import { api, refOf } from '../api';
 import { EditPanel } from '../EditPanel';
 import { FocusEnd, FocusStart } from '../FocusBar';
 import { Help } from '../help/Help';
-import { withTools } from '../home/withTools';
 import { Key } from '../Key';
 import { called } from '../model';
 import { OwnPanel } from '../OwnPanel';
@@ -26,8 +25,7 @@ export function Panels({ sift, features }: Props) {
     <>
       {panel === 'search' && (
         <Palette
-          commands={withTools([...commandsOf(sift), ...features.actions()], sift.pins)}
-          pins={sift.pins}
+          commands={[...commandsOf(sift), ...features.actions()]}
           prs={everyPr(sift)}
           start={sheet.typed}
           onPr={(p) => {

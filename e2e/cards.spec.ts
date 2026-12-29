@@ -34,7 +34,7 @@ const FIRST: Record<string, string> = {
 // A test for each, because all in one take longer than a slow machine gives a test.
 for (const { id, title, place } of ALL)
   test(`“${title}” takes you to its place, or says what comes first`, async ({ sift }) => {
-    // Without any pin, as someone new has it.
+    // On the calm screen, as someone new has it.
     await sift.start();
     await sift.pick('Change sign-in');
     await look(sift, id);

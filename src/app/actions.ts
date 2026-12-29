@@ -1,5 +1,5 @@
+import { partsOf } from '../calm/parts';
 import { merging, mineGroupOf, SORTS, sortsOf } from '../groups';
-import { partsOf } from '../home/parts';
 import type { KeyId } from '../keys';
 import { opening } from '../List';
 import type { Command } from '../Palette';
@@ -18,15 +18,29 @@ function flipList({ look, layout }: Sift) {
   look.setList(true);
 }
 
+/** The author's words are among the facts, so on the calm screen those open with them. */
+function flipDescription({ look, shell, calm }: Sift) {
+  const there = calm.all || shell.facts;
+  shell.setFacts(true);
+  look.setDescription((x) => !there || !x);
+}
+function showTake({ reading, shell, calm }: Sift) {
+  const there = calm.all || shell.facts;
+  shell.setFacts(true);
+  if (there || !reading.take) reading.showTake();
+}
+
 /** What each key does to the PR you are on. A key that has nothing to do here says so, or stays quiet. */
 export function keysOf(s: Sift): Partial<Record<KeyId, (e: KeyboardEvent) => void>> {
-  const { rows, moves, reading, review, answers, own, pane, checked, sheet, look } = s;
+  const { rows, moves, reading, review, answers, own, pane, checked, sheet } = s;
   return {
     nextPr: () => moves.step(1),
     previousPr: () => moves.step(-1),
     nextPlace: () => reading.hop(1),
     previousPlace: () => reading.hop(-1),
     scroll: (e) => {
+      // At the end of a PR it goes on to what you have not seen.
+      if (!e.shiftKey && !s.calm.all && reading.decides && reading.nextUnread()) return;
       const column = s.scroll.diff.current;
       column?.scrollBy({ top: (e.shiftKey ? -0.8 : 0.8) * column.clientHeight });
     },
@@ -54,9 +68,9 @@ export function keysOf(s: Sift): Partial<Record<KeyId, (e: KeyboardEvent) => voi
     focus: () => {
       if (!rows.focus) moves.startFocus();
     },
-    take: reading.showTake,
+    take: () => showTake(s),
     description: () => {
-      look.setDescription((x) => !x);
+      flipDescription(s);
       s.layout.turn('brief');
     },
     whole: () => {
@@ -164,7 +178,7 @@ export function commandsOf(s: Sift): Command[] {
       key: 'take',
       also: 'opinion think',
       run: () => {
-        if (!reading.take) reading.showTake();
+        if (!reading.take || !(s.calm.all || s.shell.facts)) showTake(s);
       },
     },
     pr && {
@@ -173,6 +187,7 @@ export function commandsOf(s: Sift): Command[] {
       group: 'go',
       also: 'history',
       run: () => {
+        s.shell.setFacts(true);
         pane.setCommitsOpen(true);
         s.layout.turn('brief');
         onceDrawn(() => document.querySelector('.commits')?.closest('details')?.scrollIntoView({ block: 'start' }));
@@ -266,7 +281,14 @@ export function commandsOf(s: Sift): Command[] {
       name: 'Hide or show descriptions',
       group: 'panel',
       key: 'description',
-      run: () => look.setDescription((x) => !x),
+      run: () => flipDescription(s),
+    },
+    {
+      name: s.calm.all ? 'Show only what you need now' : 'Show everything',
+      group: 'panel',
+      key: 'everything',
+      also: 'calm simple clean less more tools screen pin unpin',
+      run: () => s.calm.showAll(!s.calm.all),
     },
     { name: 'Hide or show the list', group: 'panel', key: 'list', run: () => flipList(s) },
     { name: 'Switch light and dark', group: 'setting', also: 'theme', run: look.flip },

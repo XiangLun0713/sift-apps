@@ -22,7 +22,7 @@ export type Answers = ReturnType<typeof useAnswers>;
 export function useAnswers(
   { all, setFine }: QuestionState,
   { stop }: Pane,
-  { goPlace }: Reading,
+  { goPlace, onward }: Reading,
   { draft, writes, stale, put, remove, decide, editNote }: Review,
   { say }: Notices,
 ) {
@@ -48,6 +48,10 @@ export function useAnswers(
     setFine(q.name, true);
     const to = nextAfter(id);
     if (to) return goPlace(to.id);
+    onward(
+      id,
+      all.map((x) => x.id),
+    );
     const comments = written(draft).filter((n) => n.id !== note?.id).length;
     say(
       comments

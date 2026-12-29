@@ -51,6 +51,23 @@ test('it waits for the time to undo, and for the review you are writing', async 
   await expect.poll(() => sift.calls('restart_to_update')).toHaveLength(1);
 });
 
+test('it waits for a change that is still on its way to GitHub', async ({ sift, page }) => {
+  await sift.open((w) => {
+    (w.slow as Record<string, number>).review = 8_000;
+  });
+  await told(sift, ready);
+  await sift.pick('Tidy the docs');
+  await sift.press('a');
+  await sift.wait();
+  await expect.poll(() => sift.calls('review')).toHaveLength(1);
+  await restart(sift).click();
+  await expect(sift.toast).toContainText('Sift waits until your last change is with GitHub');
+  expect(await sift.calls('restart_to_update')).toEqual([]);
+  await page.clock.runFor(9_000);
+  await restart(sift).click();
+  await expect.poll(() => sift.calls('restart_to_update')).toHaveLength(1);
+});
+
 test('the first start of a new version leads to what is new, and a step back is named', async ({ sift, page }) => {
   await sift.open((w) => {
     w.updates.came = { version: '1.3', newer: true };

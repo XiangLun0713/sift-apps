@@ -52,6 +52,8 @@ export function Brief({
   onGithub,
   has,
   more,
+  menu,
+  fold,
 }: {
   pr: Pr;
   ai: boolean;
@@ -73,6 +75,10 @@ export function Brief({
   has(tool: 'take' | 'risk'): boolean;
   /** More facts, under the first row. */
   more: ReactNode;
+  /** At the end of the line over the title. */
+  menu?: ReactNode;
+  /** Puts all that is not needed now behind the line of facts, on the calm screen. */
+  fold?(all: ReactNode): ReactNode;
 }) {
   const reading = pr.reading;
   const back = pr.risk === 'low' ? heldBack(pr) : null;
@@ -81,7 +87,7 @@ export function Brief({
   const openThreads = waiting.length;
   const blocking = mine ? blockers(pr).filter((b) => !/ open threads?$/.test(b)) : [];
   const left = mine ? blocking.length + openThreads : 0;
-  return (
+  const head = (
     <>
       <div className="meta">
         <span>
@@ -101,8 +107,13 @@ export function Brief({
         ) : (
           pr.raw.isDraft && <span>Draft</span>
         )}
+        {menu}
       </div>
       <h1>{pr.title}</h1>
+    </>
+  );
+  const facts = (
+    <>
       <dl className="facts">
         {pr.risk ? (
           <PopFact
@@ -156,7 +167,10 @@ export function Brief({
         </Fact>
       </dl>
       {more}
-      {/* What it is, what needs you, where to look, why it exists, what Claude thinks, then what others said. */}
+    </>
+  );
+  const about = (
+    <>
       {reading && (
         <p className="say">
           <Words>{reading.summary}</Words>
@@ -171,6 +185,10 @@ export function Brief({
           </span>
         </p>
       )}
+    </>
+  );
+  const needs = (
+    <>
       {review}
       {!mine && pr.answered.length > 0 && (
         <>
@@ -197,6 +215,10 @@ export function Brief({
         <LeftToDo key={`left ${pr.key}`} pr={pr} />
       )}
       {!mine && read}
+    </>
+  );
+  const rest = (
+    <>
       <details open={guide.description} onToggle={(e) => guide.onDescription(e.currentTarget.open)}>
         <summary>
           Description
@@ -228,6 +250,30 @@ export function Brief({
         {bots}
         {contents}
       </div>
+    </>
+  );
+  // What it is, what needs you, where to look, why it exists, what Claude thinks, then what others said.
+  if (!fold)
+    return (
+      <>
+        {head}
+        {facts}
+        {about}
+        {needs}
+        {rest}
+      </>
+    );
+  return (
+    <>
+      {head}
+      {about}
+      {fold(
+        <>
+          {facts}
+          {rest}
+        </>,
+      )}
+      {needs}
     </>
   );
 }

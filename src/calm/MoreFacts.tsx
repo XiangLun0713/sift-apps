@@ -1,4 +1,3 @@
-import './home.css';
 import type { Remark } from '../api';
 import { num } from '../bits';
 import type { Pr } from '../model';

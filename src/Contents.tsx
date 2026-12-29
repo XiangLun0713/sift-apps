@@ -18,57 +18,62 @@ export function byFolder(files: ChangedFile[]): { folder: string; files: Changed
   return out;
 }
 
-export function Files({
-  pr,
-  viewed,
-  onJump,
-}: {
+type FilesProps = {
   pr: Pr;
   viewed: Record<string, boolean>;
   onJump(path: string, at: number): void;
-}) {
+  /** What of a file is left to read, in words. */
+  left?(path: string): string;
+};
+/** Every file under its folder. */
+export function FileList({ pr, viewed, onJump, left }: FilesProps) {
+  const unread = new Set(pr.reading?.unread.map((u) => u.path));
+  return (
+    <div className="files">
+      {byFolder(pr.files ?? []).map((g) => (
+        <div key={g.files[0]!.path}>
+          {g.folder && <p className="mono dim">&lrm;{g.folder}</p>}
+          {g.files.map((f) => (
+            <button
+              type="button"
+              key={f.path}
+              className={viewed[`${pr.key}|${f.path}`] ? 'seen' : ''}
+              onClick={() => onJump(f.path, 0)}
+            >
+              <span className={kindOf(f.path) === 'code' ? '' : 'mid'}>
+                {f.path.slice(g.folder.length)}
+                {unread.has(f.path) && <span className="unr"> Not read by Claude</span>}
+              </span>
+              <span className="dim">
+                {left?.(f.path) && <b>{left(f.path)} </b>}
+                {f.status === 'removed' ? (
+                  'deleted'
+                ) : f.status === 'renamed' && !f.add && !f.del ? (
+                  'moved'
+                ) : (
+                  <>
+                    <span className="plus">+{num(f.add)}</span> <span className="minus">−{num(f.del)}</span>
+                  </>
+                )}
+              </span>
+            </button>
+          ))}
+        </div>
+      ))}
+    </div>
+  );
+}
+
+export function Files({ pr, viewed, onJump }: FilesProps) {
   const [open, setOpen] = useState(false);
   if (!pr.files?.length) return null;
   const seen = pr.files.filter((f) => viewed[`${pr.key}|${f.path}`]).length;
-  const unread = new Set(pr.reading?.unread.map((u) => u.path));
   return (
     <details data-part="files" open={open} onToggle={(e) => setOpen(e.currentTarget.open)}>
       <summary>
         Files<span>{seen ? `${seen} of ${pr.files.length} viewed` : pr.files.length}</span>
       </summary>
-      {open && (
-        <div className="files">
-          {byFolder(pr.files).map((g) => (
-            <div key={g.files[0]!.path}>
-              {g.folder && <p className="mono dim">&lrm;{g.folder}</p>}
-              {g.files.map((f) => (
-                <button
-                  type="button"
-                  key={f.path}
-                  className={viewed[`${pr.key}|${f.path}`] ? 'seen' : ''}
-                  onClick={() => onJump(f.path, 0)}
-                >
-                  <span className={kindOf(f.path) === 'code' ? '' : 'mid'}>
-                    {f.path.slice(g.folder.length)}
-                    {unread.has(f.path) && <span className="unr"> Not read by Claude</span>}
-                  </span>
-                  <span className="dim">
-                    {f.status === 'removed' ? (
-                      'deleted'
-                    ) : f.status === 'renamed' && !f.add && !f.del ? (
-                      'moved'
-                    ) : (
-                      <>
-                        <span className="plus">+{num(f.add)}</span> <span className="minus">−{num(f.del)}</span>
-                      </>
-                    )}
-                  </span>
-                </button>
-              ))}
-            </div>
-          ))}
-        </div>
-      )}
+      {open && <FileList pr={pr} viewed={viewed} onJump={onJump} />}
     </details>
   );
 }
