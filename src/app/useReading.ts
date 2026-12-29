@@ -107,6 +107,9 @@ export function useReading(
         ),
       }));
   };
+  const foldAll = (paths: string[], shut: boolean) => {
+    if (pr) setFolds((old) => ({ ...old, ...Object.fromEntries(paths.map((p) => [`${pr.key}|${p}`, shut])) }));
+  };
   const latest = useRef(fold);
   latest.current = fold;
   // Never changes, because every file draws again for a new one.
@@ -204,6 +207,7 @@ export function useReading(
     folds,
     unfold,
     onFold,
+    foldAll,
     viewed,
     onViewed,
     fileHere,

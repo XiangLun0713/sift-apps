@@ -1,0 +1,6 @@
+{
+  "kind": "new",
+  "what": "Collapse every file in the code at once, and expand them all again.",
+  "where": "Above the code",
+  "key": "foldAll"
+}

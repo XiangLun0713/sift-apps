@@ -1,8 +1,10 @@
 import { type ReactNode, useCallback, useMemo } from 'react';
 import { api } from './api';
+import type { Scroll } from './app/useScroll';
 import { Levels } from './critical/Levels';
 import type { CriticalState } from './critical/useCritical';
 import { type Aids, File, NONE, type Spot } from './diff/File';
+import { FoldAll } from './fold-all/FoldAll';
 import { Key } from './Key';
 import type { ChangedFile, Pr } from './model';
 import { useMarks } from './plugins/live';
@@ -28,6 +30,8 @@ type Props = {
   viewed: Record<string, boolean>;
   position: ReactNode;
   onFold(path: string): void;
+  onFoldAll(paths: string[], shut: boolean): void;
+  glideTo: Scroll['glideTo'];
   onViewed(path: string): void;
   onHop(by: 1 | -1): void;
   only: boolean;
@@ -77,6 +81,8 @@ export function Diff({
   viewed,
   position,
   onFold,
+  onFoldAll,
+  glideTo,
   onViewed,
   onHop,
   only,
@@ -125,6 +131,7 @@ export function Diff({
     </button>
   );
   const seen = pr.files.filter((f) => viewed[`${pr.key}|${f.path}`]).length;
+  const folded = (f: ChangedFile) => isShut(pr, f, stops, folds, viewed, !!since, spotsBy.has(f.path), !!first.plans);
   return (
     <>
       <div className="dh">
@@ -136,6 +143,7 @@ export function Diff({
         {seen > 0 && <span>{seen} viewed</span>}
         {!since && <Louder files={pr.files} />}
         <span className="sp" />
+        <FoldAll files={shown.map(([f]) => f)} isShut={folded} onAll={onFoldAll} glideTo={glideTo} />
         {flip}
         <span className="step">
           <button type="button" title="Previous" onClick={() => onHop(-1)}>
@@ -160,10 +168,7 @@ export function Diff({
           read={read}
           file={f}
           index={i}
-          shut={
-            isShut(pr, f, stops, folds, viewed, !!since, spotsBy.has(f.path), !!first.plans) &&
-            !(wanted && f.patch?.toLowerCase().includes(wanted))
-          }
+          shut={folded(f) && !(wanted && f.patch?.toLowerCase().includes(wanted))}
           viewed={!!viewed[`${pr.key}|${f.path}`]}
           threads={threads.get(f.path) ?? NONE.threads}
           spots={spotsBy.get(f.path) ?? NONE.spots}
