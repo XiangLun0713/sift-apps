@@ -10,6 +10,7 @@ const ASKS = ['talk', 'checks', 'viewed', 'guesses'];
 const calls = (page: Page) =>
   page.evaluate((asks) => window.__fake.calls.map((c) => c.command).filter((c) => !asks.includes(c)), ASKS);
 const hold = async (sift: Sift) => {
+  await expect(sift.brief.locator('h1')).toBeVisible();
   await sift.page.keyboard.down('?');
   await sift.page.clock.runFor(400);
   await expect(says(sift)).toContainText('Press any key');
@@ -40,6 +41,75 @@ test('a tap on ? opens the help, and holding it draws your list where keys do no
   await expect(sift.brief.locator('h1')).toHaveText('Tidy the docs');
   await expect(page.locator('#rows .row', { hasText: 'Tidy the docs' })).toBeVisible();
   expect(await calls(page)).toEqual(before);
+});
+
+test('a key right after ? is not real either, however fast it comes', async ({ sift, page }) => {
+  await sift.open();
+  await sift.pick('Tidy the docs');
+  const before = await calls(page);
+  for (const key of ['a', 'c', 's', 'Shift+A']) {
+    await page.keyboard.down('?');
+    await page.clock.runFor(50);
+    await page.keyboard.press(key);
+    await expect(says(sift)).toContainText('Press any key');
+    await page.keyboard.up('?');
+    await expect(drawn(sift)).toHaveCount(0);
+  }
+  await sift.wait();
+  await expect(page.locator('#rows .row', { hasText: 'Tidy the docs' })).toBeVisible();
+  await expect(sift.dialog('Help')).toHaveCount(0);
+  expect(await calls(page)).toEqual(before);
+});
+
+test('nothing real is taken back while the drawing is still on its way', async ({ sift, page }) => {
+  let go = () => {};
+  const wait = new Promise<void>((done) => {
+    go = done;
+  });
+  await page.route(/chunk-.*\.js/, async (route) => {
+    const response = await route.fetch();
+    if ((await response.text()).includes('Press any key to see')) await wait;
+    await route.fulfill({ response });
+  });
+  await sift.open();
+  await sift.pick('Tidy the docs');
+  await sift.press('a');
+  await expect(sift.toast).toContainText('Undo');
+  await page.keyboard.down('?');
+  await page.clock.runFor(400);
+  await expect(drawn(sift)).toBeVisible();
+  await sift.press('Meta+z');
+  await expect(sift.toast).toContainText('Undo');
+  go();
+  await expect(says(sift)).toContainText('Press any key');
+  await page.keyboard.up('?');
+  await expect(sift.toast).not.toContainText('taken back');
+});
+
+test('with ⌘ nobody hears the key come up, so a button stops it', async ({ sift, page }) => {
+  await sift.open();
+  await hold(sift);
+  await page.keyboard.down('Meta');
+  await expect(drawn(sift).getByRole('button', { name: 'Stop' })).toBeVisible();
+  await page.keyboard.up('Meta');
+});
+
+test('? can be given to something else, and opens nothing then', async ({ sift, page }) => {
+  await sift.open();
+  await sift.settings('Keyboard');
+  await sift.brief.locator('.keyacts button', { hasText: 'Approve' }).click();
+  await page.keyboard.press('?');
+  await page.clock.runFor(400);
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+});
+
+test('without single letters no button names a key that does something else', async ({ sift, page }) => {
+  await page.addInitScript(() => localStorage.setItem('sift.letters', 'false'));
+  await sift.open();
+  await sift.press('Meta+k');
+  await sift.type('press keys without');
+  await sift.press('Enter');
+  await expect(drawn(sift).getByRole('button', { name: 'Approve' })).toHaveText(/^Approve\s*$/);
 });
 
 test('nobody has to hold it: a button in the help keeps it on, and esc or Stop ends it', async ({ sift }) => {

@@ -2,6 +2,7 @@ import { lazy, Suspense, useState } from 'react';
 import type { Sift } from '../app/useSift';
 import { feature, sheetOf } from '../feature';
 import { Sheet } from '../Sheet';
+import { OnItsWay } from './OnItsWay';
 import { Practice } from './Practice';
 import { plainOf, PRETEND, usePretend } from './usePretend';
 
@@ -25,7 +26,7 @@ function PretendSheet({ sift, held, onClose }: { sift: Sift; held: boolean; onCl
   const [plain] = useState(() => plainOf(sift));
   return (
     <Sheet name="Pretend" className="practice whole" onClose={onClose}>
-      <Suspense fallback={<div className="pretend any" />}>
+      <Suspense fallback={<OnItsWay className="pretend any" />}>
         <Drawn {...plain} held={held} onClose={onClose} />
       </Suspense>
     </Sheet>

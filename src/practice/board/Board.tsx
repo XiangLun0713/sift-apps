@@ -1,4 +1,4 @@
-import { type MouseEvent, useEffect, useEffectEvent, useReducer, useRef, useState } from 'react';
+import { type MouseEvent, useEffect, useEffectEvent, useLayoutEffect, useReducer, useRef, useState } from 'react';
 import { Key } from '../../Key';
 import { type KeyId, pressed } from '../../keys';
 import { holdFor } from '../../shell/hold';
@@ -80,7 +80,8 @@ export function Board({ wait, onClose }: { wait: number; onClose(): void }) {
     if (move) act(move);
     else hold(e.code);
   });
-  useEffect(() => {
+  // Before it shows, so that no key falls between this and what stood here while it loaded.
+  useLayoutEffect(() => {
     const first = (e: KeyboardEvent) => down(e);
     addEventListener('keydown', first, true);
     return () => removeEventListener('keydown', first, true);

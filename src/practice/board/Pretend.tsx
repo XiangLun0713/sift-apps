@@ -1,5 +1,5 @@
-import { useEffect, useEffectEvent, useReducer } from 'react';
-import { type KeyId, keyLabel, pressed } from '../../keys';
+import { useEffectEvent, useLayoutEffect, useReducer } from 'react';
+import { type KeyId, ownKey, pressed } from '../../keys';
 import { begin, type Plain, press, type State } from './act';
 import { Risked, SIGNS, Told } from './parts';
 
@@ -42,7 +42,8 @@ export function Pretend({ prs, at, held, onClose }: Props) {
     if (id === 'close' || id === 'help') onClose();
     else act(id);
   });
-  useEffect(() => {
+  // Before it shows, so that no key falls between this and what stood here while it loaded.
+  useLayoutEffect(() => {
     const first = (e: KeyboardEvent) => down(e);
     addEventListener('keydown', first, true);
     return () => removeEventListener('keydown', first, true);
@@ -51,7 +52,7 @@ export function Pretend({ prs, at, held, onClose }: Props) {
     <div className="pretend any">
       <header>
         <p aria-live="polite">
-          {s.key && <kbd className="big">{keyLabel(s.key)}</kbd>}
+          {s.key && ownKey(s.key) && <kbd className="big">{ownKey(s.key)}</kbd>}
           <span>
             <Told names={KEYS}>{s.says}</Told>
           </span>
@@ -97,7 +98,7 @@ export function Pretend({ prs, at, held, onClose }: Props) {
       <footer>
         {KEYS.map(([id, name]) => (
           <button type="button" key={id} className="btn" onClick={() => act(id)}>
-            <span className="what">{name}</span> <kbd>{keyLabel(id)}</kbd>
+            <span className="what">{name}</span> {ownKey(id) && <kbd>{ownKey(id)}</kbd>}
           </button>
         ))}
       </footer>
