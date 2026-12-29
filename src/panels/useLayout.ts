@@ -3,7 +3,7 @@ import type { Notices } from '../app/useNotices';
 import type { RemarkState } from '../app/useRemarks';
 import type { Rows } from '../app/useRows';
 import { read, useSetting } from '../settings';
-import { isPage } from '../shell/slots';
+import { isPage, pageOf } from '../shell/slots';
 import type { Shell } from '../shell/useShell';
 import {
   cleanName,
@@ -51,6 +51,9 @@ const newId = () => `own-${crypto.getRandomValues(new Uint32Array(2)).join('-')}
 
 /** How wide the settings start, in pixels. */
 const PAGE = 540;
+/** The release notes have only a list there, and their pictures need the room. */
+const NEWS = pageOf('news', 'news');
+const NARROW = 320;
 
 export type LayoutState = ReturnType<typeof useLayout>;
 /**
@@ -78,6 +81,8 @@ export function useLayout(
   const page = isPage(selected);
   /** Settings have a width of their own, because a PR needs the room for its code. */
   const [wide, setWide] = useSetting('pageWidth', PAGE);
+  const [newsWide, setNewsWide] = useSetting('newsWidth', NARROW);
+  const news = selected === NEWS;
   const tab = !page ? last : beside === selected ? 'code' : 'brief';
   const { form: room, over: asked, setOver } = useForm(text, selected, (next) => reform(next));
   /** One page needs no more than a narrow window does: its list lies over it too. */
@@ -93,7 +98,7 @@ export function useLayout(
   const { saved } = kept;
   const own = seen.saved.find((s) => s.id === seen.at);
   const home = placeOf(mine, 'list')!;
-  const now = page ? preset('today', { ...mine.size, middle: wide }) : mine;
+  const now = page ? preset('today', { ...mine.size, middle: news ? newsWide : wide }) : mine;
   const shown = draw(now);
   const reform = (next: Form) => {
     const { tabs, ...l } = drawn(fits(now), next);
@@ -265,7 +270,7 @@ export function useLayout(
     },
     setWay: (way: Way) => edit((l) => (l.way === way ? l : { ...l, way }), home === 'middle'),
     resize: ({ middle, ...others }: Partial<Size>) => {
-      if (page && middle !== undefined) setWide(middle);
+      if (page && middle !== undefined) (news ? setNewsWide : setWide)(middle);
       const by = page || middle === undefined ? others : { ...others, middle };
       const { [home]: usual, ...rest } = by as Partial<Size>;
       if (usual !== undefined) edit((l) => ({ ...l, size: { ...l.size, [home]: usual } }), true);

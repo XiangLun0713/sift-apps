@@ -20,4 +20,7 @@ For a release, raise the version and run `bun scripts/news.ts`. It moves the ent
 
 ## The release note
 
-Most people read only the note: six pictures and a few words, in `src/news/notes.ts`. For a new version, add one at the top. Draw its pictures in `scripts/pictures/notes.ts`, run `bun run pictures`, then `bun scripts/notes.ts` with the version, such as `1.1.0`. It writes the same note to `docs/releases/`, and the release on GitHub takes it from there.
+Most people read only the note. There are two of it, and a new version needs both.
+
+- In Sift: pictures you can try, in `src/news/told/`. Add a file such as `v14.ts`, and put it first in `note.ts`. Its name is one word for something dry that goes through a sieve, with the next letter each time. A patch keeps the name. The pictures are in `docs/told/`, in webp, and `pictures.ts` has the size and a tiny blurred copy of each.
+- On GitHub: six pictures and a few words, in `src/news/notes.ts`. Draw its pictures in `scripts/pictures/notes.ts`, run `bun run pictures`, then `bun scripts/notes.ts` with the version, such as `1.1.0`. It writes the note to `docs/releases/`, and the release takes it from there.

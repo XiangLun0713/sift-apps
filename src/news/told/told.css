@@ -1,0 +1,293 @@
+/* A release note in pictures. Its column says how much stands side by side, not the window. */
+.told {
+  --gap: max(5cqw, var(--space-5));
+  container-type: inline-size;
+  background: var(--win);
+}
+#brief .told {
+  margin: var(--space-6) calc(var(--space-5) * -1) 0;
+}
+.told > section,
+.told .n-front > header {
+  padding: calc(var(--gap) * 1.2) var(--gap);
+  background: var(--win);
+  color: var(--ink);
+}
+.told h2 {
+  display: block;
+  max-width: 18em;
+  margin: 0;
+  font-size: min(max(var(--type-large-size), 4.6cqw), calc(var(--type-large-size) * 2));
+  font-weight: 660;
+  line-height: 1.08;
+  letter-spacing: -0.03em;
+  text-wrap: balance;
+}
+.told fieldset {
+  min-width: 0;
+  margin: 0;
+  border: 0;
+}
+.told fieldset:not(.seg) {
+  padding: 0;
+}
+.told figure {
+  margin: 0;
+}
+.told h3 {
+  margin: 0 0 var(--space-2);
+  font-size: var(--type-body-size);
+  font-weight: 600;
+}
+.told img {
+  display: block;
+  width: 100%;
+  height: auto;
+  background-size: 100% 100%;
+  transition: filter var(--motion-slow);
+}
+.told img[data-soon] {
+  filter: blur(6px);
+}
+.told section > header {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3) var(--space-8);
+  align-items: end;
+  justify-content: space-between;
+  margin-bottom: var(--space-6);
+}
+.told header > p {
+  max-width: 26em;
+  color: var(--mid);
+}
+.told .n-tag {
+  max-width: 40em;
+  margin-top: var(--space-3);
+  color: var(--mid);
+  font-size: var(--type-note-size);
+}
+.told .n-says {
+  max-width: 34em;
+  /* Two lines of it have their place from the start. */
+  min-height: 2.8em;
+  margin-top: var(--space-4);
+  font-size: var(--type-title-size);
+  font-weight: 600;
+  line-height: 1.35;
+  letter-spacing: -0.01em;
+}
+.told .seg {
+  flex-wrap: wrap;
+  background: var(--raise);
+}
+.told .seg button {
+  color: var(--ink);
+}
+.told .seg button[aria-pressed='true'] {
+  background: var(--ink);
+  color: var(--win);
+}
+.n-turns {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3) var(--space-6);
+  align-items: center;
+}
+.n-turns label {
+  display: flex;
+  gap: var(--space-2);
+  align-items: center;
+  min-height: 32px;
+  font-weight: 600;
+}
+.n-turns input {
+  width: 18px;
+  height: 18px;
+  accent-color: var(--low);
+}
+.n-turns > span {
+  font-variant-numeric: tabular-nums;
+}
+
+/* the front: a name, its heap and one window in slices */
+.n-front > header {
+  display: flex;
+  gap: var(--space-5);
+  align-items: end;
+  justify-content: space-between;
+  padding-bottom: 0;
+}
+.n-front > header > div:first-child {
+  padding-bottom: var(--space-5);
+}
+.n-front em {
+  color: var(--mid);
+  font-style: normal;
+  font-weight: 540;
+}
+.n-front header p:not(.n-tag) {
+  max-width: none;
+  margin-top: var(--space-2);
+  color: var(--ink);
+  font-size: var(--type-title-size);
+}
+.n-front .n-tag {
+  margin-top: var(--space-1);
+}
+.n-heap {
+  position: relative;
+  display: block;
+  flex: none;
+  width: 32cqw;
+  height: 13cqw;
+}
+/* Nothing it falls past is covered or stops being pressed. */
+.n-heap canvas {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+.n-front > header > div:first-child,
+[data-kind='why'] .n-words,
+.n-onward {
+  position: relative;
+  z-index: 1;
+}
+.n-strips {
+  position: relative;
+  aspect-ratio: 1440 / 900;
+  overflow: hidden;
+  background: var(--side);
+}
+.n-strips button {
+  position: absolute;
+  inset: 0;
+  transition: clip-path var(--motion-slow);
+}
+.n-strips button:focus-visible {
+  outline: 0;
+}
+.n-strips img,
+.told section .n-strips img {
+  height: 100%;
+  object-fit: cover;
+  object-position: 0 0;
+}
+.told section > fieldset {
+  margin-inline: calc(var(--gap) * -1);
+}
+.n-names {
+  display: grid;
+  grid-auto-columns: minmax(0, 1fr);
+  grid-auto-flow: column;
+  padding: 0 var(--gap);
+}
+.n-names button {
+  min-height: 48px;
+  padding: var(--space-2) var(--space-2) var(--space-2) 0;
+  border-top: 3px solid transparent;
+  color: var(--mid);
+  font-weight: 600;
+  line-height: 1.25;
+}
+.n-names [aria-current='true'] {
+  border-color: var(--ink);
+  color: var(--ink);
+}
+
+/* why it has that name */
+[data-kind='why'] h2 {
+  color: color-mix(in srgb, var(--grain) 90%, var(--ink));
+  font-size: calc(var(--type-large-size) * 1.6);
+}
+[data-kind='why'] .n-words p {
+  max-width: 28em;
+  font-size: var(--type-title-size);
+  line-height: 1.38;
+}
+[data-kind='why'] .n-words p + p {
+  color: var(--mid);
+}
+[data-kind='why'] .n-two {
+  align-items: end;
+}
+[data-kind='why'] .n-heap {
+  border-bottom: 3px solid var(--grain);
+}
+[data-kind='why'] .n-heap {
+  width: 100%;
+  height: 34cqw;
+}
+.n-onward {
+  display: flex;
+  justify-content: space-between;
+  margin-top: var(--space-8);
+}
+.n-onward button {
+  font-size: var(--type-title-size);
+  font-weight: 600;
+}
+.n-onward button:hover {
+  text-decoration: underline;
+}
+.n-onward small {
+  display: block;
+  color: var(--mid);
+  font-weight: 400;
+}
+
+/* the list of versions beside it */
+.n-versions {
+  display: grid;
+  gap: var(--space-half);
+  margin: 0 calc(var(--space-2) * -1) var(--space-5);
+}
+.n-versions h2 {
+  margin: 0 var(--space-2) var(--space-1);
+  color: var(--dim);
+  font-size: var(--type-note-size);
+  font-weight: 400;
+}
+.n-versions button {
+  display: flex;
+  gap: var(--space-2);
+  align-items: center;
+  min-height: 32px;
+  padding: var(--space-1) var(--space-2);
+  border-radius: var(--radius-medium);
+  color: var(--mid);
+}
+.n-versions b {
+  color: var(--ink);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.n-versions button:hover {
+  background: var(--hover);
+}
+.n-versions [aria-current='true'] {
+  --dim: var(--mid);
+  background: var(--sel);
+  color: var(--ink);
+}
+.n-versions i {
+  width: 18px;
+  height: 18px;
+  border-radius: var(--radius-round);
+  background:
+    radial-gradient(circle at 30% 34%, var(--b) 0 17%, transparent 18%),
+    radial-gradient(circle at 68% 28%, var(--c) 0 13%, transparent 14%),
+    radial-gradient(circle at 60% 70%, var(--d) 0 19%, transparent 20%),
+    radial-gradient(circle at 27% 72%, var(--c) 0 13%, transparent 14%), var(--a);
+}
+
+@container (max-width: 34rem) {
+  .n-names {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-auto-flow: row;
+  }
+}
