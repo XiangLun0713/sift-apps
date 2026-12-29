@@ -1,20 +1,28 @@
-import { Fragment, memo, type ReactNode, useCallback, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { Fragment, memo, useCallback, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Chevron, num } from '../bits';
 import { type Plan, sayClosed } from '../critical/plan';
-import { CHUNK, fillGaps, oldLine, opens, type Range } from '../expand';
+import { fillGaps, oldLine, opens, type Range } from '../expand';
 import { excerpt } from '../focus';
 import { mechanicalFile } from '../mechanical';
 import type { ChangedFile } from '../model';
-import { type Line, toRows } from '../patch';
+import { Page } from '../page/Page';
+import { linesOf } from '../page/pair';
+import { isPage, useNear, usePage } from '../page/usePage';
+import { Ways } from '../page/Ways';
+import type { Line } from '../patch';
 import type { LineMarks } from '../plugins/live';
 import { QuestionPin } from '../questions/QuestionPin';
+import { rowsOf } from '../quiet/lay';
+import { RowNotes } from '../quiet/RowNotes';
 import type { Stop } from '../reading';
 import { CodeRow } from '../reading-aids/CodeRow';
 import { dotsOf, type Guard } from '../reading-aids/guard';
-import { type LineAt, lineOf } from '../reading-aids/rows';
+import type { LineAt } from '../reading-aids/rows';
 import { kindOf } from '../risk';
 import { type Since, sinceRows } from '../since';
-import { NoteCard, useTalk } from '../talk';
+import { NoteCard } from '../talk';
+import { Code } from './Code';
+import { Gap } from './Gap';
 import { CLOSED, hold, numberIn, UNDRAWN } from './held';
 import { type Shown, toPieces, toShown } from './lines';
 import { changed, follow, letGo } from './settle';
@@ -23,66 +31,7 @@ import { type Thread, ThreadBox } from './ThreadBox';
 const capital = (s: string) => s[0]!.toUpperCase() + s.slice(1);
 const LABEL = { generated: 'Generated', test: 'Test', doc: 'Docs', code: '' };
 
-type GapProps = {
-  gap: string;
-  from?: number;
-  to?: number | null;
-  end?: boolean;
-  busy: boolean;
-  onOpen(way: 'up' | 'down' | 'all'): void;
-};
-function Gap({ gap, from, to, end, busy, onOpen }: GapProps) {
-  if (from === undefined || to === undefined) return <div className="hr">{gap}</div>;
-  const count = to === null ? null : to - from + 1;
-  const few = count !== null && count <= CHUNK;
-  return (
-    <div className="hr gap">
-      <span className="ex">
-        {!few && from > 1 && (
-          <button
-            type="button"
-            disabled={busy}
-            title="Show more below the code above"
-            aria-label="Show more lines down"
-            onClick={() => onOpen('down')}
-          >
-            ↓
-          </button>
-        )}
-        {!few && count !== null && !end && (
-          <button
-            type="button"
-            disabled={busy}
-            title="Show more above the code below"
-            aria-label="Show more lines up"
-            onClick={() => onOpen('up')}
-          >
-            ↑
-          </button>
-        )}
-        {few && (
-          <button
-            type="button"
-            disabled={busy}
-            title="Show these lines"
-            aria-label="Show these lines"
-            onClick={() => onOpen('all')}
-          >
-            ↕
-          </button>
-        )}
-      </span>
-      {count !== null && (
-        <button type="button" className="all" disabled={busy} onClick={() => onOpen('all')}>
-          {few ? `${count} hidden ${count === 1 ? 'line' : 'lines'}` : `Show all ${count} hidden lines`}
-        </button>
-      )}
-      <span>{gap === '…' ? '' : gap}</span>
-    </div>
-  );
-}
-
-export type Spot = { id: string; path: string; line: number; side: 'LEFT' | 'RIGHT' };
+export type Spot = { id: string; path: string; start?: number; line: number; side: 'LEFT' | 'RIGHT' };
 
 /** Picking a line and guarding it. Null in one commit, which is not what gets merged. */
 export type Aids = {
@@ -92,6 +41,10 @@ export type Aids = {
   /** The names this PR changes. Pressing one shows who else uses it. */
   names: Set<string>;
   onName(name: string): void;
+  /** Goes to a line elsewhere in the PR, by its place in the patch of its file. */
+  onGo(path: string, at: number): void;
+  /** Shows every line of the diff with this name. */
+  onFollow(name: string): void;
 };
 
 export type Steps = Exclude<ReturnType<Since['files']['get']>, 'whole' | undefined>;
@@ -118,31 +71,6 @@ type FileProps = {
   plan?: Plan;
   onOpen?(path: string, rows: number[]): void;
 };
-/** The lines of a file. It alone asks who may comment, because that is told again at every key, and the file is not drawn for it. */
-function Code({ path, aids, children }: { path: string; aids: Aids | null; children: ReactNode }) {
-  const { canComment, add } = useTalk();
-  return (
-    // eslint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-static-element-interactions -- one listener for every line, which can each be reached with ⇧↑ and ⇧↓
-    <div
-      className={`code${canComment ? ' ask-line' : ''}`}
-      onClick={(e) => {
-        const on = e.target instanceof HTMLElement ? e.target : null;
-        const row = on?.closest<HTMLElement>('.l2');
-        if (row && on?.closest('.gd')) return aids?.onGuard(row);
-        const cell = on?.closest<HTMLElement>('[data-line]');
-        if (canComment && cell) return add(path, Number(cell.dataset.line), cell.dataset.side as Spot['side']);
-        const name = on?.closest<HTMLElement>('.nm')?.textContent;
-        if (name && aids && getSelection()?.isCollapsed) return aids.onName(name);
-        // Marking words with the mouse ends in a click too.
-        const line = row && getSelection()?.isCollapsed ? lineOf(row, path) : null;
-        if (line) aids?.onLine(line);
-      }}
-    >
-      {children}
-    </div>
-  );
-}
-
 export const File = memo(function File({
   file: f,
   index,
@@ -168,18 +96,21 @@ export const File = memo(function File({
   const [reading, setReading] = useState<'busy' | 'failed' | ''>('');
   const [drawn, setDrawn] = useState<ReadonlySet<string>>(new Set());
   const box = useRef<HTMLDivElement>(null);
-  const open = async (from: number, to: number | null, way: 'up' | 'down' | 'all') => {
+  const [way, setWay] = useState<'page' | 'lines' | ''>('');
+  const load = async (then?: (lines: string[]) => void) => {
     setReading('busy');
     try {
-      const lines = text ?? (await read(f.path)).replace(/\n$/, '').split('\n');
-      letGo(box.current);
+      const lines = text ?? linesOf(await read(f.path));
+      if (then) letGo(box.current);
       setText(lines);
-      setOpened((o) => [...o, opens(from, to ?? lines.length, way)]);
+      then?.(lines);
       setReading('');
     } catch {
       setReading('failed');
     }
   };
+  const open = (from: number, to: number | null, by: 'up' | 'down' | 'all') =>
+    load((lines) => setOpened((o) => [...o, opens(from, to ?? lines.length, by)]));
   const base = useMemo(() => {
     if (shut || !f.patch) return [];
     if (steps)
@@ -187,14 +118,14 @@ export const File = memo(function File({
         ...threads.filter((t) => !t.isResolved && t.line).map((t) => t.line!),
         ...spots.map((s) => s.line),
       ]);
-    const all = toRows(f.patch);
+    const all = rowsOf(f);
     return only ? excerpt(all, places) : all;
   }, [f, shut, only, places, steps, threads, spots]);
   const rows = useMemo(() => {
     if (!f.patch || f.status === 'removed') return base;
     // Beside the version you reviewed, the old number of an opened line is not known.
     return fillGaps(base, {
-      all: only && !steps ? toRows(f.patch) : undefined,
+      all: only && !steps ? rowsOf(f) : undefined,
       text,
       opened,
       old: steps ? () => 0 : oldLine(f.patch),
@@ -211,6 +142,17 @@ export const File = memo(function File({
     () => toShown(rows, index, { threads, spots, places, steps: !!steps, plan }),
     [rows, index, threads, spots, places, steps, plan],
   );
+  const canPage = isPage(f.path) && !!f.patch && f.status !== 'removed' && !steps && !only && !shut;
+  // Where the critical code comes first, a document stays as short as the rule made it, until you ask for its page.
+  const asPage = canPage && (way ? way === 'page' : !plan?.closed.size);
+  const page = usePage(f, asPage, text, reading === 'failed', shown);
+  useNear(box, !!page?.waits, () => void load());
+  const turnTo = (to: 'page' | 'lines') => {
+    letGo(box.current);
+    if (reading === 'failed') setReading('');
+    setWay(to);
+  };
+  const paged = !!page;
   const pieces = useMemo(() => toPieces(shown, drawn), [shown, drawn]);
   const openLines = useCallback(
     (lines: Shown[]) =>
@@ -224,10 +166,9 @@ export const File = memo(function File({
   useLayoutEffect(() => {
     if (!box.current) return;
     const add = (keys: string[]) => setDrawn((o) => new Set([...o, ...keys]));
-    hold(box.current, { path: f.path, shown, draw: add, open: openLines });
+    hold(box.current, { path: f.path, shown, draw: add, open: openLines, lines: paged ? () => setWay('lines') : null });
     changed(box.current);
-    // eslint-disable-next-line react-hooks/exhaustive-effect-dependencies -- other pieces have other heights
-  }, [f.path, shown, pieces, openLines]);
+  }, [f.path, shown, pieces, openLines, paged]);
   const plain = /\.(mdx?|json|ya?ml)$/.test(f.path);
   const cut = f.path.lastIndexOf('/') + 1;
   return (
@@ -251,6 +192,7 @@ export const File = memo(function File({
           <span className="plus">+{count('+', f.add)}</span>
           <span className="minus">−{count('-', f.del)}</span>
         </span>
+        {canPage && <Ways page={paged} onTurn={turnTo} />}
         {viewed !== null && (
           <label className="vw">
             <input type="checkbox" checked={viewed} onChange={() => onViewed(f.path)} />
@@ -261,7 +203,8 @@ export const File = memo(function File({
       {plan?.cant && !viewed && (
         <div className="hr cant">Can&apos;t be judged: {plan.cant}. Look at this file on GitHub.</div>
       )}
-      {rows.length > 0 && (
+      {page && <Page path={f.path} page={page} shown={shown} onGo={aids?.onGo} />}
+      {!page && rows.length > 0 && (
         <Code path={f.path} aids={aids}>
           {unread && kindOf(f.path) === 'code' && (
             <div className="pin why2 nor" id={`unread${index}`} data-stop>
@@ -305,6 +248,7 @@ export const File = memo(function File({
                 return (
                   <Fragment key={s.key}>
                     {s.why && <div className="hr whyfirst">{capital(s.why)}</div>}
+                    {r.notes && <RowNotes notes={r.notes} onGo={aids?.onGo} />}
                     {s.stops.map((x) => (
                       <QuestionPin key={x.id} stop={x} />
                     ))}
@@ -312,7 +256,7 @@ export const File = memo(function File({
                       row={r}
                       name={s.key}
                       id={s.id}
-                      className={`l2${s.id ? ' hs' : ''}${s.part ? ' r' : ''}`}
+                      className={`l2${s.id ? ' hs' : ''}${s.part ? ' r' : ''}${r.quiet ? ' quiet' : ''}${s.about ? ' spanned' : ''}`}
                       plain={plain}
                       fixedLeft={!!steps || !!r.extra}
                       guard={(r.right && dots.get(`n${r.right.new}`)) ?? (r.left && dots.get(`o${r.left.old}`))}

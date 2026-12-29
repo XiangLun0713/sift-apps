@@ -14,6 +14,8 @@ export type Shown = {
   stops: Stop[];
   threads: Thread[];
   notes: Spot[];
+  /** One of the lines of a comment on several. */
+  about?: boolean;
   /** Part of a place to read. */
   part: boolean;
   /** Why this code is shown first, on the row where the reason starts. */
@@ -36,9 +38,10 @@ export function toShown(rows: Row[], index: number, { threads, spots, places, st
     const key = right ? String(right.new) : `o${left!.old || `-${unnumbered++}`}`;
     const closed = plan?.closed.get(row.at);
     // Closed code is no stop. What is open after it is.
-    const changed = !closed && (left?.type === '-' || right?.type === '+');
+    const changed = !closed && !row.quiet && (left?.type === '-' || right?.type === '+');
     const starts = changed && !inChange;
-    inChange = changed;
+    // Quiet code is no stop either, but it does not end one.
+    inChange = changed || (inChange && !!row.quiet && !closed);
     const n = right?.new;
     return {
       row,
@@ -47,6 +50,10 @@ export function toShown(rows: Row[], index: number, { threads, spots, places, st
       stops: places.filter((p) => p.line === n),
       threads: n === undefined ? [] : threads.filter((t) => t.line === n),
       notes: spots.filter((s) => (s.side === 'LEFT' ? !steps && s.line === left?.old : s.line === n)),
+      about: spots.some((s) => {
+        const on = s.side === 'LEFT' ? left?.old : n;
+        return !!s.start && !!on && on >= s.start && on <= s.line;
+      }),
       part: n !== undefined && places.some((p) => n >= p.line && n < p.line + p.lines),
       why: plan?.why.get(row.at),
       closed,
@@ -130,8 +137,8 @@ export function tallness(shown: Shown[], { side, end, letter, text }: Sizes): nu
     if ('gap' in row) return sum + TALL * text + 6;
     return (
       sum +
-      (why ? TALL * text : 0) +
-      TALL * text * Math.max(linesOf(row.left?.text ?? ''), linesOf(row.right?.text ?? ''))
+      ((why ? 1 : 0) + (row.notes?.length ?? 0)) * TALL * text +
+      TALL * text * Math.max(linesOf((row.left ?? row.mate?.line)?.text ?? ''), linesOf(row.right?.text ?? ''))
     );
   }, 0);
 }

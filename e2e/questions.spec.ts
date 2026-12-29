@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test';
-import { expect, type Sift, test } from './sift';
+import { expect, pressMap, type Sift, test } from './sift';
 import { file, HEAD, NEXT_HEAD, thread, type World } from './world';
 
 const TOKEN = 'src/auth/token.ts';
@@ -236,7 +236,7 @@ test('the code you are reading stays put when the questions arrive', async ({ si
     w.questions = { told: false, all: [ask('src/long.ts', 5, 'Up here?'), ask('src/long.ts', 60, 'Further down?')] };
   });
   await sift.pick('Add a long table');
-  await sift.diff.locator('.sieve button').nth(70).click({ force: true });
+  await pressMap(sift, 1, 0.5);
   await page.clock.runFor(1_000);
   const line = await page.evaluate(() => {
     const box = document.querySelector('#diff')!.getBoundingClientRect();

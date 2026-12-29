@@ -8,8 +8,9 @@ import { called, fileKey, type Pr } from '../model';
 import type { LayoutState } from '../panels/useLayout';
 import type { QuestionState } from '../questions/useQuestions';
 import { lessons } from '../review';
+import { codeOn, spanOf } from '../several/span';
 import { reviewSent } from '../start/kept';
-import { type Draft, type Note, type Side, toReview, undecided, type Verdict, written } from '../talk';
+import { type Draft, type More, type Note, type Side, toReview, undecided, type Verdict, written } from '../talk';
 import { marksOf } from '../work';
 import type { Drafts } from './useDrafts';
 import type { Moves } from './useMoves';
@@ -58,13 +59,23 @@ export function useReview(
     change((d) => ({ ...d, notes: [...d.notes, { ...note, id: `note${Date.now().toString(36)}` }] }));
     return true;
   };
-  const add = (path: string | null, line: number, side: Side, text = '') => {
+  const add = (path: string | null, line: number, side: Side, { text = '', from = line, grow }: More = {}) => {
     if (!pr || !writes) return;
     if (stale) return oldCode();
     if (!path) turn('brief');
-    const here = draft?.notes.find((n) => n.path === path && n.line === line && n.side === side);
-    if (here) return document.querySelector<HTMLTextAreaElement>(`#${here.id} textarea`)?.focus();
-    put({ path, line, side, tag: null, text });
+    const patch = pr.files?.find((f) => f.path === path)?.patch;
+    const on = patch ? spanOf(patch, side, from, line) : { line };
+    const mine = draft?.notes.filter((n) => n.path === path && n.side === side) ?? [];
+    const here = mine.find((n) => n.line === on.line && n.start === on.start);
+    const grows = grow && !here ? mine.find((n) => from >= (n.start ?? n.line) && from <= n.line) : undefined;
+    if (grows) edit(grows.id, { start: on.start, line: on.line });
+    const there = here ?? grows;
+    if (there) return document.querySelector<HTMLTextAreaElement>(`#${there.id} textarea`)?.focus();
+    put({ path, ...on, side, tag: null, text });
+  };
+  const codeOf = (n: Note) => {
+    const patch = n.side === 'RIGHT' && !n.asks && pr?.files?.find((f) => f.path === n.path)?.patch;
+    return patch ? codeOn(patch, n) : null;
   };
   const edit = (id: string, c: Partial<Note>) =>
     change((d) => ({ ...d, notes: d.notes.map((n) => (n.id === id ? { ...n, ...c } : n)) }));
@@ -154,7 +165,9 @@ export function useReview(
   };
   // The same list for the same places, so that typing in a comment does not draw the diff again.
   const spotsKey = JSON.stringify(
-    (draft?.notes ?? []).filter((n) => n.path).map(({ id, path, line, side }) => ({ id, path, line, side })),
+    (draft?.notes ?? [])
+      .filter((n) => n.path)
+      .map(({ id, path, start, line, side }) => ({ id, path, start, line, side })),
   );
   const spots = useMemo<Spot[]>(() => JSON.parse(spotsKey), [spotsKey]);
   return {
@@ -165,6 +178,7 @@ export function useReview(
     spots,
     put,
     add,
+    codeOf,
     edit,
     remove,
     setVerdict,

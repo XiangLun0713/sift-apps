@@ -30,6 +30,7 @@ function talkOf({ config, notices, pane, own, remarks, threads, review }: Sift):
     reply: threads.reply,
     replies: threads.replies,
     add: review.add,
+    codeOf: review.codeOf,
     startReply: threads.startReply,
     sendReply: threads.sendReply,
     resolve: threads.resolve,

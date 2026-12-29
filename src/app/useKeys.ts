@@ -89,6 +89,7 @@ function press(e: KeyboardEvent, s: Sift, features: Features) {
     // What was open beside the PR is still there, behind the page.
     if (isPage(s.rows.selected)) return s.moves.leavePage();
     if (find) return s.pane.setFind(null);
+    if (s.map.name) return s.map.stop();
     if (log) return s.pane.closeLog();
     if (commit) return s.pane.closeCommit();
     if (focus) return s.moves.leaveFocus();

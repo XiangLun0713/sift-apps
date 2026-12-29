@@ -6,6 +6,9 @@ import { type Aids, File, NONE, type Spot } from './diff/File';
 import { Key } from './Key';
 import type { ChangedFile, Pr } from './model';
 import { useMarks } from './plugins/live';
+import { lay } from './quiet/lay';
+import { Louder } from './quiet/Louder';
+import { orderOf } from './quiet/order';
 import type { Stop } from './reading';
 import type { LineAt } from './reading-aids/rows';
 import { kindOf } from './risk';
@@ -59,6 +62,8 @@ export const isShut = (
   if (stops.some((x) => x.path === f.path)) return false;
   if (pr.raw.reviewThreads.nodes.some((t) => !t.isResolved && t.path === f.path)) return false;
   const kind = kindOf(f.path);
+  // What everybody reads first is not put away behind the code.
+  if (/(^|\/)readme\.\w+$/i.test(f.path)) return false;
   return kind === 'generated' || (kind !== 'code' && pr.files!.some((x) => x.patch && kindOf(x.path) === 'code'));
 };
 
@@ -103,8 +108,9 @@ export function Diff({
         This PR has no changed files right now.
       </p>
     );
-  const shown = pr.files
-    .map((f, i) => [f, i] as const)
+  lay(pr.files);
+  const shown = orderOf(pr.files)
+    .map((i) => [pr.files![i]!, i] as const)
     .filter(([f]) =>
       since
         ? since.files.has(f.path) || spotsBy.has(f.path)
@@ -126,6 +132,7 @@ export function Diff({
         </span>
         {note && <span>{note}</span>}
         {seen > 0 && <span>{seen} viewed</span>}
+        {!since && <Louder files={pr.files} />}
         <span className="sp" />
         {flip}
         <span className="step">

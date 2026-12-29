@@ -1,0 +1,33 @@
+/* A quiet line keeps the colour of its number, so you can see that it changed. */
+:root:not([data-loud]) .l2.quiet > span.a,
+:root:not([data-loud]) .l2.quiet > span.d {
+  background: none;
+}
+:root:not([data-loud]) .l2.quiet > span,
+.l2 > .was {
+  color: var(--mid);
+}
+:root:not([data-loud]) .l2.quiet mark {
+  background: none;
+  text-decoration: underline;
+  text-decoration-color: var(--dim);
+}
+.l2 > .was {
+  background: var(--hair);
+}
+.hr.rownote {
+  display: block;
+  width: 100%;
+  margin: 0;
+  background: none;
+  color: var(--mid);
+  font: var(--type-note-size) / 1.6 var(--sans);
+  text-align: left;
+}
+button.hr.rownote:hover {
+  color: var(--ink);
+  text-decoration: underline;
+}
+.louder {
+  font-variant-numeric: tabular-nums;
+}

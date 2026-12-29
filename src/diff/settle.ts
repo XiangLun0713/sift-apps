@@ -25,10 +25,16 @@ export function placeIn(pane: HTMLElement): Place | null {
   if (pane.scrollTop <= 0) return null;
   const box = pane.getBoundingClientRect();
   const edge = box.top + covered(pane) - 2;
-  const file = filesIn(pane).find((f) => f.getBoundingClientRect().bottom > edge);
+  const files = filesIn(pane);
+  const first = files.findIndex((f) => f.getBoundingClientRect().bottom > edge);
+  if (first < 0) return null;
+  // At the very end of a file no line of it may be left, so the first line of the next one is held.
+  return rowIn(files[first]!, box, edge) ?? (files[first + 1] ? rowIn(files[first + 1]!, box, edge) : null);
+}
+function rowIn(file: HTMLElement, box: DOMRect, edge: number): Place | null {
   const held = heldOf(file);
-  const all = file?.querySelector('.code')?.children;
-  if (!file || !held || !all) return null;
+  const all = file.querySelector('.code')?.children;
+  if (!held || !all) return null;
   // They stand one below the other, so half of them can be left out at each look.
   let [lo, hi] = [0, all.length];
   while (lo < hi) {

@@ -7,6 +7,7 @@ import { num } from '../bits';
 import { type Config, rulesOf } from '../config';
 import type { Spot } from '../diff/File';
 import type { ChangedFile, RawPr } from '../model';
+import { lay } from '../quiet/lay';
 import type { Stop } from '../reading';
 import type { RiskRules } from '../risk';
 import type { Since } from '../since';
@@ -21,6 +22,8 @@ export function judge(files: ChangedFile[], rules: RiskRules): Judged {
   const key = JSON.stringify(rules);
   const old = known.get(files);
   if (old?.rules === key) return old;
+  // The rows have to be the ones that the diff draws.
+  lay(files);
   const said = critical(files, rules);
   const now = { rules: key, said, by: piecesBy(said), counts: countsOf(files, said) };
   known.set(files, now);

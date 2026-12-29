@@ -1,6 +1,6 @@
 import { num } from '../bits';
 import type { ChangedFile } from '../model';
-import { type Row, toRows } from '../patch';
+import { changedIn, rowsOf } from '../quiet/lay';
 import type { Critical, Piece, Place } from './critical';
 
 /** How much of the code is open: what the rule picked, that and the rest of the code, or every line. */
@@ -29,14 +29,6 @@ type With = { level: Level; opened?: ReadonlySet<number>; kept?: Kept; fresh?: F
 export const FEW = 30;
 /** Fewer lines than this stay open, because the line that stands for them would take as much room. */
 const LEAST = 4;
-
-const drawn = new WeakMap<ChangedFile, Row[]>();
-function rowsOf(f: ChangedFile): Row[] {
-  if (!drawn.has(f)) drawn.set(f, f.patch ? toRows(f.patch) : []);
-  return drawn.get(f)!;
-}
-const changedIn = (r: Row) =>
-  'gap' in r ? [] : [r.left?.type === '-' && r.left, r.right?.type === '+' && r.right].filter((l) => !!l);
 
 /** What GitHub left out of a file, and what to say about it. */
 function missingIn(f: ChangedFile): Pick<Plan, 'missing' | 'cant'> {

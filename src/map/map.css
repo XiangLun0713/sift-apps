@@ -1,0 +1,195 @@
+.mapbar {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+.mapbar .sieve {
+  position: relative;
+  display: block;
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  cursor: pointer;
+}
+.sieve svg {
+  display: block;
+  width: 100%;
+  height: 28px;
+}
+.sieve .calm {
+  fill: var(--dim);
+  opacity: 0.45;
+}
+.sieve .read {
+  fill: var(--dim);
+  opacity: 0.7;
+}
+.sieve .plus {
+  fill: var(--low);
+}
+.sieve .minus {
+  fill: var(--high);
+}
+.sieve .pick,
+.sieve .name {
+  fill: var(--ink);
+}
+.sieve .calls {
+  fill: var(--med);
+}
+.sieve .arc {
+  fill: none;
+  stroke: var(--ink);
+}
+.sieve.follows path:not(.name, .arc) {
+  opacity: 0.25;
+}
+.sieve .mapnames {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+}
+.sieve .mapnames span {
+  position: absolute;
+  top: 28px;
+  bottom: 0;
+  overflow: hidden;
+  color: var(--mid);
+  font-size: var(--type-small-size);
+  line-height: 1.2;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.sieve .mapnames .unr {
+  color: var(--med);
+}
+.sieve .mapnames .done {
+  color: var(--dim);
+  text-decoration: line-through;
+}
+.mapbar .here {
+  top: 6px;
+  bottom: auto;
+  height: 22px;
+}
+.cameby {
+  position: absolute;
+  width: 24px;
+  height: 24px;
+  transform: translate(-50%, -10px);
+}
+.cameby::after {
+  content: '';
+  display: block;
+  width: 8px;
+  height: 8px;
+  margin: var(--space-2);
+  border-radius: var(--radius-round);
+  background: var(--ink);
+  box-shadow: 0 0 0 2px var(--src);
+}
+.following {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  font-variant-numeric: tabular-nums;
+}
+.following b {
+  max-width: 16ch;
+  overflow: hidden;
+  font: 600 var(--type-note-size) var(--mono);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.under {
+  position: absolute;
+  z-index: 6;
+  top: 100%;
+  width: min(560px, 100% - var(--space-6));
+  margin: 0 var(--space-3);
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-medium);
+  background: var(--raise);
+  box-shadow: var(--shadow);
+}
+.lens {
+  pointer-events: none;
+}
+.lens p {
+  margin: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.peep {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  margin: var(--space-1) 0;
+  font: var(--type-note-size) / 1.6 var(--mono);
+}
+.peep i {
+  --dim: var(--mid);
+  padding: 0 var(--space-2);
+  color: var(--dim);
+  font-style: normal;
+  text-align: right;
+}
+.peep code {
+  overflow: hidden;
+  padding-left: calc(var(--space-2) + var(--in, 0ch));
+  font: inherit;
+  text-overflow: ellipsis;
+  white-space: pre;
+}
+.peep .a {
+  background: var(--addbg);
+}
+.peep .d {
+  background: var(--delbg);
+}
+.gonelist {
+  right: 0;
+  max-height: 60vh;
+  overflow: auto;
+}
+.gonelist p {
+  margin: 0 0 var(--space-1);
+}
+.gonelist button {
+  display: grid;
+  grid-template-columns: minmax(0, 14ch) minmax(0, 1fr) auto;
+  gap: var(--space-3);
+  align-items: baseline;
+  width: 100%;
+  min-height: 24px;
+  padding: var(--space-half) var(--space-1);
+  border-radius: var(--radius-small);
+  text-align: left;
+}
+.gonelist button:hover,
+.gonelist button:focus-visible {
+  --dim: var(--mid);
+  background: var(--sel);
+}
+.gonelist b,
+.gonelist code {
+  overflow: hidden;
+  font: var(--type-note-size) var(--mono);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.gonelist b {
+  font-weight: 600;
+}
+::highlight(followed) {
+  background-color: var(--found);
+  color: var(--foundink);
+}
+@container (max-width: 700px) {
+  .mapbar > .btn {
+    display: none;
+  }
+}

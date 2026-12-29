@@ -1,0 +1,88 @@
+import { expect, test } from 'bun:test';
+import { LAID } from '../../e2e/laid';
+import type { ChangedFile } from '../model';
+import type { Row } from '../patch';
+import { changedIn, lay, rowsOf, tally } from './lay';
+import { orderOf } from './order';
+
+const file = (path: string, lines: string[]): ChangedFile => ({
+  path,
+  status: 'modified',
+  add: lines.filter((l) => l.startsWith('+')).length,
+  del: lines.filter((l) => l.startsWith('-')).length,
+  patch: ['@@ -1,9 +1,9 @@', ...lines].join('\n'),
+});
+type Full = Exclude<Row, { gap: string }>;
+const full = (f: ChangedFile) => rowsOf(f).filter((r): r is Full => !('gap' in r));
+const kinds = (f: ChangedFile) => full(f).map((r) => r.quiet ?? '');
+/** Every line of the patch, however the rows put them. */
+const lines = (f: ChangedFile) =>
+  full(f)
+    .flatMap((r) => [r.left?.type === '-' && `-${r.left.text}`, r.right?.type === '+' && `+${r.right.text}`])
+    .filter((l) => typeof l === 'string')
+    .toSorted();
+
+test('no line gets lost or comes twice, whatever the rules make of it', () => {
+  const files = structuredClone(LAID);
+  lay(files);
+  for (const f of files) {
+    const own = f
+      .patch!.split('\n')
+      .filter((l) => /^[+-]/.test(l))
+      .toSorted();
+    expect(lines(f)).toEqual(own);
+    const { read, quiet } = tally(f);
+    expect(read + quiet).toBe(f.add + f.del);
+  }
+});
+test('code that only stands further in is quiet, and what was added around it is not', () => {
+  const f = file('a.ts', ['-const total = sum(order);', '+if (order) {', '+  const total = sum(order);', '+}']);
+  lay([f]);
+  const loud = full(f).filter((r) => !r.quiet && changedIn(r).length);
+  expect(loud.map((r) => r.right!.text)).toEqual(['if (order) {', '}']);
+});
+test('a line that moved and was changed on the way is never quiet', () => {
+  const body = [
+    'const rate = 0.05;',
+    'const most = limitFor(order);',
+    'const fee = most * rate;',
+    'store(order, fee);',
+  ];
+  const a = file(
+    'a.ts',
+    body.map((l) => `-${l}`),
+  );
+  const b = file(
+    'b.ts',
+    body.map((l) => `+${l.replace('0.05', '0.5')}`),
+  );
+  lay([a, b]);
+  expect(full(b)[0]!.quiet).toBeUndefined();
+  expect(kinds(b).filter(Boolean).length).toBeGreaterThan(0);
+});
+test('one short line somewhere else is chance, not a move', () => {
+  const [a, b] = [file('a.ts', ['-return null;']), file('b.ts', ['+return null;'])];
+  lay([a, b]);
+  expect([...kinds(a), ...kinds(b)].filter(Boolean)).toEqual([]);
+});
+test('in a language where the indent has a meaning, a new indent is not quiet', () => {
+  const f = file('a.py', ['-total = add(order, more)', '+    total = add(order, more)']);
+  lay([f]);
+  expect(kinds(f).filter(Boolean)).toEqual([]);
+});
+test('files come with the most to read first, a test after its file, and generated code last', () => {
+  const some = (n: number) => Array.from({ length: n }, (_, i) => `+const v${n}x${i} = make${i}(${i});`);
+  const files = [
+    file('bun.lock', some(40)),
+    file('src/small.ts', some(2)),
+    file('src/large.test.ts', some(9)),
+    file('src/large.ts', some(20)),
+  ];
+  lay(files);
+  expect(orderOf(files).map((i) => files[i]!.path)).toEqual([
+    'src/large.ts',
+    'src/large.test.ts',
+    'src/small.ts',
+    'bun.lock',
+  ]);
+});

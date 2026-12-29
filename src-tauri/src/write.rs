@@ -9,7 +9,31 @@ pub struct LineComment {
     path: String,
     line: u64,
     side: String,
+    /// The first line, when it is about more than one. `line` is then the last.
+    #[serde(default)]
+    start_line: Option<u64>,
+    #[serde(default)]
+    start_side: Option<String>,
     body: String,
+}
+impl LineComment {
+    /// GitHub refuses the whole review when the lines of one comment stand the wrong way round.
+    fn spans_well(&self) -> bool {
+        match (self.start_line, &self.start_side) {
+            (None, None) => true,
+            (Some(start), Some(side)) => start > 0 && start < self.line && *side == self.side,
+            _ => false,
+        }
+    }
+    fn sent(&self) -> Value {
+        let mut out =
+            json!({ "path": self.path, "line": self.line, "side": self.side, "body": self.body });
+        if let Some(start) = self.start_line {
+            out["start_line"] = json!(start);
+            out["start_side"] = json!(self.side);
+        }
+        out
+    }
 }
 
 #[derive(Deserialize)]
@@ -34,11 +58,10 @@ fn payload(r: &Review) -> Result<Value, String> {
     {
         return Err("A comment is empty or has no side".into());
     }
-    let comments: Vec<Value> = r
-        .comments
-        .iter()
-        .map(|c| json!({ "path": c.path, "line": c.line, "side": c.side, "body": c.body }))
-        .collect();
+    if !r.comments.iter().all(LineComment::spans_well) {
+        return Err("A comment on several lines does not say which".into());
+    }
+    let comments: Vec<Value> = r.comments.iter().map(LineComment::sent).collect();
     Ok(json!({ "commit_id": r.commit, "event": r.event, "body": r.body, "comments": comments }))
 }
 
@@ -92,14 +115,47 @@ mod tests {
         }
     }
 
+    fn on(line: u64, body: &str) -> LineComment {
+        LineComment {
+            path: "a.ts".into(),
+            line,
+            side: "RIGHT".into(),
+            start_line: None,
+            start_side: None,
+            body: body.into(),
+        }
+    }
+
+    #[test]
+    fn a_comment_on_several_lines_says_where_it_starts() {
+        let from = |start: u64, side: &str| LineComment {
+            start_line: Some(start),
+            start_side: Some(side.into()),
+            ..on(7, "Look")
+        };
+        let sent = payload(&make("COMMENT", "", vec![from(4, "RIGHT")])).unwrap();
+        assert_eq!(
+            sent["comments"][0],
+            json!({ "path": "a.ts", "start_line": 4, "start_side": "RIGHT", "line": 7, "side": "RIGHT", "body": "Look" })
+        );
+        for bad in [
+            from(7, "RIGHT"),
+            from(9, "RIGHT"),
+            from(0, "RIGHT"),
+            from(4, "LEFT"),
+        ] {
+            assert!(payload(&make("COMMENT", "", vec![bad])).is_err());
+        }
+        let half = LineComment {
+            start_side: None,
+            ..from(4, "RIGHT")
+        };
+        assert!(payload(&make("COMMENT", "", vec![half])).is_err());
+    }
+
     #[test]
     fn sends_every_comment_in_one_review_for_the_commit_on_screen() {
-        let c = LineComment {
-            path: "a.ts".into(),
-            line: 7,
-            side: "RIGHT".into(),
-            body: "[Q] ok?".into(),
-        };
+        let c = on(7, "[Q] ok?");
         let sent = payload(&make("COMMENT", "", vec![c])).unwrap();
         assert_eq!(
             sent,
@@ -116,12 +172,6 @@ mod tests {
         assert!(payload(&make("COMMENT", " ", vec![])).is_err());
         assert!(payload(&make("REQUEST_CHANGES", "", vec![])).is_err());
         assert!(payload(&make("APPROVE", "", vec![])).is_ok());
-        let empty = LineComment {
-            path: "a".into(),
-            line: 1,
-            side: "RIGHT".into(),
-            body: " ".into(),
-        };
-        assert!(payload(&make("APPROVE", "", vec![empty])).is_err());
+        assert!(payload(&make("APPROVE", "", vec![on(1, " ")])).is_err());
     }
 }

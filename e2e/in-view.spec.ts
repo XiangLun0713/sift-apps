@@ -1,9 +1,9 @@
 import type { Page } from '@playwright/test';
-import { farFiles, fileOf, finder, goFile, LINES, LONG, on, open, row, scrollTo } from './far';
-import { expect, type Sift, test } from './sift';
+import { END, farFiles, fileOf, finder, goFile, LINES, LONG, on, open, row, scrollTo } from './far';
+import { expect, pressMap, type Sift, test } from './sift';
 
 /** Every test here has to reach a line that is far from what is drawn at first. */
-const END = 'src/zend.ts';
+
 const drawn = (sift: Sift) => sift.diff.locator('.l2').count();
 /** The line in the middle of the view: its words, and how far down it stands. */
 const middle = (page: Page) =>
@@ -44,13 +44,13 @@ test('the line you look at stays where it is while the lines around it are drawn
         for (let i = 0; i < times; i++) {
           const heard = new Promise((then) => pane.addEventListener('scroll', then, { once: true }));
           pane.scrollTop += by;
-          const inside = (y: number) => y > box.top + 120 && y < box.bottom;
+          const inside = (y: number) => y > box.top + 150 && y < box.bottom;
           const line = [...pane.querySelectorAll('.l2')].find((r) => inside(r.getBoundingClientRect().top));
           const before = line?.getBoundingClientRect().top ?? 0;
           await heard;
           if (line) most = Math.max(most, Math.abs(line.getBoundingClientRect().top - before));
           const places = [...pane.querySelectorAll('.undrawn')].map((e) => e.getBoundingClientRect());
-          if (places.some((r) => r.bottom > box.top + 120 && r.top < box.bottom)) blank++;
+          if (places.some((r) => r.bottom > box.top + 150 && r.top < box.bottom)) blank++;
         }
         return { most, blank };
       },
@@ -63,7 +63,8 @@ test('the line you look at stays where it is while the lines around it are drawn
   expect(up.blank).toBe(0);
   expect(up.most).toBeLessThan(3);
   await scrollTo(page, 0);
-  await expect(row(sift, 'src/part00.ts', 1)).toBeInViewport();
+  // The longest file comes first.
+  await expect(row(sift, LONG, 1)).toBeInViewport();
   const down = await walk(700, 20);
   expect(down.blank).toBe(0);
   expect(down.most).toBeLessThan(3);
@@ -152,9 +153,7 @@ test('without anything from Claude, left and right go through every change', asy
   await expect(sift.diff.locator('.hs.at')).toContainText('const end1 =');
   await expect(sift.diff.locator('.hs.at')).toBeInViewport();
   await sift.press('ArrowLeft');
-  await expect(sift.diff.locator('.hs.at')).toContainText('const far1 =');
-  await sift.press('ArrowLeft');
-  await expect(at).toHaveText('160 of 162');
+  await expect(at).toHaveText('161 of 162');
   await expect(sift.diff.locator('.hs.at')).toContainText('p39_154');
   await expect(sift.diff.locator('.hs.at')).toBeInViewport();
   await page.clock.runFor(1_000);
@@ -217,28 +216,26 @@ test('lines you opened far down are still open when you come back', async ({ sif
   await expect(file.getByText('line 30', { exact: true }).first()).toBeVisible();
   await page.clock.runFor(1_000);
   await scrollTo(page, 0);
-  await expect(row(sift, 'src/part00.ts', 1)).toBeInViewport();
+  await expect(row(sift, LONG, 1)).toBeInViewport();
   await goFile(sift, 30);
   await expect(file.locator('[data-now="17"]')).toBeInViewport();
   await expect(file.locator('[data-now="50"]')).toHaveCount(1);
 });
 
-test('a press on the chart goes to its line, and the frame shows where you are', async ({ sift, page }) => {
+test('a press on the map goes to its line, and the frame shows where you are', async ({ sift, page }) => {
   await open(sift);
-  const bars = sift.diff.locator('.sieve button[data-file="40"]');
-  const n = await bars.count();
-  const at = Math.floor(n * 0.75);
-  await bars.nth(at).click({ force: true });
+  const name = (await sift.diff.locator('.sieve [data-file="40"]').boundingBox())!;
+  await pressMap(sift, 40, 0.75);
   await page.clock.runFor(1_000);
   const { now } = await middle(page);
-  expect(Math.abs(now - (at / n) * LINES)).toBeLessThan(60);
-  const [bar, frame] = [await bars.nth(at).boundingBox(), await sift.diff.locator('.sieve .here').boundingBox()];
-  expect(Math.abs(frame!.x - bar!.x)).toBeLessThan(12);
+  expect(Math.abs(now - 0.75 * LINES)).toBeLessThan(60);
+  const frame = (await sift.diff.locator('.sieve .here').boundingBox())!;
+  expect(Math.abs(frame.x - (name.x + name.width * 0.75))).toBeLessThan(12);
 });
 
 /** Goes to a line in the middle of the long file, and says what is on screen there. */
 const readAt = async (sift: Sift, page: Page) => {
-  await sift.diff.locator('.sieve button[data-file="40"]').nth(20).click({ force: true });
+  await pressMap(sift, 40, 0.4);
   await page.clock.runFor(1_500);
   return middle(page);
 };

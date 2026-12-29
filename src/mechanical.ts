@@ -229,7 +229,7 @@ type Names = {
   before: Set<string>;
   after: Set<string>;
 };
-const KEYWORDS = new Set(
+export const KEYWORDS = new Set(
   'as async await case class const default delete do else enum export extends finally for from function if implements import in instanceof interface is keyof let new of return satisfies static super switch throw try type typeof var void while yield'.split(
     ' ',
   ),

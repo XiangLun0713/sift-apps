@@ -1,0 +1,6 @@
+{
+  "kind": "new",
+  "what": "Comment on several lines at once, and suggest the code that should stand there.",
+  "where": "The code",
+  "key": "comment"
+}

@@ -4,6 +4,7 @@ import { Words } from './bits';
 import type { TagStyle } from './config';
 import { Key } from './Key';
 import type { Person } from './mention';
+import { sayLines, suggests, withSuggestion } from './several/span';
 import { Write } from './Write';
 
 export const TAGS = { Q: 'Question', S: 'Suggestion', M: 'Handle in this PR', R: 'Must change' };
@@ -13,6 +14,8 @@ export type Side = 'LEFT' | 'RIGHT';
 export type Note = {
   id: string;
   path: string | null;
+  /** The first of its lines, when it is about more than one. `line` is the last. */
+  start?: number;
   line: number;
   side: Side;
   tag: Tag | null;
@@ -38,7 +41,12 @@ export type Reply = { thread: string; inList: boolean; text: string };
 export const tagText = (tag: Tag | null, style: TagStyle) =>
   !tag || style === 'none' ? '' : style === 'letters' ? `[${tag}] ` : `${TAGS[tag]}: `;
 /** A comment as GitHub gets it. */
-export const posted = (n: Note, style: TagStyle) => `${tagText(n.tag, style)}${n.text.trim()}`;
+export const posted = (n: Note, style: TagStyle) => {
+  const text = n.text.trim();
+  const tag = tagText(n.tag, style);
+  // Code only counts as code when it starts on a line of its own.
+  return tag && /^[`~]{3}/.test(text) ? `${tag.trim()}\n\n${text}` : tag + text;
+};
 /** A comment as Claude knows it, whatever style you post in. */
 export const marked = (n: Note) => posted(n, 'letters');
 export const written = (d: Draft | undefined) => d?.notes.filter((n) => n.text.trim() && (!n.by || n.keep)) ?? [];
@@ -53,7 +61,13 @@ export const toReview = (d: Draft, commit: string, style: TagStyle) => ({
     .join('\n\n'),
   comments: written(d)
     .filter((n) => n.path)
-    .map((n) => ({ path: n.path!, line: n.line, side: n.side, body: posted(n, style) })),
+    .map((n) => ({
+      path: n.path!,
+      ...(n.start ? { start_line: n.start, start_side: n.side } : {}),
+      line: n.line,
+      side: n.side,
+      body: posted(n, style),
+    })),
 });
 
 type Change = { label: string; send(): Promise<unknown>; back(): void };
@@ -114,6 +128,8 @@ export function useOutbox(fail: (what: string) => void) {
   };
 }
 
+/** `from` is the line you began at. With `grow` the comment that is there takes more lines. */
+export type More = { text?: string; from?: number; grow?: boolean };
 type Talk = {
   canComment: boolean;
   tags: TagStyle;
@@ -122,7 +138,9 @@ type Talk = {
   decide(keep: boolean, id: string): void;
   reply: Reply | null;
   replies: Record<string, string[]>;
-  add(path: string | null, line: number, side: Side): void;
+  add(path: string | null, line: number, side: Side, more?: More): void;
+  /** The code a comment is about, as it is now. Null when there is none to suggest a change to. */
+  codeOf(note: Note): string | null;
   edit(id: string, change: Partial<Note>): void;
   remove(id: string): void;
   startReply(thread: string): void;
@@ -141,7 +159,7 @@ export const TalkContext = createContext<Talk>(null!);
 export const useTalk = () => useContext(TalkContext);
 
 export function NoteCard({ id }: { id: string }) {
-  const { notes, stop, tags, decide, edit, remove } = useTalk();
+  const { notes, stop, tags, decide, edit, remove, codeOf } = useTalk();
   const n = notes.find((x) => x.id === id);
   const choose = !!n?.by && !n.asks;
   const box = useRef<HTMLTextAreaElement>(null);
@@ -150,6 +168,15 @@ export function NoteCard({ id }: { id: string }) {
     if (empty()) box.current?.focus({ preventScroll: true });
   }, []);
   if (!n) return null;
+  const code = suggests(n.text) ? null : codeOf(n);
+  const suggest = () => {
+    const { text, from, to } = withSuggestion(n.text, code!);
+    edit(id, { text, ...(n.by ? { keep: true } : {}) });
+    requestAnimationFrame(() => {
+      box.current?.focus({ preventScroll: true });
+      box.current?.setSelectionRange(from, to);
+    });
+  };
   return (
     <div
       className={`card${n.path ? ` pin${n.side === 'LEFT' ? ' left' : ''}` : ''}${n.keep === false ? ' off' : ''}${stop === id ? ' at' : ''}`}
@@ -173,7 +200,7 @@ export function NoteCard({ id }: { id: string }) {
         <span className="sp" />
         <span className="dim">
           {n.asks ? 'To the author · ' : n.by ? 'Drafted · ' : ''}
-          {n.path ? `line ${n.line}` : 'whole PR'}
+          {n.path ? sayLines(n) : 'whole PR'}
         </span>
       </div>
       <div className="txt">
@@ -216,6 +243,18 @@ export function NoteCard({ id }: { id: string }) {
         ) : (
           <button type="button" className="btn sm bare" onClick={() => remove(id)}>
             Remove
+          </button>
+        )}
+        {code !== null && (
+          <button
+            type="button"
+            className="btn sm bare"
+            title="Puts in the code of these lines, for you to change. The author can take it over with one press."
+            // The box would lose the focus first, and an empty comment goes with it.
+            onMouseDown={(e) => e.preventDefault()}
+            onClick={suggest}
+          >
+            Suggest a change
           </button>
         )}
       </div>

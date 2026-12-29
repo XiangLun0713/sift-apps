@@ -1,5 +1,5 @@
 import { memo } from 'react';
-import { type Line, type Row, tokens } from '../patch';
+import { type Line, type Mate, type Row, tokens } from '../patch';
 import { LineMark } from '../plugins/LineMark';
 import type { Word } from '../plugins/live';
 import type { Guard } from './guard';
@@ -87,6 +87,16 @@ const Side = ({ line, n, plain, fixed, dot, names }: SideProps) =>
     </>
   );
 
+/** The line that this one was, in the place where it stood before. It is not a line of this file, so nothing can be asked of it. */
+const Before = ({ mate, plain }: { mate: Mate; plain: boolean }) => (
+  <>
+    <i title={mate.path}>{mate.line.old}</i>
+    <span className="was" style={indent(mate.line.text)}>
+      <Code line={mate.line} plain={plain} />
+    </span>
+  </>
+);
+
 type Props = {
   row: Exclude<Row, { gap: string }>;
   /** What the file calls this line. Also there when it has no number. */
@@ -107,7 +117,7 @@ type Props = {
 };
 /** One line of the diff, both sides. On its own, so that going down a long file draws two lines and not all of them. */
 export const CodeRow = memo(function CodeRow({
-  row: { left, right, at, extra },
+  row: { left, right, at, extra, mate },
   name,
   id,
   className,
@@ -142,7 +152,11 @@ export const CodeRow = memo(function CodeRow({
       className={className}
       id={id}
     >
-      <Side line={left} n="old" plain={plain} fixed={fixedLeft} dot={!right || gone ? dot : null} names={names} />
+      {!left && mate ? (
+        <Before mate={mate} plain={plain} />
+      ) : (
+        <Side line={left} n="old" plain={plain} fixed={fixedLeft} dot={!right || gone ? dot : null} names={names} />
+      )}
       <Side line={right} n="new" plain={plain} fixed={extra} dot={right && !gone ? dot : null} names={names} />
       {marks && <LineMark words={marks} />}
     </div>

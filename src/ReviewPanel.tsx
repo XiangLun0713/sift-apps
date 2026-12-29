@@ -3,6 +3,7 @@ import { Chevron, Words } from './bits';
 import type { TagStyle } from './config';
 import { Key } from './Key';
 import { keyed } from './keyed';
+import { inShort } from './several/span';
 import { Sheet } from './Sheet';
 import { type Draft, NoteCard, toReview, undecided, type Verdict, written } from './talk';
 
@@ -58,7 +59,7 @@ export function ReviewList({ draft, stop, coming, onNote, onPreview, onDiscard }
             <span className={`tick${n.keep === false ? ' x' : !n.by || n.keep ? ' on' : ''}`} />
             <span>
               {n.tag && <b className="mono">[{n.tag}] </b>}
-              {n.text ? <Words>{n.text}</Words> : <span className="dim">Empty comment</span>}
+              {n.text ? <Words>{inShort(n.text)}</Words> : <span className="dim">Empty comment</span>}
             </span>
           </button>
         ))}
@@ -118,10 +119,10 @@ export function Preview({
             <pre>{sent.body}</pre>
           </div>
         )}
-        {keyed(sent.comments, (c) => `${c.path}:${c.line} ${c.body}`).map(([key, c]) => (
+        {keyed(sent.comments, (c) => `${c.path}:${c.start_line}:${c.line} ${c.body}`).map(([key, c]) => (
           <div key={key} className="th">
             <span className="mono dim">
-              {c.path}:{c.line}
+              {c.path}:{c.start_line ? `${c.start_line}-${c.line}` : c.line}
             </span>
             <pre>{c.body}</pre>
           </div>

@@ -9,7 +9,18 @@ export type Line = {
 /** A gap may say which new-side lines it hides; `end` is the one after the last change, and its `to` is null until the file is read. An `extra` row is not part of the patch. */
 export type Row =
   | { gap: string; from?: number; to?: number | null; end?: boolean }
-  | { left: Line | null; right: Line | null; at: number; extra?: boolean };
+  | ({ left: Line | null; right: Line | null; at: number; extra?: boolean } & Said);
+/**
+ * Why a changed line needs no reading: it went `to` another place or came `from` one, stands further in or out, only got
+ * another `name`, did so `again`, is `blank`, or is the `same` as the line it takes the place of.
+ */
+export type Quiet = 'to' | 'from' | 'indent' | 'name' | 'again' | 'blank' | 'same';
+/** A line somewhere else in the PR. */
+export type Mate = { path: string; line: Line };
+/** What the rules in `src/quiet/` say of a row. Its `mate` is where the line was, or where it went. */
+type Said = { quiet?: Quiet; mate?: Mate; notes?: RowNote[] };
+/** A short fact above a line, and where it leads. */
+export type RowNote = { text: string; to?: { path: string; at: number } };
 
 const word = (c: string | undefined) => c !== undefined && /[\w$]/.test(c);
 

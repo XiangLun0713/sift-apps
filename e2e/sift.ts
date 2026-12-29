@@ -115,6 +115,13 @@ export class Sift {
   dialog = (name: string | RegExp) => this.page.getByRole('dialog', { name });
 }
 
+/** Presses the map over the code, this far into the file with this place in the PR. */
+export async function pressMap(sift: Sift, file: number, part: number) {
+  const name = sift.diff.locator(`.sieve [data-file="${file}"]`);
+  const box = (await name.boundingBox())!;
+  await name.click({ position: { x: Math.max(2, box.width * part), y: 15 }, force: true });
+}
+
 /** For `bun run record`: which functions of a marked build ran, in every window and after every reload. */
 async function listen(context: BrowserContext) {
   const ran = new Set<string>();

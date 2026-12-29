@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test';
-import { expect, test } from './sift';
+import { expect, pressMap, test } from './sift';
 import type { World } from './world';
 
 const on = (page: Page) => page.locator('#diff [data-on]');
@@ -32,7 +32,7 @@ test('⇧B undoes a jump inside a PR, and says so when there is nowhere to go', 
   await sift.pick('Add a long table');
   await page.locator('#diff .f', { hasText: 'long.ts' }).locator('[data-now="9"] > span').last().click();
   await expect(on(page)).toHaveAttribute('data-now', '9');
-  await sift.diff.locator('.sieve button').nth(100).click({ force: true });
+  await pressMap(sift, 1, 0.7);
   await expect(page.locator('#diff [data-now="9"]').first()).not.toBeInViewport();
   await sift.press('Shift+B');
   await expect(on(page)).toHaveAttribute('data-now', '9');
