@@ -1,6 +1,6 @@
 import type { ChangedFile } from '../model';
 import { markPair, type Quiet, type Row, toRows } from '../patch';
-import { heaviest, NEAR, nearLine, sameLine } from './lineup';
+import { heaviest, NEAR, nearLine, newWords, sameLine } from './lineup';
 import { findMoves } from './moves';
 import { addNotes, type Caller } from './notes';
 import { type Block, type Changed, readAll, type Source } from './read';
@@ -127,6 +127,7 @@ export function lay(files: ChangedFile[]): Caller[] {
   const had = done.get(files);
   if (had) return had;
   const given = files.filter((f) => f.patch && !known.has(f));
+  newWords();
   const all = readAll(given);
   for (const { blocks } of all)
     for (const { olds, news } of blocks)

@@ -54,19 +54,25 @@ export function onlyGone(files: ChangedFile[], order: number[]): [name: string, 
   const had = known.get(files);
   if (had) return had;
   const left = new Set<string>();
-  const gone = new Map<string, Spot>();
+  const taken: Spot[] = [];
   for (const i of order) {
     const f = files[i]!;
     if (!hasNames(f.path)) continue;
+    const code = kindOf(f.path) === 'code';
     for (const r of rowsOf(f)) {
       if ('gap' in r) continue;
       if (r.right) for (const w of r.right.text.split(WORD)) left.add(w);
       // What moved is still there, and a name that only became another one is not gone.
-      if (r.left?.type !== '-' || r.quiet || kindOf(f.path) !== 'code') continue;
-      for (const w of namesIn(r.left.text)) if (!gone.has(w)) gone.set(w, spot(f.path, r.left));
+      if (code && r.left?.type === '-' && !r.quiet) taken.push({ ...spot(f.path, r.left), text: r.left.text });
     }
   }
-  const out = [...gone].filter(([name]) => !left.has(name)).slice(0, MOST);
+  const gone = new Map<string, Spot>();
+  for (const l of taken) {
+    // Finding the texts and comments of a line takes longer, and most lines leave all their names behind.
+    if (l.text.split(WORD).every((w) => left.has(w))) continue;
+    for (const w of namesIn(l.text)) if (!left.has(w) && !gone.has(w)) gone.set(w, { ...l, text: l.text.trim() });
+  }
+  const out = [...gone].slice(0, MOST);
   known.set(files, out);
   return out;
 }
