@@ -24,7 +24,7 @@ export type Reading = ReturnType<typeof useReading>;
 /** Going through a PR: how much of its diff shows, and the places that left and right walk through. */
 export function useReading(
   { me, pasts }: QueueState,
-  { pr, running }: Rows,
+  { pr, focus, running }: Rows,
   { turn, enter, hidesBrief }: LayoutState,
   { drafts }: Drafts,
   { stops, all: questions }: QuestionState,
@@ -33,7 +33,7 @@ export function useReading(
   { leave }: Trail,
   { say }: Notices,
   first: First,
-  { all: everything }: CalmState,
+  { all: everything, beta, focused }: CalmState,
 ) {
   const { stop, setStop, commit, find, arrived, showDiff } = pane;
   const draft = pr && drafts[pr.key];
@@ -70,12 +70,15 @@ export function useReading(
   /** On your comment to the author you are still at its question. */
   const here = questions.find((q) => q.note?.id === stop)?.id ?? stop;
   /** Straight down the panel: the comments of your draft, "What to read", then the code Claude has not read. */
-  const steps = useSteps(pr, me, stops, pane);
-  /** Focus mode shows only the place you are at, or the title before the first one. At the end all of the code is back. */
+  const steps = useSteps(pr, me, stops, pane, everything || beta ? null : scrollTo);
+  const canPick = !!running && !beta && !ruled && !draft && !!stops.length;
+  /** Focus mode shows only the parts that Claude picked out. */
+  const short = canPick && !whole && !changes;
+  /** In the beta it shows only the place you are at, or the title before the first one. At the end all of the code is back. */
   const inRoom =
-    !!running && !!pr && !commit && (!find || find.log) && (stop ? steps.some((s) => s.id === here) : !begun);
+    focused && !!pr && !commit && (!find || find.log) && (stop ? steps.some((s) => s.id === here) : !begun);
   const only = inRoom && !whole;
-  const canShorten = !!changes || inRoom;
+  const canShorten = !!changes || canPick || inRoom;
   const guide = useMemo(() => {
     if (!pr || pr.author === me || commit || !(pr.reading || claudes || stops.length)) return [];
     const notes = (draft?.notes ?? []).filter((n) => !n.asks);
@@ -90,7 +93,7 @@ export function useReading(
     // Without a list every change is a stop, in the order they are on screen.
     places.set(stopIds());
     // eslint-disable-next-line react-hooks/exhaustive-effect-dependencies -- the places are read from the page, so everything that redraws it counts
-  }, [places, guide, pr, folds, viewed, noteCount, claudes, running, whole, since, commit, arrived, first.by, ruled]);
+  }, [places, guide, pr, folds, viewed, noteCount, claudes, focus, whole, since, commit, arrived, first.by, ruled]);
 
   const unfold = (path: string | null | undefined) => {
     if (pr && path) setFolds((old) => ({ ...old, [`${pr.key}|${path}`]: false }));
@@ -121,8 +124,8 @@ export function useReading(
     showDiff();
     const look = (left: number) => {
       if (goTo(id)) return then(true);
-      if (!since && !only) return then(false);
-      // In focus mode the place you go to may still have to be lit.
+      if (!since && !only && !short) return then(false);
+      // The place you go to may still have to be lit.
       if (only && left) return requestAnimationFrame(() => look(left - 1));
       setWhole(true);
       onceDrawn(() => then(goTo(id)));
@@ -132,7 +135,7 @@ export function useReading(
   const goPlace = (id: string) => {
     const p = guide.find((x) => x.id === id);
     unfold(p?.path);
-    if (running) setWhole(false);
+    if (focused) setWhole(false);
     setStop(id);
     reveal(id);
   };
@@ -178,7 +181,7 @@ export function useReading(
     if (!pr?.files || i < 0) return;
     leave(pr.key);
     showDiff();
-    if (since || only) setWhole(true);
+    if (since || only || (short && !document.getElementById(`f${i}`))) setWhole(true);
     if (pr.files[i]!.patch) unfold(path);
     onceDrawn(() => {
       const f = document.getElementById(`f${i}`);
@@ -226,7 +229,10 @@ export function useReading(
     /** What the author changed since your review, also while the whole diff shows. */
     changes,
     sinceNote,
+    /** Only the place you are at is lit. */
     only,
+    /** Only the parts that Claude picked out. */
+    short,
     canShorten,
     take,
     setTake,
@@ -237,7 +243,7 @@ export function useReading(
     decides: stop === DECIDE || !steps.length,
     /** Goes to the decision first. True when it did. */
     toDecide: () => {
-      // With the brief out of sight there would be nothing to see of it. Focus mode has not shown the code yet.
+      // With the brief out of sight there would be nothing to see of it. The dark focus mode has not shown the code yet.
       if (everything || hidesBrief || (!steps.length && !only) || stop === DECIDE) return false;
       if (steps.length) setStop(DECIDE);
       else setBegun(true);

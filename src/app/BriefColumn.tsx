@@ -6,6 +6,7 @@ import { StackBrief } from '../brief/StackBrief';
 import { FactsLine } from '../calm/FactsLine';
 import { PrMore } from '../calm/menus';
 import { MoreFacts } from '../calm/MoreFacts';
+import { Now } from '../calm/Now';
 import { ShowsLess } from '../calm/ShowsLess';
 import { CiFact } from '../ChecksList';
 import { Commits, Files } from '../Contents';
@@ -93,8 +94,14 @@ function PrBrief({ sift, pr, features }: { sift: Sift; pr: Pr; features: Feature
               </>
             )
       }
-      // On the calm screen it stands beside its lines.
-      read={calm.all && <ToRead key={`read ${pr.key}`} sift={sift} pr={pr} />}
+      // On one page it stands beside its lines.
+      read={
+        calm.all ? (
+          <ToRead key={`read ${pr.key}`} sift={sift} pr={pr} />
+        ) : (
+          !sift.layout.sheet && <Now key={`now ${pr.key}`} sift={sift} pr={pr} />
+        )
+      }
       sections={<Sections sift={sift} features={features} fixed={calm.all ? undefined : false} />}
       bots={
         (linked || calm.has('bots')) && (

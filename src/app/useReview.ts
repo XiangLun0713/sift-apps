@@ -151,7 +151,7 @@ export function useReview(
       back: () => {
         setDone(({ [id]: _, ...rest }) => rest);
         setView(mine.some((i) => i.id === key) ? 'mine' : 'queue');
-        setFocus((f) => (f?.set.includes(key) ? { ...f, at: f.set.indexOf(key) } : f));
+        setFocus((f) => (f && f !== 'asking' && f.set.includes(key) ? { ...f, at: f.set.indexOf(key) } : f));
         select(key);
       },
     });

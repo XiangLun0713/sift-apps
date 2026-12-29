@@ -282,17 +282,15 @@ test('where the layout hides the code, a question brings it back before you answ
   await expect(pin(page)).toBeInViewport();
 });
 
-test('in focus mode only the lines around a question show', async ({ sift, page }) => {
+test('in focus mode the short diff has the lines of the questions', async ({ sift, page }) => {
   await sift.open((w) => {
     w.queue.queue.asked = w.queue.queue.asked.filter((p) => p.title === 'Add a long table');
     w.questions.all = [ask('src/long.ts', 150, 'Is this row needed?')];
   });
-  await sift.pick('Add a long table');
   await sift.press('f');
-  // A bar for the question, once it has come.
-  await expect(page.getByRole('navigation', { name: /^Place 0 of [1-9]/ })).toBeVisible();
+  await sift.dialog('Focus mode').getByRole('button', { name: /min/ }).first().click();
+  await expect(sift.diff).toContainText('The parts to read');
   await sift.press('ArrowRight');
-  await expect(page.locator('.lit h2')).toHaveText('Is this row needed?');
-  await expect(sift.diff.locator('.l2[data-now="150"]')).toBeVisible();
-  await expect(sift.diff.locator('.l2[data-now="20"]')).toHaveCount(0);
+  await expect(pin(page)).toContainText('Is this row needed?');
+  await expect(sift.diff).toContainText('The parts to read');
 });

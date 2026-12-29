@@ -1,4 +1,5 @@
 import type { Page } from '@playwright/test';
+import { COMMENTS } from '../src/panels/places';
 import { faults } from './faults';
 import { expect, type Sift, test } from './sift';
 import { file, many, type World } from './world';
@@ -20,6 +21,8 @@ const begin = async (sift: Sift) => {
   await expect(sift.page.getByRole('navigation', { name: /^Place 0 of [1-9]/ })).toBeVisible();
 };
 const list = (sift: Sift) => sift.panel('list');
+
+test.beforeEach(({ sift }) => sift.newPage());
 
 test('focus starts at once on the PR you are on, and shows its title alone', async ({ sift, page }) => {
   await sift.start(two);
@@ -161,3 +164,27 @@ for (const theme of ['light', 'dark'] as const)
       await expect(lit(page)).toHaveCount(0);
       expect(await faults(page)).toEqual([]);
     });
+
+test('in a long file only the lines around the question show', async ({ sift, page }) => {
+  await sift.open((w) => {
+    w.questions.all = [{ ...ask(150, 'Is this row needed?'), path: 'src/long.ts' }];
+  });
+  await sift.pick('Add a long table');
+  await begin(sift);
+  await sift.press('ArrowRight');
+  await expect(lit(page).locator('h2')).toHaveText('Is this row needed?');
+  await expect(sift.diff.locator('.l2[data-now="150"]')).toBeVisible();
+  await expect(sift.diff.locator('.l2[data-now="20"]')).toHaveCount(0);
+});
+
+test('focus has no panels, whatever your layout, and leaves the layout as it was', async ({ sift, page }) => {
+  await sift.open();
+  await sift.pick('Change sign-in');
+  await sift.choose('Comments', 'Right');
+  await expect(sift.panel(COMMENTS)).toHaveCount(1);
+  await sift.press('f');
+  await expect(page.locator('.room')).toBeVisible();
+  await expect(sift.panel(COMMENTS)).toHaveCount(0);
+  await sift.press('Escape');
+  await expect(sift.panel(COMMENTS)).toHaveCount(1);
+});

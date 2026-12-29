@@ -73,7 +73,7 @@ export function useSift(choices: Choices, stored: StoredDrafts) {
     notices,
     look.text,
     config.terminal ? [] : [TERMINAL],
-    !calm.all && !!rows.pr,
+    calm.beta && !calm.all && !!rows.pr,
   );
   const claude = useClaude(ai, queue, rows);
   const drafts = useDrafts(stored, notices);
@@ -92,6 +92,7 @@ export function useSift(choices: Choices, stored: StoredDrafts) {
     home,
     shell,
     layout,
+    calm,
     scroll,
     pane,
     trail,

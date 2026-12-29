@@ -8,7 +8,7 @@ import { SettingPage } from './SettingPage';
 
 /** How Sift looks on this Mac. */
 export const Appearance = ({ sift }: { sift: Sift }) => {
-  const { look } = sift;
+  const { look, calm } = sift;
   useLooks();
   return (
     <SettingPage sift={sift} name="Appearance">
@@ -26,6 +26,12 @@ export const Appearance = ({ sift }: { sift: Sift }) => {
           )}
           <WorldChoice />
           <Looks sift={sift} tell={tell} />
+          <Row
+            name="Try the new page"
+            note={`Beta. On the calm screen a PR is one page with its questions beside the lines, and ${keyLabel('focus')} turns the window dark and lights one place at a time`}
+          >
+            <Switch name="Try the new page" on={calm.beta} onChange={calm.setBeta} />
+          </Row>
           <Row name="Density" note="Compact has less space between things, and the same text">
             <Pick
               value={look.density}

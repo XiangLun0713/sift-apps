@@ -24,6 +24,7 @@ export const pages = feature({
         ['Theme', 'dark light colour system mac automatic'],
         ['Light look', 'theme colours own day'],
         ['Dark look', 'theme colours own night'],
+        ['Try the new page', 'beta one page focus mode dark night calm lamp'],
         ['Density', 'compact comfortable space closer lines'],
         ['Text size', 'font larger smaller'],
         ['Code size', 'font larger smaller'],

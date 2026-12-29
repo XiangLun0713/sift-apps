@@ -1,4 +1,4 @@
-import type { Item } from './groups';
+import { ACTIVE, type Item, sortItems } from './groups';
 import type { Pr } from './model';
 import type { Row } from './patch';
 import type { Stop } from './reading';
@@ -28,7 +28,17 @@ export function fill(items: Item[], time: number, done: Record<string, string>):
   }
   return set;
 }
-/** What focus mode goes through: the PR you are on, those after it, and then those before it. */
+/** The same for focus mode, which goes in suggested order. */
+export const plan = (items: Item[], time: number, done: Record<string, string>) =>
+  fill(
+    sortItems(
+      items.filter((i) => ACTIVE.includes(i.group)),
+      'suggested',
+    ),
+    time,
+    done,
+  );
+/** What focus mode goes through where it starts at once: the PR you are on, those after it, and then those before it. */
 export function fromHere(order: string[], here: string | undefined, done: Record<string, string>): string[] {
   const at = here ? order.indexOf(here) : 0;
   const rest = [...order.slice(at + 1), ...order.slice(0, Math.max(0, at))];

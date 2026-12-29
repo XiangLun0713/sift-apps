@@ -20,7 +20,7 @@ export function App({ config, chosen, drafts, onConfig }: Props) {
   const features = useFeatures(sift);
   useKeys(sift, features);
   useWalk(sift, features);
-  useDark(!!sift.rows.running);
+  useDark(sift.calm.focused);
   const talk = useTalkOf(sift);
   const { queue } = sift;
   const synced = syncedWords(queue.status?.synced_at ?? null, new Date(queue.now));

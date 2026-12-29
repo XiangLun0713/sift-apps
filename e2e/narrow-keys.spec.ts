@@ -116,7 +116,11 @@ test('a list you hid stays hidden in a wide window, and focus mode has none to l
   await expect(list).toBeHidden();
   await page.setViewportSize({ width: 720, height: 640 });
   await sift.press('f');
-  await expect(page.locator('.room')).toBeVisible();
+  await page
+    .getByRole('dialog')
+    .getByRole('button', { name: /^20 min/ })
+    .click();
+  await expect(page.getByRole('dialog')).toHaveCount(0);
   for (const key of ['\\', 'Meta+b']) await sift.press(key);
   await sift.press('\\');
   await expect(page.locator('.aside')).toHaveCount(0);
