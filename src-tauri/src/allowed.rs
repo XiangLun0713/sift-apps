@@ -229,6 +229,7 @@ mod tests {
         "terminal_pass",
         "weighed",
         "wants_solid",
+        "dock_icon",
         "who_does_what",
         "check_sift",
         "crashes",

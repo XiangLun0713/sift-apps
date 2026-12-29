@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { keyed } from './keyed';
 import type { Risk } from './risk';
+import { Sign } from './worlds/Sign';
 
 export const Chevron = () => (
   <svg className="chev" viewBox="0 0 8 12" aria-hidden="true">
@@ -15,10 +16,14 @@ export const Chevron = () => (
   </svg>
 );
 export const Grain = ({ risk }: { risk: Risk | null }) => (
-  <span className={`grain ${risk ?? ''}`} title={risk ? `${risk} risk` : 'Risk not known yet'}>
-    <i />
-    <i />
-    <i />
+  <span className={risk ?? ''} title={risk ? `${risk} risk` : 'Risk not known yet'}>
+    <Sign name={risk ?? ''} className="grainsign">
+      <span className={`grain ${risk ?? ''}`}>
+        <i />
+        <i />
+        <i />
+      </span>
+    </Sign>
   </span>
 );
 const days = (ms: number) => Math.max(0, Math.floor((Date.now() - ms) / 864e5));

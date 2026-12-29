@@ -17,6 +17,7 @@ const SEARCHED = 6;
 
 /** Features whose card has another name, and no place that leads to them. */
 const NAMED: Record<string, string> = {
+  worlds: 'moving-themes',
   open: 'open-a-pr',
   spaces: 'workspaces',
   themes: 'looks',

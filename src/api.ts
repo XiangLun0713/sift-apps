@@ -2,6 +2,7 @@
 import { after } from './api/after';
 import { checks } from './api/checks';
 import { clash } from './api/clash';
+import { dock } from './api/dock';
 import { doors } from './api/doors';
 import { drafting } from './api/drafting';
 import { guess } from './api/guess';
@@ -76,6 +77,7 @@ export const api = {
   ...repos,
   ...search,
   ...sift,
+  ...dock,
   ...solid,
   ...stack,
   ...talking,

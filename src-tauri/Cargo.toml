@@ -37,6 +37,7 @@ objc2-app-kit = { version = "0.3", default-features = false, features = [
   "NSAccessibility",
   "NSApplication",
   "NSEvent",
+  "NSImage",
   "NSPanel",
   "NSResponder",
   "NSView",
