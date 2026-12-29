@@ -40,7 +40,7 @@ test('quick choices fill the week, and are there after a restart', async ({ sift
   await expect.poll(() => saved(sift)).toMatchObject({ quick: { every: 10 } });
   await button(sift, '1 hour').click();
   const quick: Quick = { on: true, days: 'weekdays', from: 9, to: 18, every: 10, rest: 60 };
-  await expect.poll(() => saved(sift)).toEqual({ quick, week: weekOf(quick), away: 15 });
+  await expect.poll(() => saved(sift)).toEqual({ by: 'schedule', quick, week: weekOf(quick), away: 15 });
   // A start after the end moves the end along.
   await sift.brief.getByLabel('From').selectOption('20:00');
   await expect(sift.brief.getByLabel('To', { exact: true })).toHaveValue('21');
@@ -159,6 +159,109 @@ test('out of sight has a time of its own, the same or none', async ({ sift }) =>
   await expect.poll(async () => (await saved(sift)).away).toBe(15);
 });
 
+const KINDS = ['On a schedule', 'When I come back', 'Off'];
+const kind = (sift: Sift, name: string) =>
+  sift.brief
+    .locator('[data-setting="When Sift checks GitHub"] .seg')
+    .first()
+    .getByRole('button', { name, exact: true });
+const chosen = async (sift: Sift, name: string) => {
+  for (const k of KINDS) await expect(kind(sift, k)).toHaveAttribute('aria-pressed', String(k === name));
+};
+const choice = (sift: Sift) => sift.brief.locator('[data-setting="When Sift checks GitHub"]');
+const away = (sift: Sift) => sift.brief.locator('[data-setting="Out of sight"]');
+
+test('Sift checks on a schedule, when you come back or not by itself, and your own table waits', async ({
+  sift,
+  page: tab,
+}) => {
+  await page(sift, true);
+  await chosen(sift, 'On a schedule');
+  await cell(sift, 'Sat 10:00').click();
+  await field(sift).fill('45');
+  await field(sift).press('Enter');
+  await expect(cell(sift, 'Sat 10:00')).toHaveText('45');
+  const mine = await saved(sift);
+  expect(mine).toMatchObject({ by: 'schedule', away: 15 });
+  for (const [name, by, words] of [
+    ['When I come back', 'back', 'if the last check is more than 5 minutes old'],
+    ['Off', 'off', 'Until then there are no alerts, and Claude reads nothing new.'],
+  ] as const) {
+    await kind(sift, name).click();
+    await chosen(sift, name);
+    await expect(choice(sift)).toContainText(words);
+    await expect(away(sift)).toHaveCount(0);
+    await expect(sift.brief.locator('.hours')).toHaveCount(0);
+    await expect.poll(() => saved(sift)).toEqual({ ...mine, by });
+    await restart(tab);
+    await sift.settings('Sync and alerts');
+    await chosen(sift, name);
+    await button(sift, 'Sync now').click();
+    await expect.poll(async () => (await sift.calls('check_now')).length).toBe(1);
+  }
+  await kind(sift, 'On a schedule').click();
+  await expect(cell(sift, 'Sat 10:00')).toHaveText('45');
+  await expect(away(sift)).toBeVisible();
+  await expect.poll(() => saved(sift)).toEqual(mine);
+});
+
+test('a week of Sift 1.1 with every hour off shows as Off, and a schedule starts from the quick choice', async ({
+  sift,
+}) => {
+  const quick: Quick = { on: false, days: 'weekdays', from: 9, to: 18, every: 10, rest: 0 };
+  await sift.open((w) => {
+    const { sync } = w.settings;
+    w.settings.sync = {
+      ...sync,
+      quick: { on: false, days: 'weekdays', from: 9, to: 18, every: 10, rest: 0 },
+      week: sync.week.map((d) => d.map(() => 0)),
+    };
+  });
+  await sift.settings('Sync and alerts');
+  await chosen(sift, 'Off');
+  await kind(sift, 'On a schedule').click();
+  await expect(sift.brief.getByLabel('Minutes between checks')).toHaveValue('10');
+  const on = { ...quick, on: true };
+  await expect.poll(() => saved(sift)).toEqual({ by: 'schedule', quick: on, week: weekOf(on), away: 15 });
+});
+
+test('a table that you empty stays until you leave the page, and then shows as Off', async ({ sift }) => {
+  await page(sift, true);
+  await edge(sift, 'All').click();
+  await sift.brief.locator('.hourset').getByRole('button', { name: 'Off' }).click();
+  await expect(cell(sift, 'Sun 23:00')).toHaveText('off');
+  await expect(choice(sift)).toContainText('Sift checks only when you sync.');
+  await expect(away(sift)).toHaveCount(0);
+  await sift.settings('Risk');
+  await sift.settings('Sync and alerts');
+  await chosen(sift, 'Off');
+});
+
+test('the title bar says that checks are off, and never when the next one is', async ({ sift, page: tab }) => {
+  const words = sift.page.getByRole('button', { name: 'Sync with GitHub' });
+  const at = await tab.evaluate(() => new Date(2026, 0, 7, 10, 52).getTime());
+  await tab.clock.setFixedTime(at + 3_600_000);
+  await sift.open();
+  const later = (to: { at: number | null; limited: boolean } | null) =>
+    tab.evaluate(
+      ([next, synced]) => {
+        Object.assign(window.__fake.world.status, { later: next, synced_at: synced });
+        window.__fake.fire('status');
+      },
+      [to, at / 1000] as const,
+    );
+  await later({ at: null, limited: false });
+  await expect(words).toHaveText('Synced today 10:52, checks off');
+  await expect(words).toHaveAttribute('data-tip', /Checks are off · Sync now/);
+  await sift.settings('Sync and alerts');
+  await expect(sift.brief.locator('[data-setting="Sync with GitHub"]')).toContainText(
+    'Last: today 10:52. Checks are off.',
+  );
+  await later(null);
+  await expect(words).toHaveText('Synced today 10:52');
+  await expect(sift.brief.locator('[data-setting="Sync with GitHub"]')).toContainText('Last: today 10:52.');
+});
+
 test('over hours that are off, the title bar says when the next check is', async ({ sift, page: tab }) => {
   const words = sift.page.getByRole('button', { name: 'Sync with GitHub' });
   const [now, next] = await tab.evaluate(() => {
@@ -208,7 +311,12 @@ const cut = (tab: Page) =>
 test('nothing is cut off at the smallest window and any text size', async ({ sift, page: tab }) => {
   await tab.setViewportSize({ width: 1100, height: 640 });
   await sift.open((w) => {
-    w.settings.sync = { quick: null, week: w.settings.sync.week.map((d) => d.map(() => 720)), away: 720 };
+    w.settings.sync = {
+      by: 'schedule',
+      quick: null,
+      week: w.settings.sync.week.map((d) => d.map(() => 720)),
+      away: 720,
+    };
     w.settings.sync.week[0]![0] = 1;
     w.status.later = { at: Date.parse('2026-01-12T08:00:00Z') / 1000, limited: true };
   });
@@ -227,5 +335,13 @@ test('nothing is cut off at the smallest window and any text size', async ({ sif
     await button(sift, 'Quick').click();
     await button(sift, 'Weekdays').click();
     expect(await cut(tab), `quick at ${size}`).toEqual([]);
+    await kind(sift, 'Off').click();
+    await tab.evaluate(() => {
+      window.__fake.world.status.later = { at: null, limited: false };
+      window.__fake.fire('status');
+    });
+    await expect(sift.page.locator('#bar .sync')).toContainText('checks off');
+    expect(await cut(tab), `off at ${size}`).toEqual([]);
+    await kind(sift, 'On a schedule').click();
   }
 });

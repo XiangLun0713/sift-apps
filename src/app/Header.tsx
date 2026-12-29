@@ -53,7 +53,14 @@ export function Header({ sift, synced }: { sift: Sift; synced: string }) {
   const later = !status?.syncing && status?.later;
   const last = `${status?.problem ? 'Sync failed, last' : 'Synced'} ${synced}`;
   const next = later && laterWords(later, new Date(queue.now));
-  const said = status?.syncing ? 'Syncing' : next && (!stuck || later.limited) ? next : last;
+  const off = later && later.at === null;
+  const said = status?.syncing
+    ? 'Syncing'
+    : off
+      ? `${last}, checks off`
+      : next && (!stuck || later.limited)
+        ? next
+        : last;
   const why = later && later.limited ? 'GitHub was asked too often and says to wait' : stuck && status.problem;
   const tip = [why, next && last, next && said !== next && next, `Sync now ${keyLabel('sync')}`];
   const buttons: BarItem[] = [
