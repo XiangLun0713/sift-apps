@@ -1,0 +1,4 @@
+{
+  "kind": "fixed",
+  "what": "A PR you open with the mouse starts at its first question too, and not at a place further on."
+}

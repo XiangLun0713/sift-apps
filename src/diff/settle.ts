@@ -85,8 +85,9 @@ function size(pane: HTMLElement, state: State) {
   const { sizes: old, fresh } = state;
   const same = old.side === now.side && old.end === now.end && old.letter === now.letter && old.text === now.text;
   state.sizes = now;
+  const wide = { ...now, side: code.clientWidth - 4 * now.text };
   for (const f of same ? fresh : filesIn(pane))
-    for (const e of undrawnIn(f)) e.style.height = `${tallness(standsFor(e), now)}px`;
+    for (const e of undrawnIn(f)) e.style.height = `${tallness(standsFor(e), heldOf(f)?.wide ? wide : now)}px`;
   fresh.clear();
 }
 

@@ -1,0 +1,5 @@
+{
+  "kind": "better",
+  "what": "Code that is only new, or a file that is gone, has the whole width, without an empty side beside it.",
+  "where": "The code"
+}

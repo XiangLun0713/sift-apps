@@ -153,6 +153,8 @@ export function useQuestions(
   return {
     all,
     stops,
+    /** What is stored for this PR has been looked up. Until then the first place to go to can still change. */
+    looked: !on || !!said || !!now.error,
     told: !!said?.told,
     lost: said?.lost ?? 0,
     writing: !!now.since || (wanted && !said?.told && !now.error),

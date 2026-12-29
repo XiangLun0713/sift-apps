@@ -1,6 +1,6 @@
 import { expect, test } from 'bun:test';
 import { type Row, toRows } from '../patch';
-import { PIECE, type Shown, tallness, toPieces, toShown } from './lines';
+import { PIECE, type Shown, sideOf, tallness, toPieces, toShown } from './lines';
 
 const NONE = { threads: [], spots: [], places: [], steps: false };
 const added = (n: number) => `@@ -0,0 +1,${n} @@\n${Array.from({ length: n }, (_, i) => `+line ${i + 1}`).join('\n')}`;
@@ -64,4 +64,20 @@ test('a removed line without a number keeps its name when lines are opened above
   const two = [gone('one'), gone('two')];
   expect(new Set(names(two)).size).toBe(2);
   expect(names([{ left: same, right: same, at: 1 }, ...two])).toEqual(names(two));
+});
+
+const line = (type: '+' | '-' | ' ') => ({ type, old: 1, new: 1, text: 'x', at: 0 });
+const both = { left: line(' '), right: line(' '), at: 0 };
+test('one side has all the lines only while nothing stands on the other', () => {
+  const [added, removed] = [
+    { left: null, right: line('+'), at: 0 },
+    { left: line('-'), right: null, at: 0 },
+  ];
+  expect(sideOf([added, both])).toBe('new');
+  expect(sideOf([removed])).toBe('old');
+  expect(sideOf([removed, both])).toBeNull();
+  expect(sideOf([added, removed])).toBeNull();
+  // Moved code shows the line it was, on the other side.
+  expect(sideOf([{ ...added, mate: { path: 'a.ts', line: line('-') } }])).toBeNull();
+  expect(sideOf([])).toBeNull();
 });

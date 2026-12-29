@@ -27,7 +27,7 @@ export function useReading(
   { pr, focus, running }: Rows,
   { turn, enter, hidesBrief }: LayoutState,
   { drafts }: Drafts,
-  { stops, all: questions }: QuestionState,
+  { stops, looked, all: questions }: QuestionState,
   pane: Pane,
   { diff, goTo: scrollTo }: Scroll,
   { leave }: Trail,
@@ -70,7 +70,7 @@ export function useReading(
   /** On your comment to the author you are still at its question. */
   const here = questions.find((q) => q.note?.id === stop)?.id ?? stop;
   /** Straight down the panel: the comments of your draft, "What to read", then the code Claude has not read. */
-  const steps = useSteps(pr, me, stops, pane, everything || beta ? null : scrollTo);
+  const steps = useSteps(pr, me, stops, pane, looked, everything || beta ? null : scrollTo);
   const canPick = !!running && !beta && !ruled && !draft && !!stops.length;
   /** Focus mode shows only the parts that Claude picked out. */
   const short = canPick && !whole && !changes;

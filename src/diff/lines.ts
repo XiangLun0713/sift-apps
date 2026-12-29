@@ -61,6 +61,14 @@ export function toShown(rows: Row[], index: number, { threads, spots, places, st
   });
 }
 
+/** The side that all lines of a file stand on, when nothing stands on the other one. An unchanged line is the same on both. */
+export function sideOf(rows: Row[]): 'old' | 'new' | null {
+  const lines = rows.flatMap((r) => ('gap' in r ? [] : [r]));
+  if (!lines.length) return null;
+  if (lines.every((r) => !r.mate && r.left?.type !== '-')) return 'new';
+  return lines.every((r) => !r.right) ? 'old' : null;
+}
+
 /** What people wrote or have to answer is always on the page, so that it can be found and no text is ever lost. */
 const stays = (s: Shown) => s.stops.length + s.threads.length + s.notes.length > 0;
 

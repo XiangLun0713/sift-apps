@@ -64,7 +64,8 @@ export function dragLines(start: HTMLElement, code: HTMLElement, done: (to: numb
   };
   const over = () => {
     const box = start.getBoundingClientRect();
-    const row = document.elementFromPoint(box.left + 2, y)?.closest('.l2');
+    // Its middle, because the edge of the panel, which you can drag, lies over the left of it.
+    const row = document.elementFromPoint(box.left + box.width / 2, y)?.closest('.l2');
     const cell = row && code.contains(row) ? row.querySelector<HTMLElement>(`:scope > i[data-side=${side}]`) : null;
     if (!cell || numberOf(cell) === to) return;
     to = numberOf(cell);
