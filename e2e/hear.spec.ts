@@ -53,6 +53,27 @@ test('a refusal that comes later stands at the setting', async ({ sift }) => {
   await expect(sift.brief).toContainText('GitHub does not let this sign-in read your notifications');
 });
 
+test('alerts that macOS blocks are said at the setting and by the test, until they are allowed', async ({ sift }) => {
+  await sift.open((w) => {
+    w.settings.hear.on = true;
+    w.status.alerts = 'denied';
+    w.fails.test_alert = 'macOS blocks the alerts of Sift.';
+  });
+  await sift.settings('Sync and alerts');
+  const row = sift.brief.locator('[data-setting="Hear sooner from GitHub"]');
+  await expect(row).toContainText('macOS blocks the alerts of Sift');
+  await sift.brief.getByRole('button', { name: 'Send a test' }).click();
+  await expect(sift.brief.getByRole('status').last()).toContainText('macOS blocks the alerts of Sift.');
+  // The switch keeps its use, because the list still hears of news.
+  await expect(hear(sift)).toBeEnabled();
+  // In the settings of macOS, so nothing tells Sift about it.
+  await sift.page.evaluate(
+    `window.__fake.world.status.alerts = 'allowed'; delete window.__fake.world.fails.test_alert`,
+  );
+  await sift.brief.getByRole('button', { name: 'Send a test' }).click();
+  await expect(row).not.toContainText('macOS blocks');
+});
+
 test('the Outlook rule names your repositories only, fits a narrow window, and needs one', async ({ sift, page }) => {
   await sift.open((w) => {
     w.settings.repos = ['acme/web'];

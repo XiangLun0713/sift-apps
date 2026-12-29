@@ -102,5 +102,7 @@ test('what GitHub left out is counted and named, and never taken for closed', ()
 
 test('several reasons are told with how many lines each has', () => {
   const marks = [...Array(3).fill({ place: 'fold', why: 'only moved' }), { place: 'rest', why: 'a limit or a sum' }];
-  expect(sayClosed(marks)).toBe('4 lines not opened: 3 only moved, 1 below the level');
+  expect(sayClosed(marks)).toBe('4 lines not opened: only moved (3), below the level (1)');
+  const one = [...Array(3).fill({ place: 'fold', why: 'empty lines' }), { place: 'fold', why: 'comments' }];
+  expect(sayClosed(one)).toBe('4 lines not opened: empty lines (3), comments (1)');
 });

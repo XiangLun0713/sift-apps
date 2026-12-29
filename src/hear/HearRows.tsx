@@ -9,10 +9,12 @@ import './hear.css';
 const NOTE =
   'Sift asks GitHub each minute whether there is news, and looks again at that PR only. News from other repositories is dropped, and nothing is marked as read. Hours that are off stay quiet.';
 const DEAF = 'GitHub does not let this sign-in read your notifications, so you hear of news at your sync times only.';
+const BLOCKED =
+  'macOS blocks the alerts of Sift, so you see news in your lists only. Allow them in System Settings, Notifications, Sift.';
 const RESTS = 'Sift does not check GitHub by itself, so it does not listen either. Sync now always works.';
 
 /** Hearing of news between two checks, and a rule for the mails that say the same. */
-export function HearRows({ config, deaf, save, tell }: Tools & { deaf: boolean }) {
+export function HearRows({ config, deaf, blocked, save, tell }: Tools & { deaf: boolean; blocked: boolean }) {
   const { hear } = config;
   const [asking, setAsking] = useState(false);
   const [open, setOpen] = useState(false);
@@ -31,10 +33,10 @@ export function HearRows({ config, deaf, save, tell }: Tools & { deaf: boolean }
   };
   const rule = outlookRule(config);
   const checks = checksItself(config.sync);
-  const note = checks ? NOTE : RESTS;
+  const note = !checks ? RESTS : hear.on && deaf ? DEAF : hear.on && blocked ? BLOCKED : NOTE;
   return (
     <>
-      <Row name="Hear sooner from GitHub" note={hear.on && checks && deaf ? DEAF : note} wide>
+      <Row name="Hear sooner from GitHub" note={note} wide>
         <div className="hear">
           <Switch
             name="Hear sooner"

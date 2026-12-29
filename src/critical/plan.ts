@@ -116,5 +116,5 @@ export function sayClosed(marks: Mark[]): string {
   const by = Map.groupBy(marks, (m) => (m.place === 'rest' ? 'below the level' : m.why));
   const all = [...by].map(([why, some]) => ({ why, n: some.length })).sort((a, b) => b.n - a.n);
   if (all.length === 1) return `${notOpened(marks.length)}: ${all[0]!.why}`;
-  return `${notOpened(marks.length)}: ${all.map(({ why, n }) => `${num(n)} ${why}`).join(', ')}`;
+  return `${notOpened(marks.length)}: ${all.map(({ why, n }) => `${why} (${num(n)})`).join(', ')}`;
 }

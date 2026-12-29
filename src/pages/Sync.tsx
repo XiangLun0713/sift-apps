@@ -36,7 +36,13 @@ export const Sync = ({ sift }: { sift: Sift }) => {
             </button>
           </Row>
           <TimesRows times={config.sync} onTimes={(sync) => save({ ...config, sync })} tell={tell} />
-          <HearRows config={config} deaf={status?.deaf ?? false} save={save} tell={tell} />
+          <HearRows
+            config={config}
+            deaf={status?.deaf ?? false}
+            blocked={status?.alerts === 'denied'}
+            save={save}
+            tell={tell}
+          />
           <Row
             name="Alerts for your own PRs"
             note={
@@ -48,7 +54,8 @@ export const Sync = ({ sift }: { sift: Sift }) => {
               className="btn sm"
               onClick={() => {
                 tell('');
-                api.testAlert().catch(tell);
+                // You may have allowed them in macOS since Sift last asked.
+                void api.testAlert().catch(tell).then(api.status).then(setStatus, tell);
               }}
             >
               Send a test
