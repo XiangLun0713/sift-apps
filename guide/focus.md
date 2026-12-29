@@ -3,13 +3,12 @@ id: focus
 title: Read one PR at a time
 group: Review
 place: find:focus
-keys: [focus, scroll, whole, close]
+keys: [focus, nextPr, close]
 needs: []
-words: [full screen, distraction, zen, lamp, night]
+words: [full screen, distraction, zen, timer]
 ---
-When you want nothing on screen but the PR you are on.
+When you want to work through a set without looking at the list.
 
-1. Press [focus]. The window goes dark, and the lists and settings are away.
-2. Press [scroll] to go on. Only the lines you judge now are lit, with their question.
-3. [whole] shows all of the code. At the end it is all there, before you approve.
-4. The next PR comes by itself. Press [close] to leave.
+1. Press [focus] and say how long you have.
+2. Sift takes you through a set that fits. Go on with [nextPr].
+3. Press [close] to leave early.

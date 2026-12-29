@@ -1,6 +1,7 @@
 import { listen } from '@tauri-apps/api/event';
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { api, type PrRef } from '../api';
+import type { CalmState } from '../calm/useCalm';
 import { prefetchChecks } from '../ChecksList';
 import { fetchDescription } from '../description';
 import { type Focus, fromHere } from '../focus';
@@ -35,6 +36,7 @@ export function useMoves(
   { on: atHome, stays, setStays, setLast: setLeft, first, greets }: HomeState,
   { walk, forget }: Shell,
   { lay }: LayoutState,
+  { beta, focused }: CalmState,
   { diff, placeNow, goBack, toTop }: Scroll,
   { reset: resetPane }: Pane,
   { leave, cursor, pick }: Trail,
@@ -98,9 +100,10 @@ export function useMoves(
     const key = f.set[f.at];
     if (key) select(key);
   };
-  /** At once, on the PR in front of you. */
+  /** Asks how long you have. In the beta it starts at once, on the PR in front of you. */
   const startFocus = () => {
     setPanel(null);
+    if (!beta) return setFocus('asking');
     const order = shown
       .filter(needsYou)
       .flatMap((s) => s.items)
@@ -188,7 +191,7 @@ export function useMoves(
     setAim((o) => ({ setting, n: o.n + 1 }));
   };
   const openSettings = () => {
-    if (running) return say(ONLY_THIS());
+    if (focused) return say(ONLY_THIS());
     openPage(isPage(selected) ? selected! : last);
   };
   const leavePage = () => {

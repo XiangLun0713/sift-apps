@@ -6,7 +6,6 @@ import { fakeScript } from '../../e2e/fake';
 import { show } from '../ui';
 import { closeUp, hero, type Theme, THEMES } from './art';
 import { notes } from './notes';
-import { pick } from './pick';
 import { story } from './story';
 
 const PORT = 4189;
@@ -25,7 +24,7 @@ async function open(browser: Browser, theme: Theme) {
     { theme, news: 999, 'shows-less': true },
   );
   for (let i = 0; i < 40 && !(await page.goto(`http://localhost:${PORT}`).catch(() => null)); i++) await Bun.sleep(150);
-  await pick(page, 'Retry failed orders');
+  await page.locator('#rows .row', { hasText: 'Retry failed orders' }).click();
   await page.clock.runFor(2_000);
   return page;
 }

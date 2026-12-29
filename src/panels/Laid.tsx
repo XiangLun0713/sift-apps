@@ -32,7 +32,11 @@ export function Laid({ sift: { layout, sheet } }: { sift: Sift }) {
   latest.current = sheet.panel;
   useEffect(() => {
     if (!over) return;
-    onceDrawn(() => document.querySelector<HTMLElement>('#rows [aria-current=true]')?.focus());
+    onceDrawn(() => {
+      // You may be in the list already, with its menu open.
+      if (document.activeElement?.closest('#list')) return;
+      document.querySelector<HTMLElement>('#rows [aria-current=true]')?.focus();
+    });
     const key = (e: KeyboardEvent) => {
       // A sheet or a menu that was opened from the list goes first.
       if (e.key !== 'Escape' || latest.current || document.querySelector('#list .pop, .hand .pop')) return;

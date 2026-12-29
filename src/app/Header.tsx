@@ -1,3 +1,4 @@
+import { PlacesBar } from '../calm/PlacesBar';
 import { Shelf } from '../calm/Shelf';
 import { FocusBar } from '../FocusBar';
 import { FocusIcon, GearIcon, HelpIcon, SearchIcon, SyncIcon } from '../Icons';
@@ -71,12 +72,21 @@ export function Header({ sift, synced }: { sift: Sift; synced: string }) {
   const { status } = queue;
   const { text } = sift.look;
   const tight = useBelow(barNeeds(text) + (spaces.many ? 12 * text : 0));
-  if (rows.running)
+  if (calm.focused)
     return (
-      <FocusBar
+      <PlacesBar
         steps={sift.reading.steps}
         here={sift.pane.stop && sift.reading.here}
         open={sift.answers.left.map((q) => q.id)}
+        onClose={moves.leaveFocus}
+      />
+    );
+  if (rows.running)
+    return (
+      <FocusBar
+        focus={rows.running}
+        prs={new Map(queue.items.flatMap((i) => i.prs.map((p) => [p.key, p])))}
+        onStep={moves.step}
         onClose={moves.leaveFocus}
       />
     );

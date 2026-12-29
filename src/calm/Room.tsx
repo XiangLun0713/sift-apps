@@ -6,7 +6,6 @@ import { Key } from '../Key';
 import type { Pr } from '../model';
 import { factWords } from './facts';
 import { linesOf, mapOf } from './map';
-import { Now } from './Now';
 import type { Step } from './useSteps';
 
 /** Turns the window dark for as long as focus mode lasts, whatever the theme is. */
@@ -18,9 +17,9 @@ export function useDark(on: boolean) {
   }, [on]);
 }
 
-type Props = { sift: Sift; pr: Pr; step: Step | undefined; children: ReactNode };
+type Props = { sift: Sift; pr: Pr; step: Step | undefined; now: ReactNode; children: ReactNode };
 /** Focus mode: only what you judge now is lit. The rest of the PR is a map around it. A PR begins with its title alone. */
-export function Room({ sift, pr, step, children }: Props) {
+export function Room({ sift, pr, step, now, children }: Props) {
   const { reading, review, checked, clashes } = sift;
   const { trouble } = factWords(
     pr,
@@ -62,7 +61,7 @@ export function Room({ sift, pr, step, children }: Props) {
       <Around pr={pr} step={step} side="before" />
       <div className="lit">
         <div className="pagecode">{children}</div>
-        <Now key={pr.key} sift={sift} pr={pr} bare />
+        {now}
       </div>
       <Around pr={pr} step={step} side="after" />
     </div>

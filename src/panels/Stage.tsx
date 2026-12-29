@@ -58,7 +58,7 @@ export function Stage({ sift, features }: { sift: Sift; features: Features }) {
   const small = layout.form === 'one';
   // Where the list is only a strip, hiding it would win nothing.
   const { sheet } = layout;
-  const list = (look.list || page || small) && !sheet;
+  const list = (look.list || page || small) && !sheet && !rows.running;
   // A log you opened stands at the bottom, unless you gave it a place.
   const loose = !!pane.log && !page && !placeOf(now, LOG);
   const all = loose ? { ...now, bottom: [...now.bottom, LOG], folded: now.folded.filter((p) => p !== 'bottom') } : now;
@@ -72,8 +72,8 @@ export function Stage({ sift, features }: { sift: Sift; features: Features }) {
   const bare = small && page && !(at && 'code' in at);
   // Home has no code and no comments. A terminal goes on.
   const alone = (id: string) => sift.home.on && !['brief', TERMINAL].includes(id);
-  /** In focus mode only the code is there, with a log you open and a terminal that is at work. */
-  const away = (id: string) => !!rows.running && !['code', TERMINAL].includes(id) && !(loose && id === LOG);
+  /** In the focus mode of the beta only the code is there, with a log you open and a terminal that is at work. */
+  const away = (id: string) => sift.calm.focused && !['code', TERMINAL].includes(id) && !(loose && id === LOG);
   const stands = (id: string) =>
     id === 'list' ? list : alone(id) || away(id) || (id === 'code' && bare) ? false : !!nameOf(id);
   const arranged = arrange(all, stands, layout.tab);

@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test';
-import { excerpt, fill, fromHere } from './focus';
+import { excerpt, fromHere, plan } from './focus';
 import type { Item, Pr } from './model';
 import { toRows } from './patch';
 
@@ -14,12 +14,17 @@ const pr = (key: string, over: { hold?: string; ci?: string; risk?: string } = {
   }) as unknown as Pr;
 const item = (group: Item['group'], ...prs: Pr[]): Item => ({ id: prs[0]!.key, prs, risk: 'low', group });
 
-test('fills the time in the order given', () => {
-  const items = [item('fast', pr('a')), item('fast', pr('b')), item('read', pr('m', { risk: 'medium' }))];
-  expect(fill(items, 2, {})).toEqual(['a', 'b']);
-  expect(fill(items, 10, {})).toEqual(['a', 'b', 'm']);
+test('fills the time, fast lane before proper reads', () => {
+  const items = [
+    item('read', pr('m', { risk: 'medium' })),
+    item('fast', pr('a')),
+    item('fast', pr('b')),
+    item('team', pr('t')),
+  ];
+  expect(plan(items, 2, {})).toEqual(['a', 'b']);
+  expect(plan(items, 10, {})).toEqual(['a', 'b', 'm']);
 });
-test('focus mode starts where you are, and comes round to what stands above', () => {
+test('from where you are, it comes round to what stands above', () => {
   expect(fromHere(['a', 'b', 'c', 'd'], 'c', {})).toEqual(['c', 'd', 'a', 'b']);
   expect(fromHere(['a', 'b', 'c'], 'b', { c: 'Approved' })).toEqual(['b', 'a']);
   // One that is not among them, such as a PR of yours, comes first.
@@ -28,11 +33,11 @@ test('focus mode starts where you are, and comes round to what stands above', ()
   expect(fromHere([], undefined, {})).toEqual([]);
 });
 test('a stack stops at a PR that Claude would hold or that is failing', () => {
-  expect(fill([item('fast', pr('a'), pr('b', { hold: "I'd hold this." }), pr('c'))], 60, {})).toEqual(['a']);
-  expect(fill([item('fast', pr('a'), pr('b', { ci: 'failing' }), pr('c'))], 60, {})).toEqual(['a']);
+  expect(plan([item('fast', pr('a'), pr('b', { hold: "I'd hold this." }), pr('c'))], 60, {})).toEqual(['a']);
+  expect(plan([item('fast', pr('a'), pr('b', { ci: 'failing' }), pr('c'))], 60, {})).toEqual(['a']);
 });
 test('what you already did is skipped, and its stack goes on', () => {
-  expect(fill([item('fast', pr('a'), pr('b'))], 60, { a: 'Approved' })).toEqual(['b']);
+  expect(plan([item('fast', pr('a'), pr('b'))], 60, { a: 'Approved' })).toEqual(['b']);
 });
 test('an excerpt keeps the lines to read and says where it was cut', () => {
   const patch = `@@ -1,0 +1,40 @@\n${Array.from({ length: 40 }, (_, i) => `+line ${i + 1}`).join('\n')}`;

@@ -26,7 +26,9 @@ type Props = {
   onFold(path: string): void;
   onViewed(path: string): void;
   onHop(by: 1 | -1): void;
-  /** The one place to show, in focus mode: a few lines around it, or its whole file when it names no line. */
+  /** Only the files and lines that Claude picked out. */
+  only: boolean;
+  /** The one place to show, in the focus mode of the beta: a few lines around it, or its whole file when it names no line. */
   alone: { path: string; stop?: Stop } | null;
   since: Since | null;
   note: string;
@@ -73,6 +75,7 @@ export function Diff({
   onFold,
   onViewed,
   onHop,
+  only,
   alone,
   since,
   note,
@@ -108,7 +111,11 @@ export function Diff({
     );
   const shown = pr.files
     .map((f, i) => [f, i] as const)
-    .filter(([f]) => (alone ? alone.path === f.path : !since || since.files.has(f.path) || spotsBy.has(f.path)));
+    .filter(([f]) => {
+      if (alone) return alone.path === f.path;
+      if (since) return since.files.has(f.path) || spotsBy.has(f.path);
+      return !only || placesBy.has(f.path) || pr.reading?.unread.some((u) => u.code && u.path === f.path);
+    });
   const files = (n: number) => `${n} ${n === 1 ? 'file' : 'files'}`;
   const flip = onWhole && (
     <button type="button" className="btn sm" onClick={onWhole}>
@@ -131,7 +138,7 @@ export function Diff({
       spots={spotsBy.get(f.path) ?? NONE.spots}
       places={alone ? lone : (placesBy.get(f.path) ?? NONE.places)}
       unread={!!pr.reading?.unread.some((u) => u.path === f.path)}
-      only={!!alone?.stop}
+      only={alone ? !!alone.stop : only && placesBy.has(f.path)}
       steps={alone ? undefined : stepsOf(since, f.path)}
       marks={marks.get(f.path)}
       aids={aids}
@@ -146,7 +153,7 @@ export function Diff({
   return (
     <>
       <div className="dh">
-        <b>{since ? 'Since your review' : 'Changes'}</b>
+        <b>{since ? 'Since your review' : only ? 'The parts to read' : 'Changes'}</b>
         <span>
           {shown.length < pr.files.length ? `${shown.length} of ${files(pr.files.length)}` : files(pr.files.length)}
         </span>
@@ -177,7 +184,13 @@ export function Diff({
       )}
       {(!since || shown.length > 0 || since.gone.length > 0) && (
         <div className="end">
-          <span>{since ? 'That is all that changed since your review.' : 'End of the diff'}</span>
+          <span>
+            {since
+              ? 'That is all that changed since your review.'
+              : only
+                ? 'That is all Claude picked out.'
+                : 'End of the diff'}
+          </span>
           {!whole && flip}
         </div>
       )}
