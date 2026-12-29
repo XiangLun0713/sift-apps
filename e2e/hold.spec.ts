@@ -114,6 +114,22 @@ test('a draft that approves takes the same hold on its button, also in the previ
   await expect.poll(() => sent(sift)).toEqual([13]);
 });
 
+test('a double-click where the question opens under the mouse is no answer to it', async ({ sift, page }) => {
+  await draftApproval(sift);
+  await sift.actions.getByRole('button', { name: /^Post/ }).click();
+  const yes = sift.dialog('Approve').getByRole('button', { name: /^Post|^Approve/ });
+  const at = (await yes.boundingBox())!;
+  // The rest of a double-click, when that button came under the mouse with the first half.
+  await page.mouse.move(at.x + at.width / 2, at.y + at.height / 2);
+  await page.mouse.down({ clickCount: 2 });
+  await page.mouse.up({ clickCount: 2 });
+  await sift.wait();
+  expect(await sent(sift)).toEqual([]);
+  await yes.click();
+  await sift.wait();
+  await expect.poll(() => sent(sift)).toEqual([13]);
+});
+
 test('⌘⏎ on a draft that approves asks first, and only a second press answers', async ({ sift, page }) => {
   await draftApproval(sift);
   await page.keyboard.down('Meta');

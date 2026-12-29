@@ -36,19 +36,30 @@ export type Keyed = { key: string; text: string; size?: number; bag?: Bag };
 export const sameLine = (a: Keyed, b: Keyed) =>
   a.key === b.key ? 0.5 + (a.size ??= Math.min(20, content(a.key))) + (a.text === b.text ? 0.25 : 0) : 0;
 
+/** Every pair of the same lines that keeps the order. Most blocks have none, and to know that is quick. */
+export function samePairs<T extends Keyed>(a: T[], b: T[]): [T, T][] {
+  const keys = new Set(a.map((l) => l.key));
+  return b.some((l) => keys.has(l.key)) ? (heaviest(a, b, sameLine) ?? []) : [];
+}
+
 let numbers = new Map<string, number>();
 /** Starts the numbers of the words again. Lines from before may not be compared with later ones. */
 export const newWords = () => void (numbers = new Map());
-const numberOf = (t: string) => {
+/** A word that says something is odd and a mark is even, so its worth is known from its number. Space has none. */
+function numberOf(t: string): number {
   const had = numbers.get(t);
-  if (had === undefined) numbers.set(t, numbers.size);
-  return had ?? numbers.size - 1;
-};
+  if (had !== undefined) return had;
+  const n = t.trim() ? numbers.size * 2 + (content(t) ? 1 : 0) : -1;
+  numbers.set(t, n);
+  return n;
+}
 function bagOf(l: Keyed): Bag {
   if (l.bag) return l.bag;
-  // A word that says something is odd and a mark is even, so its worth is known from its number.
   const all: number[] = [];
-  for (const { t } of parts(l.key)) if (t.trim()) all.push(numberOf(t) * 2 + (content(t) ? 1 : 0));
+  for (const { t } of parts(l.key)) {
+    const n = numberOf(t);
+    if (n >= 0) all.push(n);
+  }
   all.sort((a, b) => a - b);
   const bag: Bag = { words: [], often: [], worths: [], worth: 0 };
   for (const n of all) {

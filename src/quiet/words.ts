@@ -11,6 +11,9 @@ export const hasNames = (path: string) => CODE.test(path) || NAMES.test(ends(pat
 
 /** `inside` says that the line starts within a text. `kind` has a letter for each of its own: ' ' code, 't' text, 'c' comment. */
 export type Kinds = { inside: boolean; kind: string };
+/** What may start a text or a comment, and what matters within a text. */
+const STARTS = /["'`/]/g;
+const ENDS = /["'\\]/g;
 type Open = { q: string; n: number };
 /** The kinds of the lines of one piece, or null when a text or a comment is still open at its end, so nothing can be trusted. */
 export function kinds(lines: string[], path: string): Kinds[] | null {
@@ -24,6 +27,15 @@ export function kinds(lines: string[], path: string): Kinds[] | null {
     let kind = '';
     for (let i = 0; i < l.length; i++) {
       const s = stack.at(-1);
+      const by = !s ? STARTS : s.q === '"' || s.q === "'" ? ENDS : null;
+      if (by) {
+        // What is plain goes in one step.
+        by.lastIndex = i;
+        const to = by.exec(l)?.index ?? l.length;
+        kind += (s ? 't' : ' ').repeat(to - i);
+        i = to;
+        if (i === l.length) break;
+      }
       const one = l[i]!;
       const next = l[i + 1];
       if (s?.q === '*') {

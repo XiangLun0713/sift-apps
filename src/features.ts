@@ -5,6 +5,7 @@ import { criticalCode } from './critical';
 import { day } from './day/TimeChoice';
 import { doors } from './doors';
 import type { Feature } from './feature';
+import { foldAll } from './fold-all';
 import { help } from './help';
 import { judgement } from './judgement';
 import { keyboard } from './keyboard';
@@ -73,6 +74,7 @@ export const FEATURES: Feature[] = [
   update,
   criticalCode,
   codeMap,
+  foldAll,
   readingAids,
   service,
 ];

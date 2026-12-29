@@ -48,12 +48,14 @@ const namesIn = (text: string) =>
     .filter((t) => !t.kind)
     .flatMap((t) => t.text.split(WORD).filter((w, i) => i % 2 && w.length >= SHORT));
 
+const WORDS = new RegExp(WORD.source, 'gu');
 const known = new WeakMap<ChangedFile[], [name: string, first: Spot][]>();
 /** Names that this PR takes away and that stand nowhere in what it leaves: a check, a call or a setting that is gone. */
 export function onlyGone(files: ChangedFile[], order: number[]): [name: string, first: Spot][] {
   const had = known.get(files);
   if (had) return had;
   const left = new Set<string>();
+  const words = (text: string) => text.match(WORDS) ?? [];
   const taken: Spot[] = [];
   for (const i of order) {
     const f = files[i]!;
@@ -61,7 +63,7 @@ export function onlyGone(files: ChangedFile[], order: number[]): [name: string, 
     const code = kindOf(f.path) === 'code';
     for (const r of rowsOf(f)) {
       if ('gap' in r) continue;
-      if (r.right) for (const w of r.right.text.split(WORD)) left.add(w);
+      if (r.right) for (const w of words(r.right.text)) left.add(w);
       // What moved is still there, and a name that only became another one is not gone.
       if (code && r.left?.type === '-' && !r.quiet) taken.push({ ...spot(f.path, r.left), text: r.left.text });
     }
@@ -69,7 +71,7 @@ export function onlyGone(files: ChangedFile[], order: number[]): [name: string, 
   const gone = new Map<string, Spot>();
   for (const l of taken) {
     // Finding the texts and comments of a line takes longer, and most lines leave all their names behind.
-    if (l.text.split(WORD).every((w) => left.has(w))) continue;
+    if (words(l.text).every((w) => left.has(w))) continue;
     for (const w of namesIn(l.text)) if (!left.has(w) && !gone.has(w)) gone.set(w, { ...l, text: l.text.trim() });
   }
   const out = [...gone].slice(0, MOST);

@@ -31,7 +31,8 @@ export function ApprovePanel({ sift: { hold, rows, review, answers, sheet } }: {
             Open them first
           </button>
         )}
-        <button type="button" className="btn main" onClick={hold.confirm}>
+        {/* The second half of a double-click was meant for the button that asked, and is no answer. */}
+        <button type="button" className="btn main" onClick={(e) => e.detail < 2 && hold.confirm()}>
           Approve <Key id="confirm" />
         </button>
       </div>
