@@ -84,6 +84,44 @@ test('it speaks when someone needs you, and what it said goes once you have deci
   await expect(says(sift)).toHaveText('Your web #22: fix the failed checks.');
 });
 
+test('what you opened or closed is not said again while nothing changed, also after a restart', async ({
+  sift,
+  page,
+}) => {
+  const row = page.locator('#rows .row', { hasText: 'My draft' });
+  /** The checks are at another point, and Sift has seen it. */
+  const run = async (state: string, step: string) => {
+    await page.evaluate((s) => {
+      const [, draft] = window.__fake.world.queue.queue.mine;
+      draft!.commits.nodes[0]!.commit.statusCheckRollup = { state: s };
+      window.__fake.fire('changed');
+    }, state);
+    await expect(row).toContainText(step);
+  };
+  await sift.open((w) => {
+    w.queue.queue.mine[1]!.commits.nodes[0]!.commit.statusCheckRollup = { state: 'PENDING' };
+  });
+  await show(sift);
+  await sift.yours();
+  await run('SUCCESS', 'Mark it ready for review');
+  await expect(says(sift)).toHaveText('Your web #22: mark it ready for review.');
+  await pet(sift).getByRole('button', { name: 'Open it' }).click();
+  /** What it says stays there, so anything about the round before would show by the end of the next. */
+  const again = async () => {
+    await run('PENDING', 'Checks are running');
+    await run('SUCCESS', 'Mark it ready for review');
+    await run('PENDING', 'Checks are running');
+    await expect(says(sift)).not.toContainText('web #22');
+  };
+  await again();
+  await page.reload();
+  await expect(body(sift)).toBeVisible();
+  await sift.yours();
+  await again();
+  await run('FAILURE', 'Fix the failed checks');
+  await expect(says(sift)).toHaveText('Your web #22: fix the failed checks.');
+});
+
 test('news can be a number on the pet, or nothing at all', async ({ sift, page }) => {
   await sift.open();
   await show(sift);

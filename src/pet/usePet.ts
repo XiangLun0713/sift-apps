@@ -4,11 +4,12 @@ import type { Sift } from '../app/useSift';
 import { minutes } from '../focus';
 import { ACTIVE, groupOf, sortItems } from '../groups';
 import { called, type Pr } from '../model';
+import { keep } from '../same';
 import { useSetting } from '../settings';
 import { pageOf } from '../shell/slots';
 import { isQuiet } from '../times/times';
 import { clashesNow, newClashes, ownNow, pairsOf, type Report, reviewsNow, teller } from './jobs';
-import { type Kind, type Level, type News, newsOf, type Standing, standing } from './news';
+import { type Kind, type Level, type News, newsSince, type Standing } from './news';
 import { useDesk } from './useDesk';
 import { useMarketed } from './useMarketed';
 import { usePets } from './usePets';
@@ -82,19 +83,22 @@ export function usePet({ config, clashes, queue, own, moves, look }: Sift) {
     if (rest.length) setCounted((o) => [...rest, ...o.filter((x) => !news.some((n) => same(n, x)))]);
     if (first) say({ text: first.text, key: first.key, pr: refTo(first.key) }, teller(first.about, jobs));
   };
-  /** How everything stood the last time it looked. The first look is silent. */
-  const was = useRef<Standing | null>(null);
+  /** How everything stood the last time it looked. */
+  const [stood, setStood] = useSetting<Standing>('pet.stood', {});
+  /** The first look is silent. */
+  const looked = useRef(false);
   const clashed = useRef<ReadonlySet<string> | null>(null);
   useEffect(() => {
     if (!shown || !loaded) {
-      was.current = null;
+      looked.current = false;
       return;
     }
-    const before = was.current;
-    was.current = standing(items, mine);
-    if (!before) return;
     // eslint-disable-next-line react-hooks/exhaustive-effect-dependencies -- only a change in the queue can be news
-    tell(newsOf(before, items, mine, over));
+    const { now, news } = newsSince(stood, items, mine, over);
+    setStood((old) => keep(old, now));
+    const silent = !looked.current;
+    looked.current = true;
+    if (!silent) tell(news);
     // eslint-disable-next-line react-hooks/exhaustive-deps -- the same
   }, [items, mine, shown, loaded]);
   const paired = pairs.map((p) => p.key).join();

@@ -84,7 +84,7 @@ test('a job is chosen with the keyboard, and the page says what nobody tells you
   await expect(pet(sift).getByRole('button', { name: 'Say hello to Kopi' })).toBeVisible();
   await sift.news(another);
   await sift.wait();
-  await expect(says(sift)).toHaveText('Ask me something, or just watch.');
+  await expect(says(sift)).toHaveText('Just watching.');
 });
 
 test('each tells its own job, one at a time and never twice', async ({ sift }) => {
@@ -132,7 +132,7 @@ test('in an hour without checks it only counts, and tells you once you ask', asy
   });
   await sift.news(another);
   await expect(pet(sift).locator('.pet button > b')).toHaveText('1');
-  await expect(says(sift)).toHaveText('Ask me something, or just watch.');
+  await expect(says(sift)).toHaveText('Press me to hear what changed.');
   await pet(sift).getByRole('button', { name: 'What changed?' }).click();
   await expect(says(sift)).toHaveText('kim needs your review of web #31.');
 });

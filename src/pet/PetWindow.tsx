@@ -2,7 +2,7 @@ import { type KeyboardEvent, type PointerEvent, useEffect, useLayoutEffect, useR
 import { createPortal } from 'react-dom';
 import { Grip } from '../Grip';
 import { keyLabel } from '../keys';
-import { PetBody } from './PetBody';
+import { ASKS, PetBody } from './PetBody';
 import { type PetState, type Place, ROOM } from './usePet';
 
 const COLUMNS = { list: 'list', brief: 'mid', code: 'code' } as const;
@@ -27,10 +27,13 @@ const footAt = (x: number, y: number) =>
 
 /** What the pet says, in a place that keeps its size, with the PR it is about. Else what a press on it does. */
 export function Talk({ own }: { own: PetState }) {
-  const { said, count } = own;
+  const { said } = own;
+  // In Sift there is only the first.
+  const [first] = own.tells;
+  const press = first && first.job !== 'none' && `Press me to hear ${first.count ? 'what changed' : ASKS[first.job]}.`;
   return (
     <div className="pettalk">
-      <output>{said?.text ?? `Press me to hear what ${count ? 'changed' : 'to do first'}.`}</output>
+      <output>{said?.text ?? (press || 'Just watching.')}</output>
       {said?.pr && (
         <button type="button" onClick={() => own.open(said.pr!)}>
           Open it
