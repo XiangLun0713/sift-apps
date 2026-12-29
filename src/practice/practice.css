@@ -1,0 +1,253 @@
+/* Blue says that nothing here is real, and only that. Risk and code keep their own colours on their own grounds. */
+.sheet.practice {
+  width: min(66rem, 94vw);
+  max-height: 80vh;
+  overflow-y: auto;
+  container-type: inline-size;
+  background: var(--pretend);
+  color: var(--pretendink);
+}
+.pretend {
+  display: grid;
+  grid-template: auto minmax(20rem, auto) auto / minmax(0, 3fr) minmax(0, 6fr) minmax(0, 5fr);
+  gap: var(--space-3);
+  padding: var(--space-4);
+  outline: none;
+}
+.pretend > :is(header, footer) {
+  display: flex;
+  grid-column: 1 / -1;
+  align-items: center;
+  gap: var(--space-2);
+}
+.pretend > header {
+  justify-content: space-between;
+}
+/* Two lines, so nothing moves when it says more. */
+.pretend > header p {
+  min-height: 2.8em;
+  align-content: center;
+  font-size: var(--type-say-size);
+  font-weight: 600;
+}
+.pretend > header kbd {
+  background: var(--raise);
+  color: var(--ink);
+}
+.pretend .btn {
+  color: var(--ink);
+}
+.pretend .btn.main {
+  background: var(--ink);
+  color: var(--win);
+}
+.pretend > footer {
+  flex-wrap: wrap;
+  justify-content: center;
+}
+.pretend > :is(header, footer) :focus-visible,
+.pretend [data-lit] {
+  outline: 3px solid var(--pretendink);
+  outline-offset: 3px;
+}
+.pretend > :is(nav, section, figure) {
+  position: relative;
+  margin: 0;
+  overflow: hidden;
+  border-radius: var(--radius-medium);
+  background: var(--raise);
+  color: var(--ink);
+}
+.pretend > nav {
+  padding: var(--space-1);
+}
+.pretend > nav button {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-half) var(--space-2);
+  width: 100%;
+  min-height: 24px;
+  padding: var(--space-2);
+  border-radius: var(--radius-small);
+  text-align: start;
+}
+.pretend > nav button > span:nth-child(2) {
+  flex: 1;
+}
+.pretend > nav button:hover {
+  background: var(--hover);
+}
+.pretend > nav button[aria-current='true'] {
+  --dim: var(--mid);
+  background: var(--sel);
+}
+.pretend .risked {
+  display: inline-flex;
+}
+.pretend h4 .risked {
+  margin-inline-end: var(--space-1);
+}
+.pretend > header .btn {
+  flex: none;
+}
+/* For who has the screen read aloud. */
+.pretend .aloud {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+.pretend small,
+.pretend figcaption {
+  color: var(--mid);
+  font-size: var(--type-note-size);
+  font-weight: 400;
+}
+.pretend h4 {
+  position: relative;
+  margin: 0;
+  padding: var(--space-3) var(--space-4);
+  font-size: var(--type-say-size);
+}
+/* A line of code takes the width it needs. The longest one fits on the narrowest window. */
+.pretend .lines {
+  position: relative;
+  background: var(--src);
+}
+.pretend .lines button {
+  display: block;
+  width: 100%;
+  min-height: 2.2rem;
+  padding: 0 var(--space-3);
+  font-family: var(--mono);
+  text-align: start;
+  white-space: pre-wrap;
+}
+.pretend .lines i {
+  display: inline-block;
+  width: 1.4em;
+  font-style: normal;
+}
+.pretend .lines [data-kind='+'] {
+  background: var(--addbg);
+}
+.pretend .lines [data-kind='-'] {
+  background: var(--delbg);
+}
+.pretend .lines [aria-current='true'] {
+  box-shadow: inset 4px 0 var(--ink);
+}
+.pretend .talked {
+  position: relative;
+  min-height: 5rem;
+  padding: var(--space-3) var(--space-4);
+}
+.pretend .talked p + p {
+  margin-top: var(--space-1);
+  color: var(--mid);
+}
+.pretend .held {
+  position: absolute;
+  inset: 0;
+  --dim: var(--mid);
+  background: var(--sel);
+  transform-origin: 0 0;
+  animation: practice-fill linear both;
+}
+@keyframes practice-fill {
+  from {
+    transform: scaleX(0);
+  }
+}
+.pretend figure {
+  display: flex;
+  flex-direction: column;
+}
+.pretend figcaption {
+  padding: var(--space-3) var(--space-4) 0;
+}
+.pretend svg {
+  flex: 1;
+  width: 100%;
+  min-height: 0;
+  max-height: 24rem;
+}
+.pretend svg text {
+  fill: var(--ink);
+}
+.pretend .lid {
+  fill: var(--mid);
+}
+.pretend .tin {
+  fill: var(--pretend);
+}
+.pretend .leaf {
+  fill: var(--pretendink);
+}
+.pretend .order rect {
+  fill: none;
+  stroke: var(--line);
+}
+.pretend :is(.odd, .badge) rect {
+  fill: var(--ink);
+}
+.pretend :is(.odd, .badge) text {
+  fill: var(--win);
+}
+.pretend svg [data-off] {
+  opacity: 0;
+}
+.pretend svg g {
+  transition: opacity var(--motion-slow);
+}
+.pretend .fuse {
+  position: absolute;
+  inset: auto 0 0;
+  height: var(--space-2);
+  background: var(--ink);
+  transform-origin: 0 0;
+  animation: practice-fuse linear both;
+}
+@keyframes practice-fuse {
+  to {
+    transform: scaleX(0);
+  }
+}
+
+@container (max-width: 46rem) {
+  .pretend {
+    grid-template: auto auto auto auto / minmax(0, 1fr);
+    padding: var(--space-3);
+  }
+  .pretend > nav {
+    display: none;
+  }
+  .pretend > figure {
+    grid-row: 2;
+  }
+  .pretend svg {
+    flex: none;
+    height: 9rem;
+  }
+  /* The keys stay in sight while the rest scrolls. */
+  .pretend > footer {
+    position: sticky;
+    bottom: 0;
+    padding-block: var(--space-2);
+    background: var(--pretend);
+  }
+  /* Only the keys, so that the code has the room. The words are still read aloud. */
+  .pretend .what {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+}
+
+.try1 {
+  align-self: center;
+}

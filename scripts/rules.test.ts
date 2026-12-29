@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test';
-import { commands, doubles, guarded, leaks, long, models, risky, wordy } from './rules';
+import { commands, doubles, guarded, leaks, long, models, pretends, risky, wordy } from './rules';
 
 const file = (text: string, path = 'a.rs') => ({ path, text });
 const rustFn = (name: string, head = '#[tauri::command(async)]\nfn') => `${head} ${name}() {\n}\n`;
@@ -112,4 +112,22 @@ test('a name can be in an object of a JSON file only once', () => {
   const found = (text: string) => doubles({ path: 'a.json', text });
   expect(found('{ "a": 1, "b": { "a": 2 }, "a": 3 }')).toEqual(['a.json has "a" twice']);
   expect(found('{ "a": [{ "b": "a: {" }, { "b": "\\"b\\":" }], "c": "a" }')).toEqual([]);
+});
+
+test('what only pretends can never reach Rust, however far away the import is', () => {
+  const board = (text: string) => file(text, 'src/practice/board/Board.tsx');
+  const rest = [
+    file("import { b } from './b';\nimport type { T } from './api';", 'src/a.ts'),
+    file("import {\n  api,\n} from './api';", 'src/b.tsx'),
+    file("import { invoke } from '@tauri-apps/api/core';", 'src/api.ts'),
+    file('export const c = 1;', 'src/c.ts'),
+  ];
+  expect(pretends([board("import { c } from '../../c';\nimport type { T } from '../../api';"), ...rest])).toEqual([]);
+  expect(pretends([board("import { a } from '../../a';"), ...rest])).toEqual([
+    'src/practice/board/Board.tsx > src/a.ts > src/b.tsx > src/api.ts reaches Rust. What only pretends may never',
+  ]);
+  for (const text of ["import '../../api';", "export * from '../../api';", "const x = import('../../api');"])
+    expect(pretends([board(text), ...rest])).toHaveLength(1);
+  expect(pretends([board("import { listen } from '@tauri-apps/api/event';")])).toHaveLength(1);
+  expect(pretends(rest)).toHaveLength(1);
 });

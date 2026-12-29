@@ -158,6 +158,34 @@ export const risky = (files: Source[]) =>
     RISKY.filter(([where, find]) => where.test(path) && find.test(text)).map(([, , why]) => `${path} ${why}`),
   );
 
+/** Where only made-up things happen. Nothing in here may be able to reach Rust, so that a pretended approval stays one. */
+const PRETEND = 'src/practice/board/';
+/** Follows what the made-up part imports, as deep as it goes. Types are gone once Sift is built, so they do not count. */
+export function pretends(files: Source[]): string[] {
+  const code = new Map(files.filter((f) => /^src\/.*\.tsx?$/.test(f.path)).map((f) => [f.path, f.text]));
+  const begins = [...code.keys()].filter((p) => p.startsWith(PRETEND) && !p.includes('.test.'));
+  if (!begins.length) return [`The rule about what is made up finds nothing in ${PRETEND}. Mend its path`];
+  const from = new Map(begins.map((p) => [p, p]));
+  const wrong: string[] = [];
+  for (const [path, way] of from)
+    for (const found of code
+      .get(path)!
+      .matchAll(/^(?:import|export)\s+(?!type\b)(?:[^'";]*?from\s*)?'([^']+)'|\bimport\(\s*'([^']+)'/gm)) {
+      const name = (found[1] ?? found[2])!;
+      if (!name.startsWith('.')) {
+        if (name.startsWith('@tauri-apps/'))
+          wrong.push(`${way} reaches ${name}. What only pretends may never reach Rust`);
+        continue;
+      }
+      const at = join(path, '..', name);
+      const next = [at, `${at}.ts`, `${at}.tsx`, `${at}/index.ts`, `${at}/index.tsx`].find((p) => code.has(p));
+      if (!next || from.has(next)) continue;
+      if (/^src\/api(?:\.ts$|\/)/.test(next)) wrong.push(`${way} > ${next} reaches Rust. What only pretends may never`);
+      else from.set(next, `${way} > ${next}`);
+    }
+  return wrong;
+}
+
 if (import.meta.main) {
   const root = join(import.meta.dir, '..');
   const read = (path: string) => readFileSync(join(root, path), 'utf8');
@@ -191,6 +219,7 @@ if (import.meta.main) {
     ...risky(files),
     ...wordy(files),
     ...long(files),
+    ...pretends(files),
     ...files.filter((f) => f.path.endsWith('.json')).flatMap(doubles),
     ...named(files, JSON.parse(read(COUNTS)) as Counts, read(MADE)),
     ...pale(files),

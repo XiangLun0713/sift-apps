@@ -5,6 +5,7 @@ import type { TagStyle } from './config';
 import { Key } from './Key';
 import type { Person } from './mention';
 import { sayLines, suggests, withSuggestion } from './several/span';
+import { UNDO_MS } from './shell/hold';
 import { Write } from './Write';
 
 export const TAGS = { Q: 'Question', S: 'Suggestion', M: 'Handle in this PR', R: 'Must change' };
@@ -75,7 +76,6 @@ export const toReview = (d: Draft, commit: string, style: TagStyle) => ({
 
 type Change = { label: string; send(): Promise<unknown>; back(): void };
 type Waiting = Change & { at: number; timer: ReturnType<typeof setTimeout> };
-export const UNDO_MS = 5000;
 /** A change waits this long at most for the one before it, so that a slow one can't hold up the rest. */
 const TURN_MS = 10_000;
 
