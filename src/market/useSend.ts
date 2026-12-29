@@ -11,7 +11,7 @@ import { strictFaults } from './strict';
 
 export type Draft = { which: string; line: string; icon: string; about: string };
 const EMPTY: Draft = { which: '', line: '', icon: '', about: '' };
-/** `write` is the form. `read` shows all that leaves. `wait` is the five seconds and the moment after. */
+/** `write` is the form. `read` shows all that leaves. `wait` is the time to undo and the moment after. */
 type Step =
   | { at: 'write'; faults: string[]; busy?: boolean }
   | { at: 'read' | 'wait'; issue: Issue; name: string; found: Finding[] | null }

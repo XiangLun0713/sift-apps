@@ -1,4 +1,4 @@
-import { HELP, type KeyId, keyLabel, MOUSE } from '../keys';
+import { HELP, type KeyId, keyLabel, MOUSE, ownKey } from '../keys';
 import { holds } from '../search/filters';
 import { type Card, GROUPS } from './card';
 import all from './cards.json';
@@ -8,7 +8,7 @@ export const cardOf = (id: string) => CARDS.find((c) => c.id === id);
 export const GROUPED = GROUPS.map((name) => ({ name, cards: CARDS.filter((c) => c.group === name) }));
 
 const clean = (query: string) => query.trim().toLowerCase();
-const isKey = (id: KeyId, q: string) => keyLabel(id).toLowerCase() === q;
+const isKey = (id: KeyId, q: string) => ownKey(id).toLowerCase() === q;
 
 const textOf = (c: Card) => [c.when, ...c.steps].join(' ').replace(/\[(\w+)\]/g, (_, id) => keyLabel(id as KeyId));
 /** How well one word fits: in the title, in the words to find it by, or somewhere in the text. */
@@ -48,7 +48,7 @@ export function keysFor(query: string) {
   const q = clean(query);
   const byKey = KEY_GROUPS.some(([, rows]) => rows.some(([, ...ids]) => ids.some((id) => isKey(id, q))));
   const fits = (title: string, what: string, ids: KeyId[] = []) =>
-    byKey ? ids.some((id) => isKey(id, q)) : holds(`${title} ${what} ${ids.map(keyLabel).join(' ')}`, q);
+    byKey ? ids.some((id) => isKey(id, q)) : holds(`${title} ${what} ${ids.map(ownKey).join(' ')}`, q);
   const groups = KEY_GROUPS.map(([title, rows]) => ({
     title,
     rows: rows.filter(([what, ...ids]) => fits(title, what, ids)),

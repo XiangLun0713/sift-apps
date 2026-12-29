@@ -3,7 +3,7 @@ import { api, type FoundPr, type PrRef } from './api';
 import { Chevron, Grain } from './bits';
 import type { ToolId } from './calm/tools';
 import { Key } from './Key';
-import { type KeyId, keyLabel } from './keys';
+import { type KeyId, ownKey } from './keys';
 import { isWrapped, pasted, type Spot, toAddress } from './links/address';
 import { nameOf } from './model';
 import type { Risk } from './risk';
@@ -60,7 +60,7 @@ export function Palette({ commands, prs, start = '', onPr, onAsk, onClose, onHel
   const input = useRef<HTMLInputElement>(null);
   const own = useId();
   const q = query.trim().toLowerCase();
-  const byKey = (c: Command) => !!q && !!c.key && keyLabel(c.key).toLowerCase() === q;
+  const byKey = (c: Command) => !!q && !!c.key && ownKey(c.key).toLowerCase() === q;
   const asked = useMemo(() => toQuery(menu ? '' : query), [menu, query]);
   const actions = (menu?.menu ?? commands).filter(
     (c) => !asked.narrow && (!!menu || !!q || c.often) && (byKey(c) || hits(c, q)),

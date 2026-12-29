@@ -83,21 +83,33 @@ export const PLAIN: Keymap = Object.fromEntries(
   ALL.flatMap(([id, k]) => (k.in ? [] : k.press.filter(isPlain).map((press) => [id, press]))),
 );
 let chosen = PLAIN;
-/** From now on these are the plain keys, for what is pressed and for every label. */
-export const applyKeys = (map: Keymap) => {
+let letters = true;
+/** From now on these are the plain keys, for what is pressed and for every label. Without `on` no single letter or sign does anything. */
+export const applyKeys = (map: Keymap, on = true) => {
   chosen = map;
+  letters = on;
 };
+/** Whether a single letter does something. Some people turn that off, because a slip or a spoken word would press one. */
+export const lettersOn = () => letters;
+/** A letter, digit or sign without ⌘, ⌃ or ⌥. A capital is one too. */
+const isLetter = (press: string) => isPlain(press.replace('⇧', ''));
 
 /** How a plain key is written on a button. */
 export const written = (press: string) => (press.toUpperCase().length === 1 ? press.toUpperCase() : press);
-/** A key as people read it. */
-export function keyLabel(id: KeyId) {
-  const own = KEYS[id].in ? undefined : chosen[id];
-  return own ? written(own) : KEYS[id].label;
+/** The key that does this now, as people read it. Empty when there is none, because single letters are off. */
+export function ownKey(id: KeyId) {
+  const { label, press, in: place } = KEYS[id];
+  if (place) return label;
+  const own = letters && chosen[id];
+  if (own) return written(own);
+  if (letters || !press.some(isLetter)) return label;
+  return press.find((p) => !isLetter(p))?.toUpperCase() ?? '';
 }
+/** The key to name in a sentence. What has none now is still in the search. */
+export const keyLabel = (id: KeyId) => ownKey(id) || KEYS.search.label;
 
 /** Whether this key is not the one Sift comes with. */
-export const isYours = (id: KeyId) => !KEYS[id].in && chosen[id] !== PLAIN[id];
+export const isYours = (id: KeyId) => letters && !KEYS[id].in && chosen[id] !== PLAIN[id];
 
 type Press = Pick<KeyboardEvent, 'key' | 'metaKey' | 'shiftKey'> &
   Partial<Pick<KeyboardEvent, 'altKey' | 'code' | 'ctrlKey'>>;
@@ -108,7 +120,8 @@ export function pressed(e: Press, place?: Key['in']): KeyId | undefined {
   const press = `${e.metaKey ? '⌘' : ''}${e.key.toLowerCase()}`;
   const has = (id: KeyId, k: Key, p: string) =>
     !place && isPlain(p) ? chosen[id] === p : k.in === place && k.press.includes(p);
-  const find = (p: string) => ALL.find(([id, k]) => has(id, k, p))?.[0];
+  const find = (p: string) =>
+    !letters && !place && isLetter(p) ? undefined : ALL.find(([id, k]) => has(id, k, p))?.[0];
   // On a Mac ⌥ changes the letter that comes, so only then the key itself counts.
   const letter = e.altKey && /^Key([A-Z])$/.exec(e.code ?? '')?.[1];
   if (letter) return find(`⌥${e.metaKey ? '⌘' : ''}${letter.toLowerCase()}`);

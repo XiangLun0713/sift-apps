@@ -12,6 +12,10 @@ export const keyboard = feature({
       name: 'Keyboard',
       group: 'Experience',
       at: 3,
+      finds: [
+        ['Single letter keys', 'shortcuts off accessibility voice slip mistake'],
+        ['Time to undo', 'longer seconds minute accessibility slow'],
+      ],
       brief: () => createElement(KeyActions, { keys, onAll: () => sift.sheet.setPanel('keys') }),
       code: () => createElement(KeyBoard, { keys, busy: !!sift.sheet.panel }),
     },

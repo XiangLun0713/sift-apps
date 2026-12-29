@@ -5,7 +5,7 @@ import type { Review } from '../app/useReview';
 import type { Rows } from '../app/useRows';
 import { num } from '../bits';
 import type { CriticalState } from '../critical/useCritical';
-import { keyLabel } from '../keys';
+import { keyLabel, lettersOn } from '../keys';
 import { fileKey } from '../model';
 import type { LayoutState } from '../panels/useLayout';
 import type { Answers } from '../questions/useAnswers';
@@ -33,6 +33,10 @@ export function useHold(
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
   /** The key that is down. Empty for the mouse. */
   const by = useRef('');
+  /** Whether the button is held, and not the letter for it. */
+  const onButton = useRef(false);
+  /** The mouse let go of the button too early. The click that follows asks. */
+  const short = useRef(false);
   /** What went out last, and when. */
   const sent = useRef({ pr: '', at: 0 });
   const send = () => {
@@ -75,21 +79,31 @@ export function useHold(
   const explain = () => {
     const opened = unopened ? openAll() : null;
     if (opened) return say(opened);
-    const hold = `Hold ${draft ? 'the button' : keyLabel('approve')} to approve`;
+    const hold = `Hold ${draft || !lettersOn() ? 'the button' : keyLabel('approve')} to approve`;
     if (waits && approves) return say(`${hold} without the code. It is still on its way.`);
     if (unopened)
       return say(`${hold}. GitHub left out ${num(missing)} ${missing === 1 ? 'line' : 'lines'}, so look there first.`);
     say(`${hold}. ${pr?.risk ? `The risk is ${pr.risk}.` : 'The risk is not known yet.'}`);
   };
+  /** The button that was only pressed asks, for whoever can't hold it. Code that is not open yet comes first. */
+  const tapped = () => {
+    const opened = unopened ? openAll() : null;
+    if (opened) say(opened);
+    else ask();
+  };
   const hint = useRef(explain);
   hint.current = explain;
-  const start = (what: string) => {
+  const tap = useRef(tapped);
+  tap.current = tapped;
+  const start = (what: string, button = false) => {
+    short.current = false;
     // A hold is long enough to be meant.
     if (timer.current || (!ms && second()) || unseen()) return;
     if (ready && approves && (unanswered() || stopped())) return;
     // Sending also says why something cannot be sent.
     if (!ready || !ms) return send();
     by.current = what;
+    onButton.current = button;
     setOn(true);
     timer.current = setTimeout(() => {
       stop();
@@ -101,9 +115,13 @@ export function useHold(
   // eslint-disable-next-line react-hooks/exhaustive-effect-dependencies -- it stops because this changed
   useEffect(() => stop, [what, stop]);
   useEffect(() => {
-    const early = () => {
-      if (timer.current) hint.current();
+    const early = (e: Event) => {
+      const was = !!timer.current;
       stop();
+      if (!was) return;
+      if (!onButton.current) hint.current();
+      else if (e.type === 'keyup') tap.current();
+      else short.current = true;
     };
     // Once ⌘ is pressed a Mac no longer tells that A came up, so any other key ends the hold too.
     const other = (e: KeyboardEvent) => {
@@ -121,17 +139,17 @@ export function useHold(
       removeEventListener('pointercancel', stop);
       removeEventListener('blur', stop);
     };
-  }, [stop]);
+  }, [stop, tap]);
   // The question is about the PR and the code it was asked for, and nothing else.
   const about = `${pr ? fileKey(pr.raw) : ''} ${ms} ${ready} ${hidesCode}`;
   // eslint-disable-next-line react-hooks/exhaustive-effect-dependencies -- it closes because this changed
   useEffect(() => () => setPanel((p) => (p === 'approve' ? null : p)), [about, setPanel]);
-  const ask = () => {
+  function ask() {
     if (second() || unseen()) return;
     if (ready && approves && stopped()) return;
     if (ready && approves && (ms || left.length)) setPanel('approve');
     else send();
-  };
+  }
   return {
     on,
     ms,
@@ -141,8 +159,15 @@ export function useHold(
       setPanel(null);
       explain();
     },
+    /** Whether the code is still on its way. */
+    waits: approves && waits,
     /** The button, held or clicked. `what` is the key that holds it, if one does. */
-    start,
+    start: (what: string) => start(what, true),
+    /** The click at the end of a press that was too short to be a hold. */
+    clicked: () => {
+      if (short.current) tapped();
+      short.current = false;
+    },
     /** A is only for a PR without a draft. */
     approve: (what: string) => {
       if (!draft) start(what);

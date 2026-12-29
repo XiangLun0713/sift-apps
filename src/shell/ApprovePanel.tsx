@@ -21,6 +21,7 @@ export function ApprovePanel({ sift: { hold, rows, review, answers, sheet } }: {
       </p>
       {open > 0 && <p className="mid">{open === 1 ? '1 question is' : `${open} questions are`} not answered yet.</p>}
       {hold.unopened > 0 && <p className="mid">{notOpened(hold.unopened)}.</p>}
+      {hold.waits && <p className="mid">The code is still on its way.</p>}
       <div className="go">
         <button type="button" className="btn bare" onClick={close}>
           Close <Key id="close" />

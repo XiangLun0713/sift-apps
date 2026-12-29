@@ -87,6 +87,8 @@ details{border-top:1px solid var(--line);margin-top:var(--space-5)}details+detai
 .l2{display:flex}.l2>*{flex:none}.l2>span{width:calc(50% - 4em);white-space:pre-wrap;overflow-wrap:anywhere;padding:0 var(--space-3) 0 min(10px + var(--in,0ch) + 2ch,50%);text-indent:-2ch}
 .l2>i{width:calc(4em / .92);font-style:normal;text-align:right;padding-right:.75em;color:var(--dim);user-select:none;-webkit-user-select:none;font-size:.92em;line-height:1.74}.l2>i:nth-child(3){border-left:1px solid var(--line)}
 .l2 .a{background:var(--addbg)}.l2 i.a{background:var(--addn);--dim:var(--mid)}.l2 .d{background:var(--delbg)}.l2 i.d{background:var(--deln);--dim:var(--mid)}.l2 .e{background:var(--hair)}
+/* The sign stands in the space after the number, so no line gets wider and it is never copied. What follows the slash is said. */
+.l2 i.a::after{content:"+";content:"+" / "added";display:inline-block;width:0}.l2 i.d::after{content:"−";content:"−" / "removed";display:inline-block;width:0}
 .l2.r>i:nth-child(3){box-shadow:inset 3px 0 var(--ink)}.l2.hs.at{box-shadow:inset 0 0 0 1.5px var(--ink)}
 .ask-line [data-line]:hover{background:var(--ink)!important;color:var(--win)}.ask-line [data-line]:hover::before{content:"+ "}
 .hr{color:var(--dim);background:var(--hover);margin:var(--space-1) 0;padding:0 14px 0 calc(4em + 10px);white-space:pre;overflow:hidden;text-overflow:ellipsis}
@@ -106,9 +108,9 @@ mark{color:inherit;border-radius:2px;background:var(--addmark)}.l2>.d mark{backg
 
 /* overlays */
 #toast{position:fixed;left:50%;bottom:72px;transform:translate(-50%,90px);opacity:0;pointer-events:none;transition:var(--motion-slow) cubic-bezier(.2,.9,.3,1.1);z-index:60;display:flex;gap:var(--space-3);align-items:center;min-height:2.9rem;padding:6px var(--space-2) 6px 14px;border-radius:var(--radius-large);background:var(--ink);color:var(--win);font-weight:500;white-space:nowrap}#toast.on{transform:translate(-50%,0);opacity:1;pointer-events:auto}#toast span:only-child{padding-right:var(--space-2)}
-#toast svg{width:18px;transform:rotate(-90deg)}#toast circle{fill:none;stroke:currentColor;stroke-width:2.5;stroke-dasharray:44}#toast.on circle{animation:run 5s linear forwards}@keyframes run{to{stroke-dashoffset:44}}#toast button{padding:.3em .8em;border-radius:var(--radius-medium);background:color-mix(in srgb,var(--win) 16%,transparent);font-weight:600}
+#toast svg{width:18px;transform:rotate(-90deg)}#toast circle{fill:none;stroke:currentColor;stroke-width:2.5;stroke-dasharray:44}#toast.on circle{animation:run var(--undo,5s) linear forwards}@keyframes run{to{stroke-dashoffset:44}}#toast button{padding:.3em .8em;border-radius:var(--radius-medium);background:color-mix(in srgb,var(--win) 16%,transparent);font-weight:600}
 .veil{position:fixed;inset:0;z-index:50;background:var(--veil);display:grid;justify-items:center;align-items:start;padding-top:14vh}.veil.clear{background:none;padding:0;display:block}
-.sheet{width:min(620px,92vw);border-radius:14px;background:var(--raise);box-shadow:var(--shadow);overflow:hidden}dialog.sheet{position:relative}
+.sheet{width:min(620px,92vw);border-radius:14px;background:var(--raise);box-shadow:var(--shadow);overflow:hidden}dialog.sheet{position:relative}dialog.sheet:focus{outline:0}
 .pop{position:fixed;border-radius:var(--radius-large);background:var(--raise);box-shadow:var(--shadow);padding:6px;max-height:70vh;min-width:220px}.ck{width:1em;flex:none}.hrl{height:1px;background:var(--line);margin:var(--space-1) 10px}.pop .o{border-radius:var(--radius-medium);padding:6px 10px}
 .o{display:flex;gap:10px;align-items:center;width:100%}.o:hover,.o.on{background:var(--sel);--dim:var(--mid)}.o .z{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .pq{display:flex;align-items:center;border-bottom:1px solid var(--line)}.pq .btn{margin-left:10px}.pq .btn+input{padding-left:var(--space-2)}#pal input{flex:1;padding:14px 18px;border:0;outline:0;background:none;font-size:1.25rem}#pal .ck{width:12px}#pal .o{padding:var(--space-2) 18px}.o .z.mono{font-size:.95rem}#pal .o .dim{white-space:nowrap}#pal .res{max-height:46vh;padding:6px 0}
@@ -126,7 +128,7 @@ input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:20px
 .start{display:grid;place-content:center;justify-items:center;text-align:center;gap:6px;padding:var(--space-6)}.start h1{font-size:2.1rem;margin:0}.times{display:flex;gap:10px;margin:18px 0;flex-wrap:wrap;justify-content:center}.times button{min-width:9.4rem;padding:14px var(--space-4);border-radius:var(--radius-large);background:var(--raise);box-shadow:0 0 0 .5px var(--line)}.times button:hover{background:var(--ink);color:var(--win)}.times b{display:block;font-size:1.7rem;font-weight:600;letter-spacing:-.02em}
 @media(max-width:1500px){.right .h{display:none}}
 /* The ring stays, because it says how long you can still undo. */
-:where([data-still]) *,:where([data-still]) ::before,:where([data-still]) ::after{animation:none!important;transition:none!important}:where([data-still]) #toast.on circle{animation:run 5s linear forwards!important}
+:where([data-still]) *,:where([data-still]) ::before,:where([data-still]) ::after{animation:none!important;transition:none!important}:where([data-still]) #toast.on circle{animation:run var(--undo,5s) linear forwards!important}
 
 /* rows off screen cost nothing until you scroll to them */
 .f{content-visibility:auto;contain-intrinsic-size:auto 600px}
