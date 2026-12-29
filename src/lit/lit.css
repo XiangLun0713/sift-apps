@@ -1,0 +1,5 @@
+/* It lights and stays lit. Nothing blinks, and with animation off it is the same. */
+kbd[data-lit] {
+  outline: 2px solid currentColor;
+  outline-offset: 2px;
+}

@@ -9,6 +9,7 @@ import { help } from './help';
 import { judgement } from './judgement';
 import { keyboard } from './keyboard';
 import { links, why } from './links/feature';
+import { lit } from './lit';
 import { codeMap } from './map';
 import { market } from './market';
 import { news } from './news';
@@ -66,6 +67,7 @@ export const FEATURES: Feature[] = [
   news,
   help,
   practice,
+  lit,
   report,
   update,
   criticalCode,

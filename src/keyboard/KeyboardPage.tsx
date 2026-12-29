@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react';
 import { Grain } from '../bits';
 import { keyLabel, KEYS, PLAIN, written } from '../keys';
+import { setLitOn, useLitOn } from '../lit/useLit';
 import type { Risk } from '../risk';
 import { Pick, Row, Switch } from '../settingParts';
 import { useSetting } from '../settings';
@@ -26,6 +27,7 @@ export function KeyActions({
   onAll(): void;
 }) {
   const from = presetOf(map);
+  const lights = useLitOn();
   const [undo, setUndo] = useSetting<UndoTime>(...UNDO_SETTING);
   return (
     <>
@@ -43,6 +45,12 @@ export function KeyActions({
         note={`Off, a letter on its own does nothing, so a slip or a spoken word sets nothing off. Everything still has a button or is in ${keyLabel('search')}`}
       >
         <Switch name="Single letter keys" on={letters} onChange={setLetters} />
+      </Row>
+      <Row
+        name="Light the key that helps"
+        note="When you stop for a moment. It never lights one that decides, and goes once you know the key"
+      >
+        <Switch name="Light the key that helps" on={lights} onChange={setLitOn} />
       </Row>
       <Row
         name="Time to undo"
