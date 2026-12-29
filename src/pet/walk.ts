@@ -60,6 +60,8 @@ export type Room = {
   quiet?: boolean;
   /** Another pet walks now, and this one waits for its turn. */
   waits?: boolean;
+  /** It is dark outside. */
+  night?: boolean;
   /** The other pets in this room. */
   others?: readonly Body[];
 };
@@ -115,20 +117,26 @@ const land = (b: Body, ledge: Ledge, room: Room): Body => ({
   by: room.windows?.find((w) => w.id === idOf(ledge.place)),
 });
 
+/** At night it goes to sleep so often before it thinks of anything else, which together is half of the time. */
+const TIRED = 4 / 9;
 /** What to do next. One that stays put only sits and sleeps. */
-function next(b: Body, now: number, stays: boolean, random: () => number, doors: Place[], others: boolean): Body {
+function next(b: Body, now: number, stays: boolean, random: () => number, doors: Place[], room: Room): Body {
+  const others = !!room.others?.length;
   if (b.does === 'land') return doing(b, 'sit', now, b.to ? 0 : 0.7);
   // That jump is over, and what it does now is no stop on the way.
   b = { ...b, to: undefined };
-  const [r, more] = [random(), random()];
-  if (b.does === 'yawn') return doing(b, 'sleep', now, 7 + more * 5);
+  const [dice, more] = [random(), random()];
+  const sleep = (seconds: number) => doing(b, 'sleep', now, room.night ? 30 + more * 30 : seconds);
+  if (b.does === 'yawn') return sleep(7 + more * 5);
   // Now it is the turn of another one.
   if (others && b.does === 'walk') return doing(b, 'sit', now, 2 + more * 3);
-  if (stays) return doing(b, r < 0.6 ? 'sit' : 'sleep', now, 5 + more * 5);
+  if (room.night && dice < TIRED) return sleep(0);
+  const r = room.night ? (dice - TIRED) / (1 - TIRED) : dice;
+  if (stays) return r < 0.6 ? doing(b, 'sit', now, 5 + more * 5) : sleep(5 + more * 5);
   if (doors.length && r < 0.2) return { ...b, aim: doors[Math.floor(more * doors.length)] };
   if (r < 0.6) return doing({ ...b, way: random() < 0.45 ? (-b.way as 1 | -1) : b.way }, 'walk', now, 3 + more * 5);
   if (r < 0.8) return doing(b, 'sit', now, 2 + more * 3);
-  return r < 0.9 ? doing(b, 'wave', now, 1.6) : doing(b, 'sleep', now, 6);
+  return r < 0.9 ? doing(b, 'wave', now, 1.6) : sleep(6);
 }
 
 function fly(b: Body, dt: number, now: number, room: Room): Body {
@@ -275,14 +283,7 @@ function moment(b: Body, dt: number, now: number, room: Room, stays: boolean, ra
     if (hop) return go(there, hop, now, room);
   }
   if (now >= b.until || (still && b.does === 'walk' && (put || !shy))) {
-    const then = next(
-      { ...there, aim: undefined },
-      now,
-      still,
-      random,
-      nextTo(allOf(room), ledge, there.x),
-      !!room.others?.length,
-    );
+    const then = next({ ...there, aim: undefined }, now, still, random, nextTo(allOf(room), ledge, there.x), room);
     return then.does === 'walk' ? stroll(then, PACE, ledge) : then;
   }
   if (b.does !== 'walk') return there;

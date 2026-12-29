@@ -36,6 +36,8 @@ export function usePet({ config, clashes, queue, own, moves, look }: Sift) {
   /** How high you made its room at the foot of a column. */
   const [room, setRoom] = useSetting('pet.room', ROOM);
   const [stays, setStays] = useSetting('pet.stays', false);
+  /** A sky behind it in its window. */
+  const [weather, setWeather] = useSetting('pet.weather', false);
   /** It walks on the desktop and has no window in Sift. */
   const [out, setOut] = useSetting('pet.out', false);
   const [everywhere, setEverywhere] = useSetting('pet.everywhere', true);
@@ -236,6 +238,10 @@ export function usePet({ config, clashes, queue, own, moves, look }: Sift) {
     setStays,
     sound,
     setSound,
+    weather,
+    setWeather,
+    /** The time, each minute. */
+    time: queue.now,
     levels,
     setLevel: (kind: Kind, level: Level) => setLevels((o) => ({ ...o, [kind]: level })),
     pets,
