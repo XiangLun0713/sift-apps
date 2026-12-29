@@ -121,7 +121,7 @@ export function Help({ sift, features, keys, onClose }: Props) {
             {card && <CardView key={card.id} card={cardOf(card.id)!} way={way ?? null} onCard={show} />}
           </div>
           <footer>
-            <button type="button" className="btn sm" onClick={() => show(nextTip(CARDS).id)}>
+            <button type="button" className="btn sm" onClick={() => show(nextTip(CARDS, sift.config).id)}>
               Something I haven't tried
             </button>
           </footer>

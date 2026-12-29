@@ -11,7 +11,7 @@ import './home.css';
 /** One PR to start with, and three places that never move. It follows your list and not the clock, and it keeps no score. */
 export function Home({ sift }: { sift: Sift }) {
   const { queue, home, moves, news, sheet } = sift;
-  const [tip] = useState(() => nextTip(CARDS));
+  const [tip] = useState(() => nextTip(CARDS, sift.config));
   const { items, mine, doneNow, now, status } = queue;
   const { first } = home;
   const away = !!status?.problem && !status.syncing;
