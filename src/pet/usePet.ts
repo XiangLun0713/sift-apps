@@ -4,17 +4,21 @@ import type { Sift } from '../app/useSift';
 import { minutes } from '../focus';
 import { ACTIVE, groupOf, sortItems } from '../groups';
 import { called, type Pr } from '../model';
+import { keep } from '../same';
 import { useSetting } from '../settings';
 import { pageOf } from '../shell/slots';
 import { isQuiet } from '../times/times';
 import { clashesNow, newClashes, ownNow, pairsOf, type Report, reviewsNow, teller } from './jobs';
-import { type Kind, type Level, type News, newsOf, type Standing, standing } from './news';
+import { type Kind, type Level, type News, newsSince, type Standing } from './news';
+import { chime } from './sound';
 import { useDesk } from './useDesk';
 import { useMarketed } from './useMarketed';
 import { usePets } from './usePets';
 
 export const PLACES = { list: 'List', brief: 'Brief', code: 'Code', float: 'Floating' };
 export type Place = keyof typeof PLACES;
+/** How high its room is, until you make it higher. */
+export const ROOM = 88;
 export type Spot = { place: Place; x: number | null; y: number | null };
 /** `by` is which of the pets says it. There is one of these, so never two speak at a time. */
 type Said = { text: string; pr?: PrRef; key?: string; by: number };
@@ -29,6 +33,8 @@ export function usePet({ config, clashes, queue, own, moves, look }: Sift) {
   const loaded = !!queue.queue?.queue;
   const [shown, setShown] = useSetting('pet', false);
   const [spot, setSpot] = useSetting<Spot>('pet.spot', { place: 'list', x: null, y: null });
+  /** How high you made its room at the foot of a column. */
+  const [room, setRoom] = useSetting('pet.room', ROOM);
   const [stays, setStays] = useSetting('pet.stays', false);
   /** A sky behind it in its window. */
   const [weather, setWeather] = useSetting('pet.weather', false);
@@ -36,6 +42,7 @@ export function usePet({ config, clashes, queue, own, moves, look }: Sift) {
   const [out, setOut] = useSetting('pet.out', false);
   const [everywhere, setEverywhere] = useSetting('pet.everywhere', true);
   const [windows, setWindows] = useSetting('pet.windows', true);
+  const [sound, setSound] = useSetting('pet.sound', false);
   const [levels, setLevels] = useSetting<Record<Kind, Level>>('pet.levels', {
     review: 'speak',
     mine: 'speak',
@@ -60,6 +67,12 @@ export function usePet({ config, clashes, queue, own, moves, look }: Sift) {
   // eslint-disable-next-line react-hooks/exhaustive-effect-dependencies -- only when the row is another one
   useEffect(() => setSaid((o) => (o?.by ? null : o)), [row]);
 
+  /** It speaks up by itself. What you ask it is answered without a sound. */
+  const speakUp = (s: Omit<Said, 'by'>, by?: number) => {
+    say(s, by);
+    if (sound) chime();
+  };
+
   const everyPr = useMemo(() => [...items, ...mine].flatMap((i) => i.prs), [items, mine]);
   const refTo = (key: string) => {
     const pr = everyPr.find((p) => p.key === key);
@@ -78,21 +91,24 @@ export function usePet({ config, clashes, queue, own, moves, look }: Sift) {
     const rest = news.filter((n) => n !== first);
     const same = (a: News, b: News) => a.key === b.key && a.about === b.about;
     if (rest.length) setCounted((o) => [...rest, ...o.filter((x) => !news.some((n) => same(n, x)))]);
-    if (first) say({ text: first.text, key: first.key, pr: refTo(first.key) }, teller(first.about, jobs));
+    if (first) speakUp({ text: first.text, key: first.key, pr: refTo(first.key) }, teller(first.about, jobs));
   };
-  /** How everything stood the last time it looked. The first look is silent. */
-  const was = useRef<Standing | null>(null);
+  /** How everything stood the last time it looked. */
+  const [stood, setStood] = useSetting<Standing>('pet.stood', {});
+  /** The first look is silent. */
+  const looked = useRef(false);
   const clashed = useRef<ReadonlySet<string> | null>(null);
   useEffect(() => {
     if (!shown || !loaded) {
-      was.current = null;
+      looked.current = false;
       return;
     }
-    const before = was.current;
-    was.current = standing(items, mine);
-    if (!before) return;
     // eslint-disable-next-line react-hooks/exhaustive-effect-dependencies -- only a change in the queue can be news
-    tell(newsOf(before, items, mine, over));
+    const { now, news } = newsSince(stood, items, mine, over);
+    setStood((old) => keep(old, now));
+    const silent = !looked.current;
+    looked.current = true;
+    if (!silent) tell(news);
     // eslint-disable-next-line react-hooks/exhaustive-deps -- the same
   }, [items, mine, shown, loaded]);
   const paired = pairs.map((p) => p.key).join();
@@ -210,6 +226,8 @@ export function usePet({ config, clashes, queue, own, moves, look }: Sift) {
     flip,
     spot,
     setSpot,
+    room,
+    setRoom,
     out,
     goOut,
     everywhere,
@@ -218,6 +236,8 @@ export function usePet({ config, clashes, queue, own, moves, look }: Sift) {
     setWindows,
     stays,
     setStays,
+    sound,
+    setSound,
     weather,
     setWeather,
     /** The time, each minute. */
@@ -233,7 +253,7 @@ export function usePet({ config, clashes, queue, own, moves, look }: Sift) {
     askFirst,
     askNews: () => askNews(),
     askApprove: () => say({ text: 'No. That one is always yours.' }),
-    tryNews: () => say({ text: 'kim needs your review of demo #7. This one is made up.' }),
+    tryNews: () => speakUp({ text: 'kim needs your review of demo #7. This one is made up.' }),
     open,
   };
 }

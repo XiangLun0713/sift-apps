@@ -46,7 +46,11 @@ export function PetPage({ sift, own }: { sift: Sift; own: PetState }) {
             onPick={(v) => own.setWindows(v === 'windows')}
           />
         </Row>
-        <Row name="Its window" note="Or drag it by its name. It floats where a column has no room" wide>
+        <Row
+          name="Its window"
+          note="Or drag it by its name, and its upper edge for more room. It floats where a column has no room"
+          wide
+        >
           <Pick value={own.spot.place} names={PLACES} onPick={(place) => own.setSpot({ place, x: null, y: null })} />
         </Row>
         <Row name="Show weather" note="In its window. It is made up, and the sun follows your time zone">

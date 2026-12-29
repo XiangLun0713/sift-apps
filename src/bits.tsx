@@ -44,6 +44,7 @@ export const Words = ({ children }: { children: string }) => (
 export const Still = ({ name, children }: { name: string; children: ReactNode }) => (
   <details className="still">
     <summary tabIndex={-1}>
+      <Chevron />
       {name}
       <span>{children}</span>
     </summary>

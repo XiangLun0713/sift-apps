@@ -73,6 +73,22 @@ test('a review of the present code says so, also where you ask Claude for a draf
   await page.keyboard.press('Escape');
 });
 
+test('the line about that review stays while Claude drafts, so Approve does not move', async ({ sift }) => {
+  await start(sift, {
+    pr: { latestReviews: review(HEAD) },
+    also: (w) => {
+      w.slow.draft_review = 600_000;
+    },
+  });
+  const approve = sift.actions.getByRole('button', { name: 'Approve' });
+  await expect(line(sift)).toBeVisible();
+  const before = await approve.boundingBox();
+  await sift.press('d');
+  await expect(sift.actions).toContainText('Drafting with Claude');
+  await expect(line(sift)).toBeVisible();
+  expect(await approve.boundingBox()).toEqual(before);
+});
+
 test('a review of older code says how far back, and is no reason to skip a draft', async ({ sift }) => {
   await start(sift, {
     pr: { latestReviews: review(NEXT_HEAD), reviewThreads: { nodes: [asks('T1', 2), asks('T2', 3, true)] } },

@@ -116,23 +116,85 @@ test('when the terminal goes away while you type, the rest of your words are no 
   await expect(sift.dialog('Search')).toHaveCount(1);
 });
 
-test('⌘K and the number of its panel go there too, and say so while it is off', async ({ sift, page }) => {
+/** What the page of the terminal passes on, and Rust when the terminal went away with the keyboard in it. */
+const says = (page: Page, what: 'fold' | 'gone' | 'there') =>
+  page.evaluate((w) => window.__fake.fire('terminal', w), what);
+
+test('⌘J in the terminal folds it away, and ⌘J in Sift puts you back in it', async ({ sift, page }) => {
+  await opened(sift, page);
+  await says(page, 'fold');
+  await expect(box(page)).toBeHidden();
+  await expect.poll(async () => (await stood(sift))?.at).toBeNull();
+  await says(page, 'gone');
+  // You asked for it, so the next key is one of Sift at once.
+  await sift.press('Meta+k');
+  await expect(sift.dialog('Search')).toHaveCount(1);
+  await sift.press('Escape');
+  await page.clock.runFor(300);
+  await sift.press('Meta+j');
+  await expect(box(page)).toBeVisible();
+  await expect.poll(() => asked(sift)).toEqual([true, true]);
+  // Until the keyboard is there, what you type is not for Sift.
+  await sift.press('c');
+  await expect(page.locator('textarea')).toHaveCount(0);
+  await says(page, 'there');
+  // From Sift itself ⌘J still only folds and unfolds.
+  await sift.press('Meta+j');
+  await expect(box(page)).toBeHidden();
+  await sift.press('Meta+j');
+  await expect(box(page)).toBeVisible();
+  await shows(sift, true);
+  expect(await asked(sift)).toEqual([true, true]);
+});
+
+test('a quick second ⌘J puts you back too, so what you type next is no key of Sift', async ({ sift, page }) => {
+  await opened(sift, page);
+  await says(page, 'fold');
+  await expect(box(page)).toBeHidden();
+  await says(page, 'gone');
+  await page.clock.runFor(50);
+  await sift.press('Meta+j');
+  await expect(box(page)).toBeVisible();
+  await expect.poll(() => asked(sift)).toEqual([true, true]);
+  await sift.press('c');
+  await expect(page.locator('textarea')).toHaveCount(0);
+  // Or it comes while the terminal still has the keyboard.
+  await says(page, 'there');
+  await says(page, 'fold');
+  await expect(box(page)).toBeHidden();
+  await says(page, 'fold');
+  await expect(box(page)).toBeVisible();
+  await expect.poll(() => asked(sift)).toEqual([true, true, true]);
+  await sift.press('c');
+  await expect(page.locator('textarea')).toHaveCount(0);
+});
+
+test('where the terminal stands on a side, ⌘J in it folds the bottom and you stay in the shell', async ({
+  sift,
+  page,
+}) => {
+  await opened(sift, page);
+  await sift.choose('Terminal', 'Right');
+  await sift.choose('Comments', 'Bottom');
+  await expect(sift.in('bottom')).toBeVisible();
+  await says(page, 'fold');
+  await expect(sift.panel('panels/comments')).toBeHidden();
+  await expect(box(page)).toBeVisible();
+  await shows(sift, true);
+  // It goes away later for another reason, so the rest of your words are no keys of Sift.
+  await page.clock.runFor(300);
+  await says(page, 'gone');
+  await sift.press('c');
+  await expect(page.locator('textarea')).toHaveCount(0);
+});
+
+test('⌘K goes there too', async ({ sift }) => {
   await sift.open(withTerminal);
   await sift.pick('Tidy the docs');
   await sift.press('Meta+k');
   await sift.type('go to terminal');
   await sift.press('Enter');
   await expect.poll(() => asked(sift)).toEqual([true]);
-  await page.evaluate(() => window.__fake.fire('terminal', 'there'));
-  await sift.press('4');
-  await expect.poll(() => asked(sift)).toEqual([true, true]);
-  await page.evaluate(() => window.__fake.fire('terminal', 'there'));
-  await sift.settings('Terminal');
-  await sift.brief.getByRole('checkbox', { name: 'Terminal' }).click();
-  await sift.press('Escape');
-  await sift.press('4');
-  await expect(sift.toast).toContainText('Terminal is turned off');
-  expect(await asked(sift)).toEqual([true, true]);
 });
 
 test('without a place it is one line in the brief, which opens it', async ({ sift, page }) => {

@@ -73,7 +73,7 @@ type Props = {
   id?: string;
   children?: ReactNode;
 };
-const ASKS: Record<Job, string> = {
+export const ASKS: Record<Job, string> = {
   all: 'what to do first',
   reviews: 'which reviews wait',
   own: 'what your PRs need',

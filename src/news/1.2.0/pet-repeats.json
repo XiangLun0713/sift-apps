@@ -1,0 +1,5 @@
+{
+  "kind": "fixed",
+  "what": "The pet tells you the same thing about a PR once, and again only when that PR has changed.",
+  "where": "Settings, Pet"
+}

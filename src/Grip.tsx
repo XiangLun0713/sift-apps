@@ -2,8 +2,8 @@ import type { CSSProperties } from 'react';
 
 type Props = {
   place: string;
-  /** What it is measured in, and where it is there. */
-  area: string;
+  /** What it is measured in, when that is a part of the window, and where it is there. */
+  area?: string;
   at: CSSProperties;
   name: string;
   size: number;
@@ -53,6 +53,8 @@ export const Grip = ({ place, area, at, name, size, seen, min, max, flip, by = 1
         const grip = e.currentTarget;
         const from = low ? e.clientY : e.clientX;
         const now = seen();
+        // Or the drag would also select the text it goes past.
+        e.preventDefault();
         grip.setPointerCapture(e.pointerId);
         grip.classList.add('on');
         const move = (m: PointerEvent) => to(now + (((low ? m.clientY : m.clientX) - from) * way) / by);

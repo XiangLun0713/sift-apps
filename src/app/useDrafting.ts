@@ -10,15 +10,8 @@ import type { QueueState } from './useQueue';
 import type { Review } from './useReview';
 import type { Rows } from './useRows';
 
-/** How far along each step of a draft is. The two reads take nearly all of the time. */
-const STEPS: Record<string, number> = {
-  'Getting the code': 0.06,
-  'Reading the code': 0.14,
-  'Checking each finding': 0.6,
-  'Writing in your tone': 0.92,
-  'Getting the new code': 0.1,
-  'Checking your draft again': 0.3,
-};
+/** `again` when it checks a draft against new code, and not when it writes one. */
+export type Work = { step: string; again: boolean };
 export type Drafting = ReturnType<typeof useDrafting>;
 /** Reviews that Claude drafts in the background, so you can go on with other PRs. */
 export function useDrafting(
@@ -30,19 +23,20 @@ export function useDrafting(
   { say, setProblem }: Notices,
 ) {
   /** PRs that Claude is drafting right now, with the step it is on. */
-  const [drafting, setDrafting] = useState<Record<string, string>>({});
+  const [drafting, setDrafting] = useState<Record<string, Work>>({});
   useEffect(() => {
     const off = listen<{ name: string; step: string }>(
       'drafting',
-      ({ payload: p }) => p && setDrafting((o) => (p.name in o ? { ...o, [p.name]: p.step } : o)),
+      ({ payload: p }) =>
+        p && setDrafting((o) => (o[p.name] ? { ...o, [p.name]: { ...o[p.name]!, step: p.step } } : o)),
     );
     return () => void off.then((f) => f());
   }, []);
   const latest = useRef({ selected, done });
   latest.current = { selected, done };
-  const work = (key: string, job: () => Promise<string>) => {
+  const work = (key: string, again: boolean, job: () => Promise<string>) => {
     setProblem('');
-    setDrafting((o) => ({ ...o, [key]: 'Starting' }));
+    setDrafting((o) => ({ ...o, [key]: { step: 'Starting', again } }));
     job()
       .then(
         (m) => say(latest.current.selected === key ? m : `${called(key)}: ${m}`),
@@ -57,7 +51,7 @@ export function useDrafting(
     const commit = raw.headRefOid;
     if (draft && stale) {
       const asked = toAsk(draft);
-      return work(key, async () => {
+      return work(key, true, async () => {
         const [before, again] = await Promise.all([
           api.filesAt(raw, draft.commit!),
           asked.length
@@ -75,7 +69,7 @@ export function useDrafting(
       });
     }
     if (draft?.claude) return say('This code is already drafted');
-    work(key, async () => {
+    work(key, false, async () => {
       const said = await api.draftReview(raw);
       if (latest.current.done[fileKey(raw)]) return 'drafted, but you have already reviewed it';
       const notes = toNotes(said, now, `note${Date.now().toString(36)}`);
@@ -95,6 +89,5 @@ export function useDrafting(
         : 'Claude found nothing to raise';
     });
   };
-  const step = pr && drafting[pr.key];
-  return { drafting, step, far: (step && STEPS[step]) || 0.02, startDraft };
+  return { drafting, now: pr && drafting[pr.key], startDraft };
 }

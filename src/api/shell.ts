@@ -21,7 +21,7 @@ export type Look = { dark: boolean; code: number; text: number };
 export type ShellNews = { kind: 'now'; shows: boolean; look: Look; here: Here | null } | { kind: 'ended'; id: number };
 /** `author` is who wrote the code in the folder, when it has the branch of a PR that is not yours. `known` is whether Sift knows that. */
 export type Started = ShellPlace & { id: number; repo: string; author: string | null; known: boolean };
-export type Pass = 'back' | 'search' | 'settings';
+export type Pass = 'back' | 'search' | 'settings' | 'fold';
 type Size = { cols: number; rows: number };
 
 const to = <T>(hear: (said: T) => void) => {

@@ -4,8 +4,7 @@ import { Comments } from './Comments';
 import { enter, follow } from './follow';
 import { isCore, LAYOUT_IDS, PLACES, PRESETS, type Way, WAYS } from './layouts';
 import { hiddenIn, LayoutButton, LayoutSheet } from './LayoutSheet';
-import { FOLDS, numberOf } from './numbers';
-import { choicesOf, SIDES } from './PanelMenu';
+import { choicesOf, FOLDS, SIDES } from './PanelMenu';
 import { hasPictures, Pictures } from './Pictures';
 import { useMarketed } from './useMarketed';
 import { useWriting } from './useWriting';
@@ -62,7 +61,6 @@ export const panels = feature({
         .map(({ id, name }) => ({
           name: `Go to ${name}`,
           group: 'go' as const,
-          key: numberOf(layout.mine, id),
           also: 'panel',
           run: () => enter(sift, id),
         })),

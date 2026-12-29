@@ -9,6 +9,7 @@ import { HoldButton } from '../shell/HoldButton';
 import { type Verdict, written } from '../talk';
 import type { Features } from './useFeatures';
 import type { Sift } from './useSift';
+import './act.css';
 
 type Props = { sift: Sift; features: Features; start: Arranged['bar'] };
 /** What you can do now, always in the same place at the foot of the window, whatever the layout. */
@@ -37,18 +38,18 @@ export function ActionBar({ sift, features, start }: Props) {
           Reopen <Key id="merge" />
         </button>
       )}
-      {drafting.step && (
-        <div className="prog" style={{ '--v': drafting.far } as React.CSSProperties}>
-          <span>{drafting.step}</span>
-          <i />
-        </div>
-      )}
       {writes && !draft && <Decide sift={sift} />}
-      {writes && draft && stale && !drafting.step && (
+      {writes && draft && stale && (
         <>
           <span className="mid">The author pushed after this draft.</span>
           <span className="sp" />
-          <button type="button" className="btn main" onClick={drafting.startDraft}>
+          <button
+            type="button"
+            className={drafting.now ? 'btn' : 'btn main'}
+            title={drafting.now?.step}
+            aria-disabled={drafting.now ? true : undefined}
+            onClick={drafting.startDraft}
+          >
             Check it again <Key id="draft" />
           </button>
         </>
@@ -119,10 +120,9 @@ function OwnActions({ sift: { own, calm }, pr }: { sift: Sift; pr: Pr }) {
 function Decide({ sift }: { sift: Sift }) {
   const { claude, config, review, answers, drafting, layout, rows, calm } = sift;
   const open = answers.left.length;
-  const asks = claude.ai && !drafting.step;
   return (
     <>
-      {asks && rows.pr && reviewedNow(rows.pr.raw, config.service) && (
+      {claude.ai && rows.pr && reviewedNow(rows.pr.raw, config.service) && (
         <span className="mid already">{nameOf(config.service)} already reviewed this version.</span>
       )}
       {open && calm.all ? (
@@ -140,14 +140,16 @@ function Decide({ sift }: { sift: Sift }) {
           Approve <Key id="approve" />
         </HoldButton>
       )}
-      {asks && calm.has('draft') && (
+      {(claude.ai || drafting.now) && calm.has('draft') && (
         <button
           type="button"
-          className="btn"
-          title="Claude reads the code and drafts comments. You decide which ones to post."
+          className="btn drafts"
+          title={drafting.now?.step ?? 'Claude reads the code and drafts comments. You decide which ones to post.'}
+          aria-disabled={drafting.now ? true : undefined}
           onClick={drafting.startDraft}
         >
           <span>Draft{!open && <span className="roomy"> review</span>} with Claude</span> <Key id="draft" />
+          {drafting.now && <span className="on">Drafting with Claude</span>}
         </button>
       )}
       <button type="button" className="btn" onClick={() => review.add(null, 0, 'RIGHT')}>

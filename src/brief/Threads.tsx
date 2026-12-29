@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { Chevron } from '../bits';
 import type { RawPr } from '../model';
 import { ReplyBox, useTalk } from '../talk';
 
@@ -60,6 +61,7 @@ export function AllThreads({ threads, mine, onThread }: Go & { threads: Thread[]
   return (
     <details>
       <summary>
+        <Chevron />
         Threads on lines
         <span>
           {open ? `${open} open of ` : ''}

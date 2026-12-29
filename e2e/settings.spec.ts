@@ -99,6 +99,7 @@ const FINDS = {
     ['its window', 'Its window'],
     ['rain', 'Show weather'],
     ['movement', 'Movement'],
+    ['mute', 'Sound'],
   ],
   Links: [
     ['other apps', 'Open PR links from other apps here'],
