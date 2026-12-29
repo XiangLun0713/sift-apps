@@ -22,12 +22,12 @@ const footAt = (x: number, y: number) =>
     return r && x > r.left && x < r.right && y < r.bottom && y > r.bottom - r.height * 0.35;
   });
 
-/** What the pet says, in a place that keeps its size, with the PR it is about. */
+/** What the pet says, in a place that keeps its size, with the PR it is about. Else what a press on it does. */
 export function Talk({ own }: { own: PetState }) {
-  const { said } = own;
+  const { said, count } = own;
   return (
     <div className="pettalk">
-      <output>{said?.text ?? 'Ask me something, or just watch.'}</output>
+      <output>{said?.text ?? `Press me to hear what ${count ? 'changed' : 'to do first'}.`}</output>
       {said?.pr && (
         <button type="button" onClick={() => own.open(said.pr!)}>
           Open it

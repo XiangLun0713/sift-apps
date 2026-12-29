@@ -39,7 +39,7 @@ test('there is no pet until you ask for one, and it is there again after a resta
   await expect(sift.brief.locator('h1')).toBeVisible();
   await expect(pet(sift)).toHaveCount(0);
   await sift.press('p');
-  await expect(says(sift)).toHaveText('Ask me something, or just watch.');
+  await expect(says(sift)).toHaveText('Press me to hear what to do first.');
   await page.reload();
   await expect(body(sift)).toBeVisible();
   await sift.press('p');
@@ -69,7 +69,7 @@ test('asked what to do first, it names a PR and opens it, with the keyboard alon
   await pet(sift).getByRole('button', { name: 'Open it' }).focus();
   await sift.press('Enter');
   await expect(sift.brief.locator('.meta').first()).toContainText(`#${n}`);
-  await expect(says(sift)).toHaveText('Ask me something, or just watch.');
+  await expect(says(sift)).toHaveText('Press me to hear what to do first.');
 });
 
 test('it speaks when someone needs you, and what it said goes once you have decided', async ({ sift }) => {
@@ -79,7 +79,7 @@ test('it speaks when someone needs you, and what it said goes once you have deci
   await expect(says(sift)).toHaveText('kim needs your review of web #31.');
   await sift.pick('Rename a label');
   await sift.press('a');
-  await expect(says(sift)).toHaveText('Ask me something, or just watch.');
+  await expect(says(sift)).toHaveText('Press me to hear what to do first.');
   await sift.news(failing);
   await expect(says(sift)).toHaveText('Your web #22: fix the failed checks.');
 });
@@ -96,7 +96,7 @@ test('news can be a number on the pet, or nothing at all', async ({ sift, page }
   await sift.news(failing);
   await sift.news(lessRisk);
   await expect(body(sift).locator('b')).toHaveText('1');
-  await expect(says(sift)).toHaveText('Ask me something, or just watch.');
+  await expect(says(sift)).toHaveText('Press me to hear what changed.');
   await pet(sift).getByRole('button', { name: 'What changed?' }).click();
   await expect(says(sift)).toHaveText('kim needs your review of web #31.');
   await expect(body(sift).locator('b')).toHaveCount(0);
@@ -214,7 +214,7 @@ test('it walks inside its room, and can be picked up and thrown', async ({ sift,
   await page.clock.runFor(2_000);
   await expect(pet(sift).locator('.pet')).not.toHaveAttribute('data-does', /held|air/);
   // Picking it up was no question.
-  await expect(says(sift)).toHaveText('Ask me something, or just watch.');
+  await expect(says(sift)).toHaveText('Press me to hear what to do first.');
 });
 
 test('with less motion it stands still, and still speaks', async ({ sift, page }) => {
@@ -305,7 +305,7 @@ test('stroked it is happy, and that is no question', async ({ sift, page }) => {
   await page.clock.pauseAt(new Date('2026-01-07T10:00:00Z'));
   await rub(sift);
   await expect(pet(sift).locator('.pet')).toHaveAttribute('data-does', 'happy');
-  await expect(says(sift)).toHaveText('Ask me something, or just watch.');
+  await expect(says(sift)).toHaveText('Press me to hear what to do first.');
   await page.clock.runFor(3_000);
   // It may yawn first.
   await page.clock.resume();
