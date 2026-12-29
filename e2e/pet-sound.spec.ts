@@ -37,7 +37,8 @@ test('it is silent until you turn its sound on', async ({ sift }) => {
 test('it makes its sound once when it has news, and never for an answer', async ({ sift, page }) => {
   await show(sift);
   await sound(sift).check();
-  await page.getByRole('button', { name: 'What first?' }).click();
+  await page.getByRole('button', { name: /^Ask \w+ what / }).focus();
+  await sift.press('Enter');
   await expect(says(sift)).toContainText('Start with');
   expect(await played(sift)).toEqual([]);
   await sift.news(asked);
