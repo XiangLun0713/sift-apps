@@ -71,6 +71,11 @@ test('words about them, whether they are there, and what is made from them say n
     expect([line, says(`+${line}`)]).toEqual([line, []]);
 });
 
+test('a log is found however far in it stands', () => {
+  for (const space of ['', '  ', '\t\t'])
+    expect(says(`+${space}log.info(user.email);`)).toEqual(['Sends email to a log']);
+});
+
 test('a call that goes on over more lines is read as one', () => {
   expect(says('+logger.info({', '+  id: user.id,', '+  email: user.email,', '+});')).toEqual(['Sends email to a log']);
   // The body of a function is not what it was called with.

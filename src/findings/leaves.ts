@@ -24,7 +24,7 @@ const WAYS: Way[] = [
     loud: true,
   },
   {
-    by: /(?:^|[^\w])(?:analytics|amplitude|posthog|mixpanel|segment|gtag)\b.*\(|(?:^|[^\w])(?:track|identify|logEvent)\(|\.capture\(/,
+    by: /(?:^|[^\w])(?:analytics|amplitude|posthog|mixpanel|segment|gtag)\b[^(]*\(|(?:^|[^\w])(?:track|identify|logEvent)\(|\.capture\(/,
     says: 'to analytics',
     of: [...PERSONAL, ...SECRET],
     loud: true,
@@ -54,7 +54,7 @@ export function namesIn(text: string): string[] {
     })
     .replace(/(?:\/\/|#\s).*$/, '')
     // Only whether it is there, or something made from it, such as `mask(email)`.
-    .replace(/!!?[\w$.?]+|(?<=[(,=:\s][\w$.]*)\b\w+\(\s*[\w$.?]+\s*\)/g, ' ');
+    .replace(/!!?[\w$.?]+|(?<=(?:^|[(,=:\s])[\w$.]*)\b\w+\(\s*[\w$.?]+\s*\)/g, ' ');
   return [...code.matchAll(/[\p{L}_$][\p{L}\p{N}_$]*/gu)].map((m) => m[0]);
 }
 const snake = (name: string) =>
@@ -68,7 +68,7 @@ export function leaves(text: string): { says: string; loud: boolean } | null {
   for (const { by, says, of, loud } of WAYS) {
     const at = by.exec(text);
     if (!at) continue;
-    const names = namesIn(text.slice(at.index)).map(snake);
+    const names = namesIn(text.slice(at.index + at[0].length)).map(snake);
     const what = [...new Set(of.filter(([is]) => names.some((n) => is.test(n))).map(([, word]) => word))];
     if (what.length) return { says: `Sends ${what.join(' and ')} ${says}`, loud };
   }
