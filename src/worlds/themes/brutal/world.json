@@ -1,0 +1,148 @@
+{
+  "id": "brutal",
+  "name": "Brutal",
+  "looks": {
+    "light": {
+      "name": "Brutal light",
+      "for": "light",
+      "colours": {
+        "win": "#e3e4e0",
+        "side": "#d7d8d3",
+        "src": "#f5f5f2",
+        "raise": "#f5f5f2",
+        "ink": "#0c0c0c",
+        "mid": "#383936",
+        "dim": "#434441",
+        "low": "#00542c",
+        "med": "#6b3e00",
+        "high": "#930b01",
+        "line": "#0c0c0c66",
+        "hair": "#0c0c0c40",
+        "hover": "#0c0c0c14",
+        "sel": "#0c0c0c1f",
+        "key": "#0c0c0c1c",
+        "veil": "#0c0c0c99",
+        "news": "#d7d7d7f0",
+        "addbg": "#dbe9dc",
+        "delbg": "#f0dbd6",
+        "addn": "#badbc1",
+        "deln": "#f2c5bc",
+        "addmark": "#9ccfa6",
+        "delmark": "#e3a99d",
+        "kw": "#0c0c0c",
+        "str": "#434441",
+        "com": "#565753",
+        "num": "#0c0c0c",
+        "found": "#c4c5c0",
+        "foundink": "#0c0c0c",
+        "foundnow": "#0c0c0c",
+        "foundnowink": "#f5f5f2"
+      },
+      "corners": [0, 0, 0],
+      "fonts": {
+        "text": "system",
+        "claude": "charter",
+        "code": "menlo"
+      },
+      "back": {
+        "gradient": {
+          "colours": ["#ffffff", "#5a5b57"],
+          "angle": 180
+        }
+      },
+      "shine": 8,
+      "room": 110
+    },
+    "dark": {
+      "name": "Brutal dark",
+      "for": "dark",
+      "colours": {
+        "win": "#1c1c1b",
+        "side": "#30312f",
+        "src": "#0c0c0c",
+        "raise": "#373836",
+        "ink": "#e2e3df",
+        "mid": "#d0d1cc",
+        "dim": "#b8b9b4",
+        "low": "#2fd08a",
+        "med": "#ffb300",
+        "high": "#ff9f8e",
+        "line": "#d9dad666",
+        "hair": "#d9dad630",
+        "hover": "#d9dad612",
+        "sel": "#d9dad61f",
+        "key": "#d9dad61f",
+        "veil": "#000000a0",
+        "news": "#383937f0",
+        "addbg": "#14261a",
+        "delbg": "#331a16",
+        "addn": "#25452e",
+        "deln": "#5a2f27",
+        "addmark": "#2f5b3c",
+        "delmark": "#74372d",
+        "kw": "#f5f5f2",
+        "str": "#b4b5b0",
+        "com": "#a3a49f",
+        "num": "#f5f5f2",
+        "found": "#434441",
+        "foundink": "#f5f5f2",
+        "foundnow": "#d9dad6",
+        "foundnowink": "#0c0c0c"
+      },
+      "corners": [0, 0, 0],
+      "fonts": {
+        "text": "system",
+        "claude": "charter",
+        "code": "menlo"
+      },
+      "back": {
+        "gradient": {
+          "colours": ["#6d6e69", "#0c0c0c"],
+          "angle": 180
+        }
+      },
+      "shine": 5,
+      "room": 110
+    }
+  },
+  "parts": {
+    "list": "light",
+    "brief": "light",
+    "code": "light"
+  },
+  "fonts": {
+    "title": "archivo",
+    "text": "archivo",
+    "claude": "newsreader",
+    "code": "chivomono"
+  },
+  "title": {
+    "size": 1.35,
+    "weight": 850,
+    "width": 112
+  },
+  "calm": 0.25,
+  "picture": false,
+  "signs": {
+    "waiting": ["M1 0h6v13H1zM9 3h6v13H9z"],
+    "high": ["M0 0h16v16H0z"],
+    "medium": ["M0 0h16v16H0zM2 2h12v6H2z"],
+    "low": ["M0 0h16v16H0zM2 2h12v10H2z"],
+    "question": ["M2 0h12v8h-4v3H6V5h4V3H2zM6 13h4v3H6z"],
+    "draft": ["M10.5 0L16 5.5 6.9 14.6 1.4 9.1zM0 10.5L5.5 16H0z"],
+    "approve": ["M0 8l3-3 3.3 3.3L8 6.6l3 3L6.3 14.3zM9.4 5.2L13 1.6l3 3-3.6 3.6z"],
+    "undo": ["M0 6l6-6v12zM8 4h8v12h-4V8H8z"],
+    "merge": ["M1 0h4v16H1zM11 0h4v11H7V7h4z"],
+    "empty": ["M0 12h7v4H0zM9 12h7v4H9z"],
+    "sync": ["M0 9V1.5h9V0l3.5 3.5L9 7V5.5H4V9zM16 7v7.5H7V16l-3.5-3.5L7 9v1.5h5V7z"],
+    "focus": ["M0 0h6v3H3v10h3v3H0zM16 0h-6v3h3v10h-3v3h6zM5 5h6v6H5z"],
+    "idea": ["M1 0h14v8h-3v3H4V8H1zM4 2v4h2V4h3V2zM4 13h8v3H4z"],
+    "stack": ["M4 0h12v4H4zM2 6h12v4H2zM0 12h12v4H0z"],
+    "gear": ["M1 1h3v1h2V0h4v2h2V1h3v3h-1v2h2v4h-2v2h1v3h-3v-3H4v3H1v-3h1v-2H0V6h2V4H1zM6 6v4h4V6zM6 14h4v2H6z"],
+    "help": ["M0 0h16v16H0zM4 2v2h5v2H7v4h2V8h3V2zM7 11v2h2v-2z"],
+    "layout": ["M0 0h4v16H0zM6 0h10v9H6zM6 11h10v5H6z"],
+    "pet": ["M1 0h4v3h6V0h4v16h-4v-2H5v2H1zM4 6v3h2V6zM10 6v3h2V6z"],
+    "search": ["M0 0h10v10H0zM3 3v4h4V3zM9.9 12.9l3-3L16 13v3h-3z"],
+    "more": ["M0 6h4v4H0zM6 6h4v4H6zM12 6h4v4h-4z"]
+  }
+}

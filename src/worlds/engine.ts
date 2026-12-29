@@ -1,7 +1,6 @@
 import { MOST_HELD, wrap } from './shader';
 import type { Moves } from './store';
 
-type Moving = Exclude<Moves, 'off'>;
 export type Held = {
   rect: [number, number, number, number];
   tone: [number, number, number, number];
@@ -25,7 +24,7 @@ export class Engine {
   frame = 0;
   drawn = 0;
   scale = 0.75;
-  moves: Moving = 'answers';
+  moves: Moves = 'answers';
   size = [1, 1];
   still = [1, 1];
   at = [-999, -999];
@@ -45,7 +44,7 @@ export class Engine {
     gl.enableVertexAttribArray(0);
     gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
   }
-  async wear(scene: string, picture: string) {
+  async wear(scene: string, picture: string | null) {
     const { gl } = this;
     const make = (kind: number, text: string) => {
       const s = gl.createShader(kind)!;
@@ -65,11 +64,14 @@ export class Engine {
     gl.bindTexture(gl.TEXTURE_2D, tex);
     // The page may not fetch, but it may show a picture of its own.
     const image = new Image();
-    image.src = picture;
-    await image.decode();
+    if (picture) {
+      image.src = picture;
+      await image.decode();
+    }
     if (gl.isContextLost()) return;
-    const still = [image.naturalWidth, image.naturalHeight];
-    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, image);
+    const still = [image.naturalWidth || 1, image.naturalHeight || 1];
+    if (picture) gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, image);
+    else gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(4));
     gl.generateMipmap(gl.TEXTURE_2D);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);

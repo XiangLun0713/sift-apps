@@ -1,0 +1,42 @@
+{
+  "hold": {
+    "lift": 0,
+    "scale": 1,
+    "turn": 0,
+    "under": "glow",
+    "colour": "#00000022"
+  },
+  "leave": {
+    "cut": "letters",
+    "way": "wind",
+    "ms": 1100,
+    "back": "#fbfaf8",
+    "ink": "#40403f",
+    "burst": 30,
+    "spin": 20
+  },
+  "title": {
+    "x": 0,
+    "y": 4,
+    "turn": 0,
+    "scale": 1,
+    "ms": 260,
+    "curve": "float"
+  },
+  "sheet": {
+    "x": 0,
+    "y": 8,
+    "turn": 0,
+    "scale": 1,
+    "ms": 260,
+    "curve": "float"
+  },
+  "slip": {
+    "x": 0,
+    "y": 8,
+    "turn": 0,
+    "scale": 1,
+    "ms": 260,
+    "curve": "float"
+  }
+}

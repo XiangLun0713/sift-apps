@@ -33,9 +33,9 @@ export function paintWorld(w: World | null) {
     const values = valuesOf({ ...look, back: undefined, shine: undefined }, solve({ ...look, back: undefined }));
     rules.push(`${WHERE[part]}{${say({ ...values, ...fonts })};color:${colours.ink};color-scheme:${w.parts[part]}}`);
   }
-  const { size, weight } = w.title;
+  const { size, weight, width = 100 } = w.title;
   rules.push(
-    `#brief h1,.tot b{font-family:"${w.id}-title",var(--sans);font-weight:${weight};letter-spacing:0}`,
+    `#brief h1,.tot b{font-family:"${w.id}-title",var(--sans);font-weight:${weight};font-stretch:${width}%;letter-spacing:0}`,
     `#brief h1{font-size:calc(var(--type-title-size) * ${size});line-height:1.12}`,
   );
   sheet.replaceSync(rules.join('\n'));

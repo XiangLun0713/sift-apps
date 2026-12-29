@@ -1,0 +1,62 @@
+{
+  "hold": {
+    "lift": -4,
+    "scale": 1.02,
+    "turn": -1,
+    "under": "shadow",
+    "colour": "#ffba57"
+  },
+  "leave": {
+    "cut": "shards",
+    "way": "floor",
+    "ms": 950,
+    "back": "#4a2416",
+    "ink": "#f5ead2",
+    "weight": {
+      "with": "size",
+      "from": 2400,
+      "to": 5600
+    },
+    "bounce": 0.35,
+    "burst": {
+      "with": "size",
+      "from": 80,
+      "to": 240
+    },
+    "spin": 140,
+    "shake": {
+      "with": "risk",
+      "from": 0,
+      "to": 5
+    },
+    "dust": {
+      "with": "risk",
+      "from": 2,
+      "to": 12
+    }
+  },
+  "title": {
+    "x": 0,
+    "y": 0,
+    "turn": -3,
+    "scale": 0.94,
+    "ms": 220,
+    "curve": "spring"
+  },
+  "sheet": {
+    "x": 0,
+    "y": 30,
+    "turn": 2,
+    "scale": 1,
+    "ms": 240,
+    "curve": "spring"
+  },
+  "slip": {
+    "x": 0,
+    "y": 40,
+    "turn": -3,
+    "scale": 1,
+    "ms": 240,
+    "curve": "spring"
+  }
+}

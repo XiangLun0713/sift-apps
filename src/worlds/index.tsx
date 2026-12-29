@@ -6,6 +6,7 @@ import { solve } from '../themes/solve';
 import { read } from '../tokens/contrast';
 import { Engine, type Held, type Measure } from './engine';
 import { type Part, useMoves, useWorld, type World } from './store';
+import { useBodies } from './useBodies';
 import { keepOf } from './words';
 import './worlds.css';
 
@@ -126,7 +127,7 @@ function Scene({ sift, world }: { sift: Sift; world: World }) {
   const reduced = useMedia('(prefers-reduced-motion: reduce)');
   useEffect(() => {
     if (!engine.current) return;
-    engine.current.moves = reduced || moves === 'off' ? 'still' : moves;
+    engine.current.moves = reduced ? 'still' : moves;
     engine.current.wake(0.4);
   }, [moves, reduced]);
   useEffect(() => {
@@ -135,8 +136,17 @@ function Scene({ sift, world }: { sift: Sift; world: World }) {
     e.holding = hold.on && hold.ms ? { from: performance.now(), ms: hold.ms } : null;
     e.wake(0.6);
   }, [hold.on, hold.ms]);
-  const risk = ['low', 'medium', 'high'].indexOf(rows.pr?.risk ?? '') + 1;
-  const { selected } = rows;
+  const { selected, pr } = rows;
+  const risk = ['low', 'medium', 'high'].indexOf(pr?.risk ?? '') + 1;
+  // What leaves is the PR you were on, so this is kept until everything about it has been said.
+  const about = useRef({ size: 0, risk: 0 });
+  useBodies(sift, world.things, reduced || moves === 'still', () => ({
+    ...about.current,
+    left: queue.count / Math.max(1, queue.count + Object.keys(queue.doneNow).length),
+  }));
+  useEffect(() => {
+    about.current = { size: Math.min(1, Math.log10(1 + (pr?.lines ?? 0)) / 3.5), risk: risk / 3 };
+  }, [pr, risk]);
   const before = useRef(selected);
   useEffect(() => {
     engine.current?.tell(before.current === selected ? { risk } : { picked: 0, risk }, 1.6);
@@ -163,7 +173,7 @@ export const worlds = feature({
       // Someone who never puts one on has nothing asked of the Dock.
       if (!world && !worn.current) return;
       worn.current = !!world;
-      void api.dockIcon(world && (night ? 'golden-night' : 'golden-day')).catch(() => {});
+      void api.dockIcon(world && `${world.id}-${night ? 'night' : 'day'}`).catch(() => {});
     }, [world, night]);
     return world;
   },

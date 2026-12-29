@@ -26,3 +26,24 @@
   margin: calc(-1 * var(--space-half)) 0 0 calc(-1 * var(--space-half));
   color: var(--c, var(--dim));
 }
+/* A ghost in the list's colours. It is over everything, and nothing can press it. */
+.panel.ghost {
+  position: fixed !important;
+  inset: 0 !important;
+  z-index: 40;
+  width: auto !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  border: 0 !important;
+  overflow: visible !important;
+  background: none !important;
+  pointer-events: none;
+}
+/* While one world gives way to another, the old picture lets clicks through. */
+::view-transition {
+  pointer-events: none;
+}
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: 0.7s;
+}

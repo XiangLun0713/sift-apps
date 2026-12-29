@@ -1,5 +1,5 @@
 /**
- * What the theme Golden age costs: `bun scripts/theme-cost.ts` builds Sift with a made-up queue and gives the processor
+ * What a theme that moves costs: `bun scripts/theme-cost.ts golden` builds Sift with a made-up queue and gives the processor
  * and graphics use without it, while it stands still, while it waits for you, and while someone goes through the queue.
  * Only on a Mac. Nothing may cover the window, and the Mac has to be left alone, for two minutes each round. The Sift it
  * builds has a name of its own and never asks GitHub, so yours is left alone.
@@ -12,6 +12,9 @@ import { fakeScript } from '../e2e/fake';
 import { processes, used } from './pet-cost';
 import { story } from './pictures/story';
 import { median } from './speed';
+
+/** By the names of their folders, so that this script needs none of their files. */
+const THEMES = readdirSync(join(import.meta.dir, '../src/worlds/themes')).filter((n) => !n.includes('.'));
 
 /** `less` is the part to take away, so that what is left is the theme alone. */
 export const PARTS = [
@@ -28,22 +31,33 @@ const SETTLES = 7;
 const COUNTS = 11;
 
 /** Runs before Sift, in a block so that none of its names takes the place of the page's own. */
-export const page = `
+export const page = (theme: string) => `
 {
+const THEME = ${JSON.stringify(theme)};
 const PARTS = ${JSON.stringify(PARTS)};
 const { now } = Date;
 const part = () => Math.floor(now() / 1000 / ${PART}) % PARTS.length;
 const { matchMedia } = window;
 window.matchMedia = (q) => matchMedia.call(window, q.includes('reduced-motion') ? 'not all' : q);
 const mine = part();
-localStorage.setItem('sift.golden', JSON.stringify(PARTS[mine].moves));
+localStorage.setItem('sift.world', JSON.stringify(PARTS[mine].moves === 'off' ? 'off' : THEME));
+localStorage.setItem('sift.worldMoves', JSON.stringify(PARTS[mine].moves === 'off' ? 'answers' : PARTS[mine].moves));
 setInterval(() => part() !== mine && location.reload(), 250);
 if (PARTS[mine].works) {
-  let n = 0;
-  setInterval(() => {
-    const key = n++ % 6 < 3 ? 'ArrowDown' : 'ArrowUp';
-    document.body.dispatchEvent(new KeyboardEvent('keydown', { key, code: key, bubbles: true }));
-  }, 1500);
+  const press = (type, key, code = key) =>
+    document.body.dispatchEvent(new KeyboardEvent(type, { key, code, bubbles: true, cancelable: true }));
+  // A row down and back, then one approval that is undone, all with the made-up queue.
+  const ROUND = [
+    [500, () => press('keydown', 'ArrowDown')],
+    [1700, () => press('keydown', 'ArrowUp')],
+    [3000, () => press('keydown', 'a', 'KeyA')],
+    [4300, () => press('keyup', 'a', 'KeyA')],
+    [7000, () => press('keydown', 'z', 'KeyZ')],
+    [7100, () => press('keyup', 'z', 'KeyZ')],
+  ];
+  const work = () => ROUND.forEach(([at, run]) => setTimeout(run, at));
+  work();
+  setInterval(work, 8500);
   setInterval(() => {
     const t = performance.now() / 1000;
     const at = { clientX: innerWidth * (0.3 + 0.2 * Math.sin(t)), clientY: innerHeight * (0.8 + 0.1 * Math.cos(t * 1.3)) };
@@ -54,22 +68,22 @@ if (PARTS[mine].works) {
 `;
 
 /** Sift's own page with the made-up queue. Tauri locks the name its page calls Rust by, so the fake one has another. */
-export async function dress(from: string, to: string) {
+export async function dress(from: string, to: string, theme = 'golden') {
   rmSync(to, { recursive: true, force: true });
   cpSync(from, to, { recursive: true });
   const other = (text: string) => text.replaceAll('__TAURI_INTERNALS__', '__SIFT_FAKE__');
   for (const name of readdirSync(to).filter((f) => /^chunk.*\.js$|^index.*\.js$/.test(f)))
     writeFileSync(join(to, name), other(readFileSync(join(to, name), 'utf8')));
-  writeFileSync(join(to, 'loaded.js'), `${page}\n${other(fakeScript(story()))}`);
+  writeFileSync(join(to, 'loaded.js'), `${page(theme)}\n${other(fakeScript(story()))}`);
   const index = join(to, 'index.html');
   writeFileSync(index, readFileSync(index, 'utf8').replace('<head>', '<head><script src="/loaded.js"></script>'));
 }
 
-async function build() {
+async function build(theme: string) {
   const root = resolve(import.meta.dir, '..');
   const web = join(tmpdir(), 'sift-theme-cost');
   await $`bun scripts/ui.ts build`.cwd(root).quiet();
-  await dress(join(root, 'dist'), web);
+  await dress(join(root, 'dist'), web, theme);
   const config = {
     ...{ productName: 'Sift theme trial', identifier: 'dev.sift.theme-cost' },
     build: { beforeBuildCommand: '', frontendDist: web },
@@ -140,7 +154,9 @@ export function table(rounds: Found[][]) {
 
 if (import.meta.main) {
   if (process.platform !== 'darwin') throw new Error('This measures the app itself, so it needs a Mac');
-  const app = await build();
+  const theme = process.argv[2] ?? 'golden';
+  if (!THEMES.includes(theme)) throw new Error(`Name one of: ${THEMES.join(', ')}`);
+  const app = await build(theme);
   const rounds: Found[][] = [];
   for (let r = 0; r < Number(process.env.ROUNDS ?? 3); r++) {
     rounds.push(await round(app));

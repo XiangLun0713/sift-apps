@@ -1,16 +1,18 @@
 import { describe, expect, test } from 'bun:test';
-import { golden } from './golden';
 import { LONGEST_SCENE, sceneFault } from './shader';
 import { cleanWorld } from './store';
+import { THEMES } from './themes';
+
+const golden = THEMES.golden!;
 
 const fine = 'vec3 scene(vec2 p) { return vec3(0); }';
 const loop = (inside: string, most = 9) =>
   `vec3 scene(vec2 p) { for (int i = 0; i < ${most}; i++) { ${inside} } return vec3(0); }`;
 
-test('a plain scene is taken, and so is the one that comes with Sift', () => {
+test('a plain scene is taken, and so are the ones that come with Sift', () => {
   expect(sceneFault(fine)).toBeNull();
   expect(sceneFault(loop(''))).toBeNull();
-  expect(sceneFault(golden.scene)).toBeNull();
+  for (const { scene } of Object.values(THEMES)) expect(sceneFault(scene)).toBeNull();
 });
 describe('a scene is refused when it', () => {
   test.each([
