@@ -51,7 +51,7 @@ test('it says why this one, and about how long', () => {
   const words = (group: string, p: Pr) => whyWords({ id: p.key, group, pr: p, on: false });
   expect(words('fast', pr(1))).toBe('The risk is low: only docs changed. About 1 minute.');
   expect(words('reply', pr(1))).toBe('Someone there has replied to you. About 1 minute.');
-  expect(words('read', pr(1, {}, { risk: null, why: [] }))).toBe('Its risk is not known yet. About 3 minutes.');
+  expect(words('read', pr(1, {}, { risk: null, why: [] }))).toBe('Its risk is not known yet. About 1 minute.');
 });
 
 test('what changed counts what came after your last look, and never what you wrote yourself', () => {

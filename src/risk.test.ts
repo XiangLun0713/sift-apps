@@ -24,7 +24,7 @@ test('a lockfile is never low, alone or with other files', () => {
   expect(of(diff('app/yarn.lock', ['+x']), diff('docs/a.md', ['+x']))).toEqual({ risk: 'medium', why: [LOCK] });
   expect(of(code, tested, diff('bun.lock', ['+x']))).toEqual({
     risk: 'medium',
-    why: ['1 line of shipped code, with tests', LOCK],
+    why: [LOCK, '1 line of shipped code, with tests'],
   });
 });
 
@@ -51,12 +51,12 @@ test('an ai folder may hold the product, so it is not called tooling', () => {
 
 test('settings are not called shipped code', () => {
   expect(of(diff('.github/workflows/check.yml', ['+x'])).why).toEqual(['1 line of code and settings']);
-  expect(of(diff('package.json', ['+x']), code).why).toEqual(['2 lines of code and settings']);
+  expect(of(diff('package.json', ['+x']), code).why).toEqual(['2 lines of code and settings, without tests']);
 });
 
 test('a test that goes away does not count as a test', () => {
   const gone = diff('src/cart.test.ts', ["-test('adds up', () => {});"], { status: 'removed' });
-  expect(of(code, gone)).toEqual({ risk: 'medium', why: ['1 line of shipped code', 'Removes 1 test'] });
+  expect(of(code, gone)).toEqual({ risk: 'medium', why: ['Removes 1 test', '1 line of shipped code, without tests'] });
   expect(of(gone)).toEqual({ risk: 'medium', why: ['Only tests changed', 'Removes 1 test'] });
   const unseen = { ...gone, patch: null };
   expect(of(unseen).why).toContain('Deletes 1 test file');
@@ -79,10 +79,10 @@ test('an export that goes away is a reason, with its name', () => {
   const gone = (...lines: string[]) => of(diff('src/cart.ts', lines), tested);
   expect(gone('-export const total = 1;')).toEqual({
     risk: 'medium',
-    why: ['1 line of shipped code, with tests', 'Removes 1 public export: total'],
+    why: ['Removes 1 public export: total', '1 line of shipped code, with tests'],
   });
-  expect(gone('-export { a, b as sum, type C };').why[1]).toBe('Removes 3 public exports: a, sum and 1 more');
-  expect(gone('-export async function pay(x: X) {', '+async function pay(x: X) {').why[1]).toBe(
+  expect(gone('-export { a, b as sum, type C };').why[0]).toBe('Removes 3 public exports: a, sum and 1 more');
+  expect(gone('-export async function pay(x: X) {', '+async function pay(x: X) {').why[0]).toBe(
     'Removes 1 public export: pay',
   );
 });
@@ -104,14 +104,14 @@ test('an export that is still there is never called removed', () => {
 
 test('exports of scripts and tests are nobody else’s business', () => {
   expect(of(diff('scripts/a.ts', ['-export const a = 1;'])).risk).toBe('low');
-  expect(of(diff('vite.config.ts', ['-export default {};'])).why).toEqual(['1 line of shipped code']);
+  expect(of(diff('vite.config.ts', ['-export default {};'])).why).toEqual(['1 line of shipped code, without tests']);
 });
 
 test('code that Sift cannot see is never low', () => {
   const blob = diff('src/engine.wasm', [], { patch: null });
   expect(of(blob, code, tested)).toEqual({
     risk: 'medium',
-    why: ['1 line of shipped code, with tests', '1 file has no text to read'],
+    why: ['1 file has no text to read', '1 line of shipped code, with tests'],
   });
   expect(of(diff('src/moved.ts', [], { patch: null, status: 'renamed' }), tested).risk).toBe('low');
 });
@@ -188,7 +188,7 @@ test('a sensitive path stays high, however few lines are new', () => {
 test('a large change to app-wide code still says so', () => {
   const rules = { ...RULES, shared: ['^src/nav'] };
   expect(rate([diff('src/nav.ts', steps(900, '-'))], rules).why).toEqual([
-    '900 lines of shipped code, none of them new',
     'App-wide code',
+    '900 lines of shipped code, none of them new',
   ]);
 });

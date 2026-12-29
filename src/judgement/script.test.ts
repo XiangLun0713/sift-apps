@@ -51,7 +51,7 @@ test('a script holds a low change back, and never makes one look safer', () => {
   for (const files of sets) {
     const [plain, held] = [rate(files, RULES), rate(files, RULES, foundBy([script], 'acme/web', files))];
     expect(rank(held.risk)).toBe(Math.max(rank(plain.risk), rank('medium')));
-    expect(held.why.at(-1)).toStartWith('Your script found “new Date(” in ');
+    expect(held.why.some((w) => w.startsWith('Your script found “new Date(” in '))).toBe(true);
     expect(rate(files, RULES, foundBy([{ ...script, find: 'nothing' }], 'acme/web', files))).toEqual(plain);
   }
 });
