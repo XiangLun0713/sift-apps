@@ -12,6 +12,7 @@ import { keyLabel } from '../keys';
 import { useWhy } from '../links/useWhy';
 import { useCodeMap } from '../map/useCodeMap';
 import { useNews } from '../news/useNews';
+import { useNext } from '../own/useNext';
 import { useLayout } from '../panels/useLayout';
 import { useAnswers } from '../questions/useAnswers';
 import { useQuestions } from '../questions/useQuestions';
@@ -103,6 +104,7 @@ export function useSift(choices: Choices, stored: StoredDrafts) {
     sheet,
     notices,
   );
+  const next = useNext(queue, rows, own, checked, remarks, threads, moves, sheet, notices);
   const map = useCodeMap(rows, reading, notices);
   useAhead(rows);
   const uses = useUses(shell, rows, layout, trail, notices);
@@ -170,6 +172,7 @@ export function useSift(choices: Choices, stored: StoredDrafts) {
     trail,
     checked,
     own,
+    next,
     questions,
     reading,
     remarks,

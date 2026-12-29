@@ -17,7 +17,7 @@ export const PARTS: Record<string, Part> = {
   // It warns you that merging one PR breaks another.
   'clash/clashes': { does: 'Open PRs that change the same place.', always: true },
   // Only a text to copy. Next to it, the brief still says whose move it is.
-  'own/nudge': { does: 'A reminder for a reviewer who has had your PR for a day.' },
+  'own/nudge': { does: 'The way to a nudge, once a reviewer has had your PR for a day.' },
   // Your scripts can hold a PR back, and this says why.
   'judgement/found': { does: 'What your own scripts found in a PR.', always: true },
   'terminal/panel': {

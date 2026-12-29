@@ -12,11 +12,13 @@ const same = (a: Reviewer, b: Reviewer) => a.name === b.name && a.team === b.tea
 type Props = {
   pr: PrRef;
   name: string;
+  /** The cursor starts where you add a person. */
+  asking: boolean;
   onSave(edit: ReturnType<typeof changes>, images: Image[]): void;
   onClose(): void;
   onSay(m: string): void;
 };
-export function EditPanel({ pr, name, onSave, onClose, onSay }: Props) {
+export function EditPanel({ pr, name, asking, onSave, onClose, onSay }: Props) {
   const [now, setNow] = useState<EditNow>();
   const [want, setWant] = useState<Wanted>();
   const [images, setImages] = useState<Image[]>([]);
@@ -25,10 +27,11 @@ export function EditPanel({ pr, name, onSave, onClose, onSay }: Props) {
   const [found, setFound] = useState<{ labels: Label[]; people: Reviewer[] }>();
   const sure = useRef(false);
   const title = useRef<HTMLInputElement>(null);
+  const add = useRef<HTMLInputElement>(null);
   const ready = !!want;
   useEffect(() => {
-    if (ready) title.current?.focus();
-  }, [ready]);
+    if (ready) (asking ? add : title).current?.focus();
+  }, [ready, asking]);
   const load = useEffectEvent(() => api.editNow(pr));
   const find = useEffectEvent((text: string) => api.editFind(pr, text));
   useEffect(() => {
@@ -178,6 +181,7 @@ export function EditPanel({ pr, name, onSave, onClose, onSay }: Props) {
           <label>
             Add
             <input
+              ref={add}
               value={query}
               placeholder="A label, person or team"
               spellCheck={false}

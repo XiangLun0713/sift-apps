@@ -10,10 +10,12 @@ import './home.css';
 
 /** One PR to start with, and three places that never move. It follows your list and not the clock, and it keeps no score. */
 export function Home({ sift }: { sift: Sift }) {
-  const { queue, home, moves, news, sheet } = sift;
+  const { queue, home, moves, news, sheet, next } = sift;
   const [tip] = useState(() => nextTip(CARDS, sift.config));
   const { items, mine, doneNow, now, status } = queue;
   const { first } = home;
+  /** With nothing to review, there is time for your own. */
+  const yours = first ? undefined : next.first;
   const away = !!status?.problem && !status.syncing;
   const synced = syncedWords(status?.synced_at ?? null, new Date(now));
   const places = [
@@ -31,11 +33,24 @@ export function Home({ sift }: { sift: Sift }) {
           </button>
         </output>
       )}
-      <h1>{first ? `${first.on ? 'Go on with' : 'Start with'} “${first.pr.title}”` : 'Nothing needs you'}</h1>
-      <p className="mid">{first ? whyWords(first) : 'The next review will be named here.'}</p>
+      <h1>
+        {first
+          ? `${first.on ? 'Go on with' : 'Start with'} “${first.pr.title}”`
+          : yours
+            ? `Nothing to review. Yours next: “${yours.title}”`
+            : 'Nothing needs you'}
+      </h1>
+      <p className="mid">
+        {first ? whyWords(first, now) : yours ? `${next.of(yours).says}.` : 'The next review will be named here.'}
+      </p>
       {first && (
         <button type="button" className="btn main" onClick={moves.openFirst}>
           {first.on ? 'Go on' : 'Start'} <Key id="go" />
+        </button>
+      )}
+      {yours && (
+        <button type="button" className="btn main" onClick={next.goYours}>
+          Go to it <Key id="go" />
         </button>
       )}
       <dl className="trio">

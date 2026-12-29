@@ -148,7 +148,7 @@ export const HELP: [string, [string, ...KeyId[]][]][] = [
       ['Show everything, or only what you need now', 'everything'],
       ['Find in the diff', 'find'],
       ['Next or previous match', 'nextMatch', 'previousMatch'],
-      ['Take what is chosen, or go into a stack', 'go'],
+      ['Take what is chosen, go into a stack, or do the next step on your own PR', 'go'],
     ],
   ],
   [

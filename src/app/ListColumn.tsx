@@ -5,7 +5,7 @@ import { sheetOf } from '../feature';
 import { merging, sortsOf } from '../groups';
 import { List } from '../List';
 import type { Pr } from '../model';
-import { agentOf, moveOf } from '../own/move';
+import { agentOf, daysOf } from '../own/move';
 import { ExtraGroups } from '../shell/ExtraGroups';
 import { PageList } from '../shell/PageList';
 import { isPage } from '../shell/slots';
@@ -18,8 +18,9 @@ import type { Sift } from './useSift';
 const toggle = (list: string[], id: string) => (list.includes(id) ? list.filter((x) => x !== id) : [...list, id]);
 
 /** The word beside a PR in the list. The last one that applies wins. */
-const marksOf = ({ queue, guards, own, drafts, drafting }: Sift): Record<string, string> =>
+const marksOf = ({ queue, rows, guards, own, drafts, drafting }: Sift): Record<string, string> =>
   Object.fromEntries([
+    ...Object.entries(rows.known.unseen ?? {}).map(([k, since]) => [k, `waits ${daysOf(since, queue.now)}`] as const),
     ...queue.items.flatMap((i) =>
       i.prs.filter((p) => guards.hits(p).length).map((p) => [p.key, 'guarded line'] as const),
     ),
@@ -35,8 +36,8 @@ const marksOf = ({ queue, guards, own, drafts, drafting }: Sift): Record<string,
   ]);
 
 /** What a row of yours says last: the agent that opened it, and the next step unless you have just taken it. */
-const nextOf = ({ queue, own }: Sift, p: Pr) =>
-  [agentOf(p.raw), !own.acted[p.key] && !queue.doneNow[p.key] && !p.raw.isInMergeQueue && moveOf(p).step]
+const nextOf = ({ queue, own, next }: Sift, p: Pr) =>
+  [agentOf(p.raw), !own.acted[p.key] && !queue.doneNow[p.key] && !p.raw.isInMergeQueue && next.of(p).says]
     .filter(Boolean)
     .join(' · ');
 

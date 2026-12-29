@@ -36,7 +36,7 @@ test('your PRs stand by whose move it is, each with its next step', async ({ sif
   await expect(group(sift, 'Your move').locator('.row')).toHaveCount(2);
   await expect(row(sift, 'My draft')).toContainText('Mark it ready for review');
   await sift.pick('My ready change');
-  await expect(sift.brief).toContainText('Next: Waiting for kim.');
+  await expect(sift.brief).toContainText('Next: Waiting for kim, 3 days');
   await sift.news((w) => {
     w.queue.queue.mine[0]!.reviewDecision = 'APPROVED';
   });
@@ -77,19 +77,101 @@ test('a PR that GitHub counts as yours and as given to you is there once, and �
   await expect(rows.last()).toHaveAttribute('aria-current', 'true');
 });
 
-test('a nudge is written into the comment box, and only you send it', async ({ sift, page }) => {
-  await sift.open(story);
+test('the dark button is a nudge, you change it, and only you send it', async ({ sift }) => {
+  // The calm screen, as someone new sees it.
+  await sift.start(story);
   await sift.yours();
   await sift.pick('My ready change');
-  await sift.brief.getByRole('button', { name: /^Nudge kim/ }).click();
-  await expect(sift.brief).toContainText('Hi kim, web #21 is waiting for your review.');
-  await sift.brief.getByRole('button', { name: 'Write as a comment' }).click();
-  await expect(page.locator('#remarks textarea')).toHaveValue(/^Hi @kim, this is waiting for your review\./);
+  await expect(sift.actions.locator('.main')).toHaveText(/^Nudge kim/);
+  await expect(sift.actions.getByRole('button', { name: /^Merge/ })).toBeVisible();
+  await sift.press('Enter');
+  const words = sift.dialog('Nudge').getByRole('textbox');
+  await expect(words).toHaveValue(
+    /^Hi @kim, could you take a(nother| first) look at this\? It is only 4 changed lines\./,
+  );
   await sift.wait();
   expect(await sift.calls('say')).toEqual([]);
+  await words.fill('Hi @kim, one question about line 2');
+  await sift.press('Meta+Enter');
+  await expect(sift.toast).toContainText('Nudging kim on web #21');
+  await expect(sift.brief).toContainText('Nudged today. Waiting for kim');
+  await sift.press('z');
+  await sift.wait();
+  expect(await sift.calls('say')).toEqual([]);
+  await expect(sift.actions.locator('.main')).toHaveText(/^Nudge kim/);
+  await sift.press('Enter');
   await sift.press('Meta+Enter');
   await sift.wait();
   await expect.poll(() => sift.calls('say')).toHaveLength(1);
+  await expect(sift.actions.locator('.main')).toHaveCount(0);
+});
+
+test('a day after a nudge the next step is someone else', async ({ sift, page }) => {
+  await page.addInitScript(() =>
+    localStorage.setItem('sift.nudged', JSON.stringify({ 'acme/web#21': Date.parse('2026-01-05T08:00:00Z') })),
+  );
+  await sift.start(story);
+  await sift.yours();
+  await sift.pick('My ready change');
+  await sift.actions.getByRole('button', { name: /^Ask someone else/ }).click();
+  await expect(sift.dialog('Edit the PR').getByPlaceholder('A label, person or team')).toBeFocused();
+});
+
+test('a failed check has its log as the next step, not a merge', async ({ sift, page }) => {
+  await sift.start((w) => {
+    w.queue.queue.mine[0]!.commits.nodes[0]!.commit.statusCheckRollup = { state: 'FAILURE' };
+    w.checks.all = [
+      { name: 'unit tests', workflow: 'CI', state: 'failed', job: 1, run: 1, required: true, note: '', url: '' },
+    ];
+  });
+  await sift.yours();
+  await sift.pick('My ready change');
+  await expect(sift.actions.locator('.main')).toHaveText(/^Open the log/);
+  await expect(sift.brief.locator('.failed')).toBeVisible();
+  await sift.press('Enter');
+  await expect(sift.actions.locator('.main')).toHaveText(/^Close the log/);
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+});
+
+test('a reply is one key away on your own PR', async ({ sift }) => {
+  await sift.start();
+  await sift.yours();
+  await sift.pick('My ready change');
+  await expect(sift.actions.locator('.main')).toHaveText(/^Reply to kim/);
+  await sift.press('Enter');
+  await sift.type('Yes, done');
+  await sift.press('Meta+Enter');
+  await sift.wait();
+  await expect.poll(() => sift.calls('reply')).toMatchObject([{ thread: 'T1', body: 'Yes, done' }]);
+});
+
+test('with nothing to review, Home names what comes next on yours', async ({ sift }) => {
+  await sift.start((w) => {
+    story(w);
+    w.queue.queue.asked = [];
+    w.queue.queue.mine = [w.queue.queue.mine[0]!];
+    w.queue.queue.agents = [];
+  });
+  await expect(sift.brief.locator('h1')).toHaveText('Nothing to review. Yours next: “My ready change”');
+  await sift.press('Enter');
+  await expect(sift.brief.locator('h1')).toHaveText('My ready change');
+  await expect(sift.actions.locator('.main')).toHaveText(/^Nudge kim/);
+});
+
+test('what nobody has looked at for days says so in the list, and comes first', async ({ sift }) => {
+  await sift.start((w) => {
+    const all = w.queue.queue.asked;
+    const last = all.at(-1)!;
+    const me = w.queue.queue.me;
+    Object.assign(last, { reviewDecision: 'REVIEW_REQUIRED', viewerLatestReview: null, latestReviews: { nodes: [] } });
+    last.reviewRequests.nodes = [{ requestedReviewer: { login: me } }];
+    last.timelineItems = {
+      nodes: [
+        { __typename: 'ReviewRequestedEvent', createdAt: '2026-01-03T08:00:00Z', requestedReviewer: { login: me } },
+      ],
+    };
+  });
+  await expect(sift.page.locator('#rows .row', { hasText: 'waits 4 days' })).toHaveCount(1);
 });
 
 test('the digest is copied, never sent', async ({ sift, page }) => {
@@ -118,6 +200,7 @@ test('without a slow reviewer there is no nudge, and the digest says so', async 
   await sift.yours();
   await sift.pick('My ready change');
   await expect(sift.brief.getByRole('button', { name: /^Nudge/ })).toHaveCount(0);
+  await expect(sift.actions.getByRole('button', { name: /^Nudge/ })).toHaveCount(0);
   await page.getByRole('button', { name: 'Digest' }).click();
   await expect(sift.dialog('Digest')).toContainText('No PR of yours has waited a day');
 });

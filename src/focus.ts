@@ -1,4 +1,4 @@
-import { ACTIVE, type Item, sortItems } from './groups';
+import { ACTIVE, type Item, type Known, sortItems } from './groups';
 import type { Pr } from './model';
 import type { Row } from './patch';
 import type { Stop } from './reading';
@@ -29,11 +29,12 @@ export function fill(items: Item[], time: number, done: Record<string, string>):
   return set;
 }
 /** The same for focus mode, which goes in suggested order. */
-export const plan = (items: Item[], time: number, done: Record<string, string>) =>
+export const plan = (items: Item[], time: number, done: Record<string, string>, known?: Known) =>
   fill(
     sortItems(
       items.filter((i) => ACTIVE.includes(i.group)),
       'suggested',
+      known,
     ),
     time,
     done,

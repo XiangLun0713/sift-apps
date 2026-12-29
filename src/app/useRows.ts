@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import { firstLooks, TOO_LONG } from '../day/firstLook';
 import { unblocks } from '../day/unblocks';
 import { fill, type Focus, within } from '../focus';
 import { type Known, type Sort, sortsOf } from '../groups';
@@ -10,7 +11,7 @@ import type { QueueState } from './useQueue';
 
 export type Rows = ReturnType<typeof useRows>;
 /** The rows of the list as you sorted and folded them, and the one you are on. */
-export function useRows({ items, mine, guest, build, doneNow }: QueueState, { sure }: Guess) {
+export function useRows({ items, mine, guest, build, doneNow, now }: QueueState, { sure }: Guess) {
   const [view, setView] = useState<View>('queue');
   const [selected, setSelected] = useState<string | null>(null);
   const [open, setOpen] = useSetting('open3', OPEN_AT_FIRST);
@@ -18,6 +19,8 @@ export function useRows({ items, mine, guest, build, doneNow }: QueueState, { su
   const [flats, setFlats] = useSetting<Record<View, boolean>>('flat', { queue: false, mine: false });
   const [focus, setFocus] = useState<Focus | 'asking' | null>(null);
   const running = focus && focus !== 'asking' ? focus : null;
+  /** By the hour, or the list would be sorted again each minute. */
+  const hour = Math.floor(now / 36e5);
   const known = useMemo<Known>(
     () => ({
       unblocks: unblocks(
@@ -25,8 +28,10 @@ export function useRows({ items, mine, guest, build, doneNow }: QueueState, { su
         mine.flatMap((i) => i.prs),
       ),
       sure,
+      unseen: firstLooks(items, hour * 36e5),
+      overdue: firstLooks(items, hour * 36e5, TOO_LONG),
     }),
-    [items, mine, sure],
+    [items, mine, sure, hour],
   );
   const sortFor = (v: View) => (sortsOf(v, known).some(([s]) => s === saved[v]) ? saved[v] : 'suggested');
   const sorts: Record<View, Sort> = { queue: sortFor('queue'), mine: sortFor('mine') };

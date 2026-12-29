@@ -52,6 +52,8 @@ export function keysOf(s: Sift): Partial<Record<KeyId, (e: KeyboardEvent) => voi
     },
     go: () => {
       if (rows.stack) moves.select(rows.stack.prs[0]!.key);
+      else if (rows.pr) s.next.take();
+      else if (s.home.on && !s.home.first) s.next.goYours();
       else moves.openFirst();
     },
     queue: () => moves.show('queue'),
@@ -191,7 +193,7 @@ export function commandsOf(s: Sift): Command[] {
       group: 'act',
       key: 'edit',
       also: 'rename request review',
-      run: own.openEdit,
+      run: () => own.openEdit(),
     },
     acts && !pr?.raw.isDraft && { name: 'Turn back into a draft', group: 'act', run: own.toDraft },
     acts && { name: 'Close without merging', group: 'act', also: 'abandon', run: own.close },

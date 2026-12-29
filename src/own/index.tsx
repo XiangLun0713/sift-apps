@@ -5,14 +5,13 @@ import { Owed } from '../pages/shows/Owed';
 import { Digest } from './Digest';
 import { Given } from './Given';
 import { daysOf, late, moveOf, names } from './move';
-import { Nudge } from './Nudge';
 
 /** Reviewers of the PR you are on who have had it for a day, when it is yours and their move. */
 function slow({ rows: { pr }, queue: { now } }: Sift) {
   return pr?.own && pr.raw.state === 'OPEN' && moveOf(pr).group === 'reviewer' ? late(pr.raw, now) : [];
 }
 
-/** Your own PRs: a nudge for a slow reviewer, a digest of all that wait, and the reviews you asked for and gave. */
+/** Your own PRs: the way to a nudge for a slow reviewer, a digest of all that wait, and the reviews you asked for and gave. */
 export const own = feature({
   id: 'own',
   sections: (sift) => {
@@ -25,17 +24,25 @@ export const own = feature({
           name: 'Nudge',
           title: `Nudge ${names([first, ...rest].map((w) => w.who))}`,
           count: daysOf(first.since, sift.queue.now),
-          body: () => <Nudge sift={sift} pr={pr} />,
+          go: () => void sift.next.nudge(pr),
         },
     ];
   },
-  actions: ({ sheet, rows }) => [
-    rows.view === 'mine' && {
+  actions: (sift) => [
+    !!sift.rows.pr &&
+      slow(sift).length > 0 && {
+        name: `Nudge ${names(slow(sift).map((w) => w.who))}`,
+        group: 'act',
+        often: true,
+        also: 'remind ping reviewer first look',
+        run: () => void sift.next.nudge(sift.rows.pr!),
+      },
+    sift.rows.view === 'mine' && {
       name: 'Write a digest of what waits for review',
       tool: 'digest',
       group: 'act',
       also: 'nudge remind reviewers standup copy',
-      run: () => sheet.setPanel(sheetOf('own')),
+      run: () => sift.sheet.setPanel(sheetOf('own')),
     },
   ],
   pages: (sift) => [

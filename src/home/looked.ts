@@ -1,3 +1,4 @@
+import { unseenSince } from '../day/firstLook';
 import { left } from '../day/TimeChoice';
 import { minutes } from '../focus';
 import type { Item } from '../groups';
@@ -31,11 +32,13 @@ const WHY: Record<string, string> = {
   again: 'It has changed since your review.',
   unblocks: 'Other work waits for it.',
 };
-/** Why this one, and about how long it takes. */
-export function whyWords({ group, pr }: First): string {
+/** Why this one, and about how long it takes. `now` says how long nobody has looked at it. */
+export function whyWords({ group, pr }: First, now = 0): string {
   const [first] = pr.why;
   const risk = pr.risk && first ? `The risk is ${pr.risk}: ${lower(first)}.` : 'Its risk is not known yet.';
-  return `${WHY[group] ?? risk} About ${count(minutes(pr), 'minute')}.`;
+  const since = unseenSince(pr, now);
+  const waits = since && `${pr.author} has waited ${daysOf(since, now)}, and nobody has looked at it yet.`;
+  return `${WHY[group] ?? (waits || risk)} About ${count(minutes(pr), 'minute')}.`;
 }
 
 /** What happened after a moment: PRs that are new, replies, and PRs that changed after your review. */
