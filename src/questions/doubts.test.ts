@@ -2,7 +2,7 @@ import { expect, test } from 'bun:test';
 import type { Question } from '../api/questions';
 import { marked, type Note, undecided, written } from '../talk';
 import { isYours, toDoubts } from './doubts';
-import { nameOf } from './stops';
+import { nameOf, wordingOf } from './stops';
 
 const ask = (line: number, lines = 1, path = 'a.ts'): Question => ({
   ...{ path, line, lines, question: `about ${line}?`, why: 'w', comment: 'c' },
@@ -40,7 +40,9 @@ test('what you let go comes back when a comment is drafted on it, and not before
   const q = ask(10);
   expect(short([q], [], [nameOf(q)])).toEqual([['ask0', '', 'gone']]);
   expect(short([q], [note('a', 10)], [nameOf(q)])).toEqual([['ask0', 'a', null]]);
-  expect(short([q], [note('a', 10, { keep: false })], [nameOf(q)])).toEqual([['ask0', 'a', 'gone']]);
+  expect(short([q], [note('a', 10, { keep: false, about: wordingOf(q) })], [nameOf(q)])).toEqual([
+    ['ask0', 'a', 'gone'],
+  ]);
 });
 
 test('what you told the author stands, and a later comment is a doubt of its own', () => {
@@ -53,7 +55,7 @@ test('what you told the author stands, and a later comment is a doubt of its own
 });
 
 test('your own words answer it only once there are some, and then Claude is not counted', () => {
-  const drafted = note('a', 10);
+  const drafted = note('a', 10, { about: wordingOf(ask(10)) });
   const own = (text: string): Note => ({
     id: 'own',
     path: 'a.ts',
@@ -76,4 +78,34 @@ test('the name of a doubt stays when its words are changed', () => {
   expect(toDoubts([], [n], [])[0]!.question).toBe('say a');
   expect(isYours(n)).toBe(true);
   expect(isYours(note('a', 10))).toBe(false);
+});
+
+test('an answer to a comment alone is none to a question that comes later', () => {
+  const own: Note = { id: 'own', path: 'a.ts', line: 10, side: 'RIGHT', tag: null, text: 'mine', asks: 'a' };
+  for (const [notes, answer] of [
+    [[note('a', 10, { keep: false })], 'gone'],
+    [[note('a', 10, { keep: true })], 'told'],
+    [[note('a', 10), own], 'told'],
+  ] as const) {
+    expect(short([ask(10)], [...notes])).toEqual([
+      ['ask0', '', null],
+      ['on-a', 'a', answer],
+    ]);
+    const together = notes.map((n) => (n.by ? { ...n, about: wordingOf(ask(10)) } : n));
+    expect(short([ask(10)], together)).toEqual([['ask0', 'a', answer]]);
+  }
+});
+
+test('after a push, a comment you sent on is not asked twice, and one whose question is gone can still be let go', () => {
+  const told = note('told', 11, { keep: true, asks: nameOf(ask(10)), about: 'other' });
+  expect(short([ask(30)], [told])).toEqual([
+    ['ask0', '', null],
+    ['on-told', 'told', 'told'],
+  ]);
+  const moved = { ...ask(11), question: ask(10).question };
+  expect(short([moved], [{ ...told, about: wordingOf(moved) }])).toEqual([['ask0', 'told', 'told']]);
+});
+
+test('a draft on old code joins no question about the new code', () => {
+  expect(toDoubts([ask(10)], [note('a', 10)], [], true).map((d) => d.id)).toEqual(['ask0', 'on-a']);
 });

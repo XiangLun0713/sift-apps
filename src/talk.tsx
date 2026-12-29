@@ -27,6 +27,8 @@ export type Note = {
   why?: string;
   /** The question it answers, or the drafted comment that your own words here take the place of. */
   asks?: string;
+  /** The wording of the question that was answered together with this one of Claude. */
+  about?: string;
 };
 export type Verdict = 'APPROVE' | 'COMMENT' | 'REQUEST_CHANGES';
 /** `commit` is the code the notes were written on. */

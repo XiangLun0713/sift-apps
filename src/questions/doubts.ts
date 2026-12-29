@@ -1,6 +1,6 @@
 import type { Question } from '../api/questions';
 import { marked, type Note } from '../talk';
-import { nameOf } from './stops';
+import { nameOf, wordingOf } from './stops';
 
 /** Something in this PR that only you can answer. Claude asked it, or drafted a comment about it, or both on the same lines. */
 export type Doubt = {
@@ -31,10 +31,15 @@ const isAbout = (n: Note, q: Question) =>
 
 /**
  * The questions, then what Claude drafted on other lines. A comment on the lines of a question is the same doubt, so you
- * answer it once. One that comes after you let its question go opens it again, because that is news.
+ * answer it once. One that comes after you let its question go opens it again, because that is news. An answer you
+ * gave to a comment alone does not count for a question that comes later. While the draft is `stale`, its lines say
+ * nothing about the questions, which are about the new code.
  */
-export function toDoubts(questions: Question[], notes: Note[], gone: string[]): Doubt[] {
-  const drafts = notes.filter((n) => n.by && !n.asks);
+export function toDoubts(questions: Question[], notes: Note[], gone: string[], stale = false): Doubt[] {
+  const names = new Set(questions.map(nameOf));
+  // A comment whose question went with a push is still in your review, so it has to be something you can answer.
+  const drafts = notes.filter((n) => n.by && !(n.asks && names.has(n.asks)));
+  const isOpen = (n: Note) => n.keep === undefined && !notes.some((own) => own.asks === n.id);
   const taken = new Set<Note>();
   const answerOf = (draft: Note | undefined, note: Note | undefined, letGo: boolean): Doubt['answer'] =>
     note?.text.trim() ? 'told' : (draft ? draft.keep === false : letGo) ? 'gone' : null;
@@ -43,7 +48,8 @@ export function toDoubts(questions: Question[], notes: Note[], gone: string[]): 
     const name = nameOf(q);
     const said = notes.find((n) => n.asks === name);
     // What you already told the author stands, so a comment that comes later is a doubt of its own.
-    const draft = said ? undefined : drafts.find((n) => !taken.has(n) && isAbout(n, q));
+    const near = said || stale ? [] : drafts.filter((n) => !taken.has(n) && isAbout(n, q));
+    const draft = near.find((n) => n.about === wordingOf(q)) ?? near.find(isOpen);
     if (draft) taken.add(draft);
     const note = draft ? inReview(draft) : said;
     const { path, line, lines, question, why, unsure } = q;

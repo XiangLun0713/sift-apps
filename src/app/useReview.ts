@@ -169,7 +169,10 @@ export function useReview(
     canPost,
     spots,
     put,
-    putBack: (note: Note) => change((d) => ({ ...d, notes: [...d.notes, note] })),
+    /** In the place of what answered the same since. */
+    putBack: (note: Note) =>
+      change((d) => ({ ...d, notes: [...d.notes.filter((n) => !note.asks || n.asks !== note.asks), note] })),
+    oldCode,
     add,
     codeOf,
     edit,

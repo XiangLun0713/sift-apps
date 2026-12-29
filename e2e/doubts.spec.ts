@@ -196,3 +196,64 @@ test('with everything on screen there is one list too, and the answers stand on 
   await expect(rows.first()).toContainText('In your review');
   await expect(boxes(page)).toHaveValue('this never expires');
 });
+
+test('undo brings your words back in the place of what you chose since', async ({ sift }) => {
+  await sift.start(both);
+  await sift.pick('Change sign-in');
+  await sift.press('c');
+  await sift.type('My words');
+  await sift.press('Escape');
+  await sift.press('x');
+  await sift.press('ArrowLeft');
+  await expect(title(sift)).toHaveText('Is it fine that tokens never expire?');
+  await sift.press('y');
+  await expect(review(sift)).toContainText('Can this expire?');
+  await sift.press('z');
+  await expect(review(sift)).toContainText('My words');
+  expect(await sent(sift)).toEqual([[2, 'My words']]);
+});
+
+test('a question that comes after you let a comment go is still open', async ({ sift }) => {
+  await sift.start((w) => {
+    both(w);
+    w.questions.told = false;
+    w.slow.questions = 20_000;
+  });
+  await sift.pick('Change sign-in');
+  await sift.press('d');
+  await expect(review(sift)).toContainText('2 to check');
+  await sift.press('x');
+  await sift.press('x');
+  await sift.press('x');
+  await expect(review(sift)).toContainText('0 to post');
+  // Looking up what is stored is as slow here as asking.
+  await sift.page.clock.runFor(45_000);
+  await expect(review(sift)).toContainText('2 to check');
+});
+
+test('a comment from before a push goes out once, and can be let go when its question is gone', async ({ sift }) => {
+  await sift.open(both);
+  await sift.pick('Change sign-in');
+  await sift.press('ArrowRight');
+  await sift.press('y');
+  await sift.press('x');
+  await sift.news((w) => {
+    const pr = w.queue.queue.asked.find((p) => p.number === 13)!;
+    w.files[`acme/web#13@${'b'.repeat(40)}`] = w.files[`acme/web#13@${pr.headRefOid}`]!;
+    pr.headRefOid = 'b'.repeat(40);
+    const [q] = w.questions.all;
+    w.questions.all = [{ ...q!, line: 4, question: 'Is four too many?', comment: 'Why four?' }];
+  });
+  await expect(review(sift)).toContainText('1 to post, 1 to check');
+  // Nothing is answered on old code.
+  await sift.press('x');
+  await sift.press('x');
+  await expect(sift.toast).toContainText('The author pushed');
+  await sift.press('d');
+  await expect(review(sift)).toContainText('1 to post, 1 to check');
+  await sift.diff
+    .getByRole('button', { name: /^Let it go/ })
+    .first()
+    .click();
+  await expect(review(sift).locator('.marks')).toHaveCount(0);
+});

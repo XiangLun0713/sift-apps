@@ -77,7 +77,9 @@ export function restand(
 ): { draft: Draft; fixed: number } {
   let fixed = 0;
   const dropped = [...(d.claude?.dropped ?? [])];
-  const notes = d.notes.flatMap((n) => {
+  const notes = d.notes.flatMap((old) => {
+    // A question about the new code is asked again, also when you let it go with this comment before.
+    const n = old.keep === false ? { ...old, about: undefined } : old;
     if (!n.path) return [n];
     if (!n.line) return [now.some((f) => f.path === n.path) ? n : put(n, now, { line: null })];
     const was = before.find((f) => f.path === n.path)?.patch;

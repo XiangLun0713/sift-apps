@@ -121,8 +121,13 @@ export function useQuestions(
   }, [due]);
 
   const notes = (pr && drafts[pr.key]?.notes) || NO_NOTES;
+  const commit = pr && drafts[pr.key]?.commit;
+  const stale = !!commit && commit !== pr.raw.headRefOid;
   /** Everything to answer here, each thing once: what Claude asked and what it drafted. */
-  const all = useMemo(() => toDoubts(said?.questions ?? [], notes, fine[id] ?? []), [said, notes, fine, id]);
+  const all = useMemo(
+    () => toDoubts(said?.questions ?? [], notes, fine[id] ?? [], stale),
+    [said, notes, fine, id, stale],
+  );
   const places = pr?.reading?.places;
   // Kept while you answer, so that the diff is not drawn again for each answer.
   const standing = JSON.stringify(

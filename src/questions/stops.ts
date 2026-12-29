@@ -4,8 +4,10 @@ import type { RawPr } from '../model';
 import type { Place, Stop } from '../reading';
 
 /** One question on one version of the code, as an answer remembers it. Only a number, so that no words of it are kept. */
-export const nameOf = (q: Question) =>
-  [...`${q.path}:${q.line}:${q.question}`].reduce((n, c) => (n * 31 + c.codePointAt(0)!) >>> 0, 7).toString(36);
+export const nameOf = (q: Question) => short(`${q.path}:${q.line}:${q.question}`);
+/** The same question also after a push that moved its line. */
+export const wordingOf = (q: Question) => short(`${q.path}:${q.question}`);
+const short = (text: string) => [...text].reduce((n, c) => (n * 31 + c.codePointAt(0)!) >>> 0, 7).toString(36);
 
 /** A question that was fine is a comment Claude would have sent and you did not want. */
 export const finesOf = (questions: Question[], fine: string[]): Mark[] =>

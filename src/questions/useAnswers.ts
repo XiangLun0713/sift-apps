@@ -7,18 +7,30 @@ import { keyLabel } from '../keys';
 import { plain } from '../review';
 import { marked, type Note, written } from '../talk';
 import { type Doubt, isYours } from './doubts';
+import { wordingOf } from './stops';
 import type { QuestionState } from './useQuestions';
 
 /** The comment Claude wrote with a question. Null when it has none. */
 function noteFor(q: Question & { name: string }): Omit<Note, 'id'> | null {
   const text = plain(q.comment);
-  const note = { path: q.path, line: q.line, side: 'RIGHT', tag: 'Q', text, asks: q.name } as const;
+  const note = {
+    path: q.path,
+    line: q.line,
+    side: 'RIGHT',
+    tag: 'Q',
+    text,
+    asks: q.name,
+    about: wordingOf(q),
+  } as const;
   const drafted = { ...note, id: '', by: 'claude', keep: true } as const;
   return text ? { ...drafted, was: marked(drafted) } : null;
 }
 /** What the author would read if you tell them now, or will read. */
 export const wordsOf = ({ note, draft, asked }: Doubt) =>
   (note?.text.trim() ? note : draft)?.text ?? (asked ? plain(asked.comment) : '');
+
+/** Both were on screen, so the answer is for both. */
+const withQuestion = (q: Question | undefined): Partial<Note> => (q ? { about: wordingOf(q) } : {});
 
 export type Answers = ReturnType<typeof useAnswers>;
 /**
@@ -29,7 +41,7 @@ export function useAnswers(
   { all, setFine }: QuestionState,
   { stop }: Pane,
   { goPlace, onward }: Reading,
-  { draft, writes, stale, put, putBack, edit, remove, goNote, editNote }: Review,
+  { draft, writes, stale, oldCode, put, putBack, edit, remove, goNote, editNote }: Review,
   { say, outbox }: Notices,
 ) {
   const find = (id: string) => all.find((d) => d.id === id || d.note?.id === id || d.draft?.id === id);
@@ -68,22 +80,24 @@ export function useAnswers(
       const words = asked && noteFor(asked);
       return words ? put(words) : '';
     }
-    edit(drafted.id, { keep: true });
+    edit(drafted.id, { keep: true, ...withQuestion(asked) });
     return drafted.id;
   };
   const own = (id = stop): boolean => {
     const d = find(id);
     if (!d || !writes) return false;
+    if (stale) {
+      oldCode();
+      return true;
+    }
     const { asked, draft: drafted, note } = d;
     if (note && (!note.by || isYours(note))) {
       editNote(note.id, d.id);
       return true;
     }
-    // It says that the author pushed, and changes nothing.
-    if (stale) return !put({ path: null, line: 0, side: 'RIGHT', tag: null, text: '' });
     // Yours takes the place of Claude's, so the author never reads the same thing twice.
     if (note && note !== drafted) remove(note.id);
-    if (drafted) edit(drafted.id, { keep: undefined });
+    if (drafted) edit(drafted.id, { keep: undefined, ...withQuestion(asked) });
     if (asked) setFine(asked.name, false);
     const { path, start, line } = drafted ?? { path: d.path, start: undefined, line: d.line };
     const box = put({ path, start, line, side: 'RIGHT', tag: null, text: '', asks: drafted?.id ?? asked!.name });
@@ -94,6 +108,7 @@ export function useAnswers(
   const tell = (id: string): void => {
     const d = find(id);
     if (!d || !writes) return;
+    if (stale) return oldCode();
     // Without words of Claude's, yours are the only ones there can be.
     if (!wordsOf(d)) return void own(id);
     if (take(d)) goOn(d, true);
@@ -101,10 +116,11 @@ export function useAnswers(
   const letGo = (id: string) => {
     const d = find(id);
     if (!d || !writes) return;
+    if (stale) return oldCode();
     const { asked, draft: drafted, note } = d;
     const mine = note && isYours(note) ? note : null;
     if (note && note !== drafted) remove(note.id);
-    if (drafted) edit(drafted.id, { keep: false });
+    if (drafted) edit(drafted.id, { keep: false, ...withQuestion(asked) });
     if (asked) setFine(asked.name, true);
     goOn(d, false);
     if (mine && mine !== drafted)
@@ -140,6 +156,7 @@ export function useAnswers(
       const mine = draft?.notes.find((n) => n.id === id);
       if (!d) return mine ? editNote(mine.id) : next();
       if (!writes) return;
+      if (stale) return oldCode();
       const note = take(d);
       if (note) editNote(note, d.id);
       else own(id);
