@@ -28,8 +28,39 @@ const asked = (w: World) => {
   w.files[`acme/web#31@${first!.headRefOid}`] = w.files[`acme/web#11@${first!.headRefOid}`]!;
 };
 
-test('it makes its sound once when it has news, and never for an answer', async ({ sift, page }) => {
+/** It is off until you ask for it. */
+async function turnOn(sift: Sift) {
+  await openPage(sift);
+  await sift.brief.getByLabel('Sound').check();
+}
+
+test('it is silent until you turn its sound on, and keeps that after a restart', async ({ sift, page }) => {
   await show(sift);
+  await sift.news(asked);
+  await expect(says(sift)).toHaveText('kim needs your review of web #31.');
+  expect(await played(sift)).toEqual([]);
+  await openPage(sift);
+  await expect(sift.brief.getByLabel('Sound')).not.toBeChecked();
+  const hear = sift.brief.getByRole('button', { name: 'Try some news' });
+  await hear.click();
+  await expect(says(sift)).toContainText('This one is made up.');
+  expect(await played(sift)).toEqual([]);
+  await sift.brief.getByLabel('Sound').check();
+  await hear.click();
+  expect(await played(sift)).toHaveLength(1);
+  await page.reload();
+  await openPage(sift);
+  await expect(sift.brief.getByLabel('Sound')).toBeChecked();
+  await hear.click();
+  expect(await played(sift)).toHaveLength(1);
+  await sift.brief.getByLabel('Sound').uncheck();
+  await hear.click();
+  expect(await played(sift)).toHaveLength(1);
+});
+
+test('turned on, it makes its sound once when it has news, and never for an answer', async ({ sift, page }) => {
+  await show(sift);
+  await turnOn(sift);
   await page.getByRole('button', { name: /^Ask \w+ what / }).focus();
   await sift.press('Enter');
   await expect(says(sift)).toContainText('Start with');
@@ -44,28 +75,10 @@ test('it makes its sound once when it has news, and never for an answer', async 
 
 test('news it only counts makes no sound', async ({ sift, page }) => {
   await show(sift);
-  await openPage(sift);
+  await turnOn(sift);
   const kind = sift.brief.locator('.setrow', { hasText: 'Someone needs your review' });
   await kind.getByRole('button', { name: 'Count' }).click();
   await sift.news(asked);
   await expect(page.locator('.pet b')).toHaveText('1');
-  expect(await played(sift)).toEqual([]);
-});
-
-test('you can hear it on its page, and turn it off, also after a restart', async ({ sift, page }) => {
-  await show(sift);
-  await openPage(sift);
-  const hear = sift.brief.getByRole('button', { name: 'Try some news' });
-  await hear.click();
-  await expect(says(sift)).toContainText('This one is made up.');
-  expect(await played(sift)).toHaveLength(1);
-  await sift.brief.getByLabel('Sound').uncheck();
-  await hear.click();
-  expect(await played(sift)).toHaveLength(1);
-  await page.reload();
-  await openPage(sift);
-  await expect(sift.brief.getByLabel('Sound')).not.toBeChecked();
-  await hear.click();
-  await expect(says(sift)).toContainText('This one is made up.');
   expect(await played(sift)).toEqual([]);
 });

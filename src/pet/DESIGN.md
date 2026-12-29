@@ -45,6 +45,7 @@ A movement that must add to a pose, and not replace it, uses `scale` or `transla
 - **One sound for every pet.** People mix ears and tails, and draw their own, so no single animal fits them all. One sound is also learned faster.
 - **A small voice, not a bell.** Two calls, "coo-coo", the second a little higher. The pitch always slides, there is some breath in it, and it stops short. A note that holds and rings sounds like metal.
 - **It must never startle.** It swells in, the first call is the quieter one, and it sounds 2 dB softer than Tri-Tone, a notification sound of macOS: -24 against -22 LUFS where each is loudest. At -30 it was too easy to miss, and people turn off a sound that is too loud.
+- **Off until you turn it on.** People have Sift open in offices and calls.
 - **Only for news it speaks.** What it counts, and what you ask it, is silent.
 
 `news.wav` was made with [jfxr](https://jfxr.frozenfractal.com), whose sounds belong to who makes them. One call is a sine with these settings, and all others as they start:

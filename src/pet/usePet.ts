@@ -32,7 +32,7 @@ export function usePet({ queue, own, moves, look }: Sift) {
   const [out, setOut] = useSetting('pet.out', false);
   const [everywhere, setEverywhere] = useSetting('pet.everywhere', true);
   const [windows, setWindows] = useSetting('pet.windows', true);
-  const [sound, setSound] = useSetting('pet.sound', true);
+  const [sound, setSound] = useSetting('pet.sound', false);
   const [levels, setLevels] = useSetting<Record<Kind, Level>>('pet.levels', {
     review: 'speak',
     mine: 'speak',
