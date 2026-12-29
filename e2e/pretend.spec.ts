@@ -61,6 +61,28 @@ test('a key right after ? is not real either, however fast it comes', async ({ s
   expect(await calls(page)).toEqual(before);
 });
 
+test('a key that is still down when you let go of ? does nothing real either', async ({ sift, page }) => {
+  await sift.open();
+  await sift.pick('Tidy the docs');
+  const before = await calls(page);
+  await hold(sift);
+  for (const key of ['a', 's']) {
+    await page.keyboard.down(key);
+    await page.keyboard.up('?');
+    await expect(drawn(sift)).toHaveCount(0);
+    // macOS goes on repeating it.
+    for (let i = 0; i < 20; i++) {
+      await page.clock.runFor(100);
+      await page.keyboard.down(key);
+    }
+    await page.keyboard.up(key);
+    await sift.wait();
+    expect(await calls(page)).toEqual(before);
+    await expect(page.locator('#rows .row', { hasText: 'Tidy the docs' })).toBeVisible();
+    if (key === 'a') await hold(sift);
+  }
+});
+
 test('nothing real is taken back while the drawing is still on its way', async ({ sift, page }) => {
   let go = () => {};
   const wait = new Promise<void>((done) => {
