@@ -26,7 +26,8 @@ type Props = {
   onFold(path: string): void;
   onViewed(path: string): void;
   onHop(by: 1 | -1): void;
-  only: boolean;
+  /** The one place to show, in focus mode: a few lines around it, or its whole file when it names no line. */
+  alone: { path: string; stop?: Stop } | null;
   since: Since | null;
   note: string;
   onWhole: (() => void) | null;
@@ -72,7 +73,7 @@ export function Diff({
   onFold,
   onViewed,
   onHop,
-  only,
+  alone,
   since,
   note,
   onWhole,
@@ -88,6 +89,8 @@ export function Diff({
   const { raw } = pr;
   // eslint-disable-next-line react-hooks/exhaustive-deps -- the text depends on the commit alone, and a new function draws every file again
   const read = useCallback((path: string) => api.fileText(raw, path), [raw.headRefOid]);
+  const at = alone?.stop;
+  const lone = useMemo(() => (at ? [at] : NONE.places), [at]);
   const wanted = find.toLowerCase();
   const marks = useMarks(pr);
   const spotsBy = useMemo(() => Map.groupBy(spots, (s) => s.path), [spots]);
@@ -105,11 +108,7 @@ export function Diff({
     );
   const shown = pr.files
     .map((f, i) => [f, i] as const)
-    .filter(([f]) =>
-      since
-        ? since.files.has(f.path) || spotsBy.has(f.path)
-        : !only || placesBy.has(f.path) || pr.reading?.unread.some((u) => u.code && u.path === f.path),
-    );
+    .filter(([f]) => (alone ? alone.path === f.path : !since || since.files.has(f.path) || spotsBy.has(f.path)));
   const files = (n: number) => `${n} ${n === 1 ? 'file' : 'files'}`;
   const flip = onWhole && (
     <button type="button" className="btn sm" onClick={onWhole}>
@@ -117,10 +116,37 @@ export function Diff({
     </button>
   );
   const seen = pr.files.filter((f) => viewed[`${pr.key}|${f.path}`]).length;
+  const drawn = shown.map(([f, i]) => (
+    <File
+      key={`${raw.headRefOid}|${f.path}`}
+      read={read}
+      file={f}
+      index={i}
+      shut={
+        isShut(pr, f, stops, folds, viewed, !!since, spotsBy.has(f.path), !!first.plans) &&
+        !(wanted && f.patch?.toLowerCase().includes(wanted))
+      }
+      viewed={!!viewed[`${pr.key}|${f.path}`]}
+      threads={threads.get(f.path) ?? NONE.threads}
+      spots={spotsBy.get(f.path) ?? NONE.spots}
+      places={alone ? lone : (placesBy.get(f.path) ?? NONE.places)}
+      unread={!!pr.reading?.unread.some((u) => u.path === f.path)}
+      only={!!alone?.stop}
+      steps={alone ? undefined : stepsOf(since, f.path)}
+      marks={marks.get(f.path)}
+      aids={aids}
+      cursor={cursor?.path === f.path ? cursor : null}
+      onFold={onFold}
+      onViewed={onViewed}
+      plan={alone ? undefined : first.plans?.get(f.path)}
+      onOpen={first.onOpen}
+    />
+  ));
+  if (alone) return drawn;
   return (
     <>
       <div className="dh">
-        <b>{since ? 'Since your review' : only ? 'The parts to read' : 'Changes'}</b>
+        <b>{since ? 'Since your review' : 'Changes'}</b>
         <span>
           {shown.length < pr.files.length ? `${shown.length} of ${files(pr.files.length)}` : files(pr.files.length)}
         </span>
@@ -145,44 +171,13 @@ export function Diff({
           Nothing in this PR has changed since your review. The push only brought in work from other branches.
         </p>
       )}
-      {shown.map(([f, i]) => (
-        <File
-          key={`${raw.headRefOid}|${f.path}`}
-          read={read}
-          file={f}
-          index={i}
-          shut={
-            isShut(pr, f, stops, folds, viewed, !!since, spotsBy.has(f.path), !!first.plans) &&
-            !(wanted && f.patch?.toLowerCase().includes(wanted))
-          }
-          viewed={!!viewed[`${pr.key}|${f.path}`]}
-          threads={threads.get(f.path) ?? NONE.threads}
-          spots={spotsBy.get(f.path) ?? NONE.spots}
-          places={placesBy.get(f.path) ?? NONE.places}
-          unread={!!pr.reading?.unread.some((u) => u.path === f.path)}
-          only={only && placesBy.has(f.path)}
-          steps={stepsOf(since, f.path)}
-          marks={marks.get(f.path)}
-          aids={aids}
-          cursor={cursor?.path === f.path ? cursor : null}
-          onFold={onFold}
-          onViewed={onViewed}
-          plan={first.plans?.get(f.path)}
-          onOpen={first.onOpen}
-        />
-      ))}
+      {drawn}
       {since && since.gone.length > 0 && (
         <p className="mid gone">No longer changed by this PR: {since.gone.join(', ')}</p>
       )}
       {(!since || shown.length > 0 || since.gone.length > 0) && (
         <div className="end">
-          <span>
-            {since
-              ? 'That is all that changed since your review.'
-              : only
-                ? 'That is all Claude picked out.'
-                : 'End of the diff'}
-          </span>
+          <span>{since ? 'That is all that changed since your review.' : 'End of the diff'}</span>
           {!whole && flip}
         </div>
       )}

@@ -1,4 +1,5 @@
 import { partsOf } from '../calm/parts';
+import { TOOLS } from '../calm/tools';
 import { merging, mineGroupOf, SORTS, sortsOf } from '../groups';
 import type { KeyId } from '../keys';
 import { opening } from '../List';
@@ -39,10 +40,13 @@ export function keysOf(s: Sift): Partial<Record<KeyId, (e: KeyboardEvent) => voi
     nextPlace: () => reading.hop(1),
     previousPlace: () => reading.hop(-1),
     scroll: (e) => {
+      const column = s.scroll.diff.current;
+      const more = !!column && column.scrollHeight - column.scrollTop - column.clientHeight > 8;
+      // In focus mode it goes on, once you have seen the end of a part that is longer than the window.
+      if (!e.shiftKey && reading.only && !more) return reading.hop(1);
       // At the end of a PR it goes on to what you have not seen.
       if (!e.shiftKey && !s.calm.all && reading.decides && reading.nextUnread()) return;
-      const column = s.scroll.diff.current;
-      column?.scrollBy({ top: (e.shiftKey ? -0.8 : 0.8) * column.clientHeight });
+      s.scroll.page(e.shiftKey ? -1 : 1);
     },
     go: () => {
       if (rows.stack) moves.select(rows.stack.prs[0]!.key);
@@ -66,7 +70,8 @@ export function keysOf(s: Sift): Partial<Record<KeyId, (e: KeyboardEvent) => voi
     viewed: reading.viewFile,
     snooze: s.snooze.askSnooze,
     focus: () => {
-      if (!rows.focus) moves.startFocus();
+      if (rows.running) moves.leaveFocus();
+      else moves.startFocus();
     },
     take: () => showTake(s),
     description: () => {
@@ -93,6 +98,10 @@ export function keysOf(s: Sift): Partial<Record<KeyId, (e: KeyboardEvent) => voi
     find: pane.openFind,
   };
 }
+
+/** What ⌘K still offers in focus mode: what you can do with this PR, and the way out. */
+const isOfThis = ({ group, tool }: Command) =>
+  group !== 'panel' && group !== 'setting' && tool !== 'views' && !(tool && TOOLS[tool] === 'list');
 
 /** The actions in ⌘K. Only those that can do something now are listed. */
 export function commandsOf(s: Sift): Command[] {
@@ -266,7 +275,8 @@ export function commandsOf(s: Sift): Command[] {
       key: 'focus',
       run: running ? moves.leaveFocus : moves.startFocus,
     },
-    !!rows.selected && { name: 'Go to Home', group: 'go', also: 'start overview summary', run: moves.goHome },
+    !!rows.selected &&
+      !running && { name: 'Go to Home', group: 'go', also: 'start overview summary', run: moves.goHome },
     {
       name: 'Sync with GitHub',
       tool: 'sync',
@@ -309,9 +319,9 @@ export function commandsOf(s: Sift): Command[] {
       also: 'how to guide',
       run: () => sheet.setPanel('help'),
     },
-    { name: 'Show all keys', group: 'go', also: 'shortcuts help', run: () => sheet.setPanel('keys') },
+    !running && { name: 'Show all keys', group: 'go', also: 'shortcuts help', run: () => sheet.setPanel('keys') },
   ];
-  return all.filter((c) => !!c);
+  return all.filter((c) => !!c).filter((c) => !running || isOfThis(c));
 }
 
 /** Every PR in your lists, for ⌘K. */

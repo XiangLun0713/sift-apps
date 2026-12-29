@@ -48,6 +48,13 @@ export function useScroll() {
     },
     [glideTo],
   );
+  /** By most of a window. What was still on its way to a place stops, or it would pull you back. */
+  const page = (by: 1 | -1) => {
+    const pane = diff.current;
+    if (!pane) return;
+    halt(pane);
+    pane.scrollBy({ top: by * 0.8 * pane.clientHeight });
+  };
   /** The line at the top of the diff before something took its place, and how far down it was. */
   const before = useRef<Place | null>(null);
   const placeNow = () => diff.current && placeIn(diff.current);
@@ -78,5 +85,5 @@ export function useScroll() {
     addEventListener('wheel', stopGlide, { passive: true });
     return () => removeEventListener('wheel', stopGlide);
   }, []);
-  return { diff, glideTo, goTo, placeNow, keepPlace, goBack, toTop };
+  return { diff, glideTo, goTo, page, placeNow, keepPlace, goBack, toTop };
 }

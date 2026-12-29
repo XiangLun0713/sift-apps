@@ -11,7 +11,15 @@ import { useProgress } from './useProgress';
 import { DECIDE } from './useSteps';
 
 /** The one thing to do now in a PR you review: a question, a place to read, or at the end what is left before you decide. */
-export function Now({ sift, pr }: { sift: Sift; pr: Pr }) {
+export function Now({
+  sift,
+  pr,
+  bare,
+}: {
+  sift: Sift;
+  pr: Pr;
+  /** Only the place itself, in focus mode. */ bare?: boolean;
+}) {
   const { reading, answers, pane, claude, questions } = sift;
   const { steps } = reading;
   const [open, setOpen] = useState(false);
@@ -39,17 +47,19 @@ export function Now({ sift, pr }: { sift: Sift; pr: Pr }) {
   const step = steps[at] ?? (id === DECIDE ? undefined : first);
   return (
     <section className="now" aria-label="Now" ref={box}>
-      {pr.reading && pr.reading.unread.length > 0 && (
+      {!bare && pr.reading && pr.reading.unread.length > 0 && (
         <Missing unread={pr.reading.unread} total={pr.lines} onJump={(path) => reading.jump(path, 0)} />
       )}
-      <button type="button" className="whereat" aria-expanded={open} onClick={() => setOpen(!open)}>
-        {step
-          ? `${steps.indexOf(step) + 1} of ${steps.length} ${steps.length === 1 ? 'place' : 'places'}`
-          : steps.length
-            ? 'Decide'
-            : many}
-        <Chevron />
-      </button>
+      {!bare && (
+        <button type="button" className="whereat" aria-expanded={open} onClick={() => setOpen(!open)}>
+          {step
+            ? `${steps.indexOf(step) + 1} of ${steps.length} ${steps.length === 1 ? 'place' : 'places'}`
+            : steps.length
+              ? 'Decide'
+              : many}
+          <Chevron />
+        </button>
+      )}
       {open && <Places sift={sift} pr={pr} onGo={() => setOpen(false)} />}
       {step ? <Asking key={step.id} sift={sift} pr={pr} step={step} there={at >= 0} /> : <Decide sift={sift} pr={pr} />}
       {questions.writing && pr.reading && (
@@ -59,7 +69,7 @@ export function Now({ sift, pr }: { sift: Sift; pr: Pr }) {
           </output>
         </p>
       )}
-      {claude.ai && <NoQuestions sift={sift} />}
+      {!bare && claude.ai && <NoQuestions sift={sift} />}
     </section>
   );
 }

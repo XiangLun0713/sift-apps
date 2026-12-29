@@ -125,7 +125,6 @@ test('no key reaches a panel from a text box or a sheet', async ({ sift, page })
   for (const [open, name] of [
     ['?', 'Help'],
     ['Meta+k', 'Search'],
-    ['f', /./],
   ] as const) {
     await sift.press(open);
     const sheet = sift.dialog(name);
@@ -163,7 +162,7 @@ test('a list keeps the key you gave it, also when that is a number', async ({ si
   await sift.press('f');
   await expect(yours).toHaveAttribute('aria-pressed', 'false');
   await sift.press('2');
-  await expect(page.getByRole('dialog')).toBeVisible();
+  await expect(page.locator('.room')).toBeVisible();
 });
 
 test('⌘K goes to a panel, and the menu and the help show the key that folds it', async ({ sift, page }) => {

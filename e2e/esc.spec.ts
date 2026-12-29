@@ -61,9 +61,9 @@ test('esc closes each sheet and page, and is always kept from macOS', async ({ s
   await esc(sift);
   await expect(sift.brief.locator('h1')).toHaveText('Change sign-in');
   await sift.press('f');
-  await expect(sift.dialog('Focus mode')).toBeVisible();
+  await expect(page.locator('#bar')).toHaveCount(0);
   await esc(sift);
-  await expect(sift.dialog('Focus mode')).toHaveCount(0);
+  await expect(page.locator('#bar')).toBeVisible();
 });
 
 test('esc closes one thing for each press: the text box, find, the log, then the commit', async ({ sift, page }) => {

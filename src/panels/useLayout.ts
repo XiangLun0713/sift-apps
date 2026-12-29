@@ -30,7 +30,7 @@ import {
   toLine,
   type Way,
 } from './layouts';
-import { drawn, type Form, frontOf, isHidden } from './narrow';
+import { drawn, type Form, frontOf, isHidden, onePage } from './narrow';
 import { canTurnOff } from './parts';
 import { COMMENTS, LOG, PLUGIN, pluginName, SECTIONS } from './places';
 import { pressIn } from './press';
@@ -55,7 +55,7 @@ const PAGE = 540;
 export type LayoutState = ReturnType<typeof useLayout>;
 /**
  * Which panel stands where. Only you change it: a repository gets back what you left there, and only once you are in one
- * of its PRs. `text` is the text size, and `off` the panels that another setting turns off.
+ * of its PRs. `text` is the text size, and `off` the panels that another setting turns off. With `sheet`, a PR is one page.
  */
 export function useLayout(
   rows: Rows,
@@ -64,6 +64,7 @@ export function useLayout(
   notices: Notices,
   text: number,
   off: string[],
+  sheet: boolean,
 ) {
   const has = (id: string) => !off.includes(id) && hasPanel(id);
   /** Whether you turned a panel off, or never turned it on. */
@@ -78,13 +79,15 @@ export function useLayout(
   /** Settings have a width of their own, because a PR needs the room for its code. */
   const [wide, setWide] = useSetting('pageWidth', PAGE);
   const tab = !page ? last : beside === selected ? 'code' : 'brief';
-  const { form, over: asked, setOver } = useForm(text, selected, (next) => reform(next));
+  const { form: room, over: asked, setOver } = useForm(text, selected, (next) => reform(next));
+  /** One page needs no more than a narrow window does: its list lies over it too. */
+  const form = sheet ? 'one' : room;
   /** What the window has room for. A panel that is off takes none, but a comment you are writing is never out of sight. */
   const fits = (l: Layout): Layout => ({
     ...l,
     right: l.right.filter((id) => !isOff(id) || (id === COMMENTS && !!saying)),
   });
-  const draw = (l: Layout) => drawn(form === 'wide' ? l : fits(l), form);
+  const draw = (l: Layout) => (sheet ? onePage(fits(l)) : drawn(form === 'wide' ? l : fits(l), form));
   const all = useKept(rows, notices, draw);
   const { kept, seen, base, mine, inside, edit, editPanel } = all;
   const { saved } = kept;
@@ -131,7 +134,8 @@ export function useLayout(
   const over = asked && small;
   /** Lays the list over the rest where it is only a strip. */
   const lay = useCallback((on: boolean) => setOver(on && small), [setOver, small]);
-  const toFront = (id: string) => {
+  const toFront = (what: string) => {
+    const id = sheet && what === 'brief' ? 'code' : what;
     lay(false);
     const d = page ? shown : draw(all.mineNow());
     const front = frontOf(d, id);
@@ -223,6 +227,7 @@ export function useLayout(
     now,
     shown,
     form,
+    sheet,
     /** Whether the list lies over the rest, where it is only a strip. */
     over,
     lay,
@@ -278,6 +283,6 @@ export function useLayout(
     byRepo: all.byRepo,
     /** Nothing can be approved while its code is out of sight. */
     hidesCode: !page && (over || isHidden(shown, tab, 'code')),
-    hidesBrief: !page && isHidden(shown, tab, 'brief'),
+    hidesBrief: !page && isHidden(shown, tab, sheet ? 'code' : 'brief'),
   };
 }

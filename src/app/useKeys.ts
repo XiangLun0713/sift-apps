@@ -5,6 +5,7 @@ import { foldSide } from '../panels/go';
 import { isPage } from '../shell/slots';
 import { keysOf } from './actions';
 import type { Features } from './useFeatures';
+import { ONLY_THIS } from './useMoves';
 import type { Sift } from './useSift';
 
 const on = (e: KeyboardEvent, what: string) => e.target instanceof HTMLElement && e.target.matches(what);
@@ -24,6 +25,22 @@ const REPEATS: KeyId[] = [
   'larger',
 ];
 
+/** What focus mode puts away, with its key: the lists, the settings, and how Sift looks. */
+const NOT_IN_FOCUS: KeyId[] = [
+  'queue',
+  'mine',
+  'list',
+  'everything',
+  'settings',
+  'sync',
+  'layouts',
+  'foldLeft',
+  'foldRight',
+  'foldBottom',
+  'pet',
+  'help',
+];
+
 /** Decides who gets a key: a text box, the sheet that is open, focus mode, or the PR. */
 function press(e: KeyboardEvent, s: Sift, features: Features) {
   const id = pressed(e);
@@ -32,8 +49,12 @@ function press(e: KeyboardEvent, s: Sift, features: Features) {
   const { outbox } = s.notices;
   const { reply, setReply } = s.threads;
   const { saying, sendSay, closeSay } = s.remarks;
-  const { pr, focus, running } = s.rows;
+  const { pr, running } = s.rows;
   const { log, commit, find, findStep } = s.pane;
+  if (running && id && NOT_IN_FOCUS.includes(id) && (e.metaKey || !(panel || on(e, TYPES)))) {
+    e.preventDefault();
+    return held ? undefined : s.notices.say(ONLY_THIS());
+  }
   if (e.metaKey && id) {
     const everywhere: Partial<Record<KeyId, () => void>> = {
       search: () => setPanel('search'),
@@ -41,7 +62,7 @@ function press(e: KeyboardEvent, s: Sift, features: Features) {
       everything: () => s.calm.showAll(!s.calm.all),
       sync: s.queue.sync,
       ...(panel ? {} : { queue: () => s.moves.show('queue'), mine: () => s.moves.show('mine') }),
-      ...(panel || focus === 'asking' || on(e, TYPES)
+      ...(panel || on(e, TYPES)
         ? {}
         : {
             foldLeft: () => foldSide(s, features, 'left'),
@@ -91,7 +112,7 @@ function press(e: KeyboardEvent, s: Sift, features: Features) {
     if (find) return s.pane.setFind(null);
     if (log) return s.pane.closeLog();
     if (commit) return s.pane.closeCommit();
-    if (focus) return s.moves.leaveFocus();
+    if (running) return s.moves.leaveFocus();
     // What you are writing stays in front of you. ⌘K still goes Home.
     return s.review.draft || reply || saying ? undefined : s.moves.goHome();
   }
@@ -103,7 +124,6 @@ function press(e: KeyboardEvent, s: Sift, features: Features) {
   }
   if (panel || !id || e.metaKey || e.ctrlKey || e.altKey) return;
   if (on(e, TYPES)) return;
-  if (focus === 'asking') return;
   if (running && !running.set[running.at]) {
     if (id === 'go') s.moves.leaveFocus();
     if (id === 'undo') outbox.undo();

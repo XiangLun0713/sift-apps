@@ -6,6 +6,7 @@ import { fakeScript } from '../../e2e/fake';
 import { file, many, type World } from '../../e2e/world';
 import { STARTERS } from '../../src/pet/look';
 import { card, type Piece, type Theme } from './art';
+import { pick } from './pick';
 import { story } from './story';
 
 const root = join(import.meta.dir, '../..');
@@ -15,7 +16,7 @@ type Way = { change?: (w: World) => void; kept?: Kept; url?: string; width?: num
 type Tools = { theme: Theme; open(way?: Way): Promise<Page> };
 
 const RETRY = 'Retry failed orders';
-const row = (page: Page, title = RETRY) => page.locator('#rows .row', { hasText: title }).click();
+const row = (page: Page, title = RETRY) => pick(page, title);
 const rest = (page: Page) => page.clock.runFor(2_000);
 async function settings(page: Page, name: string) {
   await page.keyboard.press('Meta+,');

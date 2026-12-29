@@ -9,10 +9,14 @@ export const sectionId = (id: string) => `section ${id}`;
 export const follow = (id: string) =>
   onceDrawn(() => (document.getElementById(panelId(id)) ?? document.getElementById(sectionId(id)))?.focus());
 
-export const panelOf = (id: string) => document.querySelector<HTMLElement>(`.panel[data-panel="${CSS.escape(id)}"]`);
+/** On one page the brief is no panel but the top of the code. */
+export const panelOf = (id: string) =>
+  document.querySelector<HTMLElement>(`.panel[data-panel="${CSS.escape(id)}"]`) ??
+  (id === 'brief' ? document.getElementById(id) : null);
 /** The part of a panel that scrolls, so the keys of the browser scroll it too. */
 function focusIn(id: string) {
-  const part = panelOf(id)?.querySelector<HTMLElement>('#rows, #brief, #diff');
+  const panel = panelOf(id);
+  const part = panel?.id === 'brief' ? panel : panel?.querySelector<HTMLElement>('#rows, #brief, #diff');
   if (!part) return;
   if (part.tabIndex < 0) part.tabIndex = -1;
   part.focus({ preventScroll: true });

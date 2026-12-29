@@ -1,6 +1,6 @@
 import { api, refOf } from '../api';
 import { EditPanel } from '../EditPanel';
-import { FocusEnd, FocusStart } from '../FocusBar';
+import { FocusEnd } from '../FocusBar';
 import { Help } from '../help/Help';
 import { Key } from '../Key';
 import { called } from '../model';
@@ -19,33 +19,24 @@ type Props = { sift: Sift; features: Features };
 export function Panels({ sift, features }: Props) {
   const { sheet, rows, queue, moves, own, review, config, notices } = sift;
   const { panel, setPanel } = sheet;
-  const { pr, focus, running } = rows;
+  const { pr, running } = rows;
   const close = () => setPanel(null);
   return (
     <>
       {panel === 'search' && (
         <Palette
-          commands={[...commandsOf(sift), ...features.actions()]}
-          prs={everyPr(sift)}
+          commands={running ? commandsOf(sift) : [...commandsOf(sift), ...features.actions()]}
+          prs={running ? [] : everyPr(sift)}
           start={sheet.typed}
           onPr={(p) => {
             notices.say(`Opening ${p.repo} #${p.number}`);
             moves.openRef(p, p.spot);
           }}
-          onAsk={config.reading === 'off' ? null : (question) => api.findFilters(question).then((a) => a.said)}
+          onAsk={
+            config.reading === 'off' || running ? null : (question) => api.findFilters(question).then((a) => a.said)
+          }
           onClose={close}
           onHelp={() => setPanel('help')}
-        />
-      )}
-      {focus === 'asking' && (
-        <FocusStart
-          items={queue.items}
-          done={queue.doneNow}
-          onStart={(set) => {
-            rows.setView('queue');
-            moves.goFocus({ set, at: 0 });
-          }}
-          onClose={moves.leaveFocus}
         />
       )}
       {running && !running.set[running.at] && (

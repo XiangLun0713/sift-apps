@@ -16,8 +16,8 @@ export function useRows({ items, mine, guest, build, doneNow }: QueueState, { su
   const [open, setOpen] = useSetting('open3', OPEN_AT_FIRST);
   const [saved, setSorts] = useSetting<Record<View, Sort>>('sort', { queue: 'suggested', mine: 'suggested' });
   const [flats, setFlats] = useSetting<Record<View, boolean>>('flat', { queue: false, mine: false });
-  const [focus, setFocus] = useState<Focus | 'asking' | null>(null);
-  const running = focus && focus !== 'asking' ? focus : null;
+  /** The PRs that focus mode goes through, while it is on. */
+  const [running, setFocus] = useState<Focus | null>(null);
   const known = useMemo<Known>(
     () => ({
       unblocks: unblocks(
@@ -73,7 +73,6 @@ export function useRows({ items, mine, guest, build, doneNow }: QueueState, { su
     queued,
     flats,
     setFlats,
-    focus,
     setFocus,
     running,
     known,

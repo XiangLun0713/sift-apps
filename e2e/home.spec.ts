@@ -36,7 +36,7 @@ test('without news the first PR opens as before, also the very first time', asyn
     .poll(() => page.evaluate(() => localStorage.getItem('sift.looked')))
     .toBe(String(Date.parse('2026-01-07T08:00:00Z')));
   await page.reload();
-  await expect(page.locator('#rows [aria-current=true]')).toBeVisible();
+  await expect(title(sift)).toHaveText(/./);
   await expect(home(sift)).toHaveCount(0);
 });
 
@@ -70,14 +70,14 @@ test('Esc does not take you away from a review you are writing', async ({ sift }
   await expect(sift.page.locator('textarea')).toHaveValue('One more thing');
 });
 
-test('an arrow at Home goes into the list, and the search goes Home', async ({ sift, page }) => {
+test('an arrow at Home goes into the list, and the search goes Home', async ({ sift }) => {
   await sift.start();
-  await expect(page.locator('#rows [aria-current=true]')).toBeVisible();
+  await expect(title(sift)).toHaveText(/./);
   await sift.press('Escape');
   await expect(home(sift)).toBeVisible();
   await sift.press('ArrowDown');
   await expect(home(sift)).toHaveCount(0);
-  await expect(page.locator('#rows [aria-current=true]')).toBeVisible();
+  await expect(title(sift)).toHaveText(/./);
   await sift.press('Meta+k');
   await sift.type('go to home');
   await sift.press('Enter');
