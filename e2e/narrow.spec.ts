@@ -87,7 +87,11 @@ for (const density of ['comfortable', 'compact'])
       }
       await sift.press('Meta+,');
       for (const name of ['Appearance', 'Sync and alerts', 'AI sessions']) {
-        if (narrow) await strip(page).click();
+        if (narrow) {
+          await strip(page).click();
+          // The cursor goes there once it is drawn, and the scroll with it would take a press off its row.
+          await expect(list(page).locator('[aria-current=true]')).toBeFocused();
+        }
         await list(page).getByRole('button', { name, exact: true }).click();
         await expect(sift.brief.locator('h1')).toHaveText(name);
         await look(name);
