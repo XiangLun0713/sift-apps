@@ -14,7 +14,7 @@ export type Side = 'LEFT' | 'RIGHT';
 export type Note = {
   id: string;
   path: string | null;
-  /** The first of its lines, when it is about more than one. `line` is the last. */
+  /** The first of its lines, when it is about more than one. `line` is the last, and 0 when it is about the whole file. */
   start?: number;
   line: number;
   side: Side;
@@ -60,7 +60,7 @@ export const toReview = (d: Draft, commit: string, style: TagStyle) => ({
     .map((n) => posted(n, style))
     .join('\n\n'),
   comments: written(d)
-    .filter((n) => n.path)
+    .filter((n) => n.path && n.line)
     .map((n) => ({
       path: n.path!,
       ...(n.start ? { start_line: n.start, start_side: n.side } : {}),
@@ -68,6 +68,9 @@ export const toReview = (d: Draft, commit: string, style: TagStyle) => ({
       side: n.side,
       body: posted(n, style),
     })),
+  files: written(d)
+    .filter((n) => n.path && !n.line)
+    .map((n) => ({ path: n.path!, body: posted(n, style) })),
 });
 
 type Change = { label: string; send(): Promise<unknown>; back(): void };

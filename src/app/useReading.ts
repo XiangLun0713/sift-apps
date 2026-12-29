@@ -187,13 +187,18 @@ export function useReading(
       goTo(row?.id ?? `f${i}`);
     });
   };
-  const viewFile = () => {
+  /** The file at the top of the code. */
+  const fileHere = () => {
     const column = diff.current;
     if (!pr?.files || !column) return;
     const top = column.getBoundingClientRect().top + 90;
     const all = [...column.querySelectorAll('.f')];
     const at = all.findLast((f) => f.getBoundingClientRect().top <= top) ?? all[0];
-    if (at) onViewed(pr.files[Number(at.id.slice(1))]!.path);
+    return at && pr.files[Number(at.id.slice(1))]!.path;
+  };
+  const viewFile = () => {
+    const path = fileHere();
+    if (path) onViewed(path);
   };
   const showTake = () => {
     setTake(!take);
@@ -212,6 +217,7 @@ export function useReading(
     onFold,
     viewed,
     onViewed,
+    fileHere,
     viewFile,
     whole,
     setWhole,

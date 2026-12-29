@@ -142,6 +142,14 @@ export function commandsOf(s: Sift): Command[] {
       key: 'comment',
       run: () => review.add(null, 0, 'RIGHT'),
     },
+    writes && {
+      name: 'Comment on the whole file',
+      group: 'act',
+      run: () => {
+        const path = reading.fileHere();
+        if (path) review.add(path, 0, 'RIGHT');
+      },
+    },
     acts &&
       pr && {
         name: pr.raw.isDraft ? 'Mark ready for review' : merging(pr.raw) ? 'Stop merging' : 'Merge',

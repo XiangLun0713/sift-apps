@@ -127,7 +127,13 @@ export function Preview({
             <pre>{c.body}</pre>
           </div>
         ))}
-        {!sent.body && !sent.comments.length && <p className="mid">No comments.</p>}
+        {sent.files.map((c) => (
+          <div key={c.path} className="th">
+            <span className="mono dim">{c.path}, whole file</span>
+            <pre>{c.body}</pre>
+          </div>
+        ))}
+        {!sent.body && !sent.comments.length && !sent.files.length && <p className="mid">No comments.</p>}
       </div>
       {left > 0 && (
         <p className="mid">
