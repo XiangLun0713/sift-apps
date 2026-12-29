@@ -3,9 +3,8 @@ import type { Sift } from '../app/useSift';
 import { MoreIcon } from '../Icons';
 import { Key } from '../Key';
 import type { KeyId } from '../keys';
-import { enter, follow } from './follow';
+import { follow } from './follow';
 import { isCore, type Place, placeOf, PLACES } from './layouts';
-import { FOLDS, numberOf } from './numbers';
 
 export const PLACE_NAMES: Record<Place, string> = { left: 'Left', middle: 'Middle', right: 'Right', bottom: 'Bottom' };
 export const SIDES: Record<Place, string> = {
@@ -15,6 +14,8 @@ export const SIDES: Record<Place, string> = {
   bottom: 'the bottom',
 };
 export const AT: Record<Place, string> = { left: 'on', middle: 'in', right: 'on', bottom: 'at' };
+/** The key that folds a place. */
+export const FOLDS: Partial<Record<Place, KeyId>> = { left: 'foldLeft', right: 'foldRight', bottom: 'foldBottom' };
 type Choice = { name: string; key?: KeyId; on?: boolean; run(): void };
 
 /** What can be done with a panel, for its menu and for ⌘K. */
@@ -65,11 +66,6 @@ export function PanelMenu({ sift, id, name }: { sift: Sift; id: string; name: st
   const button = useRef<HTMLButtonElement>(null);
   const list = useRef<HTMLDivElement>(null);
   const open = !!at;
-  const key = numberOf(sift.layout.mine, id);
-  const choices = [
-    ...choicesOf(sift, id, name),
-    ...(key ? [{ name: 'Go to it', key, run: () => enter(sift, id) } as Choice] : []),
-  ];
   useEffect(() => {
     if (!open) return;
     list.current?.querySelector('button')?.focus();
@@ -124,7 +120,7 @@ export function PanelMenu({ sift, id, name }: { sift: Sift; id: string; name: st
       </button>
       {at && (
         <div className="pop" role="menu" ref={list} aria-label={`Move ${name}`} style={at}>
-          {choices.map((c) => (
+          {choicesOf(sift, id, name).map((c) => (
             <button
               type="button"
               className="o"

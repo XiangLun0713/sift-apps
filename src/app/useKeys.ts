@@ -1,8 +1,7 @@
 import { useEffect, useLayoutEffect, useRef } from 'react';
 import { type KeyId, pressed } from '../keys';
 import { TYPES } from '../panels/follow';
-import { foldSide, goPanel } from '../panels/go';
-import { panelAt } from '../panels/numbers';
+import { foldSide } from '../panels/go';
 import { isPage } from '../shell/slots';
 import { keysOf } from './actions';
 import type { Features } from './useFeatures';
@@ -98,8 +97,7 @@ function press(e: KeyboardEvent, s: Sift, features: Features) {
     e.preventDefault();
     return s.snooze.snooze(until === 'untilPush');
   }
-  const to = id ? undefined : panelAt(s.layout.mine, pressed(e, 'panel'));
-  if (panel || !(id || to) || e.metaKey || e.ctrlKey || e.altKey) return;
+  if (panel || !id || e.metaKey || e.ctrlKey || e.altKey) return;
   if (on(e, TYPES)) return;
   if (focus === 'asking') return;
   if (running && !running.set[running.at]) {
@@ -108,14 +106,9 @@ function press(e: KeyboardEvent, s: Sift, features: Features) {
     if (id === 'previousPr') s.moves.step(-1);
     return;
   }
-  if (to) {
-    e.preventDefault();
-    if (!held) goPanel(s, features, to);
-    return;
-  }
   // On a button reached with Tab, these two press it.
   if ((id === 'go' || id === 'scroll') && on(e, 'button,summary')) return;
-  const run = id && { ...keysOf(s), ...features.keys() }[id];
+  const run = { ...keysOf(s), ...features.keys() }[id];
   if (run) {
     e.preventDefault();
     if (!held) run(e);

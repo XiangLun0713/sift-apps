@@ -13,34 +13,39 @@ const goes = (page: Page, id: string) =>
   expect
     .poll(() => page.evaluate(() => document.activeElement?.closest<HTMLElement>('.panel')?.dataset.panel))
     .toBe(id);
-const number = (sift: Sift, id: string) => sift.panel(id).locator('.pname kbd');
+const goTo = async (sift: Sift, name: string) => {
+  await sift.press('Meta+k');
+  await sift.type(`Go to ${name}`);
+  await sift
+    .dialog('Search')
+    .getByRole('button', { name: `Go to ${name}` })
+    .click();
+};
 const RIGHT = `left=list|middle=brief,code|right=${COMMENTS.replace('/', '%2F')}|bottom=${LOG.replace('/', '%2F')}|way=beside`;
 
-test('a number and ⌘B work where one panel shows at a time', async ({ sift, page }) => {
+test('⌘K and ⌘B work where one panel shows at a time', async ({ sift, page }) => {
   await page.setViewportSize({ width: 720, height: 640 });
   await layout(page, RIGHT);
   await sift.open();
   const list = sift.panel('list');
-  await sift.press('1');
+  await goTo(sift, 'Pull requests');
   await expect(list).toBeVisible();
   await goes(page, 'list');
   await list.locator('.row', { hasText: 'Change sign-in' }).click();
   await expect(list).toBeHidden();
   const line = await kept(page);
-  await sift.press('1');
+  await sift.press('Meta+b');
   await expect(list).toBeVisible();
   // Going to another panel folds the list away.
-  await sift.press('3');
+  await goTo(sift, 'Code');
   await expect(list).toBeHidden();
   await expect(sift.diff).toBeVisible();
   await goes(page, 'code');
-  // The same numbers as in a wide window.
-  await expect(number(sift, COMMENTS)).toHaveText('4');
-  await sift.press('4');
+  await goTo(sift, 'Comments');
   await expect(sift.panel(COMMENTS)).toBeVisible();
   await expect(sift.diff).toBeHidden();
   await goes(page, COMMENTS);
-  await sift.press('4');
+  await goTo(sift, 'Code');
   await expect(sift.diff).toBeVisible();
   await goes(page, 'code');
   await sift.press('Meta+b');
@@ -50,7 +55,7 @@ test('a number and ⌘B work where one panel shows at a time', async ({ sift, pa
   await sift.press('Alt+Meta+b');
   await expect(sift.toast).toContainText('the right side is under the tabs');
   // The bottom stands under the code, so it comes to the front with it before it folds.
-  await sift.press('2');
+  await goTo(sift, 'Brief');
   await expect(sift.panel(LOG)).toBeHidden();
   await sift.press('Meta+j');
   await expect(sift.panel(LOG)).toBeVisible();
@@ -61,23 +66,20 @@ test('a number and ⌘B work where one panel shows at a time', async ({ sift, pa
   await expect(sift.diff).toBeVisible();
 });
 
-test('a number brings a panel under a tab to the front, and then the last tab back', async ({ sift, page }) => {
+test('⌘K brings a panel under a tab to the front, and folding the side changes nothing', async ({ sift, page }) => {
   await page.setViewportSize({ width: 1000, height: 640 });
   await layout(page, RIGHT);
   await sift.open();
   await sift.pick('Change sign-in');
   const line = await kept(page);
   await expect(sift.brief).toBeVisible();
-  await sift.press('3');
-  await goes(page, 'code');
-  await sift.press('4');
+  await goTo(sift, 'Comments');
   await expect(sift.panel(COMMENTS)).toBeVisible();
   await expect(sift.brief).toBeHidden();
   await goes(page, COMMENTS);
-  // The cursor was in the code, beside the tabs.
-  await sift.press('4');
+  await goTo(sift, 'Brief');
   await expect(sift.brief).toBeVisible();
-  await goes(page, 'code');
+  await goes(page, 'brief');
   await sift.press('Alt+Meta+b');
   await expect(sift.toast).toContainText('the right side is under the tabs');
   expect(await kept(page)).toBe(line);
@@ -108,7 +110,7 @@ test('a list you hid stays hidden in a wide window, and focus mode has none to l
   await expect(list).toBeHidden();
   await page.setViewportSize({ width: 720, height: 640 });
   await expect(page.locator('.rail[data-place=left]')).toBeVisible();
-  await sift.press('1');
+  await sift.press('Meta+b');
   await expect(list).toBeVisible();
   await page.setViewportSize({ width: 1512, height: 945 });
   await expect(list).toBeHidden();
@@ -122,6 +124,4 @@ test('a list you hid stays hidden in a wide window, and focus mode has none to l
   for (const key of ['\\', 'Meta+b']) await sift.press(key);
   await sift.press('\\');
   await expect(page.locator('.aside')).toHaveCount(0);
-  await sift.press('1');
-  await expect(sift.toast).toContainText('Focus mode has no list');
 });

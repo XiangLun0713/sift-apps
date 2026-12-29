@@ -46,7 +46,6 @@ test('with ⌥ the key itself counts, whatever letter it gives, and only then', 
 
 test('the snooze question has its own 1 and 2, and no other keys', () => {
   expect(pressed(press('1'))).toBeUndefined();
-  expect(pressed(press('1'), 'panel')).toBe('panel1');
   expect(pressed(press('1'), 'snooze')).toBe('untilMorning');
   expect(pressed(press('v'), 'snooze')).toBeUndefined();
 });

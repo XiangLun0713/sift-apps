@@ -1,14 +1,12 @@
 import { useEffect, useRef, useState } from 'react';
 import { Key } from '../Key';
-import { HELP, isTaken, isYours, type KeyId, keyLabel, MOUSE } from '../keys';
+import { HELP, isYours, type KeyId, keyLabel, MOUSE } from '../keys';
 import { holds } from '../search/filters';
 import { Sheet } from '../Sheet';
 import './help.css';
 
 /** In the order of a review: you read before you decide. */
 const EARLY = ['Move', 'Read'];
-/** Without the numbers that you gave to something else. */
-const inUse = (ids: KeyId[]) => ids.filter((id) => !isTaken(id));
 const GROUPS = [...HELP.filter(([t]) => EARLY.includes(t)), ...HELP.filter(([t]) => !EARLY.includes(t))];
 const IN_LOG: KeyId[] = ['previousPlace', 'nextPlace', 'scroll', 'whole'];
 
@@ -21,12 +19,12 @@ export function Help({ onClose }: { onClose(): void }) {
   const q = query.trim().toLowerCase();
   const isKey = (id: KeyId) => keyLabel(id).toLowerCase() === q;
   // A key you type is looked up as that key, not as a letter in every word.
-  const byKey = GROUPS.some(([, rows]) => rows.some(([, ...ids]) => inUse(ids).some(isKey)));
+  const byKey = GROUPS.some(([, rows]) => rows.some(([, ...ids]) => ids.some(isKey)));
   const fits = (title: string, what: string, ids: KeyId[] = []) =>
     byKey ? ids.some(isKey) : holds(`${title} ${what} ${ids.map(keyLabel).join(' ')}`, q);
   const keys = GROUPS.map(([title, rows]) => ({
     title,
-    rows: rows.filter(([what, ...ids]) => inUse(ids).length && fits(title, what, inUse(ids))),
+    rows: rows.filter(([what, ...ids]) => fits(title, what, ids)),
     log: title === 'Read' && fits(title, 'In an open log'),
   })).filter((g) => g.rows.length || g.log);
   const mouse = MOUSE.filter(([what, how]) => fits('With the mouse', `${what} ${how}`));
@@ -63,7 +61,7 @@ export function Help({ onClose }: { onClose(): void }) {
                     <span className="mid">{what}</span>
                     <span className="k">
                       {ids.some(isYours) && <small>yours</small>}
-                      {inUse(ids).map((id) => (
+                      {ids.map((id) => (
                         <Key key={id} id={id} />
                       ))}
                     </span>

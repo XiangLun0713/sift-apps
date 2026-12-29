@@ -48,7 +48,7 @@ export function keymapOf(changed: Keymap): Keymap {
   // First those that can keep their own, so that a free key is not somebody's.
   for (const { id } of rest) if (!holderOf(map, PLAIN[id]!)) map[id] = PLAIN[id];
   for (const { id } of rest)
-    // The digits come last, because they are the numbers of the panels.
+    // In another order, keys that people have would change.
     map[id] ??= [...id.toLowerCase(), ...'abcdefghijklmnopqrstuvwxyz-=[];0987654321'].find((k) => !holderOf(map, k));
   return map;
 }

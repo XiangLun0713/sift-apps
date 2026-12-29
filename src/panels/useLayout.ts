@@ -228,7 +228,6 @@ export function useLayout(
     putBack: () => isLayout(seen.at) && all.putBack(preset(seen.at, base.size)),
     /** What a panel is called, also on a PR that does not have it. Undefined for one that Sift does not know. */
     nameOf,
-    isOff,
     move: (id: string, name: string, to: Place, near?: { id: string; after: boolean }) => {
       // The list has the room that is left when the code is beside it.
       const shares = id === 'code' && [to, placeOf(mine, id)].includes(home);

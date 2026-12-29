@@ -128,24 +128,6 @@ const offOnTheRight = (page: Page) =>
     },
   });
 
-test('the number of a panel that is off says so, and offers the way back', async ({ sift, page }) => {
-  await offOnTheRight(page);
-  await sift.open();
-  await sift.pick('Change sign-in');
-  await sift.press('5');
-  await expect(sift.toast).toContainText('Count files is turned off');
-  await sift.toast.getByRole('button', { name: 'Open Plugins' }).click();
-  await expect(sift.brief.locator('h1')).toHaveText('Plugins');
-  await sift.press('4');
-  await expect(sift.toast).toContainText('Close the settings to go to Comments');
-  await sift.press('Escape');
-  await sift.press('4');
-  await expect(sift.toast).toContainText('Comments is turned off');
-  await sift.toast.getByRole('button', { name: 'Turn it on' }).click();
-  await expect(sift.panel('panels/comments')).toHaveAttribute('data-place', 'right');
-  await expect(sift.panel('panels/comments').locator('.pname kbd')).toHaveText('4');
-});
-
 test('in a narrow window a part that is off takes no tab, but a comment you are writing does', async ({
   sift,
   page,
@@ -164,8 +146,7 @@ test('in a narrow window a part that is off takes no tab, but a comment you are 
   await sift.press('Escape');
   await page.locator('#tabs').getByRole('button', { name: 'Brief' }).click();
   await expect(box).toBeHidden();
-  // Its number still brings it to the front.
-  await sift.press('4');
+  await page.locator('#tabs').getByRole('button', { name: 'Comments' }).click();
   await expect(box).toBeVisible();
   await expect(box).toHaveValue('Half a thought');
   await sift.pick('My draft');

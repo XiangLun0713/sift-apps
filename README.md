@@ -135,7 +135,7 @@ Then it asks which repositories to show, and when Claude may read them. You can 
 | `⌘1` `⌘2` | To review, yours               | `Z`         | Undo                                 |
 | `I` `⇧G`  | Who uses a name, guard a line  | `K`         | Turn a comment into a script         |
 | `L`       | Layout                         | `P`         | The pet                              |
-| `1` … `9` | Go to a panel by its number     | `⌘B` `⌘J`   | Fold the left side, the bottom       |
+| `⌘J`      | Fold the bottom                | `⌘B` `⌥⌘B`  | Fold the left or the right side      |
 
 `?` shows all of them.
 
