@@ -1,0 +1,127 @@
+.morefacts {
+  border-top: 0;
+}
+.whyrisk {
+  padding: var(--space-2) 0 0;
+  overflow-wrap: anywhere;
+}
+.synced {
+  padding: 0 var(--space-2);
+  color: var(--dim);
+  white-space: nowrap;
+}
+.less {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-2);
+  margin-bottom: var(--space-4);
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-medium);
+  background: var(--hover);
+}
+.less > span {
+  flex: 1 1 10rem;
+}
+.meta > .barmenu {
+  margin-left: auto;
+}
+.meta > .barmenu::before {
+  display: none;
+}
+/* Over the brief beside it, because the list is too narrow for it. */
+#lhead .barmenu .pop {
+  position: fixed;
+  inset: auto;
+}
+.tot:has(.barmenu) {
+  flex-wrap: nowrap;
+}
+.factline {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: var(--space-3);
+  width: 100%;
+  margin-top: var(--space-4);
+  padding: var(--space-2) 0;
+  border-block: 1px solid var(--line);
+  color: var(--mid);
+}
+.factline:hover {
+  color: var(--ink);
+}
+.factline > span {
+  overflow-wrap: anywhere;
+}
+.factline b {
+  color: var(--c);
+  font-weight: 600;
+}
+.factline > span > * + *::before {
+  content: ' · ';
+  color: var(--dim);
+}
+.failed {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-1) 0 0;
+  color: var(--mid);
+  overflow-wrap: anywhere;
+}
+.allfacts {
+  margin-bottom: var(--space-6);
+  border-bottom: 1px solid var(--line);
+}
+.allfacts > .facts:first-child {
+  border-top: 0;
+}
+.now {
+  margin-top: var(--space-6);
+}
+.whereat {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 24px;
+  color: var(--dim);
+  font-size: var(--type-note-size);
+}
+.whereat:hover {
+  color: var(--ink);
+}
+.now > h2 {
+  display: block;
+  margin: var(--space-1) 0 var(--space-2);
+  font-size: var(--type-say-size);
+  overflow-wrap: anywhere;
+}
+.now > h2:focus {
+  outline: none;
+}
+.now > h2.claudes {
+  font: 600 var(--type-say-size) / 1.4 var(--serif);
+}
+.why3 {
+  margin-bottom: var(--space-2);
+  font: var(--type-claude-size) / 1.45 var(--serif);
+}
+.now .line {
+  min-height: 24px;
+  overflow-wrap: anywhere;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+.now .do {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin: var(--space-3) 0;
+}
+.places {
+  margin: var(--space-2) 0 var(--space-4);
+  padding-bottom: var(--space-3);
+  border-block: 1px solid var(--line);
+}

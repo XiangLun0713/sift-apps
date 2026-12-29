@@ -1,4 +1,4 @@
-import { cleanPins, type Pins, pinWords } from '../home/tools';
+import { cleanScreen, type Screen, screenWords } from '../calm/tools';
 import { fromCode as toLayout, toCode as fromLayout } from '../panels/code';
 import { cleanName, extrasOf, fromLine, type Shared as Layout } from '../panels/layouts';
 import { canTurnOff } from '../panels/parts';
@@ -24,8 +24,8 @@ export type Shared = {
   layout?: Layout;
   /** Names: the plugins that are on, the parts of Sift that are off, and the order. */
   plugins?: { on: string[]; off: string[]; order: string[] };
-  /** The tools that stay on screen. */
-  tools?: Pins;
+  /** Whether everything is on screen. */
+  tools?: Screen;
   sync?: Times;
   density?: 'comfortable' | 'compact';
   /** How Sift looks when it is light, and when it is dark. */
@@ -81,7 +81,7 @@ export function cleanShared(raw: unknown): Shared | null {
       off: names(p.off).filter(canTurnOff),
       order: names(p.order).filter((id) => Object.hasOwn(SECTIONS, id) || id.startsWith(PLUGIN)),
     };
-  const tools = cleanPins(k);
+  const tools = cleanScreen(k);
   if (tools) space.tools = tools;
   if (isRecord(t)) {
     const quick = quickOf({ quick: t.quick, week: [] });
@@ -126,7 +126,7 @@ export function words({ layout, plugins, tools, sync, density, looks, pets }: Sh
   return [
     layout && `Layout ${layout.name}`,
     plugins && (n ? `${n} ${n === 1 ? 'plugin' : 'plugins'} on` : 'No plugins'),
-    tools && pinWords(tools),
+    tools && screenWords(tools),
     sync && timesWords(sync),
     density && (density === 'compact' ? 'Compact' : 'Comfortable'),
     looks && `Looks ${looks.light.name} and ${looks.dark.name}`,

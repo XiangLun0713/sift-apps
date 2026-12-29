@@ -1,12 +1,15 @@
-import { Fragment, type ReactNode } from 'react';
+import { Fragment } from 'react';
 import { Brief } from '../Brief';
 import { Analysing } from '../brief/Analysing';
 import { StackBrief } from '../brief/StackBrief';
+import { FactsLine } from '../calm/FactsLine';
+import { PrMore } from '../calm/menus';
+import { MoreFacts } from '../calm/MoreFacts';
+import { Now } from '../calm/Now';
+import { ShowsLess } from '../calm/ShowsLess';
 import { CiFact } from '../ChecksList';
 import { Commits, Files } from '../Contents';
 import { Home } from '../home/Home';
-import { MoreFacts } from '../home/MoreFacts';
-import { ShowsLess } from '../home/ShowsLess';
 import { SealLine } from '../judgement/SealLine';
 import type { Pr } from '../model';
 import { Next } from '../own/Next';
@@ -26,7 +29,7 @@ export function BriefColumn({ sift, features }: { sift: Sift; features: Features
   const extra = features.at(rows.selected);
   return (
     <div id="brief" className="scroll" key={rows.selected}>
-      {!isPage(rows.selected) && <ShowsLess pins={sift.pins} />}
+      {!isPage(rows.selected) && <ShowsLess calm={sift.calm} />}
       {extra ? (
         extra.brief()
       ) : stack ? (
@@ -42,7 +45,7 @@ export function BriefColumn({ sift, features }: { sift: Sift; features: Features
         </>
       ) : pr ? (
         <>
-          <PrBrief sift={sift} pr={pr} sections={<Sections sift={sift} features={features} />} />
+          <PrBrief sift={sift} pr={pr} features={features} />
           <Added key={`added ${pr.key}`} place="brief" sift={sift} pr={pr} />
         </>
       ) : home.on ? (
@@ -54,8 +57,8 @@ export function BriefColumn({ sift, features }: { sift: Sift; features: Features
   );
 }
 
-function PrBrief({ sift, pr, sections }: { sift: Sift; pr: Pr; sections: ReactNode }) {
-  const { claude, reading, look, pane, checked, own, remarks, review, pins } = sift;
+function PrBrief({ sift, pr, features }: { sift: Sift; pr: Pr; features: Features }) {
+  const { claude, reading, look, pane, checked, own, remarks, review, calm } = sift;
   const { extras } = remarks;
   const { unread } = claude;
   const linked = extras?.remarks.some((r) => r.id === remarks.linked && (r.bot || r.hidden));
@@ -72,13 +75,32 @@ function PrBrief({ sift, pr, sections }: { sift: Sift; pr: Pr; sections: ReactNo
         onTake: reading.setTake,
       }}
       onThread={sift.threads.onThread}
-      onGithub={pins.has('github') ? sift.github : null}
-      has={(tool) => (tool === 'risk' ? pins.all : pins.has(tool))}
-      more={!pins.all && <MoreFacts pr={pr} said={extras?.remarks} />}
-      read={<ToRead key={`read ${pr.key}`} sift={sift} pr={pr} />}
-      sections={sections}
+      onGithub={calm.has('github') ? sift.github : null}
+      has={(tool) => calm.has(tool === 'risk' ? 'checks' : tool)}
+      more={!calm.all && <MoreFacts pr={pr} said={extras?.remarks} />}
+      menu={!calm.all && <PrMore sift={sift} features={features} />}
+      fold={
+        calm.all
+          ? undefined
+          : (all) => (
+              <>
+                <FactsLine sift={sift} pr={pr}>
+                  {all}
+                </FactsLine>
+                <Sections sift={sift} features={features} fixed />
+              </>
+            )
+      }
+      read={
+        calm.all ? (
+          <ToRead key={`read ${pr.key}`} sift={sift} pr={pr} />
+        ) : (
+          <Now key={`now ${pr.key}`} sift={sift} pr={pr} />
+        )
+      }
+      sections={<Sections sift={sift} features={features} fixed={calm.all ? undefined : false} />}
       bots={
-        (linked || pins.has('bots')) && (
+        (linked || calm.has('bots')) && (
           <BotRemarks
             key={`bots ${pr.key}`}
             all={extras?.remarks}
@@ -99,7 +121,7 @@ function PrBrief({ sift, pr, sections }: { sift: Sift; pr: Pr; sections: ReactNo
       }
       contents={
         <Fragment key={`contents ${pr.key}`}>
-          {(pane.commitsOpen || pins.has('commits')) && (
+          {(pane.commitsOpen || calm.has('commits')) && (
             <Commits
               pr={pr}
               list={pane.commits}
@@ -110,7 +132,7 @@ function PrBrief({ sift, pr, sections }: { sift: Sift; pr: Pr; sections: ReactNo
               onPick={pane.showCommit}
             />
           )}
-          {pins.has('files') && <Files pr={pr} viewed={reading.viewed} onJump={reading.jump} />}
+          {calm.has('files') && <Files pr={pr} viewed={reading.viewed} onJump={reading.jump} />}
           {!own.own && pr.raw.state === 'OPEN' && <SealLine sealed={sift.guess.of(pr.raw)} />}
         </Fragment>
       }
@@ -123,7 +145,7 @@ function PrBrief({ sift, pr, sections }: { sift: Sift; pr: Pr; sections: ReactNo
           at={pane.log?.job ?? null}
           onLog={pane.showLog}
           onRerun={checked.canRerun ? checked.rerun : null}
-          still={!red && !pins.has('checks')}
+          still={!red && !calm.has('checks')}
         />
       )}
       behind={own.behind}

@@ -11,9 +11,9 @@ const [newest, ...earlier] = NOTES;
 export const news = feature({
   id: 'news',
   // The dot for this is on the button for the settings, which may not be on screen.
-  actions: ({ news: { fresh }, pins, moves }) => [
+  actions: ({ news: { fresh }, calm, moves }) => [
     !!fresh &&
-      !pins.has('settings') && {
+      !calm.has('settings') && {
         name: "See what's new in Sift",
         group: 'go',
         often: true,

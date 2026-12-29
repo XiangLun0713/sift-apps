@@ -1,139 +1,189 @@
-import type { Locator, Page } from '@playwright/test';
-import { TOOL_IDS, type ToolId, TOOLS } from '../src/home/tools';
+import type { Page } from '@playwright/test';
+import { TOOL_IDS, TOOLS, toolsAt } from '../src/calm/tools';
+import type { ChangedFile } from '../src/model';
 import { fromCode } from '../src/spaces/code';
 import { faults } from './faults';
 import { expect, type Sift, test } from './sift';
-import type { World } from './world';
+import { file, many, type World } from './world';
 
-/** What can be pressed beside the list of PRs and the code itself, in words. */
-const pressable = (page: Page) =>
-  page.evaluate(() =>
-    [...document.querySelectorAll<HTMLElement>('button, summary, select, input, a, textarea')]
-      .filter(
-        (e) =>
-          e.checkVisibility({ opacityProperty: true, visibilityProperty: true }) &&
-          !e.closest('#rows, #code .f, [aria-hidden]'),
-      )
-      .map((e) => e.getAttribute('aria-label') ?? e.textContent),
-  );
 const kept = (page: Page, key: string) =>
   page.evaluate((k) => JSON.parse(localStorage.getItem(`sift.${k}`) ?? 'null'), key);
-const pal = (sift: Sift) => sift.dialog('Search');
-const row = (sift: Sift, name: string) =>
-  pal(sift)
-    .locator('.orow')
-    .filter({ has: sift.page.locator('.z', { hasText: new RegExp(`^${name}$`) }) });
-const less = (sift: Sift) => sift.brief.getByText('Sift shows less at first.');
-/** Goes to a tool as you would: by its name, in the list of all tools. */
-async function use(sift: Sift, name: string) {
-  await sift.press('Meta+k');
-  await sift.type('all tools');
-  await sift.press('Enter');
-  await sift.type(name);
-  await row(sift, name).locator('.o').click();
-}
-/** Pins one there, and goes back. */
-async function pin(sift: Sift, name: string) {
-  await sift.press('Meta+k');
-  await sift.type('all tools');
-  await sift.press('Enter');
-  await row(sift, name).getByRole('button', { name: 'Pin', exact: true }).click();
-  await sift.press('Escape');
-  await sift.press('Escape');
-  await expect(pal(sift)).toHaveCount(0);
-}
-/** Someone who has no PR of their own. */
-const noneOfMine = (w: World) => {
-  w.queue.queue.mine = [];
+const ask = (line: number, question: string) => ({
+  ...{ path: 'src/auth/token.ts', line, lines: 1, question },
+  ...{ why: 'The check on the date is gone.', comment: question },
+});
+/** Two questions on one PR, so there is one after the first. */
+const two = (w: World) => {
+  w.questions.all = [ask(2, 'What happens when tokens never expire?'), ask(4, 'Is three enough?')];
 };
+const now = (sift: Sift) => sift.brief.getByRole('region', { name: 'Now' });
+const title = (sift: Sift) => now(sift).locator('h2');
+const place = (sift: Sift) => now(sift).locator('.whereat');
+const facts = (sift: Sift) => sift.brief.locator('.factline');
+const approve = (sift: Sift) => sift.actions.getByRole('button', { name: /^Approve/ });
+const more = (sift: Sift, name: string) => sift.page.getByRole('button', { name, exact: true });
+const less = (sift: Sift) => sift.brief.getByText('Sift shows one thing at a time now.');
+const files = (sift: Sift) => sift.brief.locator('[data-part=files]');
+/** Goes to something by its name in ⌘K. */
+async function find(sift: Sift, name: string) {
+  await sift.press('Meta+k');
+  await sift.type(name);
+  await sift.dialog('Search').locator('.o', { hasText: name }).first().click();
+}
 
-test('a change of one line has 5 things to press, and 7 when you have PRs of your own', async ({ sift, page }) => {
-  await sift.start(noneOfMine);
-  await sift.pick('Tidy the docs');
-  await less(sift).locator('..').getByRole('button', { name: 'Close' }).click();
-  // While the code is drawn, the name of its file is there a moment longer.
-  await expect.poll(() => pressable(page)).toHaveLength(5);
-  // The switch between the two lists, of which one had nothing.
-  await sift.news((w) => {
-    w.queue.queue.mine = [{ ...w.queue.queue.asked[0]!, number: 91, author: { login: 'robin' } }] as never;
-  });
-  await expect.poll(async () => (await pressable(page)).length).toBe(7);
+test('a PR opens with one question, one line of facts and its code', async ({ sift }) => {
+  await sift.start(two);
+  await sift.pick('Change sign-in');
+  await expect(place(sift)).toHaveText('1 of 2 places');
+  await expect(title(sift)).toHaveText('What happens when tokens never expire?');
+  await expect(sift.brief).not.toContainText('Is three enough?');
+  await expect(facts(sift)).toHaveText(/^High risk: sign-in and permissions.*Checks pass, no conflicts$/);
+  await expect(sift.diff).toContainText('const t0');
+  await expect(files(sift)).toHaveCount(0);
+  await expect(sift.page.locator('#strip')).toHaveCount(0);
 });
 
-test('the facts are there with nothing pinned, also when they are bad', async ({ sift, page }) => {
+test('Y goes from question to question, and only at the end Approve stands out', async ({ sift }) => {
+  await sift.start(two);
+  await sift.pick('Change sign-in');
+  await sift.press('y');
+  await expect(title(sift)).toHaveText('Is three enough?');
+  await expect(approve(sift)).not.toHaveClass(/main/);
+  await sift.press('y');
+  await expect(place(sift)).toHaveText('Decide');
+  await expect(title(sift)).toHaveText('Every changed line has been on your screen');
+  await expect(approve(sift)).toHaveClass(/main/);
+  expect(await sift.calls('post_review')).toEqual([]);
+});
+
+test('a second Enter answers nothing and approves nothing', async ({ sift, page }) => {
+  await sift.start(two);
+  await sift.pick('Change sign-in');
+  await now(sift)
+    .getByRole('button', { name: /^It's fine/ })
+    .focus();
+  await sift.press('Enter');
+  await expect(title(sift)).toHaveText('Is three enough?');
+  await expect(title(sift)).toBeFocused();
+  await sift.press('Enter');
+  await expect(title(sift)).toHaveText('Is three enough?');
+  await now(sift)
+    .getByRole('button', { name: /^It's fine/ })
+    .focus();
+  await sift.press('Enter');
+  await expect(place(sift)).toHaveText('Decide');
+  await sift.press('Enter');
+  await page.clock.runFor(2000);
+  await expect(sift.toast).not.toContainText(/approv(ed|ing) web/i);
+  await sift.wait();
+  expect(await sift.calls('post_review')).toEqual([]);
+});
+
+test('A on an open question goes there first, and approves only at the end', async ({ sift }) => {
+  await sift.start(two);
+  await sift.pick('Change sign-in');
+  await sift.press('ArrowRight');
+  await expect(title(sift)).toHaveText('Is three enough?');
+  await sift.press('a');
+  await expect(title(sift)).toHaveText('What happens when tokens never expire?');
+  await sift.wait();
+  expect(await sift.calls('post_review')).toEqual([]);
+});
+
+test('the end counts the lines that were on your screen, and Space goes to the next one that was not', async ({
+  sift,
+}) => {
+  await sift.start();
+  await sift.pick('Add a long table');
+  await expect(place(sift)).toHaveText('1 of 3 places');
+  await place(sift).click();
+  await expect(now(sift).locator('.places')).toContainText(/\d+ unread/);
+  await now(sift).getByRole('button', { name: 'Go to the decision' }).click();
+  await expect(title(sift)).toHaveText(/^\d+ of 407 changed lines seen$/);
+  const seen = async () => Number((await title(sift).textContent())!.split(' ')[0]);
+  const before = await seen();
+  expect(before).toBeLessThan(407);
+  await expect(approve(sift)).not.toHaveClass(/main/);
+  await sift.press('Space');
+  await expect.poll(seen).toBeGreaterThan(before);
+});
+
+/** Other files for the PR about sign-in, which has no place to go through then. */
+const withFiles = (w: World, files: ChangedFile[]) => {
+  const pr = w.queue.queue.asked.find((p) => p.title === 'Change sign-in')!;
+  w.files[`acme/web#13@${pr.headRefOid}`] = files;
+  (w.queue.briefs as Record<string, unknown>)['acme/web#13'] = undefined;
+};
+const huge: ChangedFile = { path: 'src/huge.ts', status: 'modified', add: 4000, del: 0, patch: null };
+
+test('a file that GitHub did not show is named at the end, and Approve waits until you tick it', async ({ sift }) => {
+  await sift.start((w) => withFiles(w, [file('src/a.ts', ['one', 'two']), huge]));
+  await sift.pick('Change sign-in');
+  await expect(title(sift)).toHaveText('2 of 4,002 changed lines seen');
+  await expect(now(sift)).toContainText('GitHub did not show all of: huge.ts');
+  await expect(approve(sift)).not.toHaveClass(/main/);
+  // There is no line to go to.
+  await expect(now(sift).getByRole('button', { name: /^Next unread/ })).toHaveCount(0);
+  await sift.diff.locator('.f', { hasText: 'huge.ts' }).getByRole('checkbox', { name: 'Viewed' }).check();
+  await expect(approve(sift)).toHaveClass(/main/);
+  await expect(title(sift)).toHaveText('2 of 4,002 changed lines seen');
+});
+
+test('Space scrolls on when it was at the next unseen line already', async ({ sift, page }) => {
+  // The first changed line has no number on screen here, so it can never count as seen.
+  await page.addInitScript(() => {
+    new MutationObserver(() => {
+      for (const e of document.querySelectorAll('#diff [data-line="2"]')) e.removeAttribute('data-line');
+    }).observe(document, { subtree: true, childList: true, attributes: true });
+  });
+  await sift.start((w) => withFiles(w, [file('src/a.ts', many(200, 'row'))]));
+  await sift.pick('Change sign-in');
+  await expect(title(sift)).toHaveText(/ of 200 changed lines seen$/);
+  const top = () => sift.diff.evaluate((e) => e.scrollTop);
+  for (let i = 0; i < 4; i++) {
+    await sift.press('Space');
+    await page.clock.runFor(1000);
+  }
+  await expect.poll(top).toBeGreaterThan(1500);
+});
+
+test('the end says how many generated files it leaves out', async ({ sift }) => {
+  await sift.start((w) => withFiles(w, [file('src/a.ts', ['one']), file('bun.lock', ['x'])]));
+  await sift.pick('Change sign-in');
+  await expect(now(sift)).toContainText('1 generated file is not counted.');
+});
+
+test('a line of facts names trouble first, and opens all of them', async ({ sift }) => {
   await sift.start((w) => {
-    const pr = w.queue.queue.asked.find((p) => p.title === 'Change sign-in')!;
+    const pr = w.queue.queue.asked.find((p) => p.title === 'Tidy the docs')!;
     pr.commits.nodes[0]!.commit.statusCheckRollup = { state: 'FAILURE' } as never;
   });
   // It waits for its author now, in a group that starts folded.
-  await sift.press('Meta+k');
-  await sift.type('Change sign-in');
-  await pal(sift).locator('.o', { hasText: 'Change sign-in' }).first().click();
-  await expect(sift.brief.locator('h1')).toHaveText('Change sign-in');
-  await expect(page.locator('dialog')).toHaveCount(0);
-  const facts = sift.brief.locator('.facts');
-  await expect(facts.last()).toContainText('Size+3−0');
-  await expect(facts.last()).toContainText('CommentsNone');
-  await expect(facts.locator('[data-fact=CI]')).toContainText('Failing');
-  await expect(sift.brief).toContainText('Why ');
-  // Bad news can be opened without a pin.
-  await expect(facts.locator('[data-fact=CI] button').first()).toBeVisible();
-  await expect(sift.actions.getByRole('button', { name: /^Approve/ })).toBeVisible();
+  await find(sift, 'Tidy the docs');
+  await expect(sift.brief.locator('h1')).toHaveText('Tidy the docs');
+  await expect(facts(sift).locator('b').first()).toContainText(/fail/i);
+  await facts(sift).click();
+  await expect(sift.brief.locator('[data-fact=CI]')).toContainText('Failing');
+  await expect(files(sift)).toBeVisible();
+  await facts(sift).click();
+  await expect(files(sift)).toHaveCount(0);
 });
 
-test('every tool is in the search with its pin, and one that is pinned later joins the others', async ({
-  sift,
-  page,
-}) => {
-  await page.addInitScript(
-    (all) => localStorage.getItem('sift.pins') ?? localStorage.setItem('sift.pins', JSON.stringify(all)),
-    TOOL_IDS.filter((id) => id !== 'files'),
+test('every tool of the two menus is there under its name, and its key still works', async ({ sift, page }) => {
+  await sift.start();
+  await sift.pick('Change sign-in');
+  // Each tool has one place, so none can get lost.
+  expect([...toolsAt('list'), ...toolsAt('pr')]).toHaveLength(
+    TOOL_IDS.filter((id) => TOOLS[id] === 'list' || TOOLS[id] === 'pr').length,
   );
-  await sift.start();
-  await sift.pick('Change sign-in');
-  await sift.press('Meta+k');
-  await sift.type('all tools');
-  await sift.press('Enter');
-  const pins = pal(sift).getByRole('button', { name: 'Pin', exact: true });
-  await expect(pins).toHaveCount(TOOL_IDS.length);
-  const rows = pal(sift)
-    .locator('.orow')
-    .filter({ has: page.locator('.pinit') });
-  await expect(rows.locator('.z')).toHaveText(TOOL_IDS.map((id) => TOOLS[id].name));
-  await expect(row(sift, 'Files').locator('.pinit')).toHaveAttribute('aria-pressed', 'false');
-  await row(sift, 'Files').locator('.pinit').click();
-  // All of them by hand is the same as all of them at once, so a tool that comes later is there too.
-  await expect.poll(() => kept(page, 'pins')).toBe('all');
-  await expect(less(sift)).toHaveCount(0);
-});
-
-/** What you see once you have gone to a tool that is not pinned. */
-const SHOWS: Partial<Record<ToolId, (sift: Sift) => Locator>> = {
-  focus: (s) => s.dialog('Focus mode'),
-  keys: (s) => s.dialog('Help'),
-  settings: (s) => s.page.locator('#rows').getByRole('button', { name: 'Plugins', exact: true }),
-  snooze: (s) => s.dialog('Snooze'),
-  checks: (s) => s.brief.locator('[data-fact=CI] button').first(),
-  take: (s) => s.brief.locator('#take'),
-  log: (s) => s.brief.locator('.sh', { hasText: 'Check log' }),
-  comments: (s) => s.brief.locator('.sh', { hasText: 'Comments' }),
-  bots: (s) => s.brief.getByText('Comments by bots'),
-  commits: (s) => s.brief.locator('[data-part=commits]'),
-  files: (s) => s.brief.locator('[data-part=files]'),
-};
-for (const [id, shows] of Object.entries(SHOWS))
-  test(`${TOOLS[id as ToolId].name} is not on screen, and the search goes to it`, async ({ sift }) => {
-    await sift.start();
-    await sift.pick('Change sign-in');
-    await expect(shows(sift)).toHaveCount(0);
-    await use(sift, TOOLS[id as ToolId].name);
-    await expect(shows(sift)).toBeVisible();
-    expect(await kept(sift.page, 'pins')).toBeNull();
-  });
-
-test('the keys of tools work without a pin', async ({ sift, page }) => {
-  await sift.start();
-  await sift.pick('Change sign-in');
+  await more(sift, 'More for the list').click();
+  for (const name of ['Sort the list', 'Start focus mode', 'Layout', 'Show the pet', 'Help', 'Settings'])
+    await expect(page.getByRole('menuitem', { name: new RegExp(`^${name}`) })).toBeVisible();
+  await sift.press('Escape');
+  await more(sift, 'More for this PR').click();
+  await expect(page.getByRole('menuitem', { name: /Snooze/ })).toBeVisible();
+  await expect(page.getByRole('menuitem', { name: /GitHub/ })).toBeVisible();
+  await sift.press('Escape');
   for (const [key, name] of [
     ['f', 'Focus mode'],
     ['?', 'Help'],
@@ -145,99 +195,52 @@ test('the keys of tools work without a pin', async ({ sift, page }) => {
     await sift.press('Escape');
     await expect(page.locator('dialog')).toHaveCount(0);
   }
-  await sift.press('Meta+r');
-  await expect.poll(async () => (await sift.calls('check_now')).length).toBeGreaterThan(0);
   await sift.press('t');
   await expect(sift.brief.locator('#take')).toBeVisible();
-  await sift.press('Meta+2');
-  await expect(sift.brief.locator('h1')).not.toHaveText('Change sign-in');
-  await sift.press('Meta+1');
-  await sift.press('Meta+,');
-  await expect(page.locator('#rows [aria-current=true]')).toBeVisible();
 });
 
-test('a pin puts a tool on screen and takes it off again, with the keyboard only', async ({ sift, page }) => {
+test('the list can be sorted from its menu with the keyboard only', async ({ sift, page }) => {
+  await sift.start();
+  await more(sift, 'More for the list').focus();
+  await sift.press('Enter');
+  await expect(page.getByRole('menuitem', { name: /^Sort the list/ })).toBeFocused();
+  await sift.press('Enter');
+  const newest = page.locator('.barmenu .o', { hasText: 'Newest' });
+  await expect(newest).toBeVisible();
+  await newest.focus();
+  await sift.press('Enter');
+  await expect(newest).toHaveCount(0);
+  expect(await kept(page, 'sort')).toMatchObject({ queue: 'newest' });
+});
+
+test('a tool of the facts is found by its name in the search', async ({ sift }) => {
   await sift.start();
   await sift.pick('Change sign-in');
-  const files = sift.brief.locator('[data-part=files]');
-  for (const n of [1, 0]) {
-    await sift.press('Meta+k');
-    await sift.type('show the files');
-    await sift.press('Meta+p');
-    await expect(row(sift, 'Show the files').getByRole('button', { name: 'Pin', exact: true })).toHaveAttribute(
-      'aria-pressed',
-      String(!!n),
-    );
-    await sift.press('Escape');
-    await expect(files).toHaveCount(n);
-  }
-  await pin(sift, 'Files');
+  await find(sift, 'Show the files');
+  await expect(files(sift)).toBeVisible();
+});
+
+test('one switch shows everything, and the same switch puts it away', async ({ sift, page }) => {
+  await sift.start();
+  await sift.pick('Change sign-in');
+  await sift.press('Meta+.');
+  await expect(page.locator('#strip').getByRole('button', { name: 'Settings' })).toBeVisible();
+  await expect(files(sift)).toBeVisible();
+  await expect(facts(sift)).toHaveCount(0);
   await page.reload();
+  await expect(page.locator('#strip')).toBeVisible();
+  await sift.press('Meta+.');
+  await expect(page.locator('#strip')).toHaveCount(0);
   await sift.pick('Change sign-in');
-  await expect(files).toBeVisible();
-  // On another PR it is there too, while a tool you only went to is not.
-  await sift.pick('Tidy the docs');
-  await expect(files).toBeVisible();
+  await expect(files(sift)).toHaveCount(0);
+  await expect(facts(sift)).toBeVisible();
 });
 
-test('a new version, and what it brought, reach someone with a calm screen', async ({ sift, page }) => {
-  await page.addInitScript(() => localStorage.setItem('sift.news', '0'));
-  await sift.start((w) => {
-    w.updates.now.ready = '1.3';
-  });
-  await sift.pick('Change sign-in');
-  await expect(page.locator('#bar').getByRole('button', { name: 'Restart for 1.3' })).toBeVisible();
-  await sift.press('Meta+k');
-  await pal(sift).locator('.o', { hasText: "See what's new in Sift" }).click();
-  await expect(sift.brief.locator('h1')).toBeVisible();
-  await sift.press('Escape');
-  await sift.press('Meta+k');
-  await expect(pal(sift).getByText("See what's new in Sift")).toHaveCount(0);
-});
-
-test('everything can be pinned and put away in one step', async ({ sift, page }) => {
+test('who had every tool pinned keeps everything', async ({ sift, page }) => {
+  await page.addInitScript(() => localStorage.setItem('sift.pins', '"all"'));
   await sift.start();
-  await sift.pick('Change sign-in');
-  await expect(sift.brief.getByText('Who else uses it')).toBeVisible();
-  // The name of the file goes once the code is at its first line.
-  await page.clock.runFor(1000);
-  await expect.poll(() => pressable(page)).not.toContain('token.ts');
-  const before = await pressable(page);
-  for (const name of ['Pin all tools', 'Unpin all tools']) {
-    await sift.press('Meta+k');
-    await sift.type(name);
-    await sift.press('Enter');
-    await expect(pal(sift)).toHaveCount(0);
-    if (name.startsWith('Pin')) expect((await pressable(page)).length).toBeGreaterThan(before.length + 10);
-  }
-  // The line about showing less was for before the first pin.
-  await expect
-    .poll(() => pressable(page))
-    .toEqual(before.filter((name) => !['Show everything as before', 'Close'].includes(name!)));
-});
-
-test('a tool you used three times is offered as a pin once, and nothing comes on screen by itself', async ({
-  sift,
-  page,
-}) => {
-  await sift.start();
-  await sift.pick('Change sign-in');
-  const offer = pal(sift).getByText('You use this often. Pin it?');
-  for (let i = 0; i < 3; i++) {
-    await sift.press('Meta+k');
-    await expect(offer).toHaveCount(0);
-    await sift.type('show the files');
-    await sift.press('Enter');
-    await expect(pal(sift)).toHaveCount(0);
-  }
-  await sift.press('Meta+k');
-  await expect(row(sift, 'Show the files')).toContainText('You use this often. Pin it?');
-  await sift.press('Escape');
-  await expect(pal(sift)).toHaveCount(0);
-  await sift.press('Meta+k');
-  await expect(offer).toHaveCount(0);
-  await sift.press('Escape');
-  expect(await kept(page, 'pins')).toBeNull();
+  await expect(page.locator('#strip').getByRole('button', { name: 'Settings' })).toBeVisible();
+  await expect(less(sift)).toHaveCount(0);
 });
 
 test('who had Sift before is told once, and gets everything back in one press', async ({ sift, page }) => {
@@ -247,11 +250,10 @@ test('who had Sift before is told once, and gets everything back in one press', 
   await expect(less(sift)).toBeVisible();
   await sift.brief.getByRole('button', { name: 'Show everything as before' }).click();
   await expect(less(sift)).toHaveCount(0);
-  await expect(page.locator('#strip').getByRole('button', { name: 'Settings' })).toBeVisible();
-  await expect(sift.brief.locator('[data-part=files]')).toBeVisible();
+  await expect(files(sift)).toBeVisible();
   expect(await kept(page, 'order')).toEqual(['plugins/One', 'panels/log']);
   await page.reload();
-  await expect(page.locator('#strip').getByRole('button', { name: 'Settings' })).toBeVisible();
+  await expect(page.locator('#strip')).toBeVisible();
   await expect(less(sift)).toHaveCount(0);
 });
 
@@ -262,7 +264,6 @@ test('the line about showing less goes away when you close it, and stays away', 
   await page.reload();
   await expect(sift.brief.locator('h1')).toBeVisible();
   await expect(less(sift)).toHaveCount(0);
-  expect(await kept(page, 'pins')).toBeNull();
 });
 
 test('someone new gets the calm screen without a word about before', async ({ sift, page }) => {
@@ -277,42 +278,77 @@ test('someone new gets the calm screen without a word about before', async ({ si
   await expect(page.locator('#strip')).toHaveCount(0);
 });
 
-test('a workspace keeps its pins, and its code says so', async ({ sift, page }) => {
+test('a push at the end brings you back, because the code is not what you saw', async ({ sift }) => {
+  await sift.start(two);
+  await sift.pick('Change sign-in');
+  await sift.press('y');
+  await sift.press('y');
+  await expect(place(sift)).toHaveText('Decide');
+  await sift.news((w) => {
+    const pr = w.queue.queue.asked.find((p) => p.title === 'Change sign-in')!;
+    pr.headRefOid = 'f'.repeat(40);
+  });
+  await expect(place(sift)).toHaveText('1 of 2 places');
+  await expect(approve(sift)).not.toHaveClass(/main/);
+});
+
+test('with Claude off there is no question, only the honest count', async ({ sift }) => {
+  await sift.start((w) => {
+    w.settings.reading = 'off';
+  });
+  await sift.pick('Tidy the docs');
+  await expect(place(sift)).toHaveText('1 file');
+  await expect(title(sift)).toHaveText(/changed line/);
+  await expect(now(sift)).not.toContainText('Claude');
+});
+
+test('a new version, and what it brought, reach someone with a calm screen', async ({ sift, page }) => {
+  await page.addInitScript(() => localStorage.setItem('sift.news', '0'));
+  await sift.start((w) => {
+    w.updates.now.ready = '1.3';
+  });
+  await sift.pick('Change sign-in');
+  await expect(page.locator('#bar').getByRole('button', { name: 'Restart for 1.3' })).toBeVisible();
+  await find(sift, "See what's new in Sift");
+  await expect(sift.brief.locator('h1')).toBeVisible();
+  await sift.press('Escape');
+  await sift.press('Meta+k');
+  await expect(sift.dialog('Search').getByText("See what's new in Sift")).toHaveCount(0);
+});
+
+test('a workspace keeps the switch, and its code says so', async ({ sift, page }) => {
   await sift.start();
   await sift.pick('Change sign-in');
-  await pin(sift, 'Files');
-  await sift.press('Meta+k');
-  await sift.type('Save as a workspace');
-  await sift.press('Enter');
+  await find(sift, 'Save as a workspace');
   const sheet = sift.dialog('Workspaces');
   await sheet.getByLabel('Name of the workspace').fill('Night');
   await sift.press('Enter');
   await expect(sheet.locator('.spacelist button', { hasText: 'Night' })).toHaveAttribute('aria-pressed', 'true');
-  await expect(sheet).toContainText('1 tool pinned');
+  await expect(sheet).toContainText('The calm screen');
   await sheet.getByRole('button', { name: 'Copy its code' }).click();
-  expect(fromCode(await sheet.getByLabel('Code of this workspace').inputValue())!.tools).toEqual(['files']);
+  expect(fromCode(await sheet.getByLabel('Code of this workspace').inputValue())!.tools).toEqual([]);
   await sift.press('Escape');
-  await pin(sift, 'Commits');
-  const parts = sift.brief.locator('[data-part=commits]');
-  await expect(parts).toBeVisible();
+  await sift.press('Meta+.');
+  await expect(files(sift)).toBeVisible();
   await page
     .locator('#bar')
     .getByRole('button', { name: /^Workspace:/ })
     .click();
   await page.locator('#bar').getByRole('menuitemradio', { name: 'Usual' }).click();
-  await expect(parts).toHaveCount(0);
-  await expect(sift.brief.locator('[data-part=files]')).toBeVisible();
+  await expect(files(sift)).toHaveCount(0);
 });
 
 for (const theme of ['light', 'dark'] as const)
   for (const width of [1512, 390])
-    test(`nothing is cut off with few or all tools, ${theme}, ${width} wide`, async ({ sift, page }) => {
+    test(`nothing is cut off, calm or with everything, ${theme}, ${width} wide`, async ({ sift, page }) => {
       await page.addInitScript((t) => localStorage.setItem('sift.theme', JSON.stringify(t)), theme);
       await page.setViewportSize({ width, height: 900 });
       await sift.start((w) => {
         w.queue.queue.asked[0]!.title =
           'A title that is so long that it does not fit on one line of the brief in any window';
       });
+      expect(await faults(page)).toEqual([]);
+      await facts(sift).click();
       expect(await faults(page)).toEqual([]);
       await sift.brief.getByRole('button', { name: 'Show everything as before' }).click();
       expect(await faults(page)).toEqual([]);

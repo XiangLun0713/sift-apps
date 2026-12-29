@@ -2,7 +2,7 @@ import type { Features } from '../app/useFeatures';
 import { onceDrawn } from '../app/useScroll';
 import type { Sift } from '../app/useSift';
 import { Chevron } from '../bits';
-import { SECTION_TOOLS } from '../home/tools';
+import { SECTION_TOOLS } from '../calm/tools';
 import { sectionId } from '../panels/follow';
 import { PLACES } from '../panels/layouts';
 import { PanelMenu } from '../panels/PanelMenu';
@@ -10,23 +10,25 @@ import { useDrop } from '../panels/PanelName';
 import { inBrief, lineUp, LOG, moveBeside } from '../panels/places';
 import type { Section } from './slots';
 
-/** The folded parts of the brief that features add, in your order. Those with a place of their own stand there instead. */
-export function Sections({ sift, features }: { sift: Sift; features: Features }) {
-  const { shell, layout, notices, pane, pins, checked, remarks } = sift;
+/** The folded parts of the brief that features add, in your order. Those with a place of their own stand there instead. With `fixed`, only those that can't be moved, or only the rest. */
+export function Sections({ sift, features, fixed }: { sift: Sift; features: Features; fixed?: boolean }) {
+  const { shell, layout, notices, pane, calm, checked, remarks } = sift;
   const { now } = layout;
   const nameOf = (id: string) => {
     const s = features.sections.find((x) => x.id === id);
     return s?.name ?? s?.title ?? id;
   };
   const elsewhere = [...PLACES.flatMap((p) => now[p]), ...now.hidden, ...(pane.log ? [LOG] : [])];
-  /** What says nothing on this PR waits for its pin. One that you gave a place in the order stays, and so does bad news. */
+  /** What says nothing on this PR stays out of the way. One that you gave a place in the order stays, and so does bad news. */
   const speaks = ({ id, state, keep }: Section) => {
     const tool = SECTION_TOOLS[id];
-    if (!tool || pins.has(tool) || keep || shell.order.includes(id) || state === 'failed') return true;
+    if (!tool || calm.has(tool) || keep || shell.order.includes(id) || state === 'failed') return true;
     if (id === LOG) return !!checked.failing.length;
     return !state || !!remarks.linked || !!remarks.said.length;
   };
-  const brief = inBrief(features.sections, shell.order, elsewhere).filter(speaks);
+  const brief = inBrief(features.sections, shell.order, elsewhere).filter(
+    (s) => speaks(s) && (fixed === undefined || fixed === !!s.fixed),
+  );
   const drag = useDrop(sift, features.sections, nameOf);
   const step = (i: number, by: 1 | -1) => {
     const [s, next] = [brief[i]!, brief[i + by]];

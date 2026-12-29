@@ -1,11 +1,9 @@
-import { Fragment, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { Fragment, useEffect, useId, useMemo, useRef, useState } from 'react';
 import { api, type FoundPr, type PrRef } from './api';
 import { Chevron, Grain } from './bits';
-import type { ToolId } from './home/tools';
-import type { PinState } from './home/usePins';
-import { PinIcon } from './Icons';
+import type { ToolId } from './calm/tools';
 import { Key } from './Key';
-import { type KeyId, keyLabel, pressed } from './keys';
+import { type KeyId, keyLabel } from './keys';
 import { isWrapped, pasted, type Spot, toAddress } from './links/address';
 import { nameOf } from './model';
 import type { Risk } from './risk';
@@ -31,7 +29,7 @@ export type Command = {
   code?: boolean;
   /** What it is about, which says its heading. An action when it is left out. */
   group?: Group;
-  /** The tool it is, which can be pinned from here. */
+  /** The tool it is, for the ⋯ menus of the calm screen. */
   tool?: ToolId;
   /** Used in most reviews, so it is listed before you type. The rest is listed once you do. */
   often?: boolean;
@@ -41,7 +39,6 @@ export type Command = {
 };
 type Props = {
   commands: Command[];
-  pins: PinState;
   prs: Here[];
   /** What is typed already when it opens. */
   start?: string;
@@ -56,7 +53,7 @@ const refName = (p: PrRef) => `${p.repo} #${p.number}`;
 const hits = (c: Command, query: string) => holds(`${c.name} ${c.note ?? ''} ${query ? (c.also ?? '') : ''}`, query);
 
 /** Search for PRs and actions. An action with choices opens its own menu. */
-export function Palette({ commands, pins, prs, start = '', onPr, onAsk, onClose, onHelp }: Props) {
+export function Palette({ commands, prs, start = '', onPr, onAsk, onClose, onHelp }: Props) {
   const [menu, setMenu] = useState<Command | null>(null);
   const [query, setQuery] = useState(start);
   const [at, setAt] = useState(0);
@@ -66,8 +63,7 @@ export function Palette({ commands, pins, prs, start = '', onPr, onAsk, onClose,
   const byKey = (c: Command) => !!q && !!c.key && keyLabel(c.key).toLowerCase() === q;
   const asked = useMemo(() => toQuery(menu ? '' : query), [menu, query]);
   const actions = (menu?.menu ?? commands).filter(
-    (c) =>
-      !asked.narrow && (!!menu || !!q || c.often || (!!c.tool && c.tool === pins.offer)) && (byKey(c) || hits(c, q)),
+    (c) => !asked.narrow && (!!menu || !!q || c.often) && (byKey(c) || hits(c, q)),
   );
   const first = [...actions.filter(byKey), ...actions.filter((c) => !byKey(c) && c.name.toLowerCase() === q)];
   const linked = pasted(query);
@@ -138,23 +134,11 @@ export function Palette({ commands, pins, prs, start = '', onPr, onAsk, onClose,
   };
   const run = (c: Command | undefined) => {
     if (!c) return;
-    // It has nothing to do on this PR, so all you can do is pin it.
-    if (c.tool && !c.menu && !c.run) return pins.pin(c.tool, !pins.pinned(c.tool));
-    if (c.tool) pins.used(c.tool);
     if (c.menu) return enter(c);
     if (!c.stays) onClose();
     c.run?.();
   };
   useEffect(() => input.current?.focus(), []);
-  const latest = useRef({ pins, shown: false });
-  latest.current = { pins, shown: latest.current.shown || (!!pins.offer && found.some((c) => c.tool === pins.offer)) };
-  // Before it shows, so that no row comes later. Once you have seen the offer it is over.
-  useLayoutEffect(() => {
-    latest.current.pins.look();
-    return () => {
-      if (latest.current.shown) latest.current.pins.offered();
-    };
-  }, []);
   useEffect(() => {
     document.querySelector('#pal .o.on')?.scrollIntoView({ block: 'nearest' });
     // eslint-disable-next-line react-hooks/exhaustive-effect-dependencies -- any of these changes which row is the chosen one
@@ -189,12 +173,6 @@ export function Palette({ commands, pins, prs, start = '', onPr, onAsk, onClose,
             setAt(0);
           }}
           onKeyDown={(e) => {
-            if (pressed(e) === 'pin') {
-              e.preventDefault();
-              const tool = found[at]?.tool;
-              if (tool) pins.pin(tool, !pins.pinned(tool));
-              return;
-            }
             if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
               e.preventDefault();
               setAt((i) => (found.length ? (i + (e.key === 'ArrowDown' ? 1 : -1) + found.length) % found.length : 0));
@@ -225,39 +203,17 @@ export function Palette({ commands, pins, prs, start = '', onPr, onAsk, onClose,
               return (
                 <Fragment key={c.id ?? `${c.name}${c.note ?? ''}`}>
                   {c.line && <div className="hrl" />}
-                  <div className="orow">
-                    <button
-                      type="button"
-                      id={`${own}${i}`}
-                      className={`o${i === at ? ' on' : ''}`}
-                      onClick={() => run(c)}
-                    >
-                      <span className="ck">{c.risk !== undefined ? <Grain risk={c.risk} /> : c.on ? '✓' : ''}</span>
-                      <span className={`z${c.code ? ' mono' : ''}`}>{c.name}</span>
-                      {c.tool && c.tool === pins.offer ? (
-                        <span className="mid">You use this often. Pin it?</span>
-                      ) : (
-                        c.note && <span className="dim">{c.note}</span>
-                      )}
-                      {c.menu ? <Chevron /> : c.key && <Key id={c.key} />}
-                    </button>
-                    {c.tool && (
-                      <button
-                        type="button"
-                        className="pinit"
-                        aria-label="Pin"
-                        aria-describedby={`${own}${i}`}
-                        aria-pressed={pins.pinned(c.tool)}
-                        title={`${pins.pinned(c.tool) ? 'Put it away' : 'Keep it on screen'} ${keyLabel('pin')}`}
-                        onClick={() => {
-                          pins.pin(c.tool!, !pins.pinned(c.tool!));
-                          input.current?.focus();
-                        }}
-                      >
-                        <PinIcon />
-                      </button>
-                    )}
-                  </div>
+                  <button
+                    type="button"
+                    id={`${own}${i}`}
+                    className={`o${i === at ? ' on' : ''}`}
+                    onClick={() => run(c)}
+                  >
+                    <span className="ck">{c.risk !== undefined ? <Grain risk={c.risk} /> : c.on ? '✓' : ''}</span>
+                    <span className={`z${c.code ? ' mono' : ''}`}>{c.name}</span>
+                    {c.note && <span className="dim">{c.note}</span>}
+                    {c.menu ? <Chevron /> : c.key && <Key id={c.key} />}
+                  </button>
                 </Fragment>
               );
             })}
