@@ -64,7 +64,7 @@ export const suggested = (notes: Note[]) =>
   notes.some((n) => n.tag === 'R') ? 'REQUEST_CHANGES' : notes.length ? 'COMMENT' : 'APPROVE';
 
 /** The comments Claude is asked about again after a push. Yours are only moved, never judged. */
-export const toAsk = (d: Draft) => d.notes.filter((n) => n.by && n.keep !== false && n.path);
+export const toAsk = (d: Draft) => d.notes.filter((n) => n.by && n.keep !== false && n.path && n.line);
 
 /** The draft on the newest code: fixed points gone, the rest on the right lines, your words untouched. */
 export function restand(
@@ -79,6 +79,7 @@ export function restand(
   const dropped = [...(d.claude?.dropped ?? [])];
   const notes = d.notes.flatMap((n) => {
     if (!n.path) return [n];
+    if (!n.line) return [now.some((f) => f.path === n.path) ? n : put(n, now, { line: null })];
     const was = before.find((f) => f.path === n.path)?.patch;
     const is = now.find((f) => f.path === n.path)?.patch;
     const move = (line: number) => moveLine(was, is, line, n.side);

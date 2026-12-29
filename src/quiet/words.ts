@@ -19,43 +19,46 @@ export function kinds(lines: string[], path: string): Kinds[] | null {
   const stack: Open[] = [];
   const out = lines.map((l) => {
     const inside = ['`', '"', "'"].includes(stack.at(-1)?.q ?? '');
+    // Most lines have nothing in them that starts a text or a comment.
+    if (!stack.length && !/["'`/]/.test(l)) return { inside, kind: ' '.repeat(l.length) };
     let kind = '';
     for (let i = 0; i < l.length; i++) {
       const s = stack.at(-1);
-      const two = l.slice(i, i + 2);
+      const one = l[i]!;
+      const next = l[i + 1];
       if (s?.q === '*') {
         kind += 'c';
-        if (two !== '*/') continue;
+        if (one !== '*' || next !== '/') continue;
         kind += 'c';
         i++;
         stack.pop();
       } else if (s && s.q !== '{') {
-        if (l[i] === '\\') {
+        if (one === '\\') {
           kind += i + 1 < l.length ? 'tt' : 't';
           i++;
-        } else if (s.q === '`' && js && two === '${') {
+        } else if (s.q === '`' && js && one === '$' && next === '{') {
           kind += 't ';
           i++;
           stack.push({ q: '{', n: 0 });
         } else {
           kind += 't';
-          if (l[i] === s.q) stack.pop();
+          if (one === s.q) stack.pop();
         }
-      } else if (two === '//' && l[i - 1] !== ':') {
+      } else if (one === '/' && next === '/' && l[i - 1] !== ':') {
         kind += 'c'.repeat(l.length - i);
         break;
-      } else if (two === '/*') {
+      } else if (one === '/' && next === '*') {
         kind += 'cc';
         i++;
         stack.push({ q: '*', n: 0 });
-      } else if (l[i] === '"' || l[i] === '`' || (l[i] === "'" && !rust)) {
+      } else if (one === '"' || one === '`' || (one === "'" && !rust)) {
         kind += 't';
-        stack.push({ q: l[i]!, n: 0 });
-      } else if (s && l[i] === '}' && s.n-- === 0) {
+        stack.push({ q: one, n: 0 });
+      } else if (s && one === '}' && s.n-- === 0) {
         stack.pop();
         kind += 't';
       } else {
-        if (s && l[i] === '{') s.n++;
+        if (s && one === '{') s.n++;
         kind += ' ';
       }
     }
@@ -67,9 +70,36 @@ export function kinds(lines: string[], path: string): Kinds[] | null {
 }
 
 const PART = /[\p{L}_$][\p{L}\p{N}_$]*|\p{N}[\p{L}\p{N}_.]*|\s+|[<>=!]==?|=>|&&|\|\||[^\s]/gu;
+/** The same for a line of plain letters, which most are, and much faster. */
+const PLAIN = /[A-Za-z_$][\w$]*|\d[\w.]*|\s+|[<>=!]==?|=>|&&|\|\||[^\s]/g;
+// oxlint-disable-next-line no-control-regex -- every sign of plain ASCII
+const ASCII = /^[\x00-\x7f]*$/;
 /** A word, a number, some space or a mark, and where it starts. */
 export type Part = { t: string; at: number };
-export const parts = (text: string): Part[] => [...text.matchAll(PART)].map((m) => ({ t: m[0], at: m.index }));
+const known = new Map<string, Part[]>();
+/** The same line is asked about many times while a PR is laid out, so the last ones are kept. Do not change the answer. */
+export function parts(text: string): Part[] {
+  const had = known.get(text);
+  if (had) return had;
+  // Every sign is in one of them, so where one ends the next begins.
+  let at = 0;
+  const out: Part[] = [];
+  for (const t of text.match(ASCII.test(text) ? PLAIN : PART) ?? []) {
+    out.push({ t, at });
+    at += t.length;
+  }
+  if (known.size >= 10_000) known.clear();
+  known.set(text, out);
+  return out;
+}
 export const isName = (t: string) => /^[\p{L}_$]/u.test(t);
 /** How many letters and digits it has. A bracket on its own has none. */
-export const content = (text: string) => text.match(/[\p{L}\p{N}]/gu)?.length ?? 0;
+export function content(text: string): number {
+  let n = 0;
+  for (let i = 0; i < text.length; i++) {
+    const c = text.charCodeAt(i);
+    if (c > 127) return text.match(/[\p{L}\p{N}]/gu)?.length ?? 0;
+    if ((c > 47 && c < 58) || (c > 64 && c < 91) || (c > 96 && c < 123)) n++;
+  }
+  return n;
+}

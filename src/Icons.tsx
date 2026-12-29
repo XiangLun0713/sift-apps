@@ -94,6 +94,11 @@ export const SearchIcon = () => (
     </Icon>
   </Sign>
 );
+export const SpeechIcon = () => (
+  <Icon>
+    <path d="M2.2 3.4h11.6v7.6H7.2l-2.8 2.6V11H2.2z" />
+  </Icon>
+);
 export const MoreIcon = () => (
   <Sign name="more">
     <Icon>

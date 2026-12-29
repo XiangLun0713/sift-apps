@@ -64,5 +64,5 @@ export const pet = feature<PetState>({
       code: () => <PetMaker own={own.pets} />,
     },
   ],
-  over: ({ rows }, own) => own.shown && !own.out && !rows.running && <PetWindow own={own} />,
+  over: ({ calm }, own) => own.shown && !own.out && !calm.focused && <PetWindow own={own} />,
 });

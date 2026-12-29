@@ -21,7 +21,7 @@ export function useMaking({ rows, review, pane, sheet, notices }: Sift) {
   /** The comment you are on, or else the last one you wrote or kept. */
   const fromComment = () => {
     const { pr } = rows;
-    const all = written(review.draft).filter((n) => n.path);
+    const all = written(review.draft).filter((n) => n.path && n.line);
     const note = all.find((n) => n.id === pane.stop) ?? all.at(-1);
     if (!pr?.files || !note?.path)
       return notices.say('Write or keep a comment on a line first. Then it can be a script.');

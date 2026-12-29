@@ -335,18 +335,21 @@ test('a held A approves nothing across a switch, and code out of sight is shown 
   expect(await sift.calls('review')).toEqual([]);
 });
 
-test('focus mode has no panels, whatever the layout of the repository, and leaves the layout as it was', async ({
-  sift,
-  page,
-}) => {
+test('in focus mode each PR has the layout of its repository at once', async ({ sift, page }) => {
   await sift.open();
   await leaveRight(sift);
-  await expect(comments(sift)).toHaveCount(1);
-  await sift.press('f');
-  await expect(page.locator('.room')).toBeVisible();
+  await goIn(sift, GLOBEX);
   await expect(comments(sift)).toHaveCount(0);
-  await sift.press('Escape');
-  await expect(comments(sift)).toHaveCount(1);
+  await sift.press('f');
+  await page.getByRole('dialog').getByRole('button', { name: /min/ }).last().click();
+  const places = new Set<string>();
+  for (let i = 0; i < 4; i++) {
+    const elsewhere = (await sift.brief.locator('h1').textContent()) === GLOBEX;
+    await expect(comments(sift)).toHaveCount(elsewhere ? 0 : 1);
+    places.add(elsewhere ? 'globex' : 'acme');
+    if (i < 3) await sift.press('ArrowDown');
+  }
+  expect(places.size).toBe(2);
 });
 
 test('a stack has the layout of its repository', async ({ sift }) => {

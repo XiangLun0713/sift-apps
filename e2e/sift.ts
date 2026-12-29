@@ -23,6 +23,12 @@ export class Sift {
     // Keys pressed before this would reach nobody.
     await expect(this.page.locator('#app, .setup')).toBeVisible();
   }
+  /** Has the beta on, with a PR as one page and the dark focus mode. Before the app opens. */
+  async newPage() {
+    await this.page.addInitScript(() => {
+      if (!localStorage.getItem('sift.new-page')) localStorage.setItem('sift.new-page', 'true');
+    });
+  }
   /** Opens only the window of the pet on the desktop. */
   async openPet(change: (w: World) => void) {
     const world = structuredClone(start);

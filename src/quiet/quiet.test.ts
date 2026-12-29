@@ -4,6 +4,7 @@ import type { ChangedFile } from '../model';
 import type { Row } from '../patch';
 import { changedIn, lay, rowsOf, tally } from './lay';
 import { orderOf } from './order';
+import { content, parts } from './words';
 
 const file = (path: string, lines: string[]): ChangedFile => ({
   path,
@@ -85,4 +86,15 @@ test('files come with the most to read first, a test after its file, and generat
     'src/small.ts',
     'bun.lock',
   ]);
+});
+test('a line of plain letters is read in the same way as one with others in it', () => {
+  const plain = "  a_b$1 = c.d(1.5e3) !== x2 ?? 'hm';";
+  const cut = parts(`${plain}é`).slice(0, -1);
+  expect(parts(plain)).toEqual(cut);
+  expect(
+    parts(plain)
+      .map((p) => p.t)
+      .join(''),
+  ).toBe(plain);
+  expect(content(`${plain}é`)).toBe(content(plain) + 1);
 });

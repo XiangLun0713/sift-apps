@@ -75,8 +75,8 @@ export function keysOf(s: Sift): Partial<Record<KeyId, (e: KeyboardEvent) => voi
     viewed: reading.viewFile,
     snooze: s.snooze.askSnooze,
     focus: () => {
-      if (rows.running) moves.leaveFocus();
-      else moves.startFocus();
+      if (s.calm.focused) moves.leaveFocus();
+      else if (!rows.focus) moves.startFocus();
     },
     take: () => showTake(s),
     description: () => {
@@ -104,9 +104,12 @@ export function keysOf(s: Sift): Partial<Record<KeyId, (e: KeyboardEvent) => voi
   };
 }
 
-/** What ⌘K still offers in focus mode: what you can do with this PR, and the way out. */
+/** What ⌘K still offers in the focus mode of the beta: what you can do with this PR, and the way out. */
 const isOfThis = ({ group, tool }: Command) =>
-  group !== 'panel' && group !== 'setting' && tool !== 'views' && !(tool && TOOLS[tool] === 'list');
+  group !== 'panel' &&
+  group !== 'setting' &&
+  tool !== 'views' &&
+  (tool === 'focus' || !(tool && TOOLS[tool] === 'list'));
 
 /** The actions in ⌘K. Only those that can do something now are listed. */
 export function commandsOf(s: Sift): Command[] {
@@ -141,6 +144,14 @@ export function commandsOf(s: Sift): Command[] {
       often: true,
       key: 'comment',
       run: () => review.add(null, 0, 'RIGHT'),
+    },
+    writes && {
+      name: 'Comment on the whole file',
+      group: 'act',
+      run: () => {
+        const path = reading.fileHere();
+        if (path) review.add(path, 0, 'RIGHT');
+      },
     },
     acts &&
       pr && {
@@ -281,7 +292,7 @@ export function commandsOf(s: Sift): Command[] {
       run: running ? moves.leaveFocus : moves.startFocus,
     },
     !!rows.selected &&
-      !running && { name: 'Go to Home', group: 'go', also: 'start overview summary', run: moves.goHome },
+      !s.calm.focused && { name: 'Go to Home', group: 'go', also: 'start overview summary', run: moves.goHome },
     {
       name: 'Sync with GitHub',
       tool: 'sync',
@@ -324,9 +335,14 @@ export function commandsOf(s: Sift): Command[] {
       also: 'how to guide',
       run: () => sheet.setPanel('help'),
     },
-    !running && { name: 'Show all keys', group: 'go', also: 'shortcuts help', run: () => sheet.setPanel('keys') },
+    !s.calm.focused && {
+      name: 'Show all keys',
+      group: 'go',
+      also: 'shortcuts help',
+      run: () => sheet.setPanel('keys'),
+    },
   ];
-  return all.filter((c) => !!c).filter((c) => !running || isOfThis(c));
+  return all.filter((c) => !!c).filter((c) => !s.calm.focused || isOfThis(c));
 }
 
 /** Every PR in your lists, for ⌘K. */
