@@ -85,7 +85,8 @@ for (const theme of ['light', 'dark'] as const)
         only(1)(w);
         w.queue.queue.asked[0]!.title = 'A title that is so long that it does not fit on one line in any narrow window';
       });
-      await expect(sift.actions).toBeVisible();
+      // Before the code is there, a press only says so.
+      await expect(sift.brief.getByRole('heading', { name: /changed line/ })).toBeVisible();
       await sift.press('a');
       if (width < 800) {
         // In a narrow window the first press shows the code, and the next one waits for it.
