@@ -7,9 +7,9 @@ import { FactsLine } from '../calm/FactsLine';
 import { PrMore } from '../calm/menus';
 import { MoreFacts } from '../calm/MoreFacts';
 import { Now } from '../calm/Now';
-import { ShowsLess } from '../calm/ShowsLess';
 import { CiFact } from '../ChecksList';
 import { Commits, Files } from '../Contents';
+import { TheEnd } from '../ending/TheEnd';
 import { Home } from '../home/Home';
 import { SealLine } from '../judgement/SealLine';
 import type { Pr } from '../model';
@@ -19,7 +19,6 @@ import { ToRead } from '../questions/ToRead';
 import { BotRemarks } from '../Remarks';
 import { ReviewList } from '../ReviewPanel';
 import { Sections } from '../shell/Sections';
-import { isPage } from '../shell/slots';
 import type { Features } from './useFeatures';
 import type { Sift } from './useSift';
 
@@ -30,7 +29,6 @@ export function BriefColumn({ sift, features }: { sift: Sift; features: Features
   const extra = features.at(rows.selected);
   return (
     <div id="brief" className={sift.layout.sheet ? undefined : 'scroll'} key={rows.selected}>
-      {!isPage(rows.selected) && <ShowsLess calm={sift.calm} />}
       {extra ? (
         extra.brief()
       ) : stack ? (
@@ -50,7 +48,9 @@ export function BriefColumn({ sift, features }: { sift: Sift; features: Features
           <Added key={`added ${pr.key}`} place="brief" sift={sift} pr={pr} />
         </>
       ) : home.on ? (
-        <Home sift={sift} />
+        <TheEnd sift={sift}>
+          <Home sift={sift} />
+        </TheEnd>
       ) : (
         <p className="mid">Reading your queue from GitHub</p>
       )}

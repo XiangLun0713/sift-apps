@@ -1,6 +1,6 @@
 import type { CalmState } from './useCalm';
 
-/** Said once to people who knew Sift with everything on screen. It goes away once they choose, or close it. */
+/** Said at Home, and never on a PR, to people who knew Sift with everything on screen, until they choose or close it. */
 export const ShowsLess = ({ calm }: { calm: CalmState }) =>
   calm.tells && (
     <p className="less">

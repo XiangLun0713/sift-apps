@@ -118,7 +118,9 @@ test('Home asks GitHub and Claude for nothing', async ({ sift, page }) => {
   await sift.press('Escape');
   await expect(home(sift)).toBeVisible();
   await page.clock.runFor(2000);
-  expect(await page.evaluate((n) => window.__fake.calls.slice(n).map((c) => c.command), before)).toEqual([]);
+  const asked = await page.evaluate((n) => window.__fake.calls.slice(n).map((c) => c.command), before);
+  // This one only tells the Mac that alerts may make a sound again.
+  expect(asked.filter((c) => c !== 'set_reviewing')).toEqual([]);
 });
 
 for (const theme of ['light', 'dark'] as const)

@@ -28,6 +28,22 @@ export const Appearance = ({ sift }: { sift: Sift }) => {
               />
             </Row>
           )}
+          <Row name="Text size" note={`${keyLabel('larger')} and ${keyLabel('smaller')} change both sizes`}>
+            <Size name="Text size" value={look.text} min={10} onSize={look.setText} />
+          </Row>
+          <Row name="Code size">
+            <Size name="Code size" value={look.code} min={9} onSize={look.setCode} />
+          </Row>
+          <Row name="Keep descriptions open" note={`${keyLabel('description')} opens and folds them`}>
+            <Switch name="Keep descriptions open" on={look.description} onChange={look.setDescription} />
+          </Row>
+          <Row name="Density" note="Compact has less space between things, and the same text">
+            <Pick
+              value={look.density}
+              names={{ comfortable: 'Comfortable', compact: 'Compact' }}
+              onPick={(density) => look.setDensity(density)}
+            />
+          </Row>
           <Row
             name="Animation"
             note={
@@ -38,30 +54,14 @@ export const Appearance = ({ sift }: { sift: Sift }) => {
           >
             <Switch name="Animation" on={on && !less} disabled={less} onChange={animate} />
           </Row>
-          <WorldChoice />
-          <Looks sift={sift} tell={tell} />
           <Row
             name="Try the new page"
             note={`Beta. On the calm screen a PR is one page with its questions beside the lines, and ${keyLabel('focus')} turns the window dark and lights one place at a time`}
           >
             <Switch name="Try the new page" on={calm.beta} onChange={calm.setBeta} />
           </Row>
-          <Row name="Density" note="Compact has less space between things, and the same text">
-            <Pick
-              value={look.density}
-              names={{ comfortable: 'Comfortable', compact: 'Compact' }}
-              onPick={(density) => look.setDensity(density)}
-            />
-          </Row>
-          <Row name="Text size" note={`${keyLabel('larger')} and ${keyLabel('smaller')} change both sizes`}>
-            <Size name="Text size" value={look.text} min={10} onSize={look.setText} />
-          </Row>
-          <Row name="Code size">
-            <Size name="Code size" value={look.code} min={9} onSize={look.setCode} />
-          </Row>
-          <Row name="Keep descriptions open" note={`${keyLabel('description')} opens and folds them`}>
-            <Switch name="Keep descriptions open" on={look.description} onChange={look.setDescription} />
-          </Row>
+          <WorldChoice />
+          <Looks sift={sift} tell={tell} />
         </>
       )}
     </SettingPage>

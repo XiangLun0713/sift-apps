@@ -36,6 +36,8 @@ async function turnOn(sift: Sift) {
 
 test('it is silent until you turn its sound on, and keeps that after a restart', async ({ sift, page }) => {
   await show(sift);
+  // At Home, because on a PR it only counts.
+  await sift.press('Escape');
   await sift.news(asked);
   await expect(says(sift)).toHaveText('kim needs your review of web #31.');
   expect(await played(sift)).toEqual([]);

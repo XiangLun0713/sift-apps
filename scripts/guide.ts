@@ -44,7 +44,7 @@ export function known(files: Source[]): { features: string[]; places: string[]; 
   const features: string[] = [];
   const places = ['none', ...Object.keys(PARTS)];
   const find =
-    /\bfeature(?:<[^(]*>)?\(\{\s*id: (?:'([\w-]+)'|ID\b)|\{\s*id: '([\w-]+)',\s*(?:name: (?:'[^']*'|"[^"]*"),\s*group: '(?:Experience|Work|Connections)'|(title): ')/g;
+    /\bfeature(?:<[^(]*>)?\(\{\s*id: (?:'([\w-]+)'|ID\b)|\{\s*id: '([\w-]+)',\s*(?:name: (?:'[^']*'|"[^"]*"),\s*group: '(?:For your reviews|Extras)'|(title): ')/g;
   for (const { path, text } of code) {
     let at: string | undefined;
     for (const [whole, name, inside, section] of text.matchAll(find)) {

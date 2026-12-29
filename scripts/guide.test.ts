@@ -8,7 +8,7 @@ const CODE = {
 export const nap = feature<State & { more: More }>({
   id: ID,
   sections: () => [{ id: 'bed', title: 'Bed' }],
-  pages: () => [{ id: 'times', name: 'Times', group: 'Work' }],
+  pages: () => [{ id: 'times', name: 'Times', group: 'Extras' }],
 });`,
 };
 const text = (change: Record<string, string> = {}, body = 'When you are tired.\n\n1. Press [snooze].\n2. Sleep.\n') => {

@@ -165,6 +165,8 @@ mod tests {
         "plans",
         "plan_repos",
         "set_waiting",
+        "set_reviewing",
+        "close_window",
         "clashes",
         "market",
         "may_send",

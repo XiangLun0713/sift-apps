@@ -21,7 +21,7 @@ const full = feature({
   id: 'full',
   groups: () => [{ id: 'plans', name: 'Plans', rows: rows('one') }, { id: 'none', name: 'None', rows: [] }, false],
   sections: () => [{ id: 'log', title: 'Log', body: () => 'log' }, undefined],
-  pages: () => [{ id: 'keys', name: 'Keyboard', group: 'Work', brief: () => 'keys' }],
+  pages: () => [{ id: 'keys', name: 'Keyboard', group: 'For your reviews', brief: () => 'keys' }],
 });
 const plain = feature({ id: 'plain', actions: () => [{ name: 'Plain' }] });
 
@@ -87,11 +87,11 @@ test('pages stand by group and place, whatever the order of the features', () =>
   const page = (id: string, group: Page['group'], at?: number) =>
     feature({ id, pages: () => [{ id, name: id, group, at, brief: () => id }] });
   draw([
-    page('late', 'Work'),
-    page('b', 'Work', 2),
-    page('c', 'Connections', 1),
-    page('a', 'Work', 1),
-    page('e', 'Experience'),
+    page('late', 'For your reviews'),
+    page('b', 'For your reviews', 2),
+    page('y', 'Extras', 2),
+    page('a', 'For your reviews', 1),
+    page('x', 'Extras', 1),
   ]);
-  expect(live.pages.map((p) => p.name)).toEqual(['e', 'a', 'b', 'late', 'c']);
+  expect(live.pages.map((p) => p.name)).toEqual(['a', 'b', 'late', 'Extras', 'x', 'y']);
 });

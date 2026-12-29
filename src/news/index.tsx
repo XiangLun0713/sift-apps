@@ -18,5 +18,14 @@ export const news = feature({
         run: () => moves.openPage(pageOf('news', 'news')),
       },
   ],
-  pages: (sift) => [{ id: 'news', name: "What's new", group: 'Experience', ...newsPage(sift) }],
+  pages: (sift) => [
+    {
+      id: 'news',
+      name: "What's new",
+      group: 'Extras',
+      at: 9,
+      about: 'What each version brought',
+      ...newsPage(sift),
+    },
+  ],
 });

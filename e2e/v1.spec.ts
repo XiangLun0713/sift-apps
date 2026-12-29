@@ -85,7 +85,7 @@ for (const [text, theme] of [
         await look((await row.locator('.t').textContent())!);
       }
     }
-    await sift.settings('Keyboard');
+    await sift.settings('Plugins');
     const names = await page.locator('#list .row').allTextContents();
     expect(names).toContain('Plugins');
     for (const name of names) {

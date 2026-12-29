@@ -46,6 +46,7 @@ mod plugins;
 mod poll;
 mod pr;
 mod questions;
+mod quiet;
 mod read;
 mod report;
 mod repos;

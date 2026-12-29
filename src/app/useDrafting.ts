@@ -20,7 +20,7 @@ export function useDrafting(
   { pr, selected }: Rows,
   { change }: Drafts,
   { draft, writes, stale }: Review,
-  { say, setProblem }: Notices,
+  { say, setProblem, quiet }: Notices,
 ) {
   /** PRs that Claude is drafting right now, with the step it is on. */
   const [drafting, setDrafting] = useState<Record<string, Work>>({});
@@ -32,14 +32,18 @@ export function useDrafting(
     );
     return () => void off.then((f) => f());
   }, []);
-  const latest = useRef({ selected, done });
-  latest.current = { selected, done };
+  const latest = useRef({ selected, done, quiet });
+  latest.current = { selected, done, quiet };
   const work = (key: string, again: boolean, job: () => Promise<string>) => {
     setProblem('');
     setDrafting((o) => ({ ...o, [key]: { step: 'Starting', again } }));
     job()
       .then(
-        (m) => say(latest.current.selected === key ? m : `${called(key)}: ${m}`),
+        (m) => {
+          if (latest.current.selected === key) say(m);
+          // The list marks that PR, so it need not come between you and this one.
+          else if (!latest.current.quiet) say(`${called(key)}: ${m}`);
+        },
         (e) => setProblem(`The draft of ${called(key)} failed. ${e}`),
       )
       .finally(() => setDrafting(({ [key]: _, ...rest }) => rest));

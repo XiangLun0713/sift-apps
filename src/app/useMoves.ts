@@ -48,7 +48,7 @@ export function useMoves(
 ) {
   const { view, setView, selected, setSelected, setFocus, running, ids, shown } = rows;
   /** The settings page you were on last. */
-  const [last, setLast] = useSetting('page', pageOf('settings', 'appearance'));
+  const [last, setLast] = useSetting('page', pageOf('allowed', 'repositories'));
   const select = useCallback(
     (id: string) => {
       leave(id);
@@ -126,17 +126,28 @@ export function useMoves(
     const next = all[Math.max(0, Math.min(all.length - 1, all.indexOf(selected ?? '') + by))];
     if (next) select(next);
   };
-  /** On to the next PR that needs you, once this one is decided. */
+  /** That was the last one, so no PR stays open behind you. Undo opens it again. */
+  const finish = () => {
+    setFocus(null);
+    setLeft(null);
+    before.current = null;
+    setStays(true);
+    setSelected(null);
+    // The next ⏎ is not for the button you decided with.
+    if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
+  };
+  /** On to the next PR that needs you, once this one is decided. After the last one it is the end. */
   const advance = (from: string) => {
-    if (running) return goFocus({ ...running, at: running.at + 1 });
-    if (view !== 'queue') return;
+    if (!running && view !== 'queue') return;
     const order = shown
       .filter(needsYou)
       .flatMap((s) => s.items)
       .flatMap((i) => i.prs.map((p) => p.key));
     const i = order.indexOf(from);
     const next = [...order.slice(i + 1), ...order.slice(0, Math.max(0, i))].find((k) => !doneNow[k] && k !== from);
-    if (next) select(next);
+    if (!next) return finish();
+    if (running) return goFocus({ ...running, at: running.at + 1 });
+    select(next);
   };
   const show = (v: View) => {
     setFocus(null);

@@ -75,11 +75,13 @@ test('asked what to do first, it names a PR and opens it, with the keyboard alon
 test('it speaks when someone needs you, and what it said goes once you have decided', async ({ sift }) => {
   await sift.open();
   await show(sift);
+  await sift.press('Escape');
   await sift.news(lessRisk);
   await expect(says(sift)).toHaveText('kim needs your review of web #31.');
   await sift.pick('Rename a label');
   await sift.press('a');
   await expect(says(sift)).toHaveText('Press me to hear what to do first.');
+  await sift.press('Escape');
   await sift.news(failing);
   await expect(says(sift)).toHaveText('Your web #22: fix the failed checks.');
 });
@@ -231,6 +233,8 @@ test('where its column is hidden it floats, and it goes back by itself', async (
 test('it walks inside its room, and can be picked up and thrown', async ({ sift, page }) => {
   await sift.open();
   await show(sift);
+  // It keeps still beside a PR that waits for you.
+  await sift.press('Escape');
   const room = (await pet(sift).locator('.petroom').boundingBox())!;
   const seen = new Set<number>();
   for (let i = 0; i < 80; i++) {

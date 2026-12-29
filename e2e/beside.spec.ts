@@ -44,7 +44,13 @@ test('in a narrow window it stands below the settings, and there is no second ta
   await sift.press('Meta+,');
   for (const [name, title] of ALL) {
     await page.locator('.rail[data-place=left]').click();
-    await page.locator('#list').getByRole('button', { name, exact: true }).click();
+    const row = page.locator('#list').getByRole('button', { name, exact: true });
+    await expect(page.locator('#rows [aria-current=true]')).toBeVisible();
+    if (!(await row.isVisible())) {
+      await sift.extras().click();
+      await page.locator('.rail[data-place=left]').click();
+    }
+    await row.click();
     await expect(sift.brief.locator('h1')).toHaveText(name);
     await expect(sift.brief.locator('.shows > h2')).toHaveText(title);
     await expect(page.locator('#tabs')).toHaveCount(0);

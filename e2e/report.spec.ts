@@ -102,6 +102,7 @@ test('while reports are off there is no page, no action, and nothing is kept', a
   await expect(sift.dialog('Search')).not.toContainText('Report a problem');
   await sift.press('Escape');
   await sift.press('Meta+,');
+  await sift.extras().click();
   await expect(page.locator('#rows').getByRole('button', { name: 'Check Sift' })).toBeVisible();
   await expect(page.locator('#rows').getByRole('button', { name: 'Report a problem' })).toHaveCount(0);
   for (const command of ['stands_at', 'page_crashed', 'crashes_told']) expect(await sift.calls(command)).toEqual([]);

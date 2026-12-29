@@ -148,7 +148,7 @@ test('a review that GitHub refused is not your first', async ({ sift }) => {
 test('who had Sift before sees no list, and finds it with ⌘K', async ({ sift, page }) => {
   await sift.open();
   await sift.press('Meta+,');
-  await expect(title(sift)).toHaveText('Appearance');
+  await expect(title(sift)).toHaveText('Repositories');
   await expect(inList(sift)).toHaveCount(0);
   await sift.press('Meta+k');
   await sift.type('own ai');
