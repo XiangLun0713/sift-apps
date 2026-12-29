@@ -1,6 +1,6 @@
 import { num } from '../bits';
 import type { ChangedFile } from '../model';
-import { type Row, toRows } from '../patch';
+import { type Row, rowsOf } from '../patch';
 import type { Critical, Piece, Place } from './critical';
 
 /** How much of the code is open: what the rule picked, that and the rest of the code, or every line. */
@@ -30,11 +30,6 @@ export const FEW = 30;
 /** Fewer lines than this stay open, because the line that stands for them would take as much room. */
 const LEAST = 4;
 
-const drawn = new WeakMap<ChangedFile, Row[]>();
-function rowsOf(f: ChangedFile): Row[] {
-  if (!drawn.has(f)) drawn.set(f, f.patch ? toRows(f.patch) : []);
-  return drawn.get(f)!;
-}
 const changedIn = (r: Row) =>
   'gap' in r ? [] : [r.left?.type === '-' && r.left, r.right?.type === '+' && r.right].filter((l) => !!l);
 

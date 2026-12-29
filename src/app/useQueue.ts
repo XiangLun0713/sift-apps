@@ -6,13 +6,14 @@ import { type Config, rulesOf } from '../config';
 import { ACTIVE, type Item, toItems } from '../groups';
 import type { Scripts } from '../judgement/useScripts';
 import { owned } from '../links/owned';
-import { fileKey, keyOf, link, type RawPr, toPr } from '../model';
+import { fileKey, keyOf, link, prOf, type RawPr } from '../model';
 import type { RawBrief } from '../reading';
 import { outOfFastLane } from '../reading-aids/guard';
 import type { Guards } from '../reading-aids/useGuards';
 import { keep } from '../same';
 import { useSetting } from '../settings';
 import { settle, type Snoozes } from '../snooze';
+import { keepQueue } from './keepQueue';
 import { useFiles } from './useFiles';
 import type { Notices } from './useNotices';
 
@@ -39,7 +40,7 @@ export function useQueue(config: Config, { say }: Notices, { hits }: Guards, { a
     const ask = () => void api.status().then((s) => setStatus((old) => keep(old, s)), say);
     const load = () => {
       api.queue().then((q) => {
-        setQueue((old) => keep(old, q));
+        setQueue((old) => keepQueue(old, q));
         setChecked((n) => n + 1);
       }, say);
       ask();
@@ -70,9 +71,10 @@ export function useQueue(config: Config, { say }: Notices, { hits }: Guards, { a
     (raws: RawPr[]) =>
       link(
         raws.map((r) => {
-          const nodes = r.reviewThreads.nodes.map((t) => (resolved.includes(t.id) ? { ...t, isResolved: true } : t));
-          return toPr(
-            resolved.length ? { ...r, reviewThreads: { nodes } } : r,
+          const { nodes } = r.reviewThreads;
+          const seen = nodes.map((t) => (resolved.includes(t.id) ? { ...t, isResolved: true } : t));
+          return prOf(
+            nodes.some((t, i) => t !== seen[i]) ? { ...r, reviewThreads: { nodes: seen } } : r,
             me,
             files[fileKey(r)] ?? null,
             rules,

@@ -6,7 +6,7 @@ import { kindOf } from '../risk';
 
 /** What of a PR has really been on your screen, now. */
 export function useProgress({ reading }: Sift, pr: Pr) {
-  useSyncExternalStore(subscribe, seenVersion);
+  const version = useSyncExternalStore(subscribe, seenVersion);
   const { files, hidden, generated } = useMemo(() => {
     const all = pr.files ?? [];
     const made = all.filter(
@@ -18,8 +18,11 @@ export function useProgress({ reading }: Sift, pr: Pr) {
       generated: made.length,
     };
   }, [pr.files, reading.since]);
+  const id = fileKey(pr.raw);
   const viewed = (path: string) => !!reading.viewed[`${pr.key}|${path}`];
-  const p = progress(fileKey(pr.raw), files, viewed);
+  // It counts every changed line, and this is asked again at every key.
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- a new version means that more was seen, which only `progress` can tell
+  const p = useMemo(() => progress(id, files, viewed), [id, files, reading.viewed, version]);
   // Only your tick says that you have read those somewhere else, and the count never says it for you.
   const unshown = hidden.filter((f) => !viewed(f.path)).map((f) => f.path);
   return {

@@ -120,10 +120,11 @@ fn known_description(
     Ok(github::known_description(&store, &pr))
 }
 
+/// The files are JSON already. As a `String` they would be written and read as text once more.
 #[tauri::command(async)]
-fn files(app: AppHandle, store: State<'_, Store>, pr: Value) -> Result<String, String> {
+fn files(app: AppHandle, store: State<'_, Store>, pr: Value) -> Result<Response, String> {
     ours(&app, &PrRef::of(&pr))?;
-    github::files(&store, &pr)
+    github::files(&store, &pr).map(Response::new)
 }
 
 #[tauri::command(async)]
@@ -132,9 +133,9 @@ fn files_at(
     store: State<'_, Store>,
     pr: Value,
     oid: String,
-) -> Result<String, String> {
+) -> Result<Response, String> {
     ours(&app, &PrRef::of(&pr))?;
-    github::files_at(&store, &pr, &oid)
+    github::files_at(&store, &pr, &oid).map(Response::new)
 }
 
 #[tauri::command(async)]

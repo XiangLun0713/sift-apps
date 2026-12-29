@@ -1,5 +1,6 @@
 import { expect, test } from 'bun:test';
 import type { ChangedFile, RawPr } from './model';
+import { markOf } from './patch';
 import { compare, moved, reviewedAt, sinceRows, toSince } from './since';
 
 const show = (before: string, now: string, keep: number[] = []) =>
@@ -25,7 +26,7 @@ test('an edit to a line you reviewed shows what you saw beside what it is now', 
     2,
     2,
   ]);
-  expect(row.right!.mark).toBeDefined();
+  expect(markOf(row.right!)).toBeDefined();
 });
 test('lines added, taken back and restored', () => {
   expect(show('@@ -1,1 +1,2 @@\n a\n+one', '@@ -1,1 +1,3 @@\n a\n+one\n+two')).toEqual([

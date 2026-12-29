@@ -1,5 +1,5 @@
 import type { ChangedFile } from '../model';
-import { toRows } from '../patch';
+import { rowsOf } from '../patch';
 import { kindOf } from '../risk';
 import type { Since } from '../since';
 
@@ -12,7 +12,7 @@ const known = new WeakMap<ChangedFile, Set<string>>();
 export function changedLines(f: ChangedFile): Set<string> {
   const had = known.get(f);
   if (had) return had;
-  const all = (f.patch ? toRows(f.patch) : []).flatMap((r) =>
+  const all = rowsOf(f).flatMap((r) =>
     'gap' in r
       ? []
       : [...(r.left?.type === '-' ? [left(r.left.old)] : []), ...(r.right?.type === '+' ? [right(r.right.new)] : [])],

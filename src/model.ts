@@ -150,11 +150,29 @@ export function toPr(
   };
 }
 
+type Known = Parameters<typeof toPr>;
+const made = new WeakMap<RawPr, { by: Known; pr: Pr }>();
+/** The same `Pr` for as long as nothing it is made of changed, so that news about one PR draws only that one. */
+export function prOf(...by: Known): Pr {
+  const had = made.get(by[0]);
+  if (had?.by.length === by.length && by.every((x, i) => x === had.by[i])) return had.pr;
+  const pr = toPr(...by);
+  made.set(by[0], { by, pr });
+  return pr;
+}
+
+const linked = new WeakMap<Pr, Pr>();
 /** Points each PR at the one its branch sits on. */
 export function link(prs: Pr[]): Pr[] {
   const heads = new Map(prs.map((p) => [`${repoOf(p)}\n${p.raw.headRefName}`, p.key]));
   return prs.map((p) => {
     const parent = heads.get(`${repoOf(p)}\n${p.raw.baseRefName}`) ?? null;
-    return { ...p, parent: parent === p.key ? null : parent };
+    const above = parent === p.key ? null : parent;
+    if (above === p.parent) return p;
+    const had = linked.get(p);
+    if (had?.parent === above) return had;
+    const now = { ...p, parent: above };
+    linked.set(p, now);
+    return now;
   });
 }

@@ -8,6 +8,6 @@ export const stack: Part = (world, { keyOf }) => ({
   },
   stack_files: (a) => {
     const files = Object.entries(world.files).find(([k]) => k.startsWith(`${keyOf(a.pr)}@`))?.[1] ?? [];
-    return JSON.stringify({ files, names: {} });
+    return { files, names: {} };
   },
 });

@@ -1,4 +1,5 @@
 import { expect, test } from './sift';
+import { HEAD } from './world';
 
 const AT = '#brief .reads>button.at';
 
@@ -149,4 +150,22 @@ test('the chart sits on the diff: a click goes there, its frame follows, and the
   expect(Math.abs(chart!.y + chart!.height - head!.y)).toBeLessThanOrEqual(1);
   await sift.press('ArrowRight');
   expect(await panel()).toEqual(still);
+});
+
+test('a file that cannot behave differently says so, and one beside it does not', async ({ sift }) => {
+  await sift.open((w) => {
+    const file = (path: string, was: string, is: string) => {
+      const patch = `@@ -1,2 +1,2 @@\n const kept = 1;\n-${was}\n+${is}`;
+      return { path, status: 'modified', add: 1, del: 1, patch };
+    };
+    w.files[`acme/web#12@${HEAD}`] = [
+      file('src/words.ts', '// The old words.', '// The new words.'),
+      file('src/work.ts', 'export const tries = 1;', 'export const tries = 2;'),
+    ];
+  });
+  await sift.pick('Add a long table');
+  const head = (name: string) => sift.diff.locator('.fh', { hasText: name });
+  await expect(head('words.ts').getByText('Mechanical')).toBeVisible();
+  await expect(head('work.ts')).toBeVisible();
+  await expect(head('work.ts').getByText('Mechanical')).toHaveCount(0);
 });

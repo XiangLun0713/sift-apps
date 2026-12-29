@@ -1,6 +1,8 @@
 //! Everything Sift asks GitHub, through the `gh` login.
 
-use crate::{claude, config::Config, poll::limit, pr::PrRef, repos, said, since, store::Store};
+use crate::{
+    claude, config::Config, poll::limit, pr::PrRef, repos, said, since, store::Store, workers::Room,
+};
 use base64::{Engine, engine::general_purpose::STANDARD};
 use serde::Deserialize;
 use serde_json::{Value, json};
@@ -339,6 +341,13 @@ pub fn known_code(store: &Store, pr: &Value) -> Option<String> {
 /// Every changed file with its whole patch, kept per commit so a PR is fetched again only after a push.
 pub fn files(store: &Store, pr: &Value) -> Result<String, String> {
     let key = files_key(pr);
+    if let Some(known) = store.get(&key) {
+        return Ok(known);
+    }
+    // The window asks for every PR of the list at once.
+    static ROOM: Room = Room::of(8);
+    let _seat = ROOM.enter();
+    // It may have come while this waited.
     if let Some(known) = store.get(&key) {
         return Ok(known);
     }

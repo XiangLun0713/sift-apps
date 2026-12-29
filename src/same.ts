@@ -1,6 +1,12 @@
 /** The old value when the new one says the same. React then has nothing to draw. */
 export const keep = <T>(old: T, next: T): T => (JSON.stringify(old) === JSON.stringify(next) ? old : next);
 
+/** The same for one whose parts are kept already, so that only they are looked at and not what is in them. */
+export const keepParts = <T extends object>(old: T, next: T): T => {
+  const [a, b] = [Object.entries(old), new Map(Object.entries(next))];
+  return a.length === b.size && a.every(([k, v]) => b.has(k) && Object.is(v, b.get(k))) ? old : next;
+};
+
 type Any = Record<string, unknown>;
 /**
  * Hands out one object for as long as its values stay the same. A function is new each time it is made, so in its place

@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test';
-import { tokens, toRows } from './patch';
+import { markOf, tokens, toRows } from './patch';
 
 const patch =
   '@@ -10,4 +10,5 @@ function a() {\n same\n-const x = 1;\n+const x = 2;\n+const y = 3;\n end\n\\ No newline at end of file';
@@ -15,7 +15,7 @@ test('pairs removed and added lines side by side, with their own numbers', () =>
 });
 test('marks only what changed in a line', () => {
   const changed = toRows(patch).filter((r) => 'left' in r)[1]!;
-  expect(changed.right!.text.slice(...changed.right!.mark!)).toBe('2');
+  expect(changed.right!.text.slice(...markOf(changed.right!)!)).toBe('2');
 });
 test('tokens never lose text', () => {
   for (const t of ['const a = "x // y"; // z', '  * doc', '', 'a `b${1}` 2.5'])

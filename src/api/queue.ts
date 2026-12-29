@@ -20,7 +20,7 @@ export const queue = {
   people: () => invoke<Person[]>('people'),
   knownDescription: (pr: PrRef) => invoke<string | null>('known_description', { pr }),
   description: (pr: PrRef) => invoke<string>('description', { pr }),
-  files: async (pr: RawPr) => JSON.parse(await invoke<string>('files', { pr })) as ChangedFile[],
-  filesAt: async (pr: RawPr, oid: string) => JSON.parse(await invoke<string>('files_at', { pr, oid })) as ChangedFile[],
+  files: (pr: RawPr) => invoke<ChangedFile[]>('files', { pr }),
+  filesAt: (pr: RawPr, oid: string) => invoke<ChangedFile[]>('files_at', { pr, oid }),
   fileText: (pr: RawPr, path: string) => invoke<string>('file_text', { pr, path }),
 };

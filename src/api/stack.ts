@@ -11,5 +11,5 @@ export type Stack = { base: string; layers: StackLayer[]; forks: boolean };
 /** The PRs that stand on each other. */
 export const stack = {
   stackLayers: (pr: PrRef) => invoke<Stack>('stack_layers', { pr }),
-  stackFiles: async (pr: RawPr) => JSON.parse(await invoke<string>('stack_files', { pr })) as Layer,
+  stackFiles: (pr: RawPr) => invoke<Layer>('stack_files', { pr }),
 };

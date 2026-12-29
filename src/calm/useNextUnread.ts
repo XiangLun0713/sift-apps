@@ -1,12 +1,12 @@
 import { useRef } from 'react';
 import { type ChangedFile, fileKey, type Pr } from '../model';
-import { toRows } from '../patch';
+import { rowsOf } from '../patch';
 import { progress, toSee } from '../questions/seen';
 import type { Since } from '../since';
 
 /** Where a changed line stands in the patch of its file, from 0 to 1. */
 function spotOf(f: ChangedFile, line: string): number {
-  for (const r of toRows(f.patch ?? '')) {
+  for (const r of rowsOf(f)) {
     if ('gap' in r) continue;
     const { left, right, at } = r;
     if (`RIGHT${right?.new}` === line || (left?.type === '-' && `LEFT${left.old}` === line))

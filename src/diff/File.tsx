@@ -3,9 +3,8 @@ import { Chevron, num } from '../bits';
 import { type Plan, sayClosed } from '../critical/plan';
 import { CHUNK, fillGaps, oldLine, opens, type Range } from '../expand';
 import { excerpt } from '../focus';
-import { mechanicalFile } from '../mechanical';
 import type { ChangedFile } from '../model';
-import { type Line, toRows } from '../patch';
+import { type Line, rowsOf } from '../patch';
 import type { LineMarks } from '../plugins/live';
 import { QuestionPin } from '../questions/QuestionPin';
 import type { Stop } from '../reading';
@@ -17,6 +16,7 @@ import { type Since, sinceRows } from '../since';
 import { NoteCard, useTalk } from '../talk';
 import { CLOSED, hold, numberIn, UNDRAWN } from './held';
 import { type Shown, toPieces, toShown } from './lines';
+import { Mechanical } from './Mechanical';
 import { changed, follow, letGo } from './settle';
 import { type Thread, ThreadBox } from './ThreadBox';
 
@@ -187,14 +187,14 @@ export const File = memo(function File({
         ...threads.filter((t) => !t.isResolved && t.line).map((t) => t.line!),
         ...spots.map((s) => s.line),
       ]);
-    const all = toRows(f.patch);
+    const all = rowsOf(f);
     return only ? excerpt(all, places) : all;
   }, [f, shut, only, places, steps, threads, spots]);
   const rows = useMemo(() => {
     if (!f.patch || f.status === 'removed') return base;
     // Beside the version you reviewed, the old number of an opened line is not known.
     return fillGaps(base, {
-      all: only && !steps ? toRows(f.patch) : undefined,
+      all: only && !steps ? rowsOf(f) : undefined,
       text,
       opened,
       old: steps ? () => 0 : oldLine(f.patch),
@@ -242,9 +242,7 @@ export const File = memo(function File({
         </button>
         <span className="k">
           {unread && <span className="unr">Not read by Claude</span>}
-          {f.patch && !steps && kindOf(f.path) === 'code' && mechanicalFile(f) && (
-            <span title={`This file cannot behave differently: ${mechanicalFile(f)}`}>Mechanical</span>
-          )}
+          {f.patch && !steps && kindOf(f.path) === 'code' && <Mechanical file={f} />}
           {shut && !viewed && (
             <span>{f.patch ? LABEL[kindOf(f.path)] : f.add + f.del ? 'No text from GitHub' : 'No changed lines'}</span>
           )}

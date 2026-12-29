@@ -9,7 +9,7 @@ use crate::{
 use serde::Serialize;
 use serde_json::{Value, json};
 use std::collections::BTreeMap;
-use tauri::{AppHandle, State};
+use tauri::{AppHandle, State, ipc::Response};
 
 pub mod merge;
 
@@ -44,12 +44,14 @@ fn stack_layers(app: AppHandle, pr: PrRef) -> Result<Stack, String> {
 
 /// The changed files of one layer, and what each renamed one was called before.
 #[tauri::command(async)]
-fn stack_files(app: AppHandle, store: State<'_, Store>, pr: Value) -> Result<String, String> {
+fn stack_files(app: AppHandle, store: State<'_, Store>, pr: Value) -> Result<Response, String> {
     let name = named(&pr).ok_or("This is not a PR")?;
     ours(&app, &name)?;
     let files = github::files(&store, &pr)?;
     let names = names(&store, &name, &pr, &files)?;
-    Ok(format!(r#"{{"files":{files},"names":{names}}}"#))
+    Ok(Response::new(format!(
+        r#"{{"files":{files},"names":{names}}}"#
+    )))
 }
 
 fn s(v: &Value) -> &str {

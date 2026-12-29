@@ -1,5 +1,5 @@
 import { memo } from 'react';
-import { type Line, type Row, tokens } from '../patch';
+import { type Line, markOf, type Row, tokens } from '../patch';
 import { LineMark } from '../plugins/LineMark';
 import type { Word } from '../plugins/live';
 import type { Guard } from './guard';
@@ -39,8 +39,9 @@ export function Code({ line, plain, names }: { line: Line; plain: boolean; names
   const skip = line.text.match(/^[\t ]*/)![0].length;
   const text = line.text.slice(skip);
   const show = (t: string) => (plain ? t : <Text text={t} names={names} />);
-  if (!line.mark) return show(text);
-  const [a, b] = line.mark.map((n) => Math.max(0, n - skip)) as [number, number];
+  const mark = markOf(line);
+  if (!mark) return show(text);
+  const [a, b] = mark.map((n) => Math.max(0, n - skip)) as [number, number];
   return a < b ? (
     <>
       {show(text.slice(0, a))}
