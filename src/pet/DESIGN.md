@@ -56,6 +56,30 @@ A movement that must add to a pose, and not replace it, uses `scale` or `transla
 
 A pet with a job of its own holds up how many wait: a letter for reviews, a flag for your own PRs, a split card for clashes. `jobs.ts` counts and finds the words, `SignArt.tsx` draws. Each has a shape of its own, because colour alone may not tell them apart. White is plain, red is bad, green is good. It is the same in every style, so that you know it again. Pressing the pet says the same in words, with numbers of PRs and never with their titles.
 
+## How it sounds
+
+- **One sound for every pet.** People mix ears and tails, and draw their own, so no single animal fits them all. One sound is also learned faster.
+- **A small voice, not a bell.** Two calls, "coo-coo", the second a little higher. The pitch always slides, there is some breath in it, and it stops short. A note that holds and rings sounds like metal.
+- **It must never startle.** It swells in, the first call is the quieter one, and it sounds 2 dB softer than Tri-Tone, a notification sound of macOS: -24 against -22 LUFS where each is loudest. At -30 it was too easy to miss, and people turn off a sound that is too loud.
+- **Off until you turn it on.** Many work in a room with others.
+- **Only for news it speaks.** What it counts, and what you ask it, is silent. So is every hour without checks.
+
+`news.wav` was made with [jfxr](https://jfxr.frozenfractal.com), whose sounds belong to who makes them. One call is a sine with these settings, and all others as they start:
+
+| Setting                       | Value              |
+| ----------------------------- | ------------------ |
+| Attack, sustain, decay        | 0.05, 0.08, 0.17 s |
+| Frequency, sweep, delta sweep | 430, 520, -420 Hz  |
+| Vibrato                       | 6 Hz deep, at 7 Hz |
+| Harmonics, falloff            | 3, 0.3             |
+| Low-pass, sweep               | 1000, 800 Hz       |
+
+Exported as `coo.wav`, this gives it a mouth and breath, and adds the second call:
+
+```sh
+ffmpeg -i coo.wav -filter_complex "[0]asplit[x][y];[x]equalizer=f=950:t=o:w=1:g=6,equalizer=f=2300:t=o:w=0.8:g=5,volume=0.75[a];[y]asetrate=44100*1.14,aresample=44100,equalizer=f=950:t=o:w=1:g=6,equalizer=f=2300:t=o:w=0.8:g=5,adelay=260[b];anoisesrc=c=pink:r=44100:d=0.3:seed=7:a=0.5,bandpass=f=1900:w=1500,afade=t=in:d=0.04:curve=hsin,afade=t=out:st=0.135:d=0.165:curve=hsin,volume=0.22,asplit[n][m];[n]volume=0.75[c];[m]adelay=260[d];[a][b][c][d]amix=inputs=4:normalize=0,lowpass=f=4500,volume=0.112,apad=pad_dur=0.03" -ac 1 -ar 22050 -map_metadata -1 -bitexact news.wav
+```
+
 ## Who they are
 
 | Pet   | What it is                 | What makes it that pet                              |

@@ -10,6 +10,7 @@ import { pageOf } from '../shell/slots';
 import { isQuiet } from '../times/times';
 import { clashesNow, newClashes, ownNow, pairsOf, type Report, reviewsNow, teller } from './jobs';
 import { type Kind, type Level, type News, newsSince, type Standing } from './news';
+import { chime } from './sound';
 import { useDesk } from './useDesk';
 import { useMarketed } from './useMarketed';
 import { usePets } from './usePets';
@@ -39,6 +40,7 @@ export function usePet({ config, clashes, queue, own, moves, look }: Sift) {
   const [out, setOut] = useSetting('pet.out', false);
   const [everywhere, setEverywhere] = useSetting('pet.everywhere', true);
   const [windows, setWindows] = useSetting('pet.windows', true);
+  const [sound, setSound] = useSetting('pet.sound', false);
   const [levels, setLevels] = useSetting<Record<Kind, Level>>('pet.levels', {
     review: 'speak',
     mine: 'speak',
@@ -63,6 +65,12 @@ export function usePet({ config, clashes, queue, own, moves, look }: Sift) {
   // eslint-disable-next-line react-hooks/exhaustive-effect-dependencies -- only when the row is another one
   useEffect(() => setSaid((o) => (o?.by ? null : o)), [row]);
 
+  /** It speaks up by itself. What you ask it is answered without a sound. */
+  const speakUp = (s: Omit<Said, 'by'>, by?: number) => {
+    say(s, by);
+    if (sound) chime();
+  };
+
   const everyPr = useMemo(() => [...items, ...mine].flatMap((i) => i.prs), [items, mine]);
   const refTo = (key: string) => {
     const pr = everyPr.find((p) => p.key === key);
@@ -81,7 +89,7 @@ export function usePet({ config, clashes, queue, own, moves, look }: Sift) {
     const rest = news.filter((n) => n !== first);
     const same = (a: News, b: News) => a.key === b.key && a.about === b.about;
     if (rest.length) setCounted((o) => [...rest, ...o.filter((x) => !news.some((n) => same(n, x)))]);
-    if (first) say({ text: first.text, key: first.key, pr: refTo(first.key) }, teller(first.about, jobs));
+    if (first) speakUp({ text: first.text, key: first.key, pr: refTo(first.key) }, teller(first.about, jobs));
   };
   /** How everything stood the last time it looked. */
   const [stood, setStood] = useSetting<Standing>('pet.stood', {});
@@ -226,6 +234,8 @@ export function usePet({ config, clashes, queue, own, moves, look }: Sift) {
     setWindows,
     stays,
     setStays,
+    sound,
+    setSound,
     levels,
     setLevel: (kind: Kind, level: Level) => setLevels((o) => ({ ...o, [kind]: level })),
     pets,
@@ -237,7 +247,7 @@ export function usePet({ config, clashes, queue, own, moves, look }: Sift) {
     askFirst,
     askNews: () => askNews(),
     askApprove: () => say({ text: 'No. That one is always yours.' }),
-    tryNews: () => say({ text: 'kim needs your review of demo #7. This one is made up.' }),
+    tryNews: () => speakUp({ text: 'kim needs your review of demo #7. This one is made up.' }),
     open,
   };
 }

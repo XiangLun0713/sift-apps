@@ -98,6 +98,7 @@ const FINDS = {
     ['where it shows', 'Where it shows'],
     ['its window', 'Its window'],
     ['movement', 'Movement'],
+    ['mute', 'Sound'],
   ],
   Links: [
     ['other apps', 'Open PR links from other apps here'],

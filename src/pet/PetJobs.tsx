@@ -1,4 +1,4 @@
-import { Pick, Row } from '../settingParts';
+import { Pick, Row, Switch } from '../settingParts';
 import { type Job, JOBS, untold } from './jobs';
 import { type Kind, KINDS, LEVELS } from './news';
 import type { PetState } from './usePet';
@@ -41,6 +41,9 @@ export function PetJobs({ own }: { own: PetState }) {
               <Pick value={own.levels[kind]} names={LEVELS} onPick={(level) => own.setLevel(kind, level)} />
             </Row>
           ))}
+          <Row name="Sound" note="A soft one when it speaks. What it only counts is silent">
+            <Switch name="Sound" on={own.sound} onChange={own.setSound} />
+          </Row>
         </div>
       </section>
     </>
