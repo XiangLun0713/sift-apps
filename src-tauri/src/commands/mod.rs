@@ -57,6 +57,7 @@ const FEATURES: &[Feature] = &[
     crate::report::FEATURE,
     crate::repos::FEATURE,
     crate::setup::FEATURE,
+    crate::dock::FEATURE,
     crate::solid::FEATURE,
     crate::stacks::FEATURE,
     terminal::FEATURE,

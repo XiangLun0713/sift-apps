@@ -3,6 +3,7 @@ import { keyLabel } from '../keys';
 import { Pick, Row, Size, Switch } from '../settingParts';
 import { Looks } from '../themes/Looks';
 import { draftNow, useLooks } from '../themes/store';
+import { WorldChoice } from '../worlds/Choice';
 import { SettingPage } from './SettingPage';
 
 /** How Sift looks on this Mac. */
@@ -23,6 +24,7 @@ export const Appearance = ({ sift }: { sift: Sift }) => {
               />
             </Row>
           )}
+          <WorldChoice />
           <Looks sift={sift} tell={tell} />
           <Row name="Density" note="Compact has less space between things, and the same text">
             <Pick

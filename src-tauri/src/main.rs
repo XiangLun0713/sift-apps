@@ -19,6 +19,7 @@ mod closing;
 mod code;
 mod commands;
 mod config;
+mod dock;
 mod draft;
 mod edit;
 mod find;

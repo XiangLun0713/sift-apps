@@ -1,6 +1,7 @@
 import { after } from './fake/after';
 import { checks } from './fake/checks';
 import { clash } from './fake/clash';
+import { dock } from './fake/dock';
 import { doors } from './fake/doors';
 import { drafting } from './fake/drafting';
 import { guess } from './fake/guess';
@@ -65,6 +66,7 @@ const PARTS: Part[] = [
   repos,
   search,
   sift,
+  dock,
   solid,
   stack,
   talking,

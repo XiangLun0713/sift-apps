@@ -105,7 +105,7 @@ async function build(what: string, n: number) {
 }
 
 /** The app and WebKit's processes that work for it. macOS starts those by itself, so their parent says nothing. */
-async function processes(app: string) {
+export async function processes(app: string) {
   const { dlopen } = await import('bun:ffi');
   const { symbols } = dlopen('/usr/lib/libSystem.B.dylib', {
     responsibility_get_pid_responsible_for_pid: { args: ['i32'], returns: 'i32' },
@@ -117,7 +117,7 @@ async function processes(app: string) {
     .map(([pid]) => Number(pid))
     .filter((p) => p && symbols.responsibility_get_pid_responsible_for_pid(p) === main);
 }
-const used = async (pids: number[]) =>
+export const used = async (pids: number[]) =>
   (await $`ps -o time= -p ${pids.join(',')}`.nothrow().text())
     .trim()
     .split('\n')

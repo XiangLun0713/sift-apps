@@ -1,0 +1,28 @@
+/* The scene stands in the place of the backdrop, and the panels are clear so that it is seen. */
+:root[data-world] #backdrop {
+  display: none;
+}
+#scene {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+:root[data-world] body {
+  background: none;
+}
+:root[data-world] :is(#bar, #act, #list, .panel:is([data-panel='brief'], [data-panel='list'])) {
+  background: none;
+}
+:root[data-world] #list .grp {
+  position: relative;
+  background: none;
+}
+:root[data-world] .grainsign {
+  width: 1.2rem;
+  height: 1.2rem;
+  margin: calc(-1 * var(--space-half)) 0 0 calc(-1 * var(--space-half));
+  color: var(--c, var(--dim));
+}

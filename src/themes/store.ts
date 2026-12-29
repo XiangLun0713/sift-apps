@@ -28,13 +28,15 @@ let mac: Theme = 'dark';
 let looks: Looks = cleanLooks(null);
 let draft: Draft | null = null;
 let count = 0;
+/** What a theme that is on asks for, instead of your choice. Your choice is kept. */
+let over: Theme | null = null;
 const heard = new Set<() => void>();
 
 export const looksNow = () => looks;
 export const draftNow = () => draft;
 export const allLooks = () => [...BUILT, ...looks.own];
 const find = (id: string) => allLooks().find((l) => l.id === id);
-export const themeNow = (): Theme => draft?.look.for ?? themeOf(choice, mac);
+export const themeNow = (): Theme => draft?.look.for ?? over ?? themeOf(choice, mac);
 export const lookNow = (): Saved => find(looks[themeNow()]) ?? OWN[themeNow()];
 /** What is on screen: the one you are making, or else the one you chose. */
 export const shownNow = (): Look => draft?.look ?? lookNow();
@@ -80,6 +82,11 @@ export function startTheme() {
   night.addEventListener('change', (e) => macIs(e.matches ? 'dark' : 'light'));
   // A page that nobody sees may not be told by the browser until it is drawn again, and the pet outside follows it.
   void listen<Theme>('tauri://theme-changed', (e) => macIs(e.payload)).catch(() => {});
+}
+
+export function overrule(theme: Theme | null) {
+  over = theme;
+  decide();
 }
 
 export function chooseTheme(next: Choice) {
