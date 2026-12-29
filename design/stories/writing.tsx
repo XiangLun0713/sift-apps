@@ -72,7 +72,7 @@ const thread =
 const words =
   (text: string, plain = false) =>
   () => (
-    <code>
+    <code style={{ overflowWrap: 'anywhere' }}>
       <Code line={{ type: '+', text } as Line} plain={plain} />
     </code>
   );
