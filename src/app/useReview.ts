@@ -107,7 +107,7 @@ export function useReview(
     const kept = written({ ...draft, notes: draft.notes.map((n) => (n.id === id ? { ...n, keep } : n)) }).length;
     say(
       kept
-        ? `All checked. ${keyLabel('confirm')} posts ${kept} ${kept === 1 ? 'comment' : 'comments'}.`
+        ? `All checked. ${keyLabel('confirm')} shows ${kept === 1 ? 'the comment' : `the ${kept} comments`} before you send.`
         : 'All checked, nothing kept',
     );
   };

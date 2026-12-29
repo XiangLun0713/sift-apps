@@ -55,7 +55,7 @@ export function useAnswers(
     const comments = written(draft).filter((n) => n.id !== note?.id).length;
     say(
       comments
-        ? `Every question is answered. ${keyLabel('confirm')} posts ${comments} ${comments === 1 ? 'comment' : 'comments'}.`
+        ? `Every question is answered. ${keyLabel('confirm')} shows ${comments === 1 ? 'the comment' : `the ${comments} comments`} before you send.`
         : 'Every question is answered. Approving is still up to you.',
     );
   };
