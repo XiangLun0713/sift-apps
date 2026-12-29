@@ -15,6 +15,7 @@ import { useNews } from '../news/useNews';
 import { useLayout } from '../panels/useLayout';
 import { useAnswers } from '../questions/useAnswers';
 import { useQuestions } from '../questions/useQuestions';
+import { useAhead } from '../quiet/useAhead';
 import { useGuards } from '../reading-aids/useGuards';
 import { useStop } from '../reading-aids/useStop';
 import { useTrail } from '../reading-aids/useTrail';
@@ -94,6 +95,7 @@ export function useSift(choices: Choices, stored: StoredDrafts) {
     notices,
   );
   const map = useCodeMap(rows, reading, notices);
+  useAhead(rows);
   const uses = useUses(shell, rows, layout, trail, notices);
   const review = useReview(
     config,
