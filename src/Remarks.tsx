@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import type { Remark } from './api';
-import { age, Still } from './bits';
+import { age, Chevron, Still } from './bits';
 import { Clamp } from './Clamp';
 import { Faces } from './Faces';
 import { Html } from './Html';
@@ -173,6 +173,7 @@ export function BotRemarks({ all, linked, onLinked }: Linked & { all: Remark[] |
   return (
     <details open={open} onToggle={(e) => setOpen(e.currentTarget.open)}>
       <summary>
+        <Chevron />
         Comments by bots{rest.some((r) => !r.bot) ? ', or hidden' : ''}
         <span>{rest.length}</span>
       </summary>

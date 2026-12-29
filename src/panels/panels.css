@@ -158,9 +158,14 @@
 .sec .more {
   opacity: 0;
 }
-.sec:hover .more,
+.sec .sh:hover .more,
 .sec .more:is(:focus-visible, [aria-expanded='true']) {
   opacity: 1;
+}
+/* The menu stands where the count was. */
+.sec .sh:has(.more):hover .st > span,
+.sec .sh:has(.more:is(:focus-visible, [aria-expanded='true'])) .st > span {
+  opacity: 0;
 }
 .pmenu .pop {
   z-index: 45;

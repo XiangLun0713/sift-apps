@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { Words } from './bits';
+import { Chevron, Words } from './bits';
 import type { TagStyle } from './config';
 import { Key } from './Key';
 import { keyed } from './keyed';
@@ -64,6 +64,7 @@ export function ReviewList({ draft, stop, onNote, onPreview, onDiscard }: ListPr
       {claude && claude.dropped.length > 0 && (
         <details>
           <summary>
+            <Chevron />
             Dropped when checked<span>{claude.dropped.length}</span>
           </summary>
           {keyed(claude.dropped, (d) => `${d.what} ${d.why}`).map(([key, d]) => (

@@ -1,6 +1,6 @@
 import { useEffect, useEffectEvent, useState } from 'react';
 import { api, type Commit, type Left, refOf } from './api';
-import { age, num, Words } from './bits';
+import { age, Chevron, num, Words } from './bits';
 import { Ghosts } from './Clamp';
 import { keyed } from './keyed';
 import type { ChangedFile, Pr } from './model';
@@ -34,6 +34,7 @@ export function Files({
   return (
     <details open={open} onToggle={(e) => setOpen(e.currentTarget.open)}>
       <summary>
+        <Chevron />
         Files<span>{seen ? `${seen} of ${pr.files.length} viewed` : pr.files.length}</span>
       </summary>
       {open && (
@@ -94,6 +95,7 @@ export function Commits({
   return (
     <details open={open} onToggle={(e) => onToggle(e.currentTarget.open)}>
       <summary>
+        <Chevron />
         Commits<span>{list?.length ?? ''}</span>
       </summary>
       {open && !list && <p className="mid">{error || `Getting the commits of #${pr.n}`}</p>}

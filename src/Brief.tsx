@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import type { Behind as BehindState } from './api';
-import { age, Grain, num, Still, Words } from './bits';
+import { age, Chevron, Grain, num, Still, Words } from './bits';
 import { Behind } from './brief/Behind';
 import { Description } from './brief/Description';
 import { Take } from './brief/Take';
@@ -186,6 +186,7 @@ export function Brief({
       {!mine && read}
       <details open={guide.description} onToggle={(e) => guide.onDescription(e.currentTarget.open)}>
         <summary>
+          <Chevron />
           Description
           <span>
             by {pr.author} <Key id="description" />
