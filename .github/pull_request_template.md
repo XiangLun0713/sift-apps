@@ -13,4 +13,8 @@
 
 <!-- What you ran and what it said. Screenshots only with made-up data. -->
 
+<!-- Does it touch what must always hold? Say who else read it, what they found, and which bug you planted to see the tests fail. -->
+
+<!-- No entry in What's new for a feat: or fix:? Add a line that starts with "No news:" and gives the reason. -->
+
 <!-- No tests with this change? Add a line that starts with "No test:" and gives the reason. -->
