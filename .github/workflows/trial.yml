@@ -9,7 +9,12 @@ permissions:
   contents: read
 jobs:
   trial:
-    runs-on: macos-latest
+    # Both, because GitHub often has no Mac with Apple silicon to give.
+    strategy:
+      fail-fast: false
+      matrix:
+        mac: [macos-latest, macos-15-intel]
+    runs-on: ${{ matrix.mac }}
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
