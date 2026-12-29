@@ -2,7 +2,7 @@
 id: gaps
 title: See what nobody asked about
 group: Review
-place: find:questions
+place: brief
 keys: [nextPlace, scroll, draft]
 needs: [questions]
 words: [missing, forgotten, coverage, permission, guard]

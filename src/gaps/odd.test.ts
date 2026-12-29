@@ -43,6 +43,10 @@ test('a route in another place, or beside neighbours that do not agree, is not o
   ).toEqual([]);
 });
 
+test('one neighbour without the check is enough to keep quiet, also when the closest one has it', () => {
+  expect(says([" router.get('/admin/help', show);", LIST, ' });', "+router.get('/admin/news', show);"])).toEqual([]);
+});
+
 test('only what keeps people out counts', () => {
   expect(says([" app.get('/a/b', cache(60), show);", "+app.get('/a/c', show);"])).toEqual([]);
   expect(says([" app.get('/a/b', optionalAuth, show);", "+app.get('/a/c', show);"])).toEqual([]);
