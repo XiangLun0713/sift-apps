@@ -1,0 +1,5 @@
+{
+  "kind": "better",
+  "what": "Approve says how many lines you have not seen, and pressing it takes you to them. When you have seen them all, one press is enough.",
+  "key": "approve"
+}

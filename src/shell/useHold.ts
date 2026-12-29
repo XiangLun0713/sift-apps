@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { Notices } from '../app/useNotices';
 import type { PanelState } from '../app/usePanel';
+import type { Reading } from '../app/useReading';
 import type { Review } from '../app/useReview';
 import type { Rows } from '../app/useRows';
 import { num } from '../bits';
@@ -10,18 +11,26 @@ import { fileKey } from '../model';
 import type { LayoutState } from '../panels/useLayout';
 import type { Answers } from '../questions/useAnswers';
 import { index } from '../spaces/kept';
-import { holdFor, isSecond } from './hold';
+import { holdFor, isSecond, justShown, looksFirst } from './hold';
+
+const lower = (s: string) => s.charAt(0).toLowerCase() + s.slice(1);
+/** The same words on the button's question and in what Sift says. */
+export const unseenLines = (n: number) => `You have not seen ${num(n)} ${n === 1 ? 'line' : 'lines'}`;
 
 export type Hold = ReturnType<typeof useHold>;
+type Skips = { unread: number; total: number };
+const NONE: Skips = { unread: 0, total: 0 };
 /**
- * Approving, alone or with your draft: a tap for a low risk, a longer hold for a higher one. Letting go early sends
- * nothing. Another verdict needs no hold.
+ * Approving, alone or with your draft, in one press: a tap for a low risk, a longer hold for a higher one. With lines
+ * that you have not seen, the press goes to the next of them, and holding on approves without them. Letting go early
+ * sends nothing. Another verdict needs no hold.
  */
 export function useHold(
   { pr }: Rows,
   { hidesCode, turn, who }: LayoutState,
   { writes, draft, canPost, approve, postDraft }: Review,
   { left, next }: Answers,
+  reading: Reading,
   /** Shows a guarded line that this PR changes, once, in place of approving. True when it did. */
   stopped: () => boolean,
   /** What the trial with the critical code says you have not opened. Nothing while it is off. */
@@ -29,7 +38,13 @@ export function useHold(
   { panel, setPanel }: PanelState,
   { say }: Notices,
 ) {
-  const [on, setOn] = useState(false);
+  /** The hold that runs. What it takes stays as it was when you pressed, although lines come into view meanwhile. */
+  const [held, setHeld] = useState<{ ms: number; unread: number } | null>(null);
+  /** The version of a PR whose unseen lines you were shown. */
+  const looked = useRef('');
+  /** When Sift last took you to a line, and what was left when you pressed. */
+  const shownAt = useRef(0);
+  const pressed = useRef<ReturnType<Reading['readNow']>>(null);
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
   /** The key that is down. Empty for the mouse. */
   const by = useRef('');
@@ -48,7 +63,14 @@ export function useHold(
   const ready = draft ? canPost : writes;
   const approves = !draft || draft.verdict === 'APPROVE';
   const unopened = pr && approves ? closed : 0;
-  const ms = pr && approves ? holdFor(pr.risk, unopened > 0 || waits) : 0;
+  /** The files are still on their way, so nobody can say what you have not seen. */
+  const noCode = waits || (!!pr && !pr.files);
+  const msFor = ({ unread, total }: Skips) =>
+    pr && approves ? holdFor(pr.risk, unopened > 0 || noCode, total ? unread / total : 0) : 0;
+  const ms = msFor(NONE);
+  /** Asked only when you press, so that the whole window is not drawn again while you scroll. */
+  const now = () => (approves && ready ? reading.readNow(!justShown(shownAt.current, Date.now())) : null);
+  const version = pr ? `${fileKey(pr.raw)} ${noCode}` : '';
   /** With questions open, it goes to the next one in place of approving. True when it did. */
   const unanswered = () => {
     if (!left.length) return false;
@@ -73,23 +95,44 @@ export function useHold(
     if (!timer.current) return;
     clearTimeout(timer.current);
     timer.current = undefined;
-    setOn(false);
+    setHeld(null);
   }, []);
-  /** A press that ends early opens the code that is not open yet, or says why it takes a hold. */
+  /** Goes to the next line that you have not seen, or to the file that GitHub left out. */
+  const show = () => {
+    shownAt.current = Date.now();
+    const file = pressed.current?.unshown[0];
+    if (!reading.nextUnread(true) && file) reading.jump(file, 0);
+  };
+  /** A press that ends early opens the code that is not open yet, or says what is left and that it takes a hold. */
   const explain = () => {
+    looked.current = version;
     const opened = unopened ? openAll() : null;
     if (opened) return say(opened);
     const hold = `Hold ${draft || !lettersOn() ? 'the button' : keyLabel('approve')} to approve`;
-    if (waits && approves) return say(`${hold} without the code. It is still on its way.`);
+    if (noCode && approves) return say(`${hold} without the code. It is still on its way.`);
+    const { unread = 0, left: here, unshown = [] } = pressed.current ?? {};
+    if (unread && !unopened) {
+      if (here?.size) return say(`${unseenLines(unread)}, and here is the next. ${hold} without reading on.`);
+      const name = unshown[0]!.split('/').pop();
+      return say(`GitHub did not show all of ${name}. Tick it once you have read it there, or ${lower(hold)}.`);
+    }
     if (unopened)
       return say(`${hold}. GitHub left out ${num(missing)} ${missing === 1 ? 'line' : 'lines'}, so look there first.`);
     say(`${hold}. ${pr?.risk ? `The risk is ${pr.risk}.` : 'The risk is not known yet.'}`);
   };
-  /** The button that was only pressed asks, for whoever can't hold it. Code that is not open yet comes first. */
+  /** The button that was only pressed asks, for whoever can't hold it. Code that you have not seen comes first. */
   const tapped = () => {
+    if (looked.current !== version && (unopened || pressed.current?.unread)) {
+      if (panel) {
+        // It stood in front of the code.
+        setPanel(null);
+        if (!unopened) show();
+      }
+      return explain();
+    }
     const opened = unopened ? openAll() : null;
     if (opened) say(opened);
-    else ask();
+    else ask(true);
   };
   const hint = useRef(explain);
   hint.current = explain;
@@ -97,21 +140,39 @@ export function useHold(
   tap.current = tapped;
   const start = (what: string, button = false) => {
     short.current = false;
+    if (timer.current) return;
+    pressed.current = now();
+    const skips = pressed.current ?? NONE;
+    const takes = msFor(skips);
     // A hold is long enough to be meant.
-    if (timer.current || (!ms && second()) || unseen()) return;
-    if (ready && approves && (unanswered() || stopped())) return;
+    if ((!takes && second()) || unseen()) return;
+    if (ready && approves && unanswered()) return;
+    if (ready && approves && stopped()) {
+      // That Sift has no code yet is said once, whoever says it.
+      if (noCode) looked.current = version;
+      return;
+    }
+    // Focus mode has not shown the end yet, and there a tap would be blind.
+    if (ready && approves && !takes && reading.only && reading.toDecide())
+      return say(`This is what is left. ${keyLabel('approve')} again approves.`);
     // Sending also says why something cannot be sent.
-    if (!ready || !ms) return send();
+    if (!ready || !takes) return send();
+    // Beside the button stands what is left, and the code shows what you would skip.
+    reading.toDecide();
+    const first = !!pr && looksFirst(pr.risk) && looked.current !== version && (!!skips.unread || !!unopened || noCode);
+    if (first) setPanel(null);
+    if (skips.unread && !unopened && (first || !panel)) show();
+    if (first) return explain();
     by.current = what;
     onButton.current = button;
-    setOn(true);
+    setHeld({ ms: takes, unread: skips.unread });
     timer.current = setTimeout(() => {
       stop();
       latest.current();
-    }, ms);
+    }, takes);
   };
   // Another PR, new code, another rating, another layout or workspace, or a sheet on top: what was held is no longer what you see.
-  const what = `${pr ? fileKey(pr.raw) : ''} ${ms} ${panel} ${ready} ${!draft} ${unopened} ${hidesCode} ${who} ${!left.length} ${index().at}`;
+  const what = `${pr ? fileKey(pr.raw) : ''} ${ms} ${panel} ${ready} ${!draft} ${unopened} ${noCode} ${hidesCode} ${who} ${!left.length} ${index().at}`;
   // eslint-disable-next-line react-hooks/exhaustive-effect-dependencies -- it stops because this changed
   useEffect(() => stop, [what, stop]);
   useEffect(() => {
@@ -144,23 +205,32 @@ export function useHold(
   const about = `${pr ? fileKey(pr.raw) : ''} ${ms} ${ready} ${hidesCode}`;
   // eslint-disable-next-line react-hooks/exhaustive-effect-dependencies -- it closes because this changed
   useEffect(() => () => setPanel((p) => (p === 'approve' ? null : p)), [about, setPanel]);
-  function ask() {
+  /** `always` is for a press that was too short to be a hold, which never sends anything by itself. */
+  function ask(always = false) {
     if (second() || unseen()) return;
     if (ready && approves && stopped()) return;
-    if (ready && approves && (ms || left.length)) setPanel('approve');
+    if (ready && approves && (always || ms || left.length || now()?.unread)) setPanel('approve');
     else send();
   }
   return {
-    on,
-    ms,
+    on: !!held,
+    ms: held?.ms ?? ms,
+    /** How long it takes with these lines not seen, and with what stands on the screen now. */
+    msFor,
+    msNow: () => msFor(now() ?? NONE),
+    /** What the hold that runs would skip. */
+    skips: held?.unread,
+    approves: approves && ready,
     /** Changed lines you have not opened, for the button and the question. */
     unopened,
     openCode: () => {
       setPanel(null);
+      pressed.current = now();
+      if (!unopened) show();
       explain();
     },
     /** Whether the code is still on its way. */
-    waits: approves && waits,
+    waits: approves && noCode,
     /** The button, held or clicked. `what` is the key that holds it, if one does. */
     start: (what: string) => start(what, true),
     /** The click at the end of a press that was too short to be a hold. */
@@ -177,7 +247,7 @@ export function useHold(
       if (draft) ask();
     },
     /** For a press that cannot be held, such as an action in ⌘K: it asks once more instead. */
-    ask,
+    ask: () => ask(),
     confirm: () => {
       if (unseen()) return;
       setPanel(null);

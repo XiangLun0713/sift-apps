@@ -14,7 +14,7 @@ const count = (n: number, one: string) => `${n} ${n === 1 ? one : `${one}s`}`;
 export function InTheWay({ sift, pr, bare }: { sift: Sift; pr: Pr; bare?: boolean }) {
   const { checked, answers, reading, threads } = sift;
   const [all, setAll] = useState(false);
-  const { on, total, unopened, unshown, files } = useProgress(sift, pr);
+  const { on, total, unopened, unshown, files, quiet } = useProgress(sift, pr);
   const doubts = doubtsOf(pr.raw).map((d) => d.thread);
   const open = pr.raw.reviewThreads.nodes.filter((t) => !t.isResolved && !doubts.includes(t.id));
   const failed = checked.failing.length;
@@ -65,6 +65,7 @@ export function InTheWay({ sift, pr, bare }: { sift: Sift; pr: Pr; bare?: boolea
       {!bare && (
         <p className="mid">
           {num(on)} of {num(total)} changed {total === 1 ? 'line has' : 'lines have'} been on your screen.
+          {quiet > 0 && ` ${num(quiet)} quiet ${quiet === 1 ? 'line is' : 'lines are'} not counted.`}
         </p>
       )}
     </section>

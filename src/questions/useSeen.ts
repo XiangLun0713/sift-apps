@@ -25,6 +25,7 @@ function look(pane: HTMLElement, pr: Pr) {
       if (middle < top) continue;
       for (const n of row.querySelectorAll<HTMLElement>('i.a[data-line], i.d[data-line]'))
         lines.push(`${n.dataset.side}${n.dataset.line}`);
+      for (const n of row.querySelectorAll<HTMLElement>('i[data-gone]')) lines.push(n.dataset.gone!);
     }
     // A part of a page is seen when half of it is, or when it fills the view.
     for (const part of f.querySelectorAll<HTMLElement>(`.${PARTS}[data-lines]`)) {
@@ -35,6 +36,11 @@ function look(pane: HTMLElement, pr: Pr) {
     }
     see(fileKey(pr.raw), path, lines);
   }
+}
+
+/** Notes what is on screen at this moment, for a press that asks what you have seen. */
+export function lookNow(pane: HTMLElement | null, pr: Pr) {
+  if (pane?.checkVisibility({ visibilityProperty: true })) look(pane, pr);
 }
 
 /** Notes which changed lines have been on screen. What only flies past does not count. A single commit is not the PR. */

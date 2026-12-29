@@ -2,6 +2,7 @@ import { memo } from 'react';
 import { type Line, markOf, type Mate, type Row, tokens } from '../patch';
 import { LineMark } from '../plugins/LineMark';
 import type { Word } from '../plugins/live';
+import { goneName } from '../questions/seen';
 import type { Guard } from './guard';
 import { WORD } from './names';
 
@@ -73,6 +74,7 @@ const Side = ({ line, n, plain, fixed, dot, names }: SideProps) =>
         className={TONE[line.type]}
         data-line={fixed ? undefined : line[n]}
         data-side={fixed ? undefined : n === 'old' ? 'LEFT' : 'RIGHT'}
+        data-gone={fixed && line.type === '-' ? goneName(line) : undefined}
       >
         {dot}
         {line[n] || ''}

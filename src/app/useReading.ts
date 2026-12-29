@@ -1,4 +1,5 @@
 import { createElement, useCallback, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { readNow } from '../calm/progress';
 import type { CalmState } from '../calm/useCalm';
 import { useNextUnread } from '../calm/useNextUnread';
 import { DECIDE, useSteps } from '../calm/useSteps';
@@ -7,6 +8,7 @@ import { isShut } from '../Diff';
 import { placeOf, stopIds } from '../diff/held';
 import type { LayoutState } from '../panels/useLayout';
 import type { QuestionState } from '../questions/useQuestions';
+import { lookNow } from '../questions/useSeen';
 import { rowFrom } from '../reading-aids/rows';
 import type { Trail } from '../reading-aids/useTrail';
 import { reviewedAt, toSince } from '../since';
@@ -179,12 +181,13 @@ export function useReading(
     if (next) goPlace(next.id);
     else setStop(DECIDE);
   };
-  const jump = (path: string, at: number) => {
+  /** `stay` is for a line that is new since your review, which stands beside that review too. */
+  const jump = (path: string, at: number, stay = false) => {
     const i = pr?.files?.findIndex((f) => f.path === path) ?? -1;
     if (!pr?.files || i < 0) return;
     leave(pr.key);
     showDiff();
-    if (since || only || (short && !document.getElementById(`f${i}`))) setWhole(true);
+    if ((since && !stay) || only || (short && !document.getElementById(`f${i}`))) setWhole(true);
     if (pr.files[i]!.patch) unfold(path);
     onceDrawn(() => {
       const f = document.getElementById(`f${i}`);
@@ -216,7 +219,7 @@ export function useReading(
     setWhole(false);
     setBegun(false);
   }, []);
-  const nextUnread = useNextUnread(pr, since, viewed, jump);
+  const nextUnread = useNextUnread(pr, { since, changes, steps, viewed }, (path, at) => jump(path, at, true));
   return {
     folds,
     unfold,
@@ -255,6 +258,12 @@ export function useReading(
     },
     onward,
     nextUnread,
+    /** What you have seen until now, with what stands on the screen. Null while the files are on their way. */
+    readNow: (look = true) => {
+      if (!pr?.files) return null;
+      if (look && !commit) lookNow(diff.current, pr);
+      return readNow(pr, { since, changes, steps, viewed });
+    },
     showTake,
     position: createElement(Position, { places, here }),
     reveal,

@@ -10,3 +10,4 @@ One short page for each choice whose reason does not stand in the code. When you
 - [Reading writes nothing](reading-writes-nothing.md)
 - [No phone and no watch](no-phone-and-no-watch.md)
 - [Words come last](words-come-last.md)
+- [Approve shows what you skip](approve-shows-what-you-skip.md)

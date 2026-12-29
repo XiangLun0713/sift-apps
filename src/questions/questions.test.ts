@@ -2,7 +2,7 @@ import { expect, test } from 'bun:test';
 import { file, pull, thread } from '../../e2e/world';
 import type { Place } from '../reading';
 import type { Since } from '../since';
-import { changedLines, notShown, progress, see, toSee } from './seen';
+import { changedLines, notShown, progress, see, toRead, toSee } from './seen';
 import { doubtsOf, stopsOf } from './stops';
 
 const place = (id: string, line: number, lines: number, over: Partial<Place> = {}): Place => ({
@@ -58,6 +58,16 @@ test('a doubt is an open comment by the author that starts with it', () => {
 test('changed lines are counted on both sides, and a line that stays is not', () => {
   const patch = '@@ -1,3 +1,3 @@\n const a = 1;\n-const b = 1;\n+const b = 2;\n end();';
   expect([...changedLines({ path: 'a.ts', status: 'modified', add: 1, del: 1, patch })]).toEqual(['LEFT2', 'RIGHT2']);
+});
+
+test('quiet lines are not to read, unless someone asks about them or you reviewed before', () => {
+  const patch = '@@ -1,3 +1,4 @@\n-one();\n-two();\n+if (ok) {\n+  one();\n+  two();\n+}\n last();';
+  const files = [{ path: 'a.ts', status: 'modified', add: 4, del: 2, patch }];
+  const names = (asked: Parameters<typeof toRead>[2]) => [...toRead(files, null, asked).files[0]!.lines];
+  expect(names([])).toEqual(['RIGHT1', 'RIGHT4']);
+  expect(toRead(files, null, []).quiet).toBe(4);
+  expect(names([{ path: 'a.ts', line: 2, lines: 1 }])).toContain('RIGHT2');
+  expect(toRead(files, { files: new Map([['a.ts', 'whole']]), gone: [] }, []).quiet).toBe(0);
 });
 
 test('a generated file or one without text is not something to open', () => {

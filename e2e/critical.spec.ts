@@ -73,7 +73,7 @@ test('off, the code is as it always was, and one switch under Risk turns it on',
   await sift.pick('Add a long table');
   await expect(line(sift, 'upper3')).toBeVisible();
   await expect(sift.diff.locator('.levels, .closedcode, .whyfirst')).toHaveCount(0);
-  await expect(approve(sift)).toHaveText('Approve A');
+  await expect(approve(sift)).not.toContainText('not opened');
   await sift.settings('Risk');
   await sift.page.getByRole('checkbox', { name: 'Show critical code first' }).click();
   await sift.press('Escape');
@@ -165,11 +165,11 @@ test('what GitHub left out can not be judged, and is never said to be folded', a
   await sift.press('a');
   await expect(sift.toast).toContainText('GitHub left out 900 lines, so look there first.');
   expect(await sent(sift)).toEqual([]);
-  await sift.hold('a', 1_500);
+  await sift.hold('a', 3_000);
   await expect.poll(() => sent(sift)).toEqual([12]);
 });
 
-/** A low risk, which a tap approves when all of it is open. */
+/** A low risk, which a tap approves when all of it is open and was on your screen. */
 const words = (w: World) => {
   w.files[`acme/web#11@${HEAD}`] = [
     {
@@ -189,6 +189,10 @@ test('a tap on A opens the rest and says how much, and only then a low risk take
   await sift.press('a');
   await expect(sift.toast).toContainText('Here are the 40 lines you had not opened.');
   await expect(line(sift, 'Some words 0')).toBeInViewport();
+  await expect(approve(sift)).toHaveText(/^Approve A \d unread$/);
+  expect(await sent(sift)).toEqual([]);
+  await sift.press('a');
+  await expect(line(sift, 'Some words 39')).toBeInViewport();
   await expect(approve(sift)).toHaveText('Approve A');
   expect(await sent(sift)).toEqual([]);
   await sift.press('a');
@@ -198,7 +202,7 @@ test('a tap on A opens the rest and says how much, and only then a low risk take
 test('holding A approves with code not opened, and the button does the same', async ({ sift, page }) => {
   await open(sift, words);
   await sift.pick('Tidy the docs');
-  await sift.hold('a', 1_500);
+  await sift.hold('a', 3_000);
   await expect.poll(() => sent(sift)).toEqual([11]);
   await sift.pick('Add a long table');
   // One click opens the code, and the same click never approves.
@@ -207,7 +211,7 @@ test('holding A approves with code not opened, and the button does the same', as
   expect(await sent(sift)).toEqual([11]);
   await approve(sift).hover();
   await page.mouse.down();
-  await page.clock.runFor(1_500);
+  await page.clock.runFor(3_000);
   await page.mouse.up();
   await expect.poll(() => sent(sift)).toEqual([11, 12]);
 });

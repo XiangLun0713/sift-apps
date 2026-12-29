@@ -1,0 +1,15 @@
+/* How much you have seen of what there is to read, along the foot of the button. */
+.holds.skips::after {
+  content: '';
+  position: absolute;
+  inset: auto 0 0;
+  height: 3px;
+  background: var(--low);
+  transform: scaleX(var(--read));
+  transform-origin: left;
+  transition: transform var(--motion-base);
+}
+/* Approving without having seen it all has the colour of a warning. */
+.holds.skips::before {
+  background: var(--med);
+}
