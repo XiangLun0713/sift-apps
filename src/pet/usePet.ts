@@ -66,8 +66,8 @@ export function usePet({ config, clashes, queue, own, moves, look }: Sift) {
   useEffect(() => setSaid((o) => (o?.by ? null : o)), [row]);
 
   /** It speaks up by itself. What you ask it is answered without a sound. */
-  const speakUp = (s: Omit<Said, 'by'>, by?: number) => {
-    say(s, by);
+  const speak = (...what: Parameters<typeof say>) => {
+    say(...what);
     if (sound) chime();
   };
 
@@ -89,7 +89,7 @@ export function usePet({ config, clashes, queue, own, moves, look }: Sift) {
     const rest = news.filter((n) => n !== first);
     const same = (a: News, b: News) => a.key === b.key && a.about === b.about;
     if (rest.length) setCounted((o) => [...rest, ...o.filter((x) => !news.some((n) => same(n, x)))]);
-    if (first) speakUp({ text: first.text, key: first.key, pr: refTo(first.key) }, teller(first.about, jobs));
+    if (first) speak({ text: first.text, key: first.key, pr: refTo(first.key) }, teller(first.about, jobs));
   };
   /** How everything stood the last time it looked. */
   const [stood, setStood] = useSetting<Standing>('pet.stood', {});
@@ -247,7 +247,7 @@ export function usePet({ config, clashes, queue, own, moves, look }: Sift) {
     askFirst,
     askNews: () => askNews(),
     askApprove: () => say({ text: 'No. That one is always yours.' }),
-    tryNews: () => speakUp({ text: 'kim needs your review of demo #7. This one is made up.' }),
+    tryNews: () => speak({ text: 'kim needs your review of demo #7. This one is made up.' }),
     open,
   };
 }
