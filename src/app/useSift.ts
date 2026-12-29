@@ -127,6 +127,7 @@ export function useSift(choices: Choices, stored: StoredDrafts) {
   const spaces = useSpaces(choices, notices, sheet);
   const open = inTheMiddle({
     undo: notices.outbox.label,
+    leaving: notices.outbox.leaving,
     reply: threads.reply,
     draft: review.draft,
     // ⌘K is where you can ask for it.

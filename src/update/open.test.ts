@@ -2,7 +2,7 @@ import { expect, test } from 'bun:test';
 import type { Note } from '../talk';
 import { inTheMiddle } from './open';
 
-const NOTHING = { undo: null, reply: null, draft: undefined, sheet: false };
+const NOTHING = { undo: null, leaving: false, reply: null, draft: undefined, sheet: false };
 const note = (over: Partial<Note>): Note => ({
   id: '1',
   path: null,
@@ -16,6 +16,7 @@ const note = (over: Partial<Note>): Note => ({
 test('a restart waits for an undo, a reply, a review and an open sheet', () => {
   expect(inTheMiddle(NOTHING)).toBe('');
   expect(inTheMiddle({ ...NOTHING, undo: 'Approving' })).toContain('undo');
+  expect(inTheMiddle({ ...NOTHING, leaving: true })).toContain('GitHub');
   expect(inTheMiddle({ ...NOTHING, reply: { thread: 't', inList: false, text: 'Yes' } })).toContain('reply');
   expect(inTheMiddle({ ...NOTHING, sheet: true })).toContain('open');
   const draft = (over: Partial<Note>) =>

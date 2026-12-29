@@ -1,9 +1,10 @@
 import type { Page } from '@playwright/test';
 import { TOOL_IDS, TOOLS, toolsAt } from '../src/calm/tools';
+import type { ChangedFile } from '../src/model';
 import { fromCode } from '../src/spaces/code';
 import { faults } from './faults';
 import { expect, type Sift, test } from './sift';
-import type { World } from './world';
+import { file, many, type World } from './world';
 
 const kept = (page: Page, key: string) =>
   page.evaluate((k) => JSON.parse(localStorage.getItem(`sift.${k}`) ?? 'null'), key);
@@ -105,6 +106,51 @@ test('the end counts the lines that were on your screen, and Space goes to the n
   await expect(approve(sift)).not.toHaveClass(/main/);
   await sift.press('Space');
   await expect.poll(seen).toBeGreaterThan(before);
+});
+
+/** Other files for the PR about sign-in, which has no place to go through then. */
+const withFiles = (w: World, files: ChangedFile[]) => {
+  const pr = w.queue.queue.asked.find((p) => p.title === 'Change sign-in')!;
+  w.files[`acme/web#13@${pr.headRefOid}`] = files;
+  (w.queue.briefs as Record<string, unknown>)['acme/web#13'] = undefined;
+};
+const huge: ChangedFile = { path: 'src/huge.ts', status: 'modified', add: 4000, del: 0, patch: null };
+
+test('a file that GitHub did not show is named at the end, and Approve waits until you tick it', async ({ sift }) => {
+  await sift.start((w) => withFiles(w, [file('src/a.ts', ['one', 'two']), huge]));
+  await sift.pick('Change sign-in');
+  await expect(title(sift)).toHaveText('2 of 4,002 changed lines seen');
+  await expect(now(sift)).toContainText('GitHub did not show all of: huge.ts');
+  await expect(approve(sift)).not.toHaveClass(/main/);
+  // There is no line to go to.
+  await expect(now(sift).getByRole('button', { name: /^Next unread/ })).toHaveCount(0);
+  await sift.diff.locator('.f', { hasText: 'huge.ts' }).getByRole('checkbox', { name: 'Viewed' }).check();
+  await expect(approve(sift)).toHaveClass(/main/);
+  await expect(title(sift)).toHaveText('2 of 4,002 changed lines seen');
+});
+
+test('Space scrolls on when it was at the next unseen line already', async ({ sift, page }) => {
+  // The first changed line has no number on screen here, so it can never count as seen.
+  await page.addInitScript(() => {
+    new MutationObserver(() => {
+      for (const e of document.querySelectorAll('#diff [data-line="2"]')) e.removeAttribute('data-line');
+    }).observe(document, { subtree: true, childList: true, attributes: true });
+  });
+  await sift.start((w) => withFiles(w, [file('src/a.ts', many(200, 'row'))]));
+  await sift.pick('Change sign-in');
+  await expect(title(sift)).toHaveText(/ of 200 changed lines seen$/);
+  const top = () => sift.diff.evaluate((e) => e.scrollTop);
+  for (let i = 0; i < 4; i++) {
+    await sift.press('Space');
+    await page.clock.runFor(1000);
+  }
+  await expect.poll(top).toBeGreaterThan(1500);
+});
+
+test('the end says how many generated files it leaves out', async ({ sift }) => {
+  await sift.start((w) => withFiles(w, [file('src/a.ts', ['one']), file('bun.lock', ['x'])]));
+  await sift.pick('Change sign-in');
+  await expect(now(sift)).toContainText('1 generated file is not counted.');
 });
 
 test('a line of facts names trouble first, and opens all of them', async ({ sift }) => {

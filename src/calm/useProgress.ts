@@ -1,13 +1,34 @@
 import { useMemo, useSyncExternalStore } from 'react';
 import type { Sift } from '../app/useSift';
 import { fileKey, type Pr } from '../model';
-import { progress, seenVersion, subscribe, toSee } from '../questions/seen';
+import { notShown, progress, seenVersion, subscribe, toSee } from '../questions/seen';
+import { kindOf } from '../risk';
 
 /** What of a PR has really been on your screen, now. */
 export function useProgress({ reading }: Sift, pr: Pr) {
   useSyncExternalStore(subscribe, seenVersion);
-  const files = useMemo(() => toSee(pr.files ?? [], reading.since), [pr.files, reading.since]);
+  const { files, hidden, generated } = useMemo(() => {
+    const all = pr.files ?? [];
+    const made = all.filter(
+      (f) => kindOf(f.path) === 'generated' && (!reading.since || reading.since.files.has(f.path)),
+    );
+    return {
+      files: toSee(all, reading.since),
+      hidden: notShown(all, reading.since),
+      generated: made.length,
+    };
+  }, [pr.files, reading.since]);
   const viewed = (path: string) => !!reading.viewed[`${pr.key}|${path}`];
   const p = progress(fileKey(pr.raw), files, viewed);
-  return { ...p, files: files.length, done: p.left.size === 0 };
+  // Only your tick says that you have read those somewhere else, and the count never says it for you.
+  const unshown = hidden.filter((f) => !viewed(f.path)).map((f) => f.path);
+  return {
+    ...p,
+    total: hidden.reduce((n, f) => n + f.lines, p.total),
+    unopened: p.unopened.filter((path) => !unshown.includes(path)),
+    unshown,
+    generated,
+    files: files.length + hidden.length,
+    done: p.left.size === 0 && unshown.length === 0,
+  };
 }

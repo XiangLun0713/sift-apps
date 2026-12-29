@@ -91,7 +91,7 @@ function Places({ sift, pr, onGo }: { sift: Sift; pr: Pr; onGo(): void }) {
 }
 
 function Decide({ sift, pr }: { sift: Sift; pr: Pr }) {
-  const { on, total, files, done } = useProgress(sift, pr);
+  const { on, total, files, left, generated } = useProgress(sift, pr);
   return (
     <>
       <h2 tabIndex={-1}>
@@ -102,9 +102,14 @@ function Decide({ sift, pr }: { sift: Sift; pr: Pr }) {
             : `${num(on)} of ${num(total)} changed ${total === 1 ? 'line' : 'lines'} seen`}
       </h2>
       <InTheWay sift={sift} pr={pr} bare />
-      {files > 0 && !done && (
+      {generated > 0 && (
+        <p className="mid">
+          {generated === 1 ? '1 generated file is' : `${generated} generated files are`} not counted.
+        </p>
+      )}
+      {left.size > 0 && (
         <div className="do">
-          <button type="button" className="btn main" onClick={sift.reading.nextUnread}>
+          <button type="button" className="btn main" onClick={() => sift.reading.nextUnread(true)}>
             Next unread <Key id="scroll" />
           </button>
         </div>

@@ -2,7 +2,7 @@ import { expect, test } from 'bun:test';
 import { file, pull, thread } from '../../e2e/world';
 import type { Place } from '../reading';
 import type { Since } from '../since';
-import { changedLines, progress, see, toSee } from './seen';
+import { changedLines, notShown, progress, see, toSee } from './seen';
 import { doubtsOf, stopsOf } from './stops';
 
 const place = (id: string, line: number, lines: number, over: Partial<Place> = {}): Place => ({
@@ -64,6 +64,18 @@ test('a generated file or one without text is not something to open', () => {
   const none = { ...file('logo.png', []), patch: null };
   const files = [file('a.ts', ['x']), file('bun.lock', ['x']), none];
   expect(toSee(files, null).map((f) => f.path)).toEqual(['a.ts']);
+});
+
+test('lines that GitHub left out are known, as a whole file or as the rest of one', () => {
+  const huge = { ...file('huge.ts', []), add: 4000, patch: null };
+  const cut = { ...file('cut.ts', ['x', 'y']), add: 9 };
+  const files = [file('a.ts', ['x']), huge, cut, { ...huge, path: 'bun.lock' }, { ...huge, path: 'logo.png', add: 0 }];
+  expect(notShown(files, null)).toEqual([
+    { path: 'huge.ts', lines: 4000 },
+    { path: 'cut.ts', lines: 7 },
+  ]);
+  // It did not change since your review.
+  expect(notShown(files, { files: new Map([['cut.ts', 'whole']]), gone: [] })).toEqual([{ path: 'cut.ts', lines: 7 }]);
 });
 
 test('after your review only what is new since then is left to see', () => {

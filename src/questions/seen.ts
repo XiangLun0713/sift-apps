@@ -35,6 +35,15 @@ export function toSee(files: ChangedFile[], since: Since | null): { path: string
   });
 }
 
+/** Files with changed lines that GitHub left out of the diff, and how many. Nobody can see those here. */
+export function notShown(files: ChangedFile[], since: Since | null): { path: string; lines: number }[] {
+  return files.flatMap((f) => {
+    const steps = since ? since.files.get(f.path) : 'whole';
+    const lines = f.add + f.del - changedLines(f).size;
+    return steps !== 'whole' || lines <= 0 || kindOf(f.path) === 'generated' ? [] : [{ path: f.path, lines }];
+  });
+}
+
 /** What has been on your screen, by file of one version of a PR. Not kept over a restart. */
 const seen = new Map<string, Set<string>>();
 const listeners = new Set<() => void>();

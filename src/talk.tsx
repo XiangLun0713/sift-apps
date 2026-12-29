@@ -70,6 +70,7 @@ export function useOutbox(fail: (what: string) => void) {
   const waiting = useRef<Waiting[]>([]);
   const sent = useRef<Promise<unknown>>(Promise.resolve());
   const [all, setAll] = useState<Waiting[]>([]);
+  const [leaving, setLeaving] = useState(0);
   const show = useCallback((next: Waiting[]) => {
     waiting.current = next;
     setAll(next);
@@ -78,11 +79,15 @@ export function useOutbox(fail: (what: string) => void) {
     (change: Change) => {
       const send = () => {
         show(waiting.current.filter((x) => x !== w));
+        setLeaving((n) => n + 1);
         const turn = Promise.race([sent.current, new Promise((r) => setTimeout(r, TURN_MS))]);
-        sent.current = turn.then(change.send).catch((e) => {
-          change.back();
-          fail(`${change.label} failed. ${e}`);
-        });
+        sent.current = turn
+          .then(change.send)
+          .catch((e) => {
+            change.back();
+            fail(`${change.label} failed. ${e}`);
+          })
+          .finally(() => setLeaving((n) => n - 1));
       };
       const w: Waiting = { ...change, at: Date.now(), timer: setTimeout(send, UNDO_MS) };
       show([...waiting.current, w]);
@@ -102,6 +107,8 @@ export function useOutbox(fail: (what: string) => void) {
     label: last ? `${last.label}${all.length > 1 ? `, and ${all.length - 1} more` : ''}` : null,
     /** When that one was made. */
     at: last?.at ?? 0,
+    /** Whether one is past its time to undo, but not with GitHub yet. */
+    leaving: leaving > 0,
     queue,
     undo,
   };
