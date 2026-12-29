@@ -27,6 +27,10 @@ export function commands(api: Source[], rust: Source[], fake: Source[]): string[
     /#\[tauri::command[^\]]*\]\s*(?:#\[[^\]]*\]\s*)*(?:pub(?:\([^)]*\))? )?(?:async )?fn (\w+)/g,
   );
   const known = every(fake, /^ +(\w+): \(a?\) =>/gm);
+  // A pattern that no longer fits the code would find nothing, and nothing is always in order.
+  const none = Object.entries({ asked, given, written, known }).filter(([, names]) => !names.length);
+  if (none.length)
+    return [`The rule about commands finds none ${none.map(([what]) => what).join(', ')}. Mend its pattern`];
   return [
     ...missing(written, given).map((c) => `${c} is a command, but no feature! list has it`),
     ...missing(asked, given).map((c) => `src/api calls ${c}, which no feature! list offers`),
@@ -99,6 +103,28 @@ export function doubles({ path, text }: Source): string[] {
   return found;
 }
 
+/** Every session reads this file whole, so it holds only what no check can say. */
+const MOST_WORDS = 1000;
+export const wordy = (files: Source[]) =>
+  files
+    .filter(({ path, text }) => path === 'AGENTS.md' && text.split(/\s+/).filter(Boolean).length > MOST_WORDS)
+    .map(({ path }) => `${path} has more than ${MOST_WORDS} words. Turn a sentence into a check, or move it to docs/`);
+
+/** Rust files from before the rule. One that gets shorter leaves this list, and none joins it. */
+const LONG = ['alerts', 'config', 'github', 'own', 'poll/times', 'questions', 'threads', 'update'].map(
+  (name) => `src-tauri/src/${name}.rs`,
+);
+const MOST_LINES = 400;
+/** The linter counts the lines of the interface. Clippy has no such rule. */
+export const long = (files: Source[], before = LONG) =>
+  files
+    .filter(({ path }) => path.endsWith('.rs'))
+    .flatMap(({ path, text }) => {
+      const over = text.trimEnd().split('\n').length > MOST_LINES;
+      if (over === before.includes(path)) return [];
+      return [over ? `${path} has more than ${MOST_LINES} lines` : `${path} is short now. Take it out of LONG`];
+    });
+
 const RISKY: [RegExp, RegExp, string][] = [
   [/^(?:src|terminal)\/.*\.tsx?$/, /\beval\(|new Function\(|\.innerHTML\s*=/, 'runs or inserts text as code'],
   [
@@ -114,6 +140,17 @@ const RISKY: [RegExp, RegExp, string][] = [
   ],
   [/^src-tauri\/src\/.*\.rs$/, /#\[allow\((?!.*reason)/, 'allows a lint without a reason'],
   [/\.(ts|tsx)$/, /^\s*(\/\/|\/\*|\{\/\*)\s*@ts-(ignore|nocheck)/m, 'turns off the type checker'],
+  [/^e2e\//, /\bwaitForTimeout\(|\bBun\.sleep\(/, 'sleeps. Move the fake clock with sift.wait(), or wait for a state'],
+  [
+    /^src\/(?!app\/useFeatures\.|panels\/parts\.test\.)/,
+    /from '(?:\.\.?\/)+features'/,
+    'imports the list of features. Only src/app/useFeatures.tsx does, or they would import each other',
+  ],
+  [
+    /^src-tauri\/tauri\.conf\.json$/,
+    /^(?![\s\S]*"csp": "default-src 'self'; )|script-src|unsafe-eval/,
+    'lets the page run scripts that are not its own',
+  ],
   [/\.(test|spec)\.ts$/, /\b(test|describe)\.(only|skip|fixme)\(/, 'skips tests'],
 ];
 export const risky = (files: Source[]) =>
@@ -152,6 +189,8 @@ if (import.meta.main) {
     ...models(files),
     ...leaks(files, names),
     ...risky(files),
+    ...wordy(files),
+    ...long(files),
     ...files.filter((f) => f.path.endsWith('.json')).flatMap(doubles),
     ...named(files, JSON.parse(read(COUNTS)) as Counts, read(MADE)),
     ...pale(files),

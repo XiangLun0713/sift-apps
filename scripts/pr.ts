@@ -1,19 +1,29 @@
-/** What a pull request must bring, compared with the branch it goes into. CI runs it with the text in PR_BODY. */
+/** What a pull request must bring, compared with the branch it goes into. CI runs it with its words in PR_TITLE and PR_BODY. */
 import { type Counts, over } from './lint';
 import { type Limits, looser } from './speed';
 import { COUNTS } from './tokens';
 
 const CODE = /^(src|src-tauri\/src)\/.*\.(tsx?|rs|css)$/;
+const TITLE = /^(feat|fix|docs|test|chore): \S/;
+const NEWS = /^src\/news\/.+\.json$/;
 const TEST = /\.(test|spec)\.ts$/;
 
 /** What a file in quality/ allows here and on the other branch. Before is null when the file is new. */
 type Allowed = { path: string; now: Counts; before: Counts | null };
 
-export function lacks(changed: string[], added: string, body: string, allowed: Allowed[]): string[] {
+export function lacks(title: string, changed: string[], added: string, body: string, allowed: Allowed[]): string[] {
   const code = changed.filter((p) => CODE.test(p) && !TEST.test(p));
   const tested = changed.some((p) => TEST.test(p)) || /^\+\s*#\[test\]/m.test(added);
   const excused = /^No test: \S.{9,}/m.test(body);
+  const noticed = /^(feat|fix):/.test(title) && code.length > 0;
+  const told = changed.some((p) => NEWS.test(p)) || /^No news: \S.{9,}/m.test(body);
   return [
+    ...(TITLE.test(title)
+      ? []
+      : [`The title has to start with feat:, fix:, docs:, test: or chore:, and it is “${title}”`]),
+    ...(noticed && !told
+      ? ['Say in src/news/next/ what the user notices, or write “No news: <reason>” in the pull request.']
+      : []),
     ...(code.length && !tested && !excused
       ? [`No test comes with ${code.join(', ')}. Add one, or write “No test: <reason>” in the pull request.`]
       : []),
@@ -36,6 +46,7 @@ if (import.meta.main) {
     };
   };
   const wrong = lacks(
+    process.env.PR_TITLE ?? '',
     git('diff', '--name-only', `${base}...HEAD`).trim().split('\n'),
     git('diff', `${base}...HEAD`, '--', 'src-tauri/src'),
     process.env.PR_BODY ?? '',
