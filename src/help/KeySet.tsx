@@ -1,5 +1,5 @@
 import { Key } from '../Key';
-import { isYours, type KeyId, keyLabel } from '../keys';
+import { isYours, type KeyId, keyLabel, lettersOn } from '../keys';
 import { IN_LOG, type keysFor } from './find';
 
 /** One action, and its keys. */
@@ -20,6 +20,11 @@ export function KeySet({ found: { groups, mouse } }: { found: ReturnType<typeof 
   if (!groups.length && !mouse.length) return <p className="mid">No key fits this. Try another word.</p>;
   return (
     <div className="keyset">
+      {!lettersOn() && (
+        <p className="mid">
+          Single letter keys are off. What has no key here has a button, or is in {keyLabel('search')}.
+        </p>
+      )}
       {groups.map(({ title, rows, log }) => (
         <section key={title}>
           <h4>{title}</h4>
@@ -28,7 +33,9 @@ export function KeySet({ found: { groups, mouse } }: { found: ReturnType<typeof 
               <KeyRow key={what} what={what} ids={ids} />
             ))}
           </ul>
-          {log && <p className="mid">In an open log, {IN_LOG.map(keyLabel).join(' ')} work on the log.</p>}
+          {log && lettersOn() && (
+            <p className="mid">In an open log, {IN_LOG.map(keyLabel).join(' ')} work on the log.</p>
+          )}
         </section>
       ))}
       {mouse.length > 0 && (

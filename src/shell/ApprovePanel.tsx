@@ -21,6 +21,7 @@ export function ApprovePanel({ sift: { hold, rows, review, answers, sheet } }: {
       </p>
       {open > 0 && <p className="mid">{open === 1 ? '1 question is' : `${open} questions are`} not answered yet.</p>}
       {hold.unopened > 0 && <p className="mid">{notOpened(hold.unopened)}.</p>}
+      {hold.waits && <p className="mid">The code is still on its way.</p>}
       <div className="go">
         <button type="button" className="btn bare" onClick={close}>
           Close <Key id="close" />
@@ -30,7 +31,8 @@ export function ApprovePanel({ sift: { hold, rows, review, answers, sheet } }: {
             Open them first
           </button>
         )}
-        <button type="button" className="btn main" onClick={hold.confirm}>
+        {/* The second half of a double-click was meant for the button that asked, and is no answer. */}
+        <button type="button" className="btn main" onClick={(e) => e.detail < 2 && hold.confirm()}>
           Approve <Key id="confirm" />
         </button>
       </div>

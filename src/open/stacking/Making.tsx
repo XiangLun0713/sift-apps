@@ -1,4 +1,5 @@
 import { Key } from '../../Key';
+import { undoWords } from '../../shell/undo';
 import { count, type Run, sayStep } from './plan';
 import type { Stacking } from './useStacking';
 
@@ -18,7 +19,7 @@ export function MakingBrief({ run }: { run: Run }) {
         </span>
       </div>
       <h1>{nameOfRun(run)}</h1>
-      {state === 'waits' && <p className="mid">It starts after five seconds, so you can still undo it.</p>}
+      {state === 'waits' && <p className="mid">It starts after {undoWords()}, so you can still undo it.</p>}
       {state === 'stopped' && (
         <>
           <p className="minus">

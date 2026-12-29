@@ -15,8 +15,17 @@ export const Chevron = () => (
     />
   </svg>
 );
+/** On words by Claude, which look different, for whoever hears them. */
+export const BY_CLAUDE = { role: 'note', 'aria-label': 'Claude' } as const;
+/** How risky a PR is, as a sign and in words. */
 export const Grain = ({ risk }: { risk: Risk | null }) => (
-  <span className={risk ?? ''} title={risk ? `${risk} risk` : 'Risk not known yet'}>
+  <span
+    className={risk ?? ''}
+    // eslint-disable-next-line jsx-a11y/prefer-tag-over-role -- it is drawn with parts that take the colours of the theme
+    role="img"
+    aria-label={risk ? `${risk} risk` : 'Risk not known yet'}
+    title={risk ? `${risk} risk` : 'Risk not known yet'}
+  >
     <Sign name={risk ?? ''} className="grainsign">
       <span className={`grain ${risk ?? ''}`}>
         <i />

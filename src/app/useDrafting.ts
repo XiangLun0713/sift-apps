@@ -1,7 +1,7 @@
 import { listen } from '@tauri-apps/api/event';
 import { useEffect, useRef, useState } from 'react';
 import { api } from '../api';
-import { keyLabel } from '../keys';
+import { keyLabel, lettersOn } from '../keys';
 import { called, fileKey } from '../model';
 import { restand, suggested, toAsk, toNotes } from '../review';
 import type { Drafts } from './useDrafts';
@@ -85,7 +85,7 @@ export function useDrafting(
         commit,
       );
       return notes.length
-        ? `${notes.length} ${notes.length === 1 ? 'comment' : 'comments'} to check. ${keyLabel('keep')} or ${keyLabel('drop')} takes you to the first.`
+        ? `${notes.length} ${notes.length === 1 ? 'comment' : 'comments'} to check. ${lettersOn() ? `${keyLabel('keep')} or ${keyLabel('drop')} takes you to the first.` : 'They stand in the code.'}`
         : 'Claude found nothing to raise';
     });
   };

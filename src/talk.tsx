@@ -5,6 +5,7 @@ import type { TagStyle } from './config';
 import { Key } from './Key';
 import type { Person } from './mention';
 import { sayLines, suggests, withSuggestion } from './several/span';
+import { undoMs } from './shell/undo';
 import { Write } from './Write';
 
 export const TAGS = { Q: 'Question', S: 'Suggestion', M: 'Handle in this PR', R: 'Must change' };
@@ -74,13 +75,12 @@ export const toReview = (d: Draft, commit: string, style: TagStyle) => ({
 });
 
 type Change = { label: string; send(): Promise<unknown>; back(): void };
-type Waiting = Change & { at: number; timer: ReturnType<typeof setTimeout> };
-export const UNDO_MS = 5000;
+type Waiting = Change & { at: number; ms: number; timer: ReturnType<typeof setTimeout> };
 /** A change waits this long at most for the one before it, so that a slow one can't hold up the rest. */
 const TURN_MS = 10_000;
 
 /**
- * Holds each change for five seconds of its own before GitHub hears of it, also when more follow. They leave in the order
+ * Holds each change for its own time to undo, five seconds or the longer one you chose, before GitHub hears of it, also when more follow. They leave in the order
  * you made them. Undo takes back the newest that still waits.
  */
 export function useOutbox(fail: (what: string) => void) {
@@ -106,7 +106,8 @@ export function useOutbox(fail: (what: string) => void) {
           })
           .finally(() => setLeaving((n) => n - 1));
       };
-      const w: Waiting = { ...change, at: Date.now(), timer: setTimeout(send, UNDO_MS) };
+      const ms = undoMs();
+      const w: Waiting = { ...change, at: Date.now(), ms, timer: setTimeout(send, ms) };
       show([...waiting.current, w]);
     },
     [fail, show],
@@ -124,6 +125,8 @@ export function useOutbox(fail: (what: string) => void) {
     label: last ? `${last.label}${all.length > 1 ? `, and ${all.length - 1} more` : ''}` : null,
     /** When that one was made. */
     at: last?.at ?? 0,
+    /** How long it waits, in milliseconds. */
+    ms: last?.ms ?? 0,
     /** Whether one is past its time to undo, but not with GitHub yet. */
     leaving: leaving > 0,
     queue,

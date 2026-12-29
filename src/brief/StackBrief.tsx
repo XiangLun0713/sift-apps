@@ -1,4 +1,4 @@
-import { num, Words } from '../bits';
+import { BY_CLAUDE, num, Words } from '../bits';
 import type { Item } from '../groups';
 import type { StackSaid } from '../reading';
 import { Take } from './Take';
@@ -25,7 +25,7 @@ export function StackBrief({ item, said, take, onTake, onSelect }: StackProps) {
       </div>
       <h1>{said?.title ?? item.prs[0]!.title}</h1>
       {said ? (
-        <p className="say">
+        <p className="say" {...BY_CLAUDE}>
           <Words>{said.summary}</Words>
         </p>
       ) : (

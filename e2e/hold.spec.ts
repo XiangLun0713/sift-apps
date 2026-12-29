@@ -32,8 +32,11 @@ test('a medium risk takes less, and a low one only a tap', async ({ sift }) => {
 test('the button is held with the mouse, and letting go is no click on the next PR', async ({ sift, page }) => {
   await sift.open();
   await sift.pick('Change sign-in');
+  // A click is no hold: it asks.
   await approve(sift).click();
+  await expect(sift.dialog('Approve')).toBeVisible();
   expect(await sent(sift)).toEqual([]);
+  await sift.press('Escape');
   await approve(sift).hover();
   await page.mouse.down();
   await expect(approve(sift)).toHaveClass(/filling/);
@@ -61,7 +64,10 @@ test('the button is held with the keyboard too', async ({ sift }) => {
   await sift.pick('Change sign-in');
   await approve(sift).focus();
   await sift.press('Enter');
+  await expect(sift.dialog('Approve')).toBeVisible();
   expect(await sent(sift)).toEqual([]);
+  await sift.press('Escape');
+  await expect(approve(sift)).toBeFocused();
   await sift.hold('Enter', 1_500);
   await expect.poll(() => sent(sift)).toEqual([13]);
 });
@@ -92,16 +98,35 @@ async function draftApproval(sift: Sift) {
 test('a draft that approves takes the same hold on its button, also in the preview', async ({ sift, page }) => {
   await draftApproval(sift);
   await sift.actions.getByRole('button', { name: /^Post/ }).click();
-  await expect(sift.toast).toContainText('Hold the button to approve. The risk is high.');
+  await expect(sift.dialog('Approve')).toContainText('with 1 comment');
+  await sift.press('Escape');
   await page.locator('.review').getByRole('button', { name: 'Preview' }).click();
   const post = sift.dialog('Preview').getByRole('button', { name: /^Post/ });
   await post.click();
-  await expect(sift.dialog('Preview')).toBeVisible();
+  await expect(sift.dialog('Approve')).toBeVisible();
   expect(await sent(sift)).toEqual([]);
+  await sift.press('Escape');
+  await page.locator('.review').getByRole('button', { name: 'Preview' }).click();
   await post.hover();
   await page.mouse.down();
   await page.clock.runFor(1_500);
   await page.mouse.up();
+  await expect.poll(() => sent(sift)).toEqual([13]);
+});
+
+test('a double-click where the question opens under the mouse is no answer to it', async ({ sift, page }) => {
+  await draftApproval(sift);
+  await sift.actions.getByRole('button', { name: /^Post/ }).click();
+  const yes = sift.dialog('Approve').getByRole('button', { name: /^Post|^Approve/ });
+  const at = (await yes.boundingBox())!;
+  // The rest of a double-click, when that button came under the mouse with the first half.
+  await page.mouse.move(at.x + at.width / 2, at.y + at.height / 2);
+  await page.mouse.down({ clickCount: 2 });
+  await page.mouse.up({ clickCount: 2 });
+  await sift.wait();
+  expect(await sent(sift)).toEqual([]);
+  await yes.click();
+  await sift.wait();
   await expect.poll(() => sent(sift)).toEqual([13]);
 });
 

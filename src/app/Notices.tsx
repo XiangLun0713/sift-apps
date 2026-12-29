@@ -19,7 +19,17 @@ export function Notices({ notices: { problem, setProblem, outbox, message, say, 
           <Fragment key={`${outbox.label} ${outbox.at}`}>
             <svg viewBox="0 0 18 18" aria-hidden="true">
               {/* One that is back in sight after an undo has only the rest of its time. */}
-              <circle cx="9" cy="9" r="7" style={{ animationDelay: `${outbox.at - Date.now()}ms` }} />
+              <circle
+                cx="9"
+                cy="9"
+                r="7"
+                style={
+                  {
+                    '--undo': `${outbox.ms}ms`,
+                    animationDelay: `${outbox.at - Date.now()}ms`,
+                  } as React.CSSProperties
+                }
+              />
             </svg>
             <span>{outbox.label}</span>
             <button type="button" onClick={outbox.undo}>

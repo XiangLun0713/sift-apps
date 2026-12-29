@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import type { Behind as BehindState } from './api';
-import { age, Chevron, Grain, num, Still, Words } from './bits';
+import { age, BY_CLAUDE, Chevron, Grain, num, Still, Words } from './bits';
 import { Behind } from './brief/Behind';
 import { Description } from './brief/Description';
 import { Take } from './brief/Take';
@@ -172,7 +172,7 @@ export function Brief({
   const about = (
     <>
       {reading && (
-        <p className="say">
+        <p className="say" {...BY_CLAUDE}>
           <Words>{reading.summary}</Words>
         </p>
       )}
