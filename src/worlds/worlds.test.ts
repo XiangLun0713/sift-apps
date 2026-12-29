@@ -1,4 +1,5 @@
 import { describe, expect, test } from 'bun:test';
+import { NAMES } from './names';
 import { LONGEST_SCENE, sceneFault } from './shader';
 import { cleanWorld } from './store';
 import { THEMES } from './themes';
@@ -9,6 +10,9 @@ const fine = 'vec3 scene(vec2 p) { return vec3(0); }';
 const loop = (inside: string, most = 9) =>
   `vec3 scene(vec2 p) { for (int i = 0; i < ${most}; i++) { ${inside} } return vec3(0); }`;
 
+test('the choice names every theme, in the same order', () => {
+  expect(Object.entries(NAMES)).toEqual(Object.entries(THEMES).map(([id, { name }]) => [id, name]));
+});
 test('a plain scene is taken, and so are the ones that come with Sift', () => {
   expect(sceneFault(fine)).toBeNull();
   expect(sceneFault(loop(''))).toBeNull();

@@ -1,15 +1,13 @@
 import { useEffect, useMemo } from 'react';
 import { Pick, Row } from '../settingParts';
-import { clean, type Look } from '../themes/look';
+import { clean } from '../themes/look';
 import { LookPic } from '../themes/LookPic';
+import { lookNow } from '../themes/store';
+import { NAMES } from './names';
 import { chooseMoves, chooseWorld, loadThemes, MOVES, type Raw, useChosen, useMoves, useThemes } from './store';
 
-type Tile = { id: string; name: string; look: Look };
-const tilesOf = (themes: Record<string, Raw>): Tile[] =>
-  Object.values(themes).flatMap(({ id, name, looks, parts }) => {
-    const look = clean(looks[parts.brief!]);
-    return look ? [{ id, name, look }] : [];
-  });
+/** Your own look stands there until the themes have come, so that nothing below moves when they do. */
+const lookOf = (theme: Raw | undefined) => (theme && clean(theme.looks[theme.parts.brief!])) ?? lookNow();
 
 /** The themes that move. One stands over the look you chose, and off brings that back. */
 export function WorldChoice() {
@@ -17,20 +15,20 @@ export function WorldChoice() {
   const moves = useMoves();
   const themes = useThemes();
   useEffect(() => void loadThemes(), []);
-  const tiles = useMemo(() => (themes ? tilesOf(themes) : []), [themes]);
+  const looks = useMemo(() => Object.fromEntries(Object.keys(NAMES).map((id) => [id, lookOf(themes?.[id])])), [themes]);
   return (
     <div className="lays worlds">
       <Row name="Themes that move" note="One covers your look while it is on" wide>
         <Pick
           value={chosen === 'off' ? 'off' : 'on'}
-          names={{ off: 'Off', on: themes?.[chosen]?.name ?? 'Choose one below' }}
+          names={{ off: 'Off', on: NAMES[chosen] ?? 'Choose one below' }}
           off={chosen === 'off' ? ['on'] : []}
           onPick={(v) => v === 'off' && chooseWorld('off')}
         />
         <div className="tiles">
-          {tiles.map(({ id, name, look }) => (
+          {Object.entries(NAMES).map(([id, name]) => (
             <button type="button" key={id} aria-pressed={id === chosen} onClick={() => chooseWorld(id)}>
-              <LookPic look={look} />
+              <LookPic look={looks[id]!} />
               <b className="own">{name}</b>
             </button>
           ))}
