@@ -1,5 +1,6 @@
 import type { ChangedFile } from '../model';
 import { changedIn, lay, rowsOf } from '../quiet/lay';
+import { orderOf } from '../quiet/order';
 import { kindOf } from '../risk';
 import type { Since } from '../since';
 
@@ -70,10 +71,12 @@ export function toRead(
   asked: Asked[],
   gone = false,
 ): { files: ToSee; quiet: number } {
-  const all = toSee(files, since, gone);
-  if (since) return { files: all, quiet: 0 };
   // A line can move from file to file, so they are laid out together.
   lay(files);
+  // The most to read comes first, as on the screen.
+  const inOrder = orderOf(files).map((i) => files[i]!);
+  const all = toSee(inOrder, since, gone);
+  if (since) return { files: all, quiet: 0 };
   let quiet = 0;
   const read = all.flatMap(({ path, lines }) => {
     const dull = quietLines(

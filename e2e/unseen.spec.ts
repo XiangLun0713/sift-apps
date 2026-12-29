@@ -33,6 +33,17 @@ test('on a high risk the first press only shows what you have not seen, however 
   await expect.poll(() => sent(sift)).toEqual([13]);
 });
 
+test('what it shows first is the code with the most to read, not a document', async ({ sift }) => {
+  const doc = file('docs/a.md', many(60, 'word'));
+  await sift.start((w) => holds(w, 13, [doc, file('src/auth/token.ts', many(200, 'token'))]));
+  await sift.pick('Change sign-in');
+  await expect(approve(sift)).toContainText(/\d+ unread/);
+  await sift.press('a');
+  await expect(sift.toast).toContainText('You have not seen');
+  await expect(sift.diff.locator('.l2', { hasText: /token\d+ / }).first()).toBeInViewport();
+  await expect(row(sift, 'word0')).not.toBeInViewport();
+});
+
 test('with every line seen, one press approves from any place, and nothing speaks in between', async ({ sift }) => {
   await sift.start((w) => {
     w.queue.briefs['acme/web#13']!.said.read = [
