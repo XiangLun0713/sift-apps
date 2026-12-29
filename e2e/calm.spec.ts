@@ -55,6 +55,17 @@ test('a PR opens at its first question, also when the questions come a moment af
   await expect(now(sift).getByRole('button', { name: /^It's fine/ })).toBeVisible();
 });
 
+test('a PR from a link opens at its first question once its files are there', async ({ sift }) => {
+  await sift.start((w) => {
+    two(w);
+    w.slow = { files: 400 };
+    w.status.opened = { owner: 'acme', repo: 'web', number: 13 };
+    w.status.opens = 1;
+  });
+  await expect(title(sift)).toHaveText('What happens when tokens never expire?');
+  await expect(now(sift).getByRole('button', { name: /^It's fine/ })).toBeVisible();
+});
+
 test('X goes from question to question, and only at the end Approve stands out', async ({ sift }) => {
   await sift.start(two);
   await sift.pick('Change sign-in');

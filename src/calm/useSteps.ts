@@ -29,6 +29,7 @@ export function useSteps(
       ...(pr.files ?? []).flatMap((f, n) => (missing.has(f.path) ? [{ id: `unread${n}`, path: f.path }] : [])),
     ];
   }, [pr, me, stops]);
+  const ready = looked && !!pr?.files;
   const was = useRef<string>(undefined);
   /** The PR that has yet to open at its first place. */
   const opening = useRef<string>(undefined);
@@ -40,7 +41,7 @@ export function useSteps(
     opening.current = pr?.key;
   });
   const open = useEffectEvent(() => {
-    if (!looked || !pr || opening.current !== pr.key) return;
+    if (!ready || opening.current !== pr?.key) return;
     opening.current = undefined;
     const first = steps[0];
     // You can have gone on by yourself in the meantime.
@@ -51,7 +52,7 @@ export function useSteps(
   const version = pr ? fileKey(pr.raw) : '';
   // eslint-disable-next-line react-hooks/exhaustive-effect-dependencies -- once for each version of a PR
   useEffect(() => start(), [version]);
-  // eslint-disable-next-line react-hooks/exhaustive-effect-dependencies -- the same, as soon as its questions are looked up
-  useEffect(() => open(), [version, looked]);
+  // eslint-disable-next-line react-hooks/exhaustive-effect-dependencies -- the same, as soon as its files and its questions are there
+  useEffect(() => open(), [version, ready]);
   return steps;
 }
