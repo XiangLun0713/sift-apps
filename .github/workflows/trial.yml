@@ -1,0 +1,26 @@
+# Temporary, and taken out before this is merged. Four screen tests that failed once on GitHub's Intel Mac, one at a
+# time, on the commit that gets the tag. It publishes nothing.
+name: trial
+on:
+  push:
+    branches: [claude/project-thread-1matmg]
+    paths: [.github/workflows/trial.yml]
+permissions:
+  contents: read
+jobs:
+  trial:
+    runs-on: macos-15-intel
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: aa9fde150f5c09c0f5ddce6e7cb0dcd4818482f7
+          persist-credentials: false
+      - uses: oven-sh/setup-bun@v2
+      - run: bun install --frozen-lockfile
+      - run: bunx playwright install webkit
+      - run: defaults write -g AppleKeyboardUIMode -int 2
+      - run: bun scripts/ui.ts build
+      - run: >-
+          bunx playwright test --project webkit --workers 1 --retries 0 --repeat-each 3 --trace off
+          e2e/day.spec.ts:116 e2e/market-packages.spec.ts:28 e2e/pet.spec.ts:231 e2e/times.spec.ts:265
