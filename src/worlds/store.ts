@@ -7,7 +7,6 @@ import type { Theme } from '../themes/theme';
 import { paintWorld } from './paint';
 import { sceneFault } from './shader';
 import { cleanSigns, type Shape } from './signs';
-import { THEMES } from './themes';
 import { cleanThings, type Things } from './things';
 
 /** The parts of the window that can each have their own hour. */
@@ -52,6 +51,7 @@ const MOVING = 'worldMoves';
 let moves: Moves = 'answers';
 let chosen = 'off';
 let world: World | null = null;
+let themes: Record<string, Raw> | null = null;
 const heard = new Set<() => void>();
 const tell = () => {
   for (const f of heard) f();
@@ -64,6 +64,15 @@ const subscribe = (f: () => void) => {
 export const useWorld = () => useSyncExternalStore(subscribe, () => world);
 export const useMoves = () => useSyncExternalStore(subscribe, () => moves);
 export const useChosen = () => useSyncExternalStore(subscribe, () => chosen);
+/** All themes. They are a file of their own, because most people have none on, and Sift opens sooner without them. */
+export async function loadThemes() {
+  if (themes) return themes;
+  themes = (await import('./themes')).THEMES;
+  tell();
+  return themes;
+}
+/** Null until they are loaded. */
+export const useThemes = () => useSyncExternalStore(subscribe, () => themes);
 
 const hour = (x: string | undefined): Theme => (x === 'dark' ? 'dark' : 'light');
 /** Everything in a theme goes through a check, also one that comes with Sift. */
@@ -101,7 +110,12 @@ function put(next: World | null) {
 async function show() {
   if (chosen === 'off') return put(null);
   if (world?.id === chosen) return;
-  const next = cleanWorld(THEMES[chosen]!);
+  const id = chosen;
+  const all = await loadThemes();
+  // Another one may have been chosen while they came.
+  if (chosen !== id) return;
+  if (!Object.hasOwn(all, id)) return chooseWorld('off');
+  const next = cleanWorld(all[id]!);
   if (!fonts.has(next.id)) fonts.set(next.id, loadFonts(next));
   await fonts.get(next.id);
   // Another one may have been chosen while the fonts came.
@@ -111,16 +125,15 @@ async function show() {
   // One theme gives way to the next as one picture to another. The window takes keys and clicks all the while.
   document.startViewTransition(() => put(next));
 }
-const isTheme = (id: unknown): id is string => typeof id === 'string' && Object.hasOwn(THEMES, id);
 export function startWorld() {
   const [kept, how] = [read<unknown>(CHOSEN, 'off'), read<unknown>(MOVING, 'answers')];
-  chosen = isTheme(kept) ? kept : 'off';
+  chosen = typeof kept === 'string' ? kept : 'off';
   moves = typeof how === 'string' && Object.hasOwn(MOVES, how) ? (how as Moves) : 'answers';
   if (chosen !== 'off') void show();
 }
 /** `off` brings your own look back. */
 export function chooseWorld(id: string) {
-  chosen = isTheme(id) ? id : 'off';
+  chosen = id;
   store(CHOSEN, chosen);
   tell();
   void show();
