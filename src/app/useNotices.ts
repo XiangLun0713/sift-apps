@@ -3,7 +3,7 @@ import { useOutbox } from '../talk';
 
 type Offer = { name: string; run(): void };
 export type Notices = ReturnType<typeof useNotices>;
-/** What Sift tells you: a short message, a problem that stays, and the change that waits for its five seconds. */
+/** What Sift tells you: a short message, a problem that stays, and the change that waits for its time to undo. */
 export function useNotices() {
   const [message, setMessage] = useState('');
   /** Something to press beside the message. */

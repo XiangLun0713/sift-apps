@@ -1,5 +1,4 @@
 import type { KeyId } from '../../keys';
-import { UNDO_MS } from '../../shell/hold';
 import type { Made } from './prs';
 
 /** `line` is -1 until you go to one. `live` is the PR whose approval can still be taken back. */
@@ -11,6 +10,8 @@ export type State = {
   done: Record<number, 'approved' | 'asked'>;
   live: number | null;
   undone: boolean;
+  /** How long an approval can be taken back, in milliseconds. */
+  wait: number;
   says: string;
   /** Your comment and its answer. */
   talk: string[];
@@ -20,7 +21,8 @@ type Plain = 'approve' | 'early' | 'undo' | 'sent' | 'comment';
 
 const changed = (pr: Made) => pr.code.flatMap(([kind], i) => (kind ? [i] : []));
 const unread = ({ at, seen }: State, pr: Made) => changed(pr).filter((i) => !seen[at]?.includes(i));
-export const start = (prs: Made[]): State => ({
+export const start = (prs: Made[], wait: number): State => ({
+  wait,
   at: 0,
   line: -1,
   seen: {},
@@ -33,7 +35,6 @@ export const start = (prs: Made[]): State => ({
 /** Whether the shop runs the code of this PR. */
 export const isOut = ({ live, done }: State, i: number) => live === i || done[i] === 'approved';
 export const isOver = ({ done }: State, prs: Made[]) => prs.every((_, i) => done[i]);
-const SECONDS = UNDO_MS / 1000;
 const OVER = 'That is how a review goes. None of it was real, and nothing left this window.';
 
 /** What one press does. It keeps its own made-up state, and that is all it can change. */
@@ -57,10 +58,13 @@ export function step(s: State, act: Act, prs: Made[]): State {
   }
   switch (act) {
     case 'approve': {
-      if (s.live !== null) return says('One approval is still on its way out. [undo] takes it back.');
       if (s.done[s.at]) return says('This one is done.');
+      if (s.live === s.at || (s.live !== null && prs[s.live]!.fault))
+        return says('One approval is still on its way out. [undo] takes it back.');
+      // The one before has gone out by then, so a long time to undo holds nobody up.
+      if (s.live !== null) return step({ ...step(s, 'sent', prs), at: s.at, line: s.line }, act, prs);
       const out = fault ? fault.does : 'Out it goes, and the shop changes.';
-      return { ...s, live: s.at, talk: [], says: `${out} For ${SECONDS} seconds, [undo] takes it back.` };
+      return { ...s, live: s.at, talk: [], says: `${out} For ${s.wait / 1000} seconds, [undo] takes it back.` };
     }
     case 'early':
       return says(`Hold [approve] to approve. The risk is ${pr.risk}.`);

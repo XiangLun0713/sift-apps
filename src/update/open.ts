@@ -2,7 +2,7 @@ import { type Draft, type Reply, undecided, written } from '../talk';
 
 /** What you are in the middle of, as the end of "Sift waits until". Empty when a restart would interrupt nothing. */
 export function inTheMiddle(now: {
-  /** The change that waits for its five seconds. */
+  /** The change that waits for its time to undo. */
   undo: string | null;
   /** One that is past them, but not with GitHub yet. */
   leaving: boolean;

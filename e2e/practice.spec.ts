@@ -110,16 +110,50 @@ test('the buttons do it too: held with the mouse, and asked once more where noth
   await before(sift);
   await board(sift).getByRole('button', { name: 'Say when few are left' }).click();
   const approve = board(sift).getByRole('button', { name: 'Approve' });
-  await approve.hover();
-  await page.mouse.down();
-  await page.clock.runFor(300);
-  await page.mouse.up();
-  await expect(says(sift)).toContainText('The risk is medium');
+  const press = async (ms: number) => {
+    await approve.hover();
+    await page.mouse.down();
+    await page.clock.runFor(ms);
+    await page.mouse.up();
+  };
+  await press(300);
+  await expect(says(sift)).toContainText('Approve this medium-risk PR?');
+  await expect(shop(sift)).not.toContainText('Few left');
+  await press(100);
+  await expect(shop(sift)).toContainText('Few left');
+  await sift.press('z');
+  await press(800);
+  await expect(shop(sift)).toContainText('Few left');
+  await expect(says(sift)).toContainText('takes it back');
+  await sift.press('z');
   await approve.focus();
   await sift.press('Enter');
-  await expect(says(sift)).toContainText('once more');
+  await expect(says(sift)).toContainText('Approve this medium-risk PR?');
   await expect(shop(sift)).not.toContainText('Few left');
   await sift.press('Enter');
+  await expect(shop(sift)).toContainText('Few left');
+});
+
+test('with single letters off the buttons are named, and with a minute to undo you still go on', async ({
+  sift,
+  page,
+}) => {
+  await page.addInitScript(() => {
+    localStorage.setItem('sift.letters', 'false');
+    localStorage.setItem('sift.undo-time', '"60"');
+  });
+  await sift.open();
+  await inside(sift);
+  await expect(says(sift)).toContainText('then press Approve');
+  await sift.press('a');
+  await expect(shop(sift)).toContainText('The total is RM 4.50');
+  await board(sift).getByRole('button', { name: 'Approve' }).click();
+  await expect(says(sift)).toContainText('For 60 seconds');
+  await sift.wait();
+  await sift.press('ArrowDown');
+  const approve = board(sift).getByRole('button', { name: 'Approve', exact: true });
+  await approve.click();
+  await approve.click();
   await expect(shop(sift)).toContainText('Few left');
 });
 

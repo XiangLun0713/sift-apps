@@ -9,6 +9,3 @@ const SAME_PRESS = 1_000;
 /** Whether a press on this PR is only the rest of the one that decided about another. */
 export const isSecond = (sent: { pr: string; at: number }, pr: string, now: number) =>
   sent.pr !== '' && sent.pr !== pr && now - sent.at < SAME_PRESS;
-
-/** How long everything waits before GitHub hears of it, in milliseconds. */
-export const UNDO_MS = 5_000;

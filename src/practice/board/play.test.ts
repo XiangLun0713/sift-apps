@@ -3,7 +3,7 @@ import { KEYS } from '../../keys';
 import { type Act, helps, isOut, isOver, start, type State, step } from './play';
 import { PRS } from './prs';
 
-const play = (acts: Act[], from = start(PRS)) => acts.reduce<State>((s, a) => step(s, a, PRS), from);
+const play = (acts: Act[], from = start(PRS, 5_000)) => acts.reduce<State>((s, a) => step(s, a, PRS), from);
 const on: Act = { to: 'line', by: 1 };
 /** Does what lights, until nothing does. */
 function follow(s: State, seen: string[] = []): [State, string[]] {
@@ -15,7 +15,7 @@ function follow(s: State, seen: string[] = []): [State, string[]] {
 }
 
 test('the key that lights leads through all four, and never to approving what is wrong', () => {
-  const [end, keys] = follow(start(PRS));
+  const [end, keys] = follow(start(PRS, 5_000));
   expect(isOver(end, PRS)).toBe(true);
   expect(end.done).toEqual({ 0: 'approved', 1: 'approved', 2: 'asked', 3: 'asked' });
   expect(keys).toContain('undo');
@@ -56,7 +56,9 @@ test('only a comment on the wrong line mends it', () => {
 test('it stops at both ends, and one approval waits at a time', () => {
   expect(play([{ to: 'pr', by: -1 }]).at).toBe(0);
   expect(play([on, on, on, on]).line).toBe(2);
-  expect(play(['approve', { pr: 1 }, 'approve']).live).toBe(0);
+  expect(play(['approve', { pr: 1 }, 'approve'])).toMatchObject({ at: 1, live: 1, done: { 0: 'approved' } });
+  // One that is wrong has to come back first.
+  expect(play([{ pr: 3 }, 'approve', { pr: 0 }, 'approve'])).toMatchObject({ at: 0, live: 3, done: {} });
 });
 
 test('every key that a text names is one, and it says what is wrong where something is', () => {

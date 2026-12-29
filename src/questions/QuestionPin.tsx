@@ -1,5 +1,5 @@
 import { createContext, useContext } from 'react';
-import { Words } from '../bits';
+import { BY_CLAUDE, Words } from '../bits';
 import { Key } from '../Key';
 import type { Stop } from '../reading';
 import type { Asked } from './useQuestions';
@@ -14,12 +14,12 @@ export function QuestionPin({ stop }: { stop: Stop }) {
   const q = all.find((x) => x.id === stop.id);
   if (!q)
     return (
-      <div className="pin why2" id={stop.id} data-stop>
+      <div {...BY_CLAUDE} className="pin why2" id={stop.id} data-stop>
         <Words>{stop.why}</Words>
       </div>
     );
   return (
-    <div className="pin why2 qa" id={q.id} data-stop data-answer={q.answer ?? undefined}>
+    <div {...BY_CLAUDE} className="pin why2 qa" id={q.id} data-stop data-answer={q.answer ?? undefined}>
       <p>
         <b>
           <Words>{q.question}</Words>

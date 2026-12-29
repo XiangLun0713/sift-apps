@@ -1,5 +1,5 @@
 import { listen } from '@tauri-apps/api/event';
-import { type ReactNode, useCallback, useEffect, useRef, useState } from 'react';
+import { type ReactNode, useCallback, useEffect, useState } from 'react';
 import { RepoPicker } from './allowed/RepoPicker';
 import { countOf, withRepos } from './allowed/repos';
 import { api } from './api';
@@ -157,7 +157,6 @@ export function Setup({ config, onDone }: { config: Config; onDone(next: Config,
   const [next, setNext] = useState(config);
   const [error, setError] = useState('');
   const [tries, setTries] = useState(false);
-  const tryIt = useRef<HTMLButtonElement>(null);
   const ask = useCallback(() => {
     api.setupState().then(setState, (e) => setError(String(e)));
   }, []);
@@ -185,7 +184,7 @@ export function Setup({ config, onDone }: { config: Config; onDone(next: Config,
           It lists the pull requests that need you and says what to read first. Nothing is posted without you.
         </p>
         <p className="go1">
-          <button type="button" className="btn" ref={tryIt} onClick={() => setTries(true)}>
+          <button type="button" className="btn" onClick={() => setTries(true)}>
             Try it first
           </button>
           <span className="mid try1">Four made-up pull requests. No account needed.</span>
@@ -236,14 +235,7 @@ export function Setup({ config, onDone }: { config: Config; onDone(next: Config,
           )}
         </p>
       </div>
-      {tries && (
-        <Practice
-          onClose={() => {
-            setTries(false);
-            tryIt.current?.focus();
-          }}
-        />
-      )}
+      {tries && <Practice onClose={() => setTries(false)} />}
     </main>
   );
 }

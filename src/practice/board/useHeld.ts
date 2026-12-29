@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 
 /** A press that counts only when it lasts this long. `by` is the key that is down, or empty for the mouse. */
-export function useHeld(ms: number, done: () => void, early: () => void) {
+export function useHeld(ms: number, done: () => void, early: (by: string) => void) {
   const [on, setOn] = useState(false);
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
   const key = useRef('');
@@ -14,7 +14,7 @@ export function useHeld(ms: number, done: () => void, early: () => void) {
   }, []);
   useEffect(() => {
     const up = () => {
-      if (timer.current) latest.current.early();
+      if (timer.current) latest.current.early(key.current);
       stop();
     };
     const other = (e: KeyboardEvent) => {

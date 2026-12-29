@@ -1,9 +1,9 @@
-import { useEffect, useEffectEvent, useReducer, useRef, useState } from 'react';
+import { type MouseEvent, useEffect, useEffectEvent, useReducer, useRef, useState } from 'react';
 import { Key } from '../../Key';
 import { keyed } from '../../keyed';
-import { type KeyId, pressed } from '../../keys';
+import { type KeyId, ownKey, pressed } from '../../keys';
 import type { Risk } from '../../risk';
-import { holdFor, UNDO_MS } from '../../shell/hold';
+import { holdFor } from '../../shell/hold';
 import { type Act, helps, isOut, isOver, start, type State, step } from './play';
 import { PRS } from './prs';
 import { Shop } from './Shop';
@@ -40,9 +40,12 @@ const Risked = ({ risk }: { risk: Risk }) => (
   </span>
 );
 const Told = ({ children }: { children: string }) =>
-  keyed(children.split(/(\[\w+\])/), (t) => t).map(([key, t]) =>
-    t.startsWith('[') ? <Key key={key} id={t.slice(1, -1) as KeyId} /> : t,
-  );
+  keyed(children.split(/(\[\w+\])/), (t) => t).map(([key, t]) => {
+    if (!t.startsWith('[')) return t;
+    const id = t.slice(1, -1) as KeyId;
+    // With single letters off, only its button does it.
+    return ownKey(id) ? <Key key={key} id={id} /> : <b key={key}>{KEYS.find(([k]) => k === id)![1]}</b>;
+  });
 const SIGNS = { '+': 'Added', '-': 'Taken away', '': 'Unchanged' };
 
 /** The key that helps, once you have not moved for a while. */
@@ -57,10 +60,11 @@ function useLight(s: State) {
 }
 
 /** Four made-up pull requests with the keys of Sift, beside a shop that shows what each one does. It knows nothing of the real ones. */
-export function Board({ onClose }: { onClose(): void }) {
-  const [s, act] = useReducer((old: State, a: Act) => step(old, a, PRS), start(PRS));
-  const self = useRef<HTMLDivElement>(null);
-  /** The PR you were asked about, by a press that cannot be held. */
+export function Board({ wait, onClose }: { wait: number; onClose(): void }) {
+  const [s, act] = useReducer((old: State, a: Act) => step(old, a, PRS), start(PRS, wait));
+  /** A press of the mouse that has to be held. */
+  const mouse = useRef<'none' | 'down' | 'held'>('none');
+  /** The PR you were asked about, by a press that was not held. */
   const [asked, setAsked] = useState(-1);
   const lit = useLight(s);
   const pr = PRS[s.at]!;
@@ -69,15 +73,18 @@ export function Board({ onClose }: { onClose(): void }) {
   const ms = decided ? 0 : holdFor(pr.risk);
   const { on, start: hold } = useHeld(
     ms,
-    () => act('approve'),
-    () => act('early'),
+    () => {
+      if (mouse.current === 'down') mouse.current = 'held';
+      act('approve');
+    },
+    // The mouse gets its click after this, and that one asks.
+    (by) => by && act('early'),
   );
-  useEffect(() => self.current?.focus(), []);
   useEffect(() => {
     if (s.live === null) return;
-    const t = setTimeout(() => act('sent'), UNDO_MS);
+    const t = setTimeout(() => act('sent'), wait);
     return () => clearTimeout(t);
-  }, [s.live]);
+  }, [s.live, wait]);
   const down = useEffectEvent((e: KeyboardEvent) => {
     // With these a key belongs to macOS, or to who reads the screen aloud.
     if (e.ctrlKey || e.altKey) return;
@@ -98,16 +105,20 @@ export function Board({ onClose }: { onClose(): void }) {
     addEventListener('keydown', first, true);
     return () => removeEventListener('keydown', first, true);
   }, []);
-  const approveOn = () => {
+  const clicked = (e: MouseEvent) => {
+    const held = mouse.current === 'held';
+    mouse.current = 'none';
+    // Letting go after a hold is a click too.
+    if (held && e.detail) return;
     if (ms && asked !== s.at) return setAsked(s.at);
     setAsked(-1);
     act('approve');
   };
   return (
-    <div className="pretend" ref={self} tabIndex={-1}>
+    <div className="pretend">
       <header>
         <p aria-live="polite">
-          <Told>{asked === s.at ? `The risk is ${pr.risk}. Press the button once more to approve.` : s.says}</Told>
+          <Told>{asked === s.at ? `Approve this ${pr.risk}-risk PR? Press the button once more.` : s.says}</Told>
         </p>
         <button type="button" className={`btn${over ? ' main' : ''}`} onClick={onClose}>
           {over ? 'Done' : 'Skip'}
@@ -157,7 +168,7 @@ export function Board({ onClose }: { onClose(): void }) {
       <figure>
         <figcaption>The shop, as people see it</figcaption>
         <Shop key={pr.title} pr={pr} out={isOut(s, s.at)} />
-        {s.live !== null && <i className="fuse" style={{ animationDuration: `${UNDO_MS}ms` }} />}
+        {s.live !== null && <i className="fuse" style={{ animationDuration: `${wait}ms` }} />}
       </figure>
       <footer>
         {KEYS.map(([id, name]) => (
@@ -166,12 +177,12 @@ export function Board({ onClose }: { onClose(): void }) {
             key={id}
             className="btn"
             data-lit={lit === id || undefined}
-            onPointerDown={id === 'approve' ? (e) => e.button === 0 && hold('') : undefined}
-            onClick={(e) => {
-              // The mouse has held it already. A press without one can't be held, so it asks once more.
-              if (id !== 'approve') act(MOVES[id]!);
-              else if (e.detail === 0) approveOn();
+            onPointerDown={(e) => {
+              if (id !== 'approve' || e.button || !ms) return;
+              mouse.current = 'down';
+              hold('');
             }}
+            onClick={(e) => (id === 'approve' ? clicked(e) : act(MOVES[id]!))}
           >
             <span className="what">{name}</span> <Key id={id} />
           </button>

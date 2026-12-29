@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test';
-import { applyKeys, HELP, isYours, type KeyId, KEYS, PLAIN, pressed } from './keys';
+import { applyKeys, HELP, isYours, type KeyId, keyLabel, KEYS, ownKey, PLAIN, pressed } from './keys';
 
 const press = (
   key: string,
@@ -61,5 +61,18 @@ test('a key is yours only when it is not the one Sift comes with', () => {
     ...[true, true, true],
     ...[false, false, false],
   ]);
+  applyKeys(PLAIN);
+});
+
+test('with single letters off, only keys with ⌘, arrows and the like do something', () => {
+  applyKeys(PLAIN, false);
+  const press = (key: string, more = {}) => pressed({ key, metaKey: false, shiftKey: false, ...more });
+  expect(['a', 'y', '?', '\\'].map((k) => press(k))).toEqual([undefined, undefined, undefined, undefined]);
+  expect(press('L', { shiftKey: true })).toBeUndefined();
+  expect(press('z', { metaKey: true })).toBe('undo');
+  expect(press('ArrowDown')).toBe('nextPr');
+  // The snooze question is open only while you answer it.
+  expect(pressed({ key: '1', metaKey: false, shiftKey: false }, 'snooze')).toBe('untilMorning');
+  expect([ownKey('approve'), ownKey('undo'), ownKey('nextPr'), keyLabel('approve')]).toEqual(['', '⌘Z', '↓', '⌘K']);
   applyKeys(PLAIN);
 });

@@ -12,7 +12,6 @@
   grid-template: auto minmax(20rem, auto) auto / minmax(0, 3fr) minmax(0, 6fr) minmax(0, 5fr);
   gap: var(--space-3);
   padding: var(--space-4);
-  outline: none;
 }
 .pretend > :is(header, footer) {
   display: flex;
