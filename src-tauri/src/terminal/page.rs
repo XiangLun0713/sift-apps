@@ -146,6 +146,8 @@ enum Pass {
     Search,
     /// Where you choose the folder with your checkouts.
     Settings,
+    /// ⌘J. The keyboard stays: only the main page knows whether the terminal goes away with it.
+    Fold,
 }
 
 #[tauri::command]
@@ -153,6 +155,9 @@ fn terminal_pass(app: AppHandle, what: Pass) -> Result<(), String> {
     // First, so that Sift knows it before it gets the next key.
     app.emit_to("main", "terminal", what)
         .map_err(|e| e.to_string())?;
+    if what == Pass::Fold {
+        return Ok(());
+    }
     stand::give_keys(&app, "main").map_err(|e| e.to_string())
 }
 
@@ -161,11 +166,12 @@ mod tests {
     use super::*;
 
     #[test]
-    fn it_passes_on_only_these_three() {
+    fn it_passes_on_only_these_four() {
         for (text, what) in [
             ("back", Pass::Back),
             ("search", Pass::Search),
             ("settings", Pass::Settings),
+            ("fold", Pass::Fold),
         ] {
             assert_eq!(serde_json::from_value::<Pass>(text.into()).ok(), Some(what));
         }

@@ -11,10 +11,8 @@ export const follow = (id: string) =>
 
 export const panelOf = (id: string) => document.querySelector<HTMLElement>(`.panel[data-panel="${CSS.escape(id)}"]`);
 /** The part of a panel that scrolls, so the keys of the browser scroll it too. */
-export function focusIn(id: string) {
-  const panel = panelOf(id);
-  const part =
-    panel?.querySelector<HTMLElement>('.ls') ?? panel?.querySelector<HTMLElement>('#rows, #brief, #diff, .sb');
+function focusIn(id: string) {
+  const part = panelOf(id)?.querySelector<HTMLElement>('#rows, #brief, #diff');
   if (!part) return;
   if (part.tabIndex < 0) part.tabIndex = -1;
   part.focus({ preventScroll: true });
@@ -25,7 +23,7 @@ export const TYPES = 'input:not([type=checkbox]),textarea,select,[contenteditabl
 /** Whether you are already typing somewhere, or in a sheet. The cursor must not be taken away from there. */
 const isBusy = () => !!document.activeElement?.closest(`dialog,${TYPES}`);
 
-/** Unfolds the place of a panel, brings it to the front and puts the cursor in it. */
+/** Unfolds the place of the list, the brief or the code, brings it to the front and puts the cursor in it. */
 export function enter({ layout, look }: Sift, id: string) {
   // A list you hid stays hidden where it only lies over the rest for a moment.
   if (id === 'list' && layout.form !== 'one') look.setList(true);

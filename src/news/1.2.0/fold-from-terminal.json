@@ -1,0 +1,5 @@
+{
+  "kind": "fixed",
+  "what": "⌘J also folds the bottom while you type in the terminal. Press it again and you are back in the shell.",
+  "key": "foldBottom"
+}

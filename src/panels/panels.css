@@ -35,9 +35,6 @@
 #act {
   grid-area: 2 / 1 / 3 / 3;
 }
-#act .prog {
-  max-width: 40rem;
-}
 
 .panel {
   overflow: hidden;
@@ -111,28 +108,19 @@
 .pname {
   flex: 0 1 auto;
   min-width: 0;
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
   padding: var(--space-1) var(--space-2);
   border-radius: var(--radius-medium);
   font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
   white-space: nowrap;
   cursor: grab;
   touch-action: none;
   user-select: none;
   -webkit-user-select: none;
 }
-.pname > span {
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-.pname > kbd {
-  flex: none;
-}
-/* the part of a panel that its number goes to */
-:is(#rows, #brief, #diff, .placed .sb):focus-visible {
+/* the part of a panel that ⌘K goes to */
+:is(#rows, #brief, #diff):focus-visible {
   outline-offset: -2px;
   border-radius: 0;
 }
@@ -158,9 +146,14 @@
 .sec .more {
   opacity: 0;
 }
-.sec:hover .more,
+.sec .sh:hover .more,
 .sec .more:is(:focus-visible, [aria-expanded='true']) {
   opacity: 1;
+}
+/* The menu stands where the count was. */
+.sec .sh:has(.more):hover .st > span,
+.sec .sh:has(.more:is(:focus-visible, [aria-expanded='true'])) .st > span {
+  opacity: 0;
 }
 .pmenu .pop {
   z-index: 45;

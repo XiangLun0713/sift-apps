@@ -1,0 +1,45 @@
+/* As high as a comment of one line, so two of them can come without moving what is below. */
+.coming > :is(p, .place) {
+  display: grid;
+  align-items: center;
+  height: calc(1.45rem + 2 * var(--space-2));
+}
+.coming > p {
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: var(--space-2);
+  color: var(--mid);
+}
+.coming > p > output {
+  color: var(--dim);
+  text-align: end;
+}
+.coming > .place {
+  grid-template-columns: 1.3rem minmax(0, 1fr);
+  column-gap: var(--space-2);
+}
+.coming .tick {
+  margin: 0;
+  border-color: var(--line);
+}
+.coming .place + .place > .ghost {
+  width: 44%;
+}
+/* In the space under the line above, so it takes none of its own. */
+.far {
+  display: flex;
+  gap: var(--space-1);
+  height: 0;
+}
+.far > i {
+  flex: 1;
+  height: 3px;
+  border-radius: var(--radius-round);
+  background: var(--line);
+  translate: 0 calc(-50% - var(--space-2) / 2);
+}
+.far > [data-step] {
+  background: var(--ink);
+}
+.far > [data-step='at'] {
+  animation: pulse2 1.6s ease-in-out infinite;
+}

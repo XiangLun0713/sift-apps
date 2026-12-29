@@ -1,14 +1,17 @@
 import { type KeyboardEvent, type PointerEvent, useEffect, useLayoutEffect, useReducer, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
+import { Grip } from '../Grip';
 import { keyLabel } from '../keys';
-import { PetBody } from './PetBody';
-import type { PetState, Place } from './usePet';
+import { ASKS, PetBody } from './PetBody';
+import { type PetState, type Place, ROOM } from './usePet';
 
 const COLUMNS = { list: 'list', brief: 'mid', code: 'code' } as const;
 type Docked = keyof typeof COLUMNS;
 const DOCKED = Object.keys(COLUMNS) as Docked[];
 /** A lower column would have no room left for its own things. */
 const LOWEST = 420;
+/** What a column keeps for its own things, however high the room of the pet is. */
+const KEPT = LOWEST - ROOM;
 /** The column, when it is on screen and has the room. A layout can hide one, and then the pet floats. */
 function columnOf(place: Place) {
   if (place === 'float') return null;
@@ -22,12 +25,15 @@ const footAt = (x: number, y: number) =>
     return r && x > r.left && x < r.right && y < r.bottom && y > r.bottom - r.height * 0.35;
   });
 
-/** What the pet says, in a place that keeps its size, with the PR it is about. */
+/** What the pet says, in a place that keeps its size, with the PR it is about. Else what a press on it does. */
 export function Talk({ own }: { own: PetState }) {
   const { said } = own;
+  // In Sift there is only the first.
+  const [first] = own.tells;
+  const press = first && first.job !== 'none' && `Press me to hear ${first.count ? 'what changed' : ASKS[first.job]}.`;
   return (
     <div className="pettalk">
-      <output>{said?.text ?? 'Ask me something, or just watch.'}</output>
+      <output>{said?.text ?? (press || 'Just watching.')}</output>
       {said?.pr && (
         <button type="button" onClick={() => own.open(said.pr!)}>
           Open it
@@ -45,6 +51,8 @@ export function PetWindow({ own }: { own: PetState }) {
   const box = useRef<HTMLElement>(null);
   const grip = useRef<HTMLButtonElement>(null);
   const [column, setColumn] = useState<HTMLElement | null>(null);
+  /** How high its room can be in that column. */
+  const [most, setMost] = useState(ROOM);
   /** Where it is while you drag it, and the column it would go to. */
   const [drag, setDrag] = useState<{ x: number; y: number; to?: Docked } | null>(null);
   const [, look] = useReducer((n: number) => n + 1, 0);
@@ -53,6 +61,7 @@ export function PetWindow({ own }: { own: PetState }) {
   useLayoutEffect(() => {
     const now = drag ? null : columnOf(spot.place);
     if (now !== column) setColumn(now);
+    if (now) setMost(now.clientHeight - KEPT);
   });
   useEffect(() => {
     addEventListener('resize', look);
@@ -107,6 +116,7 @@ export function PetWindow({ own }: { own: PetState }) {
   const at = drag ?? spot;
   const target = drag?.to && columnOf(drag.to)?.getBoundingClientRect();
   const inside = column && !drag;
+  const high = Math.min(own.room, most);
   const win = (
     <section
       ref={box}
@@ -121,6 +131,20 @@ export function PetWindow({ own }: { own: PetState }) {
             }
       }
     >
+      {inside && (
+        <Grip
+          place="bottom"
+          at={{ inset: '0 0 auto', width: 'auto' }}
+          name={`Height of the window of ${pet.name}`}
+          size={high}
+          seen={() => high}
+          min={ROOM}
+          max={most}
+          flip
+          onSize={own.setRoom}
+          onReset={() => own.setRoom(ROOM)}
+        />
+      )}
       <div className="peth">
         <button
           type="button"
@@ -145,7 +169,7 @@ export function PetWindow({ own }: { own: PetState }) {
           Hide
         </button>
       </div>
-      <div className="petroom">
+      <div className="petroom" style={{ height: inside ? high : ROOM }}>
         <PetBody
           look={pet}
           style={own.pets.styleOf(pet)}

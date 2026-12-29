@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { Words } from './bits';
+import { Chevron, Words } from './bits';
 import type { TagStyle } from './config';
 import { Key } from './Key';
 import { keyed } from './keyed';
@@ -12,9 +12,17 @@ export const VERDICTS: Record<Verdict, string> = {
   REQUEST_CHANGES: 'Request changes',
 };
 
-type ListProps = { draft: Draft; stop: string; onNote(id: string): void; onPreview(): void; onDiscard(): void };
+type ListProps = {
+  draft: Draft;
+  stop: string;
+  /** What Claude is still working on, in the place of its comments. */
+  coming: ReactNode;
+  onNote(id: string): void;
+  onPreview(): void;
+  onDiscard(): void;
+};
 /** The review you are putting together, above everything else in the brief. */
-export function ReviewList({ draft, stop, onNote, onPreview, onDiscard }: ListProps) {
+export function ReviewList({ draft, stop, coming, onNote, onPreview, onDiscard }: ListProps) {
   const left = undecided(draft).length;
   const lines = draft.notes.filter((n) => n.path);
   const { claude } = draft;
@@ -55,6 +63,7 @@ export function ReviewList({ draft, stop, onNote, onPreview, onDiscard }: ListPr
           </button>
         ))}
       </div>
+      {coming}
       {claude && claude.unread > 0 && (
         <p className="mid">
           Claude was not shown the changes in {claude.unread} {claude.unread === 1 ? 'file' : 'files'}, because GitHub
@@ -64,6 +73,7 @@ export function ReviewList({ draft, stop, onNote, onPreview, onDiscard }: ListPr
       {claude && claude.dropped.length > 0 && (
         <details>
           <summary>
+            <Chevron />
             Dropped when checked<span>{claude.dropped.length}</span>
           </summary>
           {keyed(claude.dropped, (d) => `${d.what} ${d.why}`).map(([key, d]) => (

@@ -50,3 +50,6 @@
   border-radius: var(--radius-round);
   background: var(--ink);
 }
+.news summary {
+  font-weight: 600;
+}

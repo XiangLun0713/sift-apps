@@ -12,15 +12,18 @@ test('each note has its pictures in light and dark', () => {
 });
 
 test('the release has the words of the notes, and pictures that stay as they are', () => {
-  // After a change to a note: bun scripts/notes.ts 1.1.0
-  const text = readFileSync(join(docs, 'releases/1.1.0.md'), 'utf8');
-  expect(text).toBe(markdown('1.1.0'));
-  for (const { title } of NOTES[0]!.cards) expect(text).toContain(`<b>${title}</b>`);
+  // After a change to a note: bun scripts/notes.ts 1.2.0
+  const told = (version: string) => readFileSync(join(docs, `releases/${version}.0.md`), 'utf8');
+  for (const { version, cards } of NOTES.filter((n) => n.version !== '1.0')) {
+    expect(told(version)).toBe(markdown(`${version}.0`));
+    for (const { title } of cards) expect(told(version)).toContain(`<b>${title}</b>`);
+    expect(told(version)).not.toContain('/main/docs/');
+  }
+  const text = told('1.1');
   // 1.0.0 had these already.
   const since = text.slice(text.indexOf('Also new since 1.0.0'));
   expect(since).toContain('<b>Six layouts</b>');
   expect(since).not.toMatch(/Claude drafts|Claude off/);
-  expect(text).not.toContain('/main/docs/');
   expect(() => markdown('9.9.0')).toThrow('no note for 9.9');
 });
 

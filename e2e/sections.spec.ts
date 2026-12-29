@@ -239,3 +239,53 @@ test('a section knows whether it is empty or failed, in the brief and in a place
   await expect(section(sift, 'Check log')).not.toHaveAttribute('data-state');
   await expect(under(sift).locator('.placed')).not.toHaveAttribute('data-state');
 });
+
+test('the folded rows of the brief line up, and are lighter than its headings', async ({ sift }) => {
+  await sift.open();
+  await sift.pick('Change sign-in');
+  await expect(title(sift, 'Comments')).toContainText('None');
+  const rows = await sift.brief.locator('.st, summary').evaluateAll((all) =>
+    all.map((e) => {
+      const name = document.createRange();
+      name.selectNode([...e.childNodes].find((n) => n.nodeType === Node.TEXT_NODE)!);
+      const count = e.querySelector(':scope > span')!;
+      return {
+        from: Math.round(name.getBoundingClientRect().left),
+        to: Math.round(count.getBoundingClientRect().right),
+        weight: Number(getComputedStyle(e).fontWeight),
+      };
+    }),
+  );
+  expect(rows.length).toBeGreaterThan(5);
+  expect(new Set(rows.map((r) => `${r.from} to ${r.to}`)).size).toBe(1);
+  const heading = await sift.brief
+    .locator('h2')
+    .first()
+    .evaluate((e) => Number(getComputedStyle(e).fontWeight));
+  expect(Math.max(...rows.map((r) => r.weight))).toBeLessThan(heading);
+  const [last, next] = await Promise.all([
+    section(sift, USES).boundingBox(),
+    sift.brief.locator('details', { hasText: 'Comments by bots' }).boundingBox(),
+  ]);
+  expect(Math.round(next!.y - last!.y - last!.height)).toBe(0);
+});
+
+test('the menu of a section takes the place of its count, and gives it back', async ({ sift, page }) => {
+  await sift.open();
+  await sift.pick('Change sign-in');
+  const count = title(sift, 'Check log').locator('span');
+  const menu = section(sift, 'Check log').locator('.more');
+  await page.mouse.move(0, 0);
+  await expect(count).toHaveCSS('opacity', '1');
+  await expect(menu).toHaveCSS('opacity', '0');
+  await title(sift, 'Check log').hover();
+  await expect(count).toHaveCSS('opacity', '0');
+  await expect(menu).toHaveCSS('opacity', '1');
+  await menu.click();
+  await expect(section(sift, 'Check log').getByRole('menu')).toBeVisible();
+  await page.mouse.move(0, 0);
+  await expect(count).toHaveCSS('opacity', '0');
+  await sift.press('Escape');
+  await sift.press('Shift+Tab');
+  await expect(count).toHaveCSS('opacity', '1');
+});

@@ -1,0 +1,18 @@
+/* While Claude drafts, the button says so in the same width. */
+.drafts {
+  position: relative;
+}
+.drafts > .on {
+  position: absolute;
+  inset-inline: 0.7em;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.drafts:has(> .on) > :not(.on) {
+  visibility: hidden;
+}
+#act .btn[aria-disabled='true'] {
+  color: var(--dim);
+  background-image: none;
+  transform: none;
+}

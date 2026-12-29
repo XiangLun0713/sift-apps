@@ -1,0 +1,4 @@
+{
+  "kind": "better",
+  "what": "The keys 1 to 9 no longer go to a panel, so they are free for keys of your own. ⌘K still goes to each panel."
+}

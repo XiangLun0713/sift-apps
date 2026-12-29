@@ -56,15 +56,16 @@ const started = async (sift: Sift, page: Page) => {
   await expect(text(page)).toContainText('robin web %');
 };
 
-test('Tab, esc and A belong to the shell, and two keys lead back to Sift', async ({ sift, page }) => {
+test('Tab, esc and A belong to the shell, and three keys lead back to Sift', async ({ sift, page }) => {
   await started(sift, page);
   await page.locator('#author').click();
   await page.clock.runFor(300);
   for (const key of ['a', 'Tab', 'Escape', 'Control+c']) await sift.press(key);
   await expect.poll(() => typed(sift)).toBe('a\t\u001b\u0003');
   await sift.press('Meta+k');
+  await sift.press('Meta+j');
   await sift.press('Control+`');
-  expect((await sift.calls('terminal_pass')).map((c) => c.what)).toEqual(['search', 'back']);
+  expect((await sift.calls('terminal_pass')).map((c) => c.what)).toEqual(['search', 'fold', 'back']);
   expect(await typed(sift)).toBe('a\t\u001b\u0003');
 });
 

@@ -54,6 +54,7 @@ export const pet = feature<PetState>({
         ['Where it shows', 'pet screen'],
         ['Its window', 'pet place'],
         ['Movement', 'pet walks stays'],
+        ['Sound', 'pet noise mute quiet'],
         ['More pets', 'pet bring another several'],
         ['Style', 'pet design drawn flat ink pixels clay classic'],
         ['What each pet tells', 'pet job reviews clashes own PRs'],

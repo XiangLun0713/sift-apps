@@ -1,4 +1,4 @@
-import { Words } from '../bits';
+import { Chevron, Words } from '../bits';
 import { Key } from '../Key';
 
 type TakeProps = { text: string; open: boolean; basis: string; onOpen(open: boolean): void };
@@ -6,6 +6,7 @@ type TakeProps = { text: string; open: boolean; basis: string; onOpen(open: bool
 export const Take = ({ text, open, basis, onOpen }: TakeProps) => (
   <details id="take" open={open} onToggle={(e) => onOpen(e.currentTarget.open)}>
     <summary>
+      <Chevron />
       Claude's take
       <span>
         <Key id="take" />

@@ -12,7 +12,7 @@ const press = (key: string, more: Partial<Parameters<typeof actOf>[0]> = {}) => 
   ...more,
 });
 
-test('every key belongs to the shell but the two that lead back to Sift', () => {
+test('every key belongs to the shell but the three that lead back to Sift', () => {
   const cases: [ReturnType<typeof press>, Act][] = [
     [press('a'), 'pass'],
     [press('Escape'), 'pass'],
@@ -26,6 +26,9 @@ test('every key belongs to the shell but the two that lead back to Sift', () => 
     [press('^', { ctrlKey: true, code: 'Backquote' }), 'back'],
     [press('k', { metaKey: true }), 'search'],
     [press('k', { metaKey: true, repeat: true }), 'drop'],
+    [press('j', { metaKey: true }), 'fold'],
+    [press('j', { metaKey: true, repeat: true }), 'drop'],
+    [press('j', { ctrlKey: true }), 'pass'],
     [press('`', { ctrlKey: true, repeat: true }), 'drop'],
   ];
   for (const [e, act] of cases) expect([e, actOf(e, true)]).toEqual([e, act]);

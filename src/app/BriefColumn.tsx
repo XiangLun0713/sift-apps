@@ -1,6 +1,7 @@
 import { Fragment } from 'react';
 import { Brief } from '../Brief';
 import { Analysing } from '../brief/Analysing';
+import { Coming } from '../brief/Coming';
 import { StackBrief } from '../brief/StackBrief';
 import { FactsLine } from '../calm/FactsLine';
 import { PrMore } from '../calm/menus';
@@ -61,6 +62,8 @@ function PrBrief({ sift, pr, features }: { sift: Sift; pr: Pr; features: Feature
   const { claude, reading, look, pane, checked, own, remarks, review, calm } = sift;
   const { extras } = remarks;
   const { unread } = claude;
+  const { now } = sift.drafting;
+  const coming = review.writes && now && <Coming work={now} own={!!review.draft} />;
   const linked = extras?.remarks.some((r) => r.id === remarks.linked && (r.bot || r.hidden));
   const red = pr.ci === 'failing' || pr.ci === 'running' || checked.failing.length > 0 || !!checked.error;
   return (
@@ -153,14 +156,17 @@ function PrBrief({ sift, pr, features }: { sift: Sift; pr: Pr; features: Feature
       review={
         <>
           <Next sift={sift} pr={pr} />
-          {review.draft && (
+          {review.draft ? (
             <ReviewList
               draft={review.draft}
               stop={pane.stop}
+              coming={coming}
               onNote={review.goNote}
               onPreview={() => sift.sheet.setPanel('preview')}
               onDiscard={review.discard}
             />
+          ) : (
+            coming && <div className="review">{coming}</div>
           )}
         </>
       }
