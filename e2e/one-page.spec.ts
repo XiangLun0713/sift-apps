@@ -106,8 +106,8 @@ test.describe('with the new page on', () => {
     await sift.diff.locator('#brief').evaluate((e) => {
       e.style.paddingTop = '300px';
     });
-    await page.clock.runFor(1000);
-    expect(Math.abs((await row.boundingBox())!.y - before)).toBeLessThan(3);
+    // The line is put back before the browser paints, which the fake clock knows nothing of.
+    await expect.poll(async () => Math.abs((await row.boundingBox())!.y - before)).toBeLessThan(3);
   });
 
   test('the queue is a row of shapes, which open a PR, and the list comes over the page', async ({ sift, page }) => {
