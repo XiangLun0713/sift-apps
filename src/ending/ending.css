@@ -1,3 +1,6 @@
+.end ul {
+  width: min(36rem, 100%);
+}
 .end .row2 {
   display: flex;
   flex-wrap: wrap;
