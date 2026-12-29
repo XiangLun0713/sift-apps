@@ -127,15 +127,25 @@ test('while you are on another screen it takes no step and stays where it is', a
 });
 
 test('until it knows which screen you use it takes no step, so two never walk at once', async ({ sift, page }) => {
+  // A walk of some milliseconds can be too short to see, so each one is counted.
+  await page.addInitScript(() => {
+    const animate = Element.prototype.animate;
+    Element.prototype.animate = function (...how) {
+      if (this.matches('.pet')) document.body.dataset.walked = 'yes';
+      return animate.apply(this, how);
+    };
+  });
   // With these dice it walks at the first chance.
   await openDesk(sift, {}, {}, 0.5, 'Not yet.');
   await page.clock.runFor(2_000);
+  await expect(page.locator('body')).not.toHaveAttribute('data-walked');
   expect((await feet(sift)).x).toBe(20);
   await page.evaluate(() => {
     delete window.__fake.world.fails.pet_ground;
     window.__fake.fire('pet-ground');
   });
   await page.clock.runFor(12_000);
+  await expect(page.locator('body')).toHaveAttribute('data-walked', 'yes');
   expect((await feet(sift)).x).toBeGreaterThan(20);
 });
 
