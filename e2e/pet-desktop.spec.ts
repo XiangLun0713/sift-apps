@@ -8,7 +8,8 @@ const MADE_UP: PetNow = {
   },
   design: 'classic',
   stays: false,
-  count: 0,
+  tells: [{ job: 'all', count: 0, sign: null }],
+  by: 0,
   says: 1,
   text: 'kim needs your review of web #11.',
   opens: true,
@@ -50,12 +51,12 @@ test('let out, it leaves its window and is told how it looks and what it says', 
   await page.getByRole('button', { name: 'Let it out' }).click();
   await expect(page.locator('.petw')).toHaveCount(0);
   await expect.poll(async () => (await told(sift))?.text).toBe('');
-  await page.evaluate(() => window.__fake.fire('ask-pet', 'tell'));
+  await page.evaluate(() => window.__fake.fire('ask-pet', { ask: 'tell', who: 0 }));
   await expect.poll(async () => (await told(sift))?.text).toMatch(/^Start with web #\d+/);
   const said = (await told(sift))!;
   expect(said).toMatchObject({ opens: true, theme: 'dark', size: 13, look: { name: 'Kopi' } });
   const n = said.text.match(/#(\d+)/)![1]!;
-  await page.evaluate(() => window.__fake.fire('ask-pet', 'open'));
+  await page.evaluate(() => window.__fake.fire('ask-pet', { ask: 'open', who: 0 }));
   await expect(sift.brief.locator('.meta').first()).toContainText(`#${n}`);
   await expect.poll(async () => (await told(sift))?.text).toBe('');
 });
@@ -68,7 +69,7 @@ test('it goes home from the desktop, and P takes it off', async ({ sift, page })
   await expect(page.locator('.petw')).toHaveCount(0);
   await page.reload();
   await expect.poll(async () => (await told(sift))?.look).toBeTruthy();
-  await page.evaluate(() => window.__fake.fire('ask-pet', 'home'));
+  await page.evaluate(() => window.__fake.fire('ask-pet', { ask: 'home', who: 0 }));
   await expect(page.locator('.petw')).toBeVisible();
   await expect.poll(() => told(sift)).toBeNull();
   await page.getByRole('button', { name: 'Let it out' }).click();
@@ -95,7 +96,7 @@ test('nothing asked on the desktop can approve, post or merge', async ({ sift, p
   await page.getByRole('button', { name: 'Let it out' }).click();
   await expect(page.locator('.petw')).toHaveCount(0);
   for (const what of ['approve', 'merge', 'toString', 'tell', 'open', 'hush', 'home'])
-    await page.evaluate((w) => window.__fake.fire('ask-pet', w), what);
+    await page.evaluate((ask) => window.__fake.fire('ask-pet', { ask, who: 0 }), what);
   await sift.wait();
   for (const command of ['review', 'reply', 'say', 'merge', 'react', 'set_draft', 'set_open', 'save_draft'])
     expect(await sift.calls(command), command).toEqual([]);
@@ -112,12 +113,16 @@ test('its window shows the pet and its words, and nothing with a colour behind t
     ['Go home', 'home'],
   ] as const) {
     await pet(sift).getByRole('button', { name: button }).click();
-    await expect.poll(async () => (await sift.calls('ask_pet')).at(-1)).toEqual({ ask });
+    await expect.poll(async () => (await sift.calls('ask_pet')).at(-1)).toEqual({ ask, who: 0 });
   }
   await body(sift).click();
-  await expect.poll(async () => (await sift.calls('ask_pet')).at(-1)).toEqual({ ask: 'tell' });
+  await expect.poll(async () => (await sift.calls('ask_pet')).at(-1)).toEqual({ ask: 'tell', who: 0 });
   // It hears what is new.
-  await page.evaluate((now) => window.__fake.fire('pet', now), { ...MADE_UP, text: '', count: 2 });
+  await page.evaluate((now) => window.__fake.fire('pet', now), {
+    ...MADE_UP,
+    text: '',
+    tells: [{ job: 'all', count: 2, sign: null }],
+  });
   await expect(pet(sift).getByRole('status')).toHaveCount(0);
   await expect(body(sift)).toContainText('2');
   const asked = new Set(await page.evaluate(() => window.__fake.calls.map((c) => c.command)));

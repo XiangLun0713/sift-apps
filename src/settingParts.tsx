@@ -1,4 +1,5 @@
 import { type ReactNode, useEffect, useRef, useState } from 'react';
+import { flushSync } from 'react-dom';
 
 /** One setting: what it is on the left, the control on the right. `wide` puts the control below, for the large ones. */
 export const Row = ({
@@ -33,11 +34,12 @@ export const Switch = ({ name, on, disabled, onChange }: SwitchProps) => (
   />
 );
 
-type PickProps<T extends string> = { value: T; names: Record<T, string>; onPick(v: T): void };
-export const Pick = <T extends string>({ value, names, onPick }: PickProps<T>) => (
+/** `off` are the ones that cannot be chosen now. Say why beside it. */
+type PickProps<T extends string> = { value: T; names: Record<T, string>; off?: T[]; onPick(v: T): void };
+export const Pick = <T extends string>({ value, names, off, onPick }: PickProps<T>) => (
   <span className="seg">
     {(Object.keys(names) as T[]).map((k) => (
-      <button type="button" key={k} aria-pressed={value === k} onClick={() => onPick(k)}>
+      <button type="button" key={k} aria-pressed={value === k} disabled={off?.includes(k)} onClick={() => onPick(k)}>
         {names[k]}
       </button>
     ))}
@@ -53,6 +55,14 @@ type SizeProps = {
   name: string;
   onSize(n: number): void;
 };
+/** Changes something while the slider stays where it is, because a larger text would push it away from the mouse. */
+function holding(slider: HTMLElement, change: () => void) {
+  const { top } = slider.getBoundingClientRect();
+  flushSync(change);
+  const pane = document.getElementById('brief');
+  if (pane?.contains(slider)) pane.scrollTop += slider.getBoundingClientRect().top - top;
+}
+
 export const Size = ({ value, min, max = 18, step = 0.5, unit = 'px', name, onSize }: SizeProps) => (
   <>
     <input
@@ -63,7 +73,7 @@ export const Size = ({ value, min, max = 18, step = 0.5, unit = 'px', name, onSi
       step={step}
       value={value}
       style={{ '--p': `${((value - min) / (max - min || 1)) * 100}%` } as React.CSSProperties}
-      onChange={(e) => onSize(Number(e.target.value))}
+      onChange={(e) => holding(e.currentTarget, () => onSize(Number(e.target.value)))}
     />
     <output>
       {value} {unit}

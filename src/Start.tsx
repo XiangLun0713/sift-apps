@@ -2,9 +2,12 @@ import { useCallback, useEffect, useState } from 'react';
 import { api, type StoredDrafts } from './api';
 import { App } from './App';
 import { useEsc } from './app/useKeys';
+import { startCalm } from './calm/useCalm';
 import { type Config, withOwner } from './config';
+import { moveExamples } from './market/move';
 import { startNews } from './news/useNews';
 import { Setup } from './Setup';
+import { begin } from './start/kept';
 import { useChoices } from './useChoices';
 import { loadDrafts } from './work';
 
@@ -31,6 +34,7 @@ export function Start() {
       const [owner] = c.owners;
       if (owner || c.repos) {
         if (owner) bringOver(owner);
+        await moveExamples();
         try {
           setDrafts(await loadDrafts(owner));
         } catch (e) {
@@ -44,9 +48,11 @@ export function Start() {
   useEffect(() => {
     api.settings().then(enter, (e) => setError({ of: 'its settings', why: String(e) }));
   }, [enter]);
-  const setUp = async (next: Config) => {
+  const setUp = async (next: Config, look: boolean) => {
     await api.saveSettings(next);
     startNews();
+    startCalm();
+    begin(look);
     await enter(next);
   };
   if (error)

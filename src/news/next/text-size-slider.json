@@ -1,0 +1,5 @@
+{
+  "kind": "fixed",
+  "what": "Drag Text size, and the slider stays under the mouse while the text around it grows.",
+  "where": "Settings, Appearance"
+}

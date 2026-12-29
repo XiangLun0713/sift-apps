@@ -127,8 +127,7 @@ test('⌘K and the number of its panel go there too, and say so while it is off'
   await sift.press('4');
   await expect.poll(() => asked(sift)).toEqual([true, true]);
   await page.evaluate(() => window.__fake.fire('terminal', 'there'));
-  await sift.settings('Plugins');
-  await page.locator('[data-part="terminal/panel"]').getByRole('button', { name: 'Open its settings' }).click();
+  await sift.settings('Terminal');
   await sift.brief.getByRole('checkbox', { name: 'Terminal' }).click();
   await sift.press('Escape');
   await sift.press('4');

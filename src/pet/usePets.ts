@@ -3,7 +3,8 @@ import { isOwn } from '../market/store';
 import { useSetting } from '../settings';
 import { everywhere } from '../spaces/kept';
 import { cleanAlong, MOST_OTHERS } from './company';
-import { cleanDesign, type Design } from './design';
+import { cleanDesign, type Style } from './design';
+import { type Job, jobAt } from './jobs';
 import {
   type Built,
   cleanKept,
@@ -68,17 +69,21 @@ export function usePets() {
   // Kept from the first start, so a later look of a built-in pet is not taken for a change you made.
   useEffect(() => setKept((k) => k), [setKept]);
 
-  const [chosen, setDesign] = useSetting<Design>('pet.design', 'classic');
+  const [chosen, setDesign] = useSetting<Style>('pet.design', 'classic');
   const design = cleanDesign(chosen);
   const kept = useMemo(() => cleanKept(stored), [stored]);
   const { own } = kept;
-  const pets = [...(design === 'new' ? STARTERS : OLD_STARTERS), ...own];
+  const pets = [...(design === 'classic' ? OLD_STARTERS : STARTERS), ...own];
   const pet = pets.find((p) => p.id === kept.id)!;
   const builtIn = isBuiltIn(pet.id);
   /** Kept beside the others and not among them, so that an older Sift does not drop your pets for it. */
   const [storedAlong, setAlong] = useSetting<unknown>('pets.along', []);
   const along = cleanAlong(storedAlong, pets);
-  const [removed, setRemoved] = useState<{ at: number; pet: Pet; along: number } | null>(null);
+  /** By the number of the pet. Beside the pets too, and never in a code or a workspace that you give away. */
+  const [storedJobs, setJobs] = useSetting<Record<string, Job | undefined>>('pet.jobs', {});
+  const jobs = [pet.id, ...along].map((id, at) => jobAt(at, storedJobs?.[id]));
+  const setJob = (id: number, job: Job | undefined) => setJobs((o) => ({ ...o, [id]: job }));
+  const [removed, setRemoved] = useState<{ at: number; pet: Pet; along: number; job?: Job } | null>(null);
   /** The drawing of a pet made of parts, and the other way round, so changing your mind loses neither. */
   const other = useRef(new Map<number, Look>());
 
@@ -106,6 +111,10 @@ export function usePets() {
     pet,
     /** It comes with Sift, so it can only be copied. */
     builtIn,
+    /** What each of them tells, the first one first. */
+    jobs,
+    setJob,
+    styleOf: (look: Look) => look.style ?? design,
     /** Those that go out with it, in the order they came. */
     along: along.map((id) => pets.find((p) => p.id === id)!),
     bring: (id: number) => setAlong([...along, id].slice(0, MOST_OTHERS)),
@@ -135,23 +144,29 @@ export function usePets() {
         ),
       }));
     },
-    addNew: () => add({ name: 'New pet', kind: 'parts', ...PLAIN }),
-    copy: () => add({ ...pet, name: cleanName(`${pet.name} copy`) }),
+    addNew: () => add({ name: 'New pet', style: design, kind: 'parts', ...PLAIN }),
+    /** It keeps the style you saw it in. */
+    copy: () => add({ ...pet, style: pet.style ?? design, name: cleanName(`${pet.name} copy`) }),
     turnInto: (kind: Look['kind']) => {
       if (builtIn || kind === pet.kind) return;
       const before = other.current.get(pet.id);
       other.current.set(pet.id, pet);
-      const { name } = pet;
-      if (before?.kind === kind) change({ ...before, name });
+      const { name, style } = pet;
+      if (before?.kind === kind) change({ ...before, name, style });
       else
-        change(kind === 'drawn' ? { name, kind, cells: design === 'new' ? DUCK : OLD_DUCK } : { name, kind, ...PLAIN });
+        change(
+          kind === 'drawn'
+            ? { name, style, kind, cells: (style ?? design) === 'classic' ? OLD_DUCK : DUCK }
+            : { name, style, kind, ...PLAIN },
+        );
     },
     removed: removed?.pet,
     remove: () => {
       if (builtIn) return;
       const stay = along.filter((id) => id !== pet.id);
-      setRemoved({ at: own.indexOf(pet), pet, along: along.length - stay.length });
-      // Its number can be used again, and then a stranger would come along.
+      setRemoved({ at: own.indexOf(pet), pet, along: along.length - stay.length, job: storedJobs?.[pet.id] });
+      // Its number can be used again, and then a stranger would come along, or have its job.
+      setJob(pet.id, undefined);
       setAlong(stay);
       // The one before it. The built-in ones are always there.
       const { id } = pets[pets.indexOf(pet) - 1]!;
@@ -162,6 +177,7 @@ export function usePets() {
       update((k) => ({ own: k.own.toSpliced(removed.at, 0, removed.pet), id: removed.pet.id }));
       const again = Array<number>(removed.along).fill(removed.pet.id);
       setAlong([...along, ...again].slice(0, MOST_OTHERS));
+      setJob(removed.pet.id, removed.job);
       setRemoved(null);
     },
   };

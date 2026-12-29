@@ -1,4 +1,5 @@
 import { type KeyboardEvent, type ReactNode, useEffect, useRef, useState } from 'react';
+import { Chevron } from '../bits';
 import { MoreIcon } from '../Icons';
 import { Key } from '../Key';
 import type { KeyId } from '../keys';
@@ -9,27 +10,42 @@ export type BarItem = {
   icon?: ReactNode;
   /** One of several, and whether it is the one you have. */
   on?: boolean;
-  run(): void;
+  run?(): void;
+  /** Choices of its own, which take the place of the menu. */
+  menu?: BarItem[];
   open?: boolean;
   news?: string;
 };
 type Props = {
-  items: BarItem[];
+  /** As a function, they are asked for only once the menu opens. */
+  items: BarItem[] | (() => BarItem[]);
+  news?: string;
   name?: string;
   /** What stands on the button. */
   children?: ReactNode;
   className?: string;
 };
 
+const toFirst = (menu: HTMLElement | null) =>
+  (
+    menu?.querySelector<HTMLElement>('[aria-checked=true]') ?? menu?.querySelector<HTMLElement>('[role^=menuitem]')
+  )?.focus();
+
 /** A button in the title bar that opens a menu. By itself it holds what the bar has no room for, always in the same order. */
-export function BarMenu({ items, name = 'More', children = <MoreIcon />, className = 'btn bare ico' }: Props) {
+export function BarMenu({
+  items,
+  news: told,
+  name = 'More',
+  children = <MoreIcon />,
+  className = 'btn bare ico',
+}: Props) {
   const [open, setOpen] = useState(false);
+  /** The item whose choices show. */
+  const [into, setInto] = useState<BarItem>();
   const box = useRef<HTMLSpanElement>(null);
   const button = useRef<HTMLButtonElement>(null);
   useEffect(() => {
     if (!open) return;
-    const now = box.current?.querySelector<HTMLElement>('[aria-checked=true]');
-    (now ?? box.current?.querySelector<HTMLElement>('[role^=menuitem]'))?.focus();
     const close = () => setOpen(false);
     const beside = (e: PointerEvent) => {
       if (!(e.target instanceof Node && box.current?.contains(e.target))) close();
@@ -48,6 +64,7 @@ export function BarMenu({ items, name = 'More', children = <MoreIcon />, classNa
     const by = { ArrowDown: 1, ArrowUp: -1 }[e.key];
     if (e.key === 'Escape') {
       e.preventDefault();
+      if (into) return setInto(undefined);
       setOpen(false);
       button.current?.focus();
     } else if (e.key === 'Tab') setOpen(false);
@@ -58,7 +75,8 @@ export function BarMenu({ items, name = 'More', children = <MoreIcon />, classNa
       all[(now + by + all.length) % all.length]?.focus();
     }
   };
-  const news = items.find((i) => i.news)?.news;
+  const listed = items instanceof Function ? (open ? items() : []) : items;
+  const news = told ?? listed.find((i) => i.news)?.news;
   return (
     // eslint-disable-next-line jsx-a11y/no-static-element-interactions -- it only listens to the keys of the buttons in it
     <span className="barmenu" ref={box} onKeyDown={key}>
@@ -69,24 +87,29 @@ export function BarMenu({ items, name = 'More', children = <MoreIcon />, classNa
         aria-label={name}
         aria-haspopup="menu"
         aria-expanded={open}
-        onClick={() => setOpen(!open)}
+        onClick={() => {
+          setInto(undefined);
+          setOpen(!open);
+        }}
       >
         {children}
       </button>
       {open && (
-        <div className="pop" role="menu" aria-label={name}>
-          {items.map((i) => (
+        <div key={into?.name} ref={toFirst} className="pop" role="menu" aria-label={into?.name ?? name}>
+          {(into?.menu ?? listed).map((i) => (
             <button
               type="button"
               className="o"
               role={i.on === undefined ? 'menuitem' : 'menuitemradio'}
               aria-checked={i.on}
               key={i.name}
+              aria-haspopup={i.menu && 'menu'}
               onClick={() => {
+                if (i.menu) return setInto(i);
                 setOpen(false);
                 // The choice goes away with the menu, and the cursor may not get lost.
                 button.current?.focus();
-                i.run();
+                i.run?.();
               }}
             >
               {i.on !== undefined && (
@@ -97,7 +120,7 @@ export function BarMenu({ items, name = 'More', children = <MoreIcon />, classNa
               {i.icon}
               <span className="z">{i.name}</span>
               {i.news && <span className="dim">{i.news}</span>}
-              {i.id && <Key id={i.id} />}
+              {i.menu ? <Chevron /> : i.id && <Key id={i.id} />}
             </button>
           ))}
         </div>

@@ -4,8 +4,9 @@ import { api, type PrRef } from '../api';
 import { prefetchChecks } from '../ChecksList';
 import { fetchDescription } from '../description';
 import type { Focus } from '../focus';
+import type { HomeState } from '../home/useHome';
 import type { Spot } from '../links/address';
-import { needsYou, type View } from '../List';
+import { needsYou, opening, type View } from '../List';
 import { keyOf, nameOf, type RawPr } from '../model';
 import type { LayoutState } from '../panels/useLayout';
 import type { Trail } from '../reading-aids/useTrail';
@@ -27,7 +28,8 @@ export type Moves = ReturnType<typeof useMoves>;
 export function useMoves(
   { queue, status, items, mine, wanted, doneNow, ready, guest, setGuest }: QueueState,
   rows: Rows,
-  { walk }: Shell,
+  { on: atHome, stays, setStays, setLast: setLeft, first, greets }: HomeState,
+  { walk, forget }: Shell,
   { lay }: LayoutState,
   { diff, placeNow, goBack, toTop }: Scroll,
   { reset: resetPane }: Pane,
@@ -50,16 +52,20 @@ export function useMoves(
         setLast(id);
         return toTop();
       }
+      setStays(false);
       setReply(null);
       resetReading();
       resetPane();
+      forget();
     },
-    [leave, setSelected, setLast, toTop, setReply, resetReading, resetPane],
+    [leave, setSelected, setLast, toTop, setReply, resetReading, resetPane, forget, setStays],
   );
   // Before the list shows. Any later, and it would take you away from what you pressed in between.
   useLayoutEffect(() => {
-    if (!selected && ids[0] && ready) select(ids.find((i) => !i.startsWith('stack:')) ?? ids[0]);
-  }, [selected, ids, ready, select]);
+    if (selected || stays || !ready) return;
+    if (greets()) return setStays(true);
+    if (ids[0]) select(ids.find((i) => !i.startsWith('stack:')) ?? ids[0]);
+  }, [selected, stays, ids, ready, select, greets, setStays]);
   useEffect(() => {
     document.querySelector('#rows [aria-current=true]')?.scrollIntoView({ block: 'nearest' });
     // eslint-disable-next-line react-hooks/exhaustive-effect-dependencies -- the row to show is the one just selected
@@ -118,6 +124,7 @@ export function useMoves(
   const show = (v: View) => {
     setFocus(null);
     setView(v);
+    setStays(false);
     setSelected(null);
     // In a narrow window the list is only a strip until you ask for it.
     lay(true);
@@ -126,16 +133,41 @@ export function useMoves(
   const before = useRef<{ id: string; focus: Focus | null; back(): void } | null>(null);
   /** What the cursor goes to on a page: one setting, or else the name of the page. `n` goes up each time. */
   const [aim, setAim] = useState({ setting: '', n: 0 });
+  /** Keeps where you are now, so that you can come back to it. */
+  const remember = () => {
+    const [place, line, brief] = [placeNow(), cursor, document.getElementById('brief')?.scrollTop ?? 0];
+    const back = () => {
+      if (diff.current) goBack(place);
+      document.getElementById('brief')?.scrollTo(0, brief);
+      if (line) pick(line);
+    };
+    before.current = selected ? { id: selected, focus: running, back } : null;
+  };
+  /** Home, from a PR. Nothing in the PR is lost: its place, and the reply you are writing, are there when you go on. */
+  const goHome = () => {
+    if (!selected) return;
+    remember();
+    setLeft(selected);
+    setStays(true);
+    setSelected(null);
+    // The next ⏎ is for Home, and not for the row you pressed before.
+    if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
+  };
+  /** Opens the one that Home names. */
+  const openFirst = () => {
+    if (!atHome || !first) return;
+    const { id, group, on } = first;
+    setView('queue');
+    if (rows.fitted && !rows.fitted.set.includes(first.pr.key)) rows.fit(null);
+    rows.setOpen((o) => (group === 'all' ? o : opening(o, group)));
+    const was = before.current;
+    if (!on || was?.id !== id) return select(id);
+    setStays(false);
+    setSelected(id);
+    onceDrawn(was.back);
+  };
   const openPage = (id: string, setting = '') => {
-    if (!isPage(selected)) {
-      const [place, line, brief] = [placeNow(), cursor, document.getElementById('brief')?.scrollTop ?? 0];
-      const back = () => {
-        if (diff.current) goBack(place);
-        document.getElementById('brief')?.scrollTo(0, brief);
-        if (line) pick(line);
-      };
-      before.current = selected ? { id: selected, focus: running, back } : null;
-    }
+    if (!isPage(selected)) remember();
     setPanel(null);
     setFocus(null);
     select(id);
@@ -201,6 +233,8 @@ export function useMoves(
     goFocus,
     startFocus,
     leaveFocus,
+    goHome,
+    openFirst,
     advance,
     show,
     openPage,

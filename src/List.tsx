@@ -90,6 +90,12 @@ type Props = {
   titles: Record<string, string>;
   /** The last words on the second line of a row. */
   about(i: Item): string;
+  /** Which of its own tools stand at the head. */
+  has(tool: 'sort' | 'groups'): boolean;
+  /** Only who wrote it and how long it takes, under the title. */
+  short: boolean;
+  /** Beside the arrows. */
+  menu?: ReactNode;
   /** What this view adds to the head of the list. */
   tools?: ReactNode;
   onOpen(id: string): void;
@@ -118,7 +124,7 @@ type RowProps = {
   onSelect(id: string): void;
 };
 /** A PR by itself. It is given all of its words, so that a key draws the two rows it changes and not the whole list. */
-const PrRow = memo(
+export const PrRow = memo(
   function PrRow({ id, pr, risk, title, said, draft, about, value, done, on, onSelect }: RowProps) {
     return (
       <button type="button" className={`row${done ? ' out' : ''}`} aria-current={on} onClick={() => onSelect(id)}>
@@ -149,7 +155,7 @@ export function List(p: Props) {
     return p.sort === 'updated' || p.view === 'mine' ? ago(updated(i)) : `${time(i)} min`;
   };
   const about = (i: Item) => {
-    const words = p.about(i);
+    const words = p.short && p.view === 'queue' && p.sort === 'suggested' ? '' : p.about(i);
     return words && ` · ${words}`;
   };
   const row = (i: Item) => {
@@ -162,7 +168,7 @@ export function List(p: Props) {
           pr={first}
           risk={i.risk}
           title={first.title}
-          said={p.view === 'mine' ? called(first.key) : `#${first.n} · ${first.author}`}
+          said={p.view === 'mine' ? called(first.key) : p.short ? first.author : `#${first.n} · ${first.author}`}
           draft={p.drafts[i.id]}
           about={about(i)}
           value={value(i)}
@@ -235,21 +241,26 @@ export function List(p: Props) {
               <Key id="nextPr" />
             </button>
           </span>
+          {p.menu}
         </div>
-        <label className="sortb">
-          Sort:{' '}
-          <select value={p.sort} onChange={(e) => p.onSort(e.target.value as Sort)}>
-            {p.sorts.map(([k, name]) => (
-              <option key={k} value={k}>
-                {name}
-              </option>
-            ))}
-          </select>
-          <span className="dim">▾</span>
-        </label>
-        <label className="sortb">
-          <input type="checkbox" checked={!p.flat} onChange={(e) => p.onFlat(!e.target.checked)} /> Groups
-        </label>
+        {p.has('sort') && (
+          <label className="sortb">
+            Sort:{' '}
+            <select value={p.sort} onChange={(e) => p.onSort(e.target.value as Sort)}>
+              {p.sorts.map(([k, name]) => (
+                <option key={k} value={k}>
+                  {name}
+                </option>
+              ))}
+            </select>
+            <span className="dim">▾</span>
+          </label>
+        )}
+        {p.has('groups') && (
+          <label className="sortb">
+            <input type="checkbox" checked={!p.flat} onChange={(e) => p.onFlat(!e.target.checked)} /> Groups
+          </label>
+        )}
         {p.tools}
       </div>
       <div id="rows" className="scroll">

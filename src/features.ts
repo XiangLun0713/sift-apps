@@ -1,9 +1,11 @@
 import { after } from './after';
 import { allowed } from './allowed';
 import { clash } from './clash';
+import { criticalCode } from './critical';
 import { day } from './day/TimeChoice';
 import { doors } from './doors';
 import type { Feature } from './feature';
+import { help } from './help';
 import { judgement } from './judgement';
 import { keyboard } from './keyboard';
 import { links, why } from './links/feature';
@@ -18,11 +20,15 @@ import { plans } from './plans';
 import { plugins } from './plugins';
 import { questions } from './questions/feature';
 import { readingAids } from './reading-aids/feature';
+import { report } from './report';
 import { service } from './service';
 import { spaces } from './spaces';
 import { stack } from './stack';
+// By its file, because on a Mac `./start` is also `Start.tsx`.
+import { start } from './start/index';
 import { terminal } from './terminal';
 import { themes } from './themes';
+import { update } from './update';
 
 /**
  * One line for each feature. A feature itself imports from `feature.ts`, never from here, or neither could load.
@@ -50,9 +56,14 @@ export const FEATURES: Feature[] = [
   spaces,
   doors,
   allowed,
+  start,
   pages,
   themes,
   news,
+  help,
+  report,
+  update,
+  criticalCode,
   readingAids,
   service,
 ];

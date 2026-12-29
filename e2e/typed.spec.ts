@@ -7,18 +7,20 @@ const chosen = (sift: Sift) => offers(sift).locator('[aria-selected=true] b');
 const errors = (sift: Sift) => sift.diff.getByRole('list', { name: 'Errors' }).getByRole('button');
 const status = (sift: Sift) => sift.diff.locator('.tfound output');
 const button = (sift: Sift, name: string) => sift.diff.getByRole('button', { name, exact: true });
-/** Puts the cursor after this text. */
+/** Puts the cursor after this text. The box may scroll to it, and that closes suggestions, so it waits until that is drawn. */
 const after = (sift: Sift, text: string) =>
-  box(sift).evaluate((e: HTMLTextAreaElement, t) => {
+  box(sift).evaluate(async (e: HTMLTextAreaElement, t) => {
     e.focus();
     const at = e.value.indexOf(t) + t.length;
     e.setSelectionRange(at, at);
+    for (const _ of [1, 2]) await new Promise(requestAnimationFrame);
   }, text);
 const cursor = (sift: Sift) => box(sift).evaluate((e: HTMLTextAreaElement) => e.value.slice(0, e.selectionStart));
 
 async function open(sift: Sift, code?: string) {
   await sift.open();
   await sift.settings('Plugins');
+  await sift.brief.getByRole('button', { name: /^Count files/ }).click();
   await expect(status(sift)).toHaveText('No errors');
   if (code !== undefined) await box(sift).fill(code);
 }
@@ -117,7 +119,7 @@ test('an error stands under its place, and a press on it goes there', async ({ s
   await sift.settings('Plugins');
   await expect(box(sift)).toHaveValue(/colour: 'red'/);
   await expect(status(sift)).toHaveText('2 errors');
-  await button(sift, 'Back to the example').click();
+  await button(sift, 'Start again').click();
   await expect(box(sift)).toHaveValue('(pr) => [{ big: pr.files.length }]');
 });
 
@@ -172,7 +174,7 @@ for (const held of [false, true])
     await expect(status(sift)).toHaveText('No errors');
     await sift.wait();
     await expect(box(sift)).toHaveValue('() => []');
-    await expect(button(sift, 'Back to the example')).toHaveCount(0);
+    await expect(button(sift, 'Start again')).toHaveCount(0);
     // What you wrote in the first is still there.
     await sift.brief.getByRole('button', { name: /^Count files/ }).click();
     await expect(box(sift)).toHaveValue(/pr\.title/);
@@ -187,7 +189,7 @@ test('a save that ends after you opened another plugin is kept, and leaves you w
   await sift.wait();
   await expect(sift.toast).toContainText('Count files copy is on');
   await expect(sift.brief.getByLabel('Turn on Count files copy')).toBeChecked();
-  await expect(other).toHaveAttribute('aria-pressed', 'true');
+  await expect(other).toHaveAttribute('aria-expanded', 'true');
   await expect(box(sift)).toHaveValue('() => []');
 });
 
@@ -283,11 +285,15 @@ test('one that you removed comes back as it was, with what you had not saved', a
   await expect(box(sift)).toHaveValue('() => [{ text: 2 }]');
 });
 
-test('the type checker starts with the page of plugins and is gone when you leave it', async ({ sift, page }) => {
+test('the type checker starts with the first code you open and is gone when you leave the page', async ({
+  sift,
+  page,
+}) => {
   await sift.open();
-  await sift.settings('Pet');
-  expect(page.workers()).toHaveLength(0);
   await sift.settings('Plugins');
+  await expect(sift.diff).toContainText('Press a plugin to see its code, or write your own.');
+  expect(page.workers()).toHaveLength(0);
+  await sift.brief.getByRole('button', { name: 'Write your own' }).click();
   await expect(status(sift)).toHaveText('No errors');
   expect(page.workers()).toHaveLength(1);
   await sift.settings('Pet');
@@ -302,6 +308,7 @@ test('the code box fits the page and lies letter on letter, at every text size',
     await page.reload();
     await expect(page.locator('#app')).toBeVisible();
     await sift.settings('Plugins');
+    if (size === 10) await sift.brief.getByRole('button', { name: 'Write your own' }).click();
     await expect(status(sift)).toHaveText('No errors');
     await box(sift).fill(
       `(pr) => [\n${"  { text: pr.title + 'a long line that does not fit in the box at all, whatever its size' },\n".repeat(30)}]`,

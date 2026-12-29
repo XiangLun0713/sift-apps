@@ -178,6 +178,11 @@ export function useStack(sift: Sift) {
     open: open && { ...open, whole },
     layers,
     change,
+    /** The files of one layer, once `change` is there. */
+    filesOf: (pr: RawPr) => {
+      const f = files[fileKey(pr)];
+      return typeof f === 'object' ? f.files : [];
+    },
     error: failed,
     /** Reads the stack of the PR you are on as one change. */
     readWhole: () => {

@@ -221,7 +221,7 @@ const SCENES: Record<string, (t: Tools) => Promise<Piece[]>> = {
       change: (w) => {
         w.pet.now = {
           ...{ look: first!, others: others.slice(0, 3), design: 'classic', theme, size: 13 },
-          ...{ stays: false, count: 0, says: 0, text: '', opens: false, everywhere: true, windows: false },
+          ...{ stays: false, tells: [], by: 0, says: 0, text: '', opens: false, everywhere: true, windows: false },
         };
       },
     });

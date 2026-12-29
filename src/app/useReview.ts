@@ -8,6 +8,7 @@ import { called, fileKey, type Pr } from '../model';
 import type { LayoutState } from '../panels/useLayout';
 import type { QuestionState } from '../questions/useQuestions';
 import { lessons } from '../review';
+import { reviewSent } from '../start/kept';
 import { type Draft, type Note, type Side, toReview, undecided, type Verdict, written } from '../talk';
 import { marksOf } from '../work';
 import type { Drafts } from './useDrafts';
@@ -122,6 +123,7 @@ export function useReview(
       send: () =>
         api.review(refOf(raw), toReview(d, raw.headRefOid, config.tags)).then(() => {
           removeDraft(key);
+          reviewSent();
           const marks = [...answered, ...marksOf(d)];
           if (marks.length) api.mark(refOf(raw), raw.headRefOid, marks).catch(say);
           void decided(raw, d.verdict);

@@ -1,10 +1,19 @@
-//! The pets that go out beside the first one. A pet is data only, and what the windows get is checked here once more.
+//! The pets that go out beside the first one, and what each of them tells. A pet is data only, and what the windows get
+//! is checked here once more.
 
 use serde::Deserialize;
 use serde_json::Value;
+use std::sync::LazyLock;
 
-/// Beside the first one.
-const MOST: usize = 3;
+/// How many can be out together. The interface reads the same file.
+pub fn most() -> usize {
+    static MOST: LazyLock<usize> = LazyLock::new(|| {
+        let file: Value = serde_json::from_str(include_str!("../../../src/pet/most.json"))
+            .expect("most.json is JSON");
+        file["pets"].as_u64().expect("most.json has a number") as usize
+    });
+    *MOST
+}
 /// Longer than the longest drawing.
 const LONGEST: usize = 500;
 
@@ -16,6 +25,7 @@ enum Look {
     Parts {
         id: u64,
         name: String,
+        style: Option<String>,
         body: String,
         mark: String,
         ears: String,
@@ -27,22 +37,63 @@ enum Look {
     Drawn {
         id: u64,
         name: String,
+        style: Option<String>,
         cells: String,
     },
 }
 
+/// What one pet has for you: numbers and words of Sift, and nothing about a PR.
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+#[allow(dead_code, reason = "read only to see that it is there")]
+struct Tells {
+    job: Job,
+    count: u32,
+    sign: Option<Sign>,
+}
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+#[allow(dead_code, reason = "read only to see that it is there")]
+struct Sign {
+    about: Job,
+    count: u32,
+    is: Is,
+}
+#[derive(Deserialize)]
+#[serde(rename_all = "lowercase")]
+enum Job {
+    All,
+    Reviews,
+    Own,
+    Clashes,
+    None,
+}
+#[derive(Deserialize)]
+#[serde(rename_all = "lowercase")]
+enum Is {
+    Plain,
+    Bad,
+    Good,
+}
+
 /// Refuses a pet that brings too many others, or something that is no pet.
 pub fn check(pet: &Value) -> Result<(), String> {
+    let wrong = || "These pets can't go out together".to_string();
+    if let Some(tells) = pet.get("tells") {
+        let each = Vec::<Tells>::deserialize(tells).map_err(|_| wrong())?;
+        if each.len() > most() {
+            return Err(wrong());
+        }
+    }
     let Some(others) = pet.get("others") else {
         return Ok(());
     };
-    let wrong = || "These pets can't go out together".to_string();
     let others = others.as_array().ok_or_else(wrong)?;
     let is_pet = |one: &Value| {
         let short = |v: &Value| v.as_str().is_none_or(|text| text.len() <= LONGEST);
         one.as_object().is_some_and(|o| o.values().all(short)) && Look::deserialize(one).is_ok()
     };
-    if others.len() > MOST || !others.iter().all(is_pet) {
+    if others.len() >= most() || !others.iter().all(is_pet) {
         return Err(wrong());
     }
     Ok(())
@@ -59,10 +110,33 @@ mod tests {
     }
 
     #[test]
-    fn at_most_three_go_along_and_only_pets() {
+    fn what_each_tells_is_numbers_and_no_more_of_them_than_pets() {
+        let one = json!({ "job": "own", "count": 2, "sign": { "about": "own", "count": 1, "is": "bad" } });
+        let none = json!({ "job": "none", "count": 0, "sign": null });
+        let fine = json!({ "tells": vec![one.clone(); most()] });
+        assert_eq!(check(&fine), Ok(()));
+        assert_eq!(check(&json!({ "tells": [none] })), Ok(()));
+        let mut title = one.clone();
+        title["title"] = "Tidy the docs".into();
+        for wrong in [
+            json!(vec![one.clone(); most() + 1]),
+            json!([title]),
+            json!([{ "job": "merge", "count": 0, "sign": null }]),
+            json!([{ "job": "own", "count": "2", "sign": null }]),
+            json!("own"),
+        ] {
+            assert!(check(&json!({ "tells": wrong })).is_err(), "{wrong}");
+        }
+    }
+
+    #[test]
+    fn only_so_many_go_along_and_only_pets() {
         let drawn = json!({ "id": 9, "name": "Bebek", "kind": "drawn", "cells": ".".repeat(432) });
+        let mut styled = cat();
+        styled["style"] = "clay".into();
         for fine in [
             json!({}),
+            json!({ "others": [styled] }),
             json!({ "others": [] }),
             json!({ "others": [cat(), cat(), drawn] }),
         ] {
@@ -73,7 +147,7 @@ mod tests {
         let mut long = cat();
         long["name"] = "k".repeat(LONGEST + 1).into();
         for wrong in [
-            json!([cat(), cat(), cat(), cat()]),
+            json!(vec![cat(); most()]),
             json!([more]),
             json!([long]),
             json!([{ "id": 1, "name": "Kopi" }]),

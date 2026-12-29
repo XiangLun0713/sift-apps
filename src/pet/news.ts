@@ -12,8 +12,10 @@ export type Kind = keyof typeof KINDS;
 export type Level = 'speak' | 'count' | 'ignore';
 export const LEVELS: Record<Level, string> = { speak: 'Speak', count: 'Count', ignore: 'Ignore' };
 
+/** What it is about, which says who of several pets tells it. */
+export type About = 'reviews' | 'own' | 'clashes';
 /** Numbers and names, never titles, because other people can see your screen. */
-export type News = { kind: Kind; key: string; text: string };
+export type News = { kind: Kind; about: About; key: string; text: string };
 /** How each PR stands, by its key. Two of the same words mean that there is nothing to say. */
 export type Standing = Record<string, string>;
 
@@ -24,13 +26,17 @@ const review = (i: Item, p: Pr) => {
   if (!ACTIVE.includes(group)) return 'nothing';
   return group === 'reply' || group === 'again' ? group : 'asked';
 };
-const REVIEW: Record<string, (p: Pr) => News> = {
+const REVIEW: Record<string, (p: Pr) => Omit<News, 'about'>> = {
   asked: (p) => ({ kind: 'review', key: p.key, text: `${p.author} needs your review of ${called(p.key)}.` }),
   again: (p) => ({ kind: 'review', key: p.key, text: `${called(p.key)} has changed since your review.` }),
   reply: (p) => ({ kind: 'review', key: p.key, text: `You have a reply on ${called(p.key)}.` }),
   team: (p) => ({ kind: 'other', key: p.key, text: `${p.author} asked your team to review ${called(p.key)}.` }),
 };
-const back = (p: Pr): News => ({ kind: 'review', key: p.key, text: `${called(p.key)} is back from its snooze.` });
+const back = (p: Pr): Omit<News, 'about'> => ({
+  kind: 'review',
+  key: p.key,
+  text: `${called(p.key)} is back from its snooze.`,
+});
 
 const lower = (s: string) => s.charAt(0).toLowerCase() + s.slice(1);
 /** Nothing to say while it only waits, or about one that you have just opened yourself. */
@@ -38,8 +44,8 @@ function own(p: Pr, was: string | undefined): News[] {
   const { group, step } = moveOf(p);
   if (group === 'wait' || (p.own && !was)) return [];
   const name = p.own ? `Your ${called(p.key)}` : called(p.key);
-  if (group === 'ready') return [{ kind: 'mine', key: p.key, text: `${name} is ready to merge.` }];
-  return [{ kind: group === 'you' ? 'mine' : 'other', key: p.key, text: `${name}: ${lower(step)}.` }];
+  if (group === 'ready') return [{ kind: 'mine', about: 'own', key: p.key, text: `${name} is ready to merge.` }];
+  return [{ kind: group === 'you' ? 'mine' : 'other', about: 'own', key: p.key, text: `${name}: ${lower(step)}.` }];
 }
 
 export const standing = (items: Item[], mine: Item[]): Standing => ({
@@ -61,10 +67,10 @@ export function newsOf(was: Standing, items: Item[], mine: Item[], quiet: (key: 
   const theirs = items
     .flatMap((i) => i.prs)
     .filter(changed)
-    .flatMap((p) => {
+    .flatMap((p): News[] => {
       const say = REVIEW[now[p.key]!];
       if (!say) return [];
-      return [was[p.key] === 'later' ? back(p) : say(p)];
+      return [{ ...(was[p.key] === 'later' ? back(p) : say(p)), about: 'reviews' }];
     });
   const yours = mine
     .flatMap((i) => i.prs)

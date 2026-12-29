@@ -35,8 +35,10 @@ export function useLanding(sift: Sift) {
     if (place.kind === 'remark') {
       const said = remarks.extras?.remarks.find((r) => r.id === place.id);
       // Those of bots have their own fold in the brief.
-      if (said?.bot || said?.hidden) layout.turn('brief');
-      else if (isThere(sift.shell.parts, notices, COMMENTS)) layout.show(COMMENTS);
+      if (said?.bot || said?.hidden) {
+        sift.shell.setFacts(true);
+        layout.turn('brief');
+      } else if (isThere(sift.shell.parts, notices, COMMENTS)) layout.show(COMMENTS);
       return remarks.goRemark(place.id);
     }
     if (place.kind === 'file') return go(place.path, place.line, place.side);
@@ -62,7 +64,10 @@ export function useLanding(sift: Sift) {
     if (!pr?.files) return;
     if (asked.current !== n) {
       asked.current = n;
-      if (spot.kind === 'commit') return pane.setCommitsOpen(true);
+      if (spot.kind === 'commit') {
+        sift.shell.setFacts(true);
+        return pane.setCommitsOpen(true);
+      }
       const paths = spot.kind === 'file' ? pr.files.map((f) => f.path) : [];
       api.linkPlace(refOf(pr.raw), spot, paths).then((place) => setFound({ n, place }), say);
       return;

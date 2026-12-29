@@ -13,10 +13,11 @@
 #bar.tight .right {
   flex: 0 1000 auto;
 }
-#bar.tight .right > :not(.sync) {
+#bar.tight .right > :not(.sync, .synced) {
   flex: none;
 }
-#bar.tight :is(#find, .sync) span {
+#bar.tight :is(#find, .sync) span,
+#bar.tight .synced {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;

@@ -58,7 +58,8 @@ export function choicesOf({ layout, notices }: Sift, id: string, name: string): 
   ];
 }
 
-const HIGH = 260;
+/** At least as high as the menu, which grows with the text. */
+const HIGH = 20;
 /** Beside the name of a panel: where it can go. */
 export function PanelMenu({ sift, id, name }: { sift: Sift; id: string; name: string }) {
   const [at, setAt] = useState<{ left: number; top?: number; bottom?: number } | null>(null);
@@ -88,7 +89,11 @@ export function PanelMenu({ sift, id, name }: { sift: Sift; id: string; name: st
     const r = button.current?.getBoundingClientRect();
     if (open || !r) return setAt(null);
     const left = Math.max(8, Math.min(r.right - 220, innerWidth - 228));
-    setAt(r.bottom + HIGH < innerHeight ? { left, top: r.bottom + 4 } : { left, bottom: innerHeight - r.top + 4 });
+    const high = HIGH * parseFloat(getComputedStyle(document.documentElement).fontSize);
+    if (r.bottom + high < innerHeight) setAt({ left, top: r.bottom + 4 });
+    else if (r.top > high) setAt({ left, bottom: innerHeight - r.top + 4 });
+    // Large text in a small window has room on neither side, so there it lies over the button.
+    else setAt({ left, top: Math.max(8, innerHeight - high) });
   };
   const press = (e: KeyboardEvent) => {
     if (!open || e.metaKey) return;

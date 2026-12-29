@@ -33,6 +33,7 @@ test('only these settings belong to a workspace, and none of them lets Sift do m
   expect(KEYS.toSorted()).toEqual([
     ...[
       'density',
+      'everything',
       'looks',
       'off',
       'only',

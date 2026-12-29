@@ -1,7 +1,9 @@
 /** A made-up GitHub for the screen tests. Never put real names, code or pull requests here. */
 import type {
   BranchLook,
+  Checked,
   Clash,
+  Crash,
   Door,
   Issue,
   Merged,
@@ -11,6 +13,7 @@ import type {
   Pushed,
   Score,
   Suggestion,
+  Updates,
   Weighed,
 } from '../src/api';
 import type { Question } from '../src/api/questions';
@@ -141,7 +144,9 @@ export const config: Config = {
   terminal: false,
   service: '',
   sync: { by: 'schedule', quick: START, week: weekOf(START), away: 15 },
+  hear: { on: false, asked: true, mentioned: true, failed: true },
   send: false,
+  stacks: false,
 };
 export const setup: SetupState = {
   gh: 'ready',
@@ -167,6 +172,7 @@ export const world = {
     syncing: false,
     synced_at: 1_767_600_000,
     later: null as Later | null,
+    deaf: false,
     version: '1.0.0',
     alerts: 'allowed',
     at_login: false,
@@ -189,6 +195,28 @@ export const world = {
     } as Here | null,
     /** Set by the made-up shell: what its last one writes by itself. */
     says: undefined as ((text: string) => void) | undefined,
+  },
+  /** `now` is what Sift knows. A look finds `finds`, unless it is offline. `came` is what the first start of another version gives. */
+  updates: {
+    now: {
+      version: '1.2',
+      by_itself: true,
+      beta: false,
+      has_beta: false,
+      looking: false,
+      loading: null,
+      ready: null,
+      before: null,
+      left: null,
+      problem: null,
+      looked_at: null,
+      next: null,
+      place: 'free',
+      folder: '/Applications',
+    } as Updates,
+    finds: null as string | null,
+    offline: null as string | null,
+    came: null as { version: string; newer: boolean } | null,
   },
   /** What there is to choose from. */
   repos: { repos: ['acme/web', 'globex/web', 'acme/secret', 'robin/notes'], more: false },
@@ -238,7 +266,15 @@ export const world = {
   suggestions: [] as Suggestion[],
   /** Pushed branches without a PR, and what every one of them holds. */
   branches: [] as Pushed[],
-  look: { commits: [], files: [], template: '' } as BranchLook,
+  look: { commits: [], files: [], template: '', behind: 0, straight: true } as BranchLook,
+  /** What stands between two places, as `commit into base`. The rest is `look`. */
+  looks: {} as Record<string, BranchLook>,
+  /** Names of branches that are there already. */
+  taken: [] as string[],
+  /** The number of the PR that was opened last as a layer. */
+  opened: 30,
+  /** Whether GitHub has stacks of its own. */
+  stacks: false,
   permissions: [] as Permission[],
   scars: { back: [] as unknown[], looked: 0, waiting: 2 },
   /** An hour that is off. */
@@ -262,7 +298,24 @@ export const world = {
     /** What Rust says in the moment of sending, when it refuses. */
     refuses: null as string | null,
   },
+  /** What Sift needs, as it is on this Mac. */
+  found: {
+    macos: '26.1',
+    processor: 'aarch64',
+    gh: '2.108.0',
+    git: '2.50.1',
+    claude: '2.1.50',
+    remembers: true,
+    free: 120e9,
+  } as Checked,
+  /** What went wrong in Sift. Null while reports are off. */
+  crashes: null as Crash[] | null,
   answers: {} as Record<string, unknown>,
+  /** Which model does which kind of work. */
+  does: [
+    ...['Read', 'Find', 'Describe'].map((work) => [work, 'sonnet']),
+    ...['Check', 'Question', 'Draft', 'Verify', 'Word', 'Learn', 'Weigh'].map((work) => [work, 'opus']),
+  ],
   /** Commands that fail, with what they say. */
   fails: {} as Record<string, string>,
   /** Commands that take a while, in milliseconds of the fake clock. */

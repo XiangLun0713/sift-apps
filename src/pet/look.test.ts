@@ -1,6 +1,7 @@
 import { expect, test } from 'bun:test';
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
+import { STYLE_IDS } from './design';
 import { cleanKept, cleanLook, DUCK, PART_IDS, PARTS, type Pet, STARTERS } from './look';
 import { fromOldPets, OLD_STARTERS } from './old';
 import { PetArt } from './PetArt';
@@ -95,10 +96,15 @@ test.each(CARRIED)('pets from before: %s', (_name, old, oldId, own, id) => {
   expect(old).toEqual(before);
 });
 
-test.each(['classic', 'new'] as const)('%s: every part can be drawn, and each drawn leg moves by itself', (design) => {
-  const draw = (look: unknown) => renderToStaticMarkup(createElement(PetArt, { look: cleanLook(look)!, design }));
-  for (const part of PART_IDS)
-    for (const which of Object.keys(PARTS[part])) expect(draw({ ...KOPI, [part]: which })).toContain('<svg');
-  expect(draw({ name: 'Duck', kind: 'drawn', cells: DUCK }).match(/class="(c-)?leg/g)).toHaveLength(2);
-  expect(draw({ name: 'Nothing', kind: 'drawn', cells: '.'.repeat(DUCK.length) })).not.toContain('<path fill');
+test.each(STYLE_IDS)('%s: every choice looks like itself, and each drawn leg moves by itself', (style) => {
+  const draw = (look: unknown) => renderToStaticMarkup(createElement(PetArt, { look: cleanLook(look)!, style }));
+  for (const part of PART_IDS) {
+    const all = Object.keys(PARTS[part]).map((which) => draw({ ...KOPI, [part]: which }));
+    expect(new Set(all).size, part).toBe(all.length);
+    for (const one of all) expect(one).not.toMatch(/NaN|undefined/);
+  }
+  expect(draw({ name: 'Duck', kind: 'drawn', cells: DUCK }).match(/class="(c-|px-)?leg/g)).toHaveLength(2);
+  // What floats above it is there in any case.
+  const [nothing] = draw({ name: 'Nothing', kind: 'drawn', cells: '.'.repeat(DUCK.length) }).split(/above|c-zz/);
+  expect(nothing).not.toMatch(/ d="M/);
 });

@@ -3,16 +3,16 @@
 use crate::{
     after, alerts, allowed,
     app::{Shared, config, log, may_read, update},
-    clash,
+    changes, clash,
     claude::Reader,
     config::{Config, Reading},
-    find, github, notify, repos, scars,
+    find, github, hear, notify, repos, scars,
     store::Store,
 };
 use serde_json::Value;
 use std::{
     sync::{
-        Condvar, Mutex,
+        Condvar, Mutex, MutexGuard,
         atomic::{AtomicBool, Ordering::SeqCst},
     },
     thread,
@@ -37,7 +37,7 @@ static SEEN: AtomicBool = AtomicBool::new(false);
 static BACK: AtomicBool = AtomicBool::new(false);
 static NUDGED: (Mutex<bool>, Condvar) = (Mutex::new(false), Condvar::new());
 
-fn seconds() -> u64 {
+pub fn seconds() -> u64 {
     SystemTime::now()
         .duration_since(UNIX_EPOCH)
         .map_or(0, |d| d.as_secs())
@@ -54,6 +54,11 @@ fn times(app: &AppHandle) -> Times {
 /// An hour that is off: no alert, and Claude reads nothing by itself. Both follow with the next check of an hour that is on.
 pub fn quiet(app: &AppHandle) -> bool {
     times(app).quiet(seconds(), mac::zone())
+}
+
+/// Whether Sift asks nothing by itself now, because of the hour or because its window is out of sight.
+pub fn rests(app: &AppHandle) -> bool {
+    times(app).rests(seconds(), SEEN.load(SeqCst), mac::zone())
 }
 
 /// The next check, when it is not simply a few minutes away.
@@ -90,7 +95,7 @@ fn wait() {
 }
 
 /// Tells you which of your own PRs need you. The log keeps the reason, never what was said.
-fn alert(app: &AppHandle) {
+pub fn alert(app: &AppHandle) {
     match config(app).and_then(|c| alerts::check(&app.state::<Store>(), &c)) {
         Ok(alerts) => {
             for a in alerts {
@@ -111,11 +116,16 @@ fn done(app: &AppHandle, problem: Option<String>) {
     update(app, |s| (s.problem, s.syncing) = (problem, false));
 }
 
+/// Whoever writes the queue holds this, so that nobody puts an older one back.
+pub fn turn() -> MutexGuard<'static, ()> {
+    static TURN: Mutex<()> = Mutex::new(());
+    TURN.lock().unwrap_or_else(|e| e.into_inner())
+}
+
 /// Checks now, whatever the hour.
 pub fn poll(app: &AppHandle) {
     // One at a time. A second one still runs, because it may follow something you just sent.
-    static TURN: Mutex<()> = Mutex::new(());
-    let _turn = TURN.lock().unwrap_or_else(|e| e.into_inner());
+    let _turn = turn();
     let config = match config(app) {
         // Without a scope the search would cover all of GitHub.
         Ok(c) if c.scopes().is_empty() => return done(app, None),
@@ -126,6 +136,7 @@ pub fn poll(app: &AppHandle) {
     let _ = app.emit("status", ());
     let started = Instant::now();
     limit::forget();
+    let before = app.state::<Store>().get("queue");
     let found = github::sync(&app.state::<Store>(), &config, seconds());
     log(
         app,
@@ -148,6 +159,18 @@ pub fn poll(app: &AppHandle) {
         limit::over();
     }
     done(app, found.err());
+    if let Some(now) = &queue {
+        let noted = changes::note(
+            &app.state::<Store>(),
+            &config,
+            before.as_deref(),
+            now,
+            changes::ask,
+        );
+        if let Err(e) = noted {
+            log(app, &format!("changes not all noted: {e}"));
+        }
+    }
     let quiet = quiet(app);
     if reached && !quiet {
         alert(app);
@@ -267,6 +290,7 @@ pub fn start(app: AppHandle) {
             if back || next.is_some_and(|due| due <= now) {
                 poll(&app);
             }
+            hear::listen(&app);
             // An hour, a zone or a setting can change it without a check.
             let later = later(&app);
             if later != told {

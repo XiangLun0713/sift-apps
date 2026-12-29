@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import type { Sift } from '../app/useSift';
 import { pageOf } from '../shell/slots';
 import { idOf } from './item';
@@ -6,8 +7,9 @@ import { setView, useOrigin } from './store';
 
 export const PAGE = pageOf('market', 'market');
 
+type ToProps = { sift: Pick<Sift, 'moves'>; kind: Kind; children?: ReactNode };
 /** Goes from the page where you have things of one kind to those that others made. */
-export const ToMarket = ({ sift, kind }: { sift: Pick<Sift, 'moves'>; kind: Kind }) => (
+export const ToMarket = ({ sift, kind, children }: ToProps) => (
   <button
     type="button"
     className="btn sm"
@@ -16,7 +18,7 @@ export const ToMarket = ({ sift, kind }: { sift: Pick<Sift, 'moves'>; kind: Kind
       sift.moves.openPage(PAGE);
     }}
   >
-    Browse {aboutKind(kind).name.toLowerCase()} by others
+    {children ?? `Browse ${aboutKind(kind).name.toLowerCase()} by others`}
   </button>
 );
 

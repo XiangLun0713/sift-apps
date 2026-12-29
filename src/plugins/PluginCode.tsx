@@ -25,17 +25,23 @@ function stands(saved: Plugin | undefined, changed: boolean): string {
 
 /** The code of the plugin you are writing. Each has a box of its own, so nothing that ends late lands in another. */
 export function PluginCode({ plugins }: { plugins: Plugins }) {
+  if (!plugins.box.at) return <p className="mid mnone">Press a plugin to see its code, or write your own.</p>;
+  return <OpenCode plugins={plugins} />;
+}
+
+/** Holds the type checker, which is large, so it starts with the first code you open. */
+function OpenCode({ plugins }: { plugins: Plugins }) {
   const typed = useTyped();
   return <OneCode key={plugins.box.turn} plugins={plugins} typed={typed} />;
 }
 
 function OneCode({ plugins, typed }: { plugins: Plugins; typed: Typed }) {
   const { ask, broken } = typed;
-  const { box, save, remove } = plugins;
+  const { box, save } = plugins;
   const { writing, start, lastSaid, setSaid, saved } = box;
   const { name, was } = writing;
   const { text: source, write, flush } = useText(writing.source, (text) => box.write({ source: text }));
-  /** Whether the box holds something else than the file or the example. */
+  /** Whether the box holds something else than the file or the template. */
   const changed = !!start && (start.source !== source || start.name !== name);
   useCheck(typed, source, setSaid);
   const area = useRef<Box>(null);
@@ -115,12 +121,7 @@ function OneCode({ plugins, typed }: { plugins: Plugins; typed: Typed }) {
           <span className="sp" />
           {changed && (
             <button type="button" className="btn bare" onClick={startAgain}>
-              {was === null ? 'Back to the example' : 'Back to the saved one'}
-            </button>
-          )}
-          {was !== null && (
-            <button type="button" className="btn bare" onClick={() => void remove(name)}>
-              Remove
+              {was === null ? 'Start again' : 'Back to the saved one'}
             </button>
           )}
           <button type="submit" className="btn main" disabled={!can}>

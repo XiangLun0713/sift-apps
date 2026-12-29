@@ -1,8 +1,14 @@
 import { feature } from '../feature';
 import { Appearance } from './Appearance';
+import { beside } from './Beside';
 import { Claude } from './Claude';
 import { Comments } from './Comments';
 import { Risk } from './Risk';
+import { Asked } from './shows/Asked';
+import { Day } from './shows/Day';
+import { Posted } from './shows/Posted';
+import { Rated } from './shows/Rated';
+import { SmallSift } from './shows/SmallSift';
 import { Sync } from './Sync';
 
 /** The settings that belong to no other feature. A feature with settings of its own brings its own page. */
@@ -23,7 +29,11 @@ export const pages = feature({
         ['Code size', 'font larger smaller'],
         ['Keep descriptions open'],
       ],
-      brief: () => <Appearance sift={sift} />,
+      ...beside(
+        sift,
+        () => <Appearance sift={sift} />,
+        () => <SmallSift look={sift.look} />,
+      ),
     },
     {
       id: 'sync',
@@ -35,17 +45,30 @@ export const pages = feature({
         ['Sync with GitHub', 'refresh minutes'],
         ['When Sift checks GitHub', 'hours timetable schedule weekdays quiet night every off manual come back'],
         ['Out of sight', 'background covered closed'],
+        ['Hear sooner from GitHub', 'notifications news signal at once asked mentioned checks failed'],
+        ['Outlook rule', 'email inbox folder mailbox'],
         ['Alerts for your own PRs', 'notifications test'],
       ],
-      brief: () => <Sync sift={sift} />,
+      ...beside(
+        sift,
+        () => <Sync sift={sift} />,
+        () => <Day times={sift.chosen.sync} now={sift.queue.now} />,
+      ),
     },
     {
       id: 'risk',
       name: 'Risk',
       group: 'Work',
       at: 3,
-      finds: [['What makes a change high risk', 'rules paths']],
-      brief: () => <Risk sift={sift} />,
+      finds: [
+        ['What makes a change high risk', 'rules paths'],
+        ['Show critical code first', 'trial important lines fold moved'],
+      ],
+      ...beside(
+        sift,
+        () => <Risk sift={sift} />,
+        () => <Rated sift={sift} />,
+      ),
     },
     {
       id: 'comments',
@@ -57,7 +80,11 @@ export const pages = feature({
         ['Your writing style', 'tone voice'],
         ['Learn from your past comments', 'copy tone'],
       ],
-      brief: () => <Comments sift={sift} />,
+      ...beside(
+        sift,
+        () => <Comments sift={sift} />,
+        () => <Posted tags={sift.chosen.tags} />,
+      ),
     },
     {
       id: 'claude',
@@ -71,7 +98,11 @@ export const pages = feature({
         ['Folder with your checkouts', 'code path'],
         ['Your own service', 'ai bot account reviews'],
       ],
-      brief: () => <Claude sift={sift} />,
+      ...beside(
+        sift,
+        () => <Claude sift={sift} />,
+        () => <Asked config={sift.chosen} />,
+      ),
     },
   ],
 });

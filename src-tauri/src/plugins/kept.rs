@@ -293,3 +293,7 @@ pub fn all(
 #[cfg(test)]
 #[path = "kept_tests.rs"]
 mod tests;
+
+#[cfg(test)]
+#[path = "packages_tests.rs"]
+mod packages;

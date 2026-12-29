@@ -1,3 +1,4 @@
+import type { Hear } from './hear/hear';
 import { type RiskRules, RULES } from './risk';
 import type { Times } from './times/times';
 
@@ -21,8 +22,12 @@ export type Config = {
   service: string;
   /** When Sift checks GitHub by itself. */
   sync: Times;
+  /** Whether GitHub's own notifications tell Sift what to look at in between, and which of them alert you. */
+  hear: Hear;
   /** Whether you may send things of your own in to the marketplace, where everyone can read them. */
   send: boolean;
+  /** Whether Sift may join PRs into one stack on GitHub. Off until that was tried on a real repository. */
+  stacks: boolean;
 };
 export type Tool = 'ready' | 'missing' | 'out';
 /** `owners` holds your organisations first, then your own account. */

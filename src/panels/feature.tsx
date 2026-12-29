@@ -30,6 +30,7 @@ export const panels = feature({
     return [
       {
         name: 'Layout',
+        tool: 'layout',
         group: 'panel',
         key: 'layouts',
         note: `${layout.title}${layout.changed(chosen) ? ', changed' : ''}`,

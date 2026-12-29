@@ -3,7 +3,11 @@ import { useEffect, useRef } from 'react';
 import { api, type PetAsk, type PetNow } from '../api';
 
 /** Keeps the pet on the desktop as it is here, and answers what you ask it there. Null while it is not out. */
-export function useDesk(now: PetNow | null, answers: Record<PetAsk, () => void>, onFail: (why: string) => void) {
+export function useDesk(
+  now: PetNow | null,
+  answers: Record<PetAsk, (who: number) => void>,
+  onFail: (why: string) => void,
+) {
   const latest = useRef({ answers, onFail });
   latest.current = { answers, onFail };
   /** Without a pet outside there is nothing to call back. */
@@ -20,9 +24,10 @@ export function useDesk(now: PetNow | null, answers: Record<PetAsk, () => void>,
   }, [told]);
   useEffect(() => {
     // A question that was on its way when it came home is not answered.
-    const off = listen<PetAsk>('ask-pet', (e) => {
+    const off = listen<{ ask: PetAsk; who: number }>('ask-pet', (e) => {
       const { answers: all } = latest.current;
-      if (out.current && Object.hasOwn(all, e.payload)) all[e.payload]();
+      const { ask, who } = e.payload;
+      if (out.current && Object.hasOwn(all, ask)) all[ask](who);
     });
     return () => void off.then((f) => f());
   }, []);

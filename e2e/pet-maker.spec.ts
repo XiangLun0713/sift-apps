@@ -199,18 +199,18 @@ test('the designer fits at every text size', async ({ sift, page }) => {
   }
 });
 
-test('with the new design the desktop is told, and every pose can be tried', async ({ sift }) => {
+test('in another style the desktop is told, and every pose can be tried', async ({ sift }) => {
   await sift.open();
   await openPage(sift);
   await expect(button(sift, 'Stroke')).toHaveCount(0);
-  await sift.brief.getByLabel('New design').check();
+  await sift.brief.getByRole('button', { name: 'Flat' }).click();
   await button(sift, 'Stroke').click();
   await expect(maker(sift).locator('[data-does]')).toHaveAttribute('data-does', 'happy');
   await sift.brief.getByLabel('Show the pet').check();
   await sift.brief.getByLabel('On the desktop').check();
   const design = async () => ((await sift.calls('set_pet')).at(-1)?.pet as PetNow | undefined)?.design;
   await expect.poll(design).toBe('new');
-  await sift.brief.getByLabel('New design').uncheck();
+  await sift.brief.getByRole('button', { name: 'Classic' }).click();
   await expect.poll(design).toBe('classic');
   await expect(maker(sift).locator('[data-does]')).toHaveAttribute('data-does', 'walk');
 });

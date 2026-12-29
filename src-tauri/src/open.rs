@@ -17,6 +17,7 @@ use tauri::{AppHandle, State};
 
 mod look;
 mod pushed;
+pub mod stack;
 mod words;
 
 feature![
@@ -52,6 +53,14 @@ fn is_branch(name: &str) -> bool {
 }
 
 impl Branch {
+    /// Another branch of the same repository.
+    fn named(&self, branch: &str) -> Self {
+        Self {
+            branch: branch.into(),
+            ..self.clone()
+        }
+    }
+
     fn pr(&self, number: u64) -> PrRef {
         PrRef {
             owner: self.owner.clone(),

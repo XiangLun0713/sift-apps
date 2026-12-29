@@ -1,5 +1,6 @@
 import { expect, test } from 'bun:test';
-import { fromCode, toCode } from './code';
+import { fromCode, toCode, whyNot } from './code';
+import { STYLE_IDS } from './design';
 import { STARTERS } from './look';
 
 const looks = STARTERS.map(({ id: _, ...look }) => look);
@@ -34,4 +35,23 @@ test('anything that is not the code of a pet is refused', () => {
     `pet1-${'A'.repeat(3000)}`,
   ])
     expect(fromCode(wrong)).toBeNull();
+});
+
+test('each style comes along in the code, and an older Sift can read all that it could draw', () => {
+  for (const style of STYLE_IDS)
+    for (const look of looks) {
+      const code = toCode({ ...look, style });
+      expect(fromCode(code)).toEqual({ ...look, style });
+      // Sift 1.1 takes nothing but this start, and leaves out what it does not know.
+      expect(code.startsWith('pet1-')).toBe(style === 'classic' || style === 'new');
+    }
+  expect(toCode(looks[0]!)).toStartWith('pet1-');
+});
+
+test('a pet from a newer Sift says so, and one in an unknown style is refused', () => {
+  expect(whyNot(' pet3-e30=')).toBe('This pet comes from a newer Sift. Update Sift, and then add it.');
+  for (const wrong of ['hello', 'pet1-x', 'pet2-x'])
+    expect(whyNot(wrong)).toStartWith('That is not the code of a pet.');
+  const { name: n, ...rest } = looks[0]!;
+  expect(fromCode(coded({ n, ...rest, style: 'oil' }).replace('pet1', 'pet2'))).toBeNull();
 });

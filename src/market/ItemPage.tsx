@@ -54,6 +54,33 @@ function Adding({ item, own }: { item: Item; own: MarketState }) {
   );
 }
 
+/** One you changed asks first, because the marketplace has only what its owner sent in. */
+function Removing({ item, own, changed }: { item: Item; own: MarketState; changed: boolean }) {
+  const [asks, setAsks] = useState(false);
+  const remove = () => void own.remove(item);
+  return (
+    <>
+      <button
+        type="button"
+        className="btn sm"
+        aria-expanded={changed ? asks : undefined}
+        disabled={own.busy !== null}
+        onClick={changed ? () => setAsks(!asks) : remove}
+      >
+        Remove
+      </button>
+      {changed && asks && (
+        <div className="msure">
+          <span className="mid">You changed yours. The marketplace has only the one without your changes.</span>
+          <button type="button" className="btn sm" disabled={own.busy !== null} onClick={remove}>
+            Remove it with my changes
+          </button>
+        </div>
+      )}
+    </>
+  );
+}
+
 function Yours({ item, own }: { item: Item; own: MarketState }) {
   const now = standing(item);
   if (!now) return <Adding item={item} own={own} />;
@@ -64,6 +91,7 @@ function Yours({ item, own }: { item: Item; own: MarketState }) {
         <button type="button" className="btn sm" onClick={() => shelfOf(item.kind)?.go()}>
           {WHERE[item.kind]}
         </button>
+        <Removing item={item} own={own} changed={now.changed} />
       </div>
     );
   return (
@@ -75,6 +103,7 @@ function Yours({ item, own }: { item: Item; own: MarketState }) {
         <button type="button" className="btn main" disabled={own.busy !== null} onClick={() => void own.renew(item)}>
           Take the newer one
         </button>
+        <Removing item={item} own={own} changed={now.changed} />
       </div>
     </section>
   );

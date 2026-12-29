@@ -1,5 +1,6 @@
 import { expect, test } from 'bun:test';
-import { cleanAlong, company } from './company';
+import { fromCode, toCode } from '../spaces/code';
+import { cleanAlong, company, inWords, MOST_PETS } from './company';
 import { floorOf, freeOn, isFree, ledgesOf, PET, type Win } from './ground';
 import { STARTERS } from './look';
 import { Turns } from './turns';
@@ -210,4 +211,16 @@ test('on the desktop every look is checked again, and the same pet twice keeps t
   expect(names(kopi, [{ name: '<b>', kind: 'parts' }, bolt])).toEqual(['1-1 Kopi', '3-1 Bolt']);
   expect(names(null, 'x')).toEqual(['0-1 Kopi']);
   expect(names(kopi, [kopi, kopi, kopi, kopi])).toHaveLength(4);
+});
+
+test('how many can be out is one number, which Rust and workspaces read too', async () => {
+  const most = await Bun.file(`${import.meta.dir}/most.json`).json();
+  expect(MOST_PETS).toBe(most.pets);
+  expect(await Bun.file(`${import.meta.dir}/../../src-tauri/src/pet/others.rs`).text()).toContain(
+    'include_str!("../../../src/pet/most.json")',
+  );
+  const looks = Array.from({ length: MOST_PETS + 1 }, () => STARTERS[0]!);
+  const shared = fromCode(toCode({ name: 'Zoo', pets: { shown: true, out: true, looks } }));
+  expect(shared?.pets?.looks).toHaveLength(MOST_PETS);
+  expect(inWords(MOST_PETS)).toBe('four');
 });
