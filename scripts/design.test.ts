@@ -21,6 +21,7 @@ const textIn = async (folder: string) => {
 };
 
 test('nothing of the book is in the app', async () => {
+  // A Mac that scans new files opens a large one slowly the first time, and 5 seconds were too few.
   const words = ['Sift design book', 'data-is', 'Refuse old refunds', 'ninety days', 'frame.html'];
   const [made, app] = await Promise.all([textIn(book), textIn(sift)]);
   // The words are looked for in the book too, or a new wording would make this test see nothing.
@@ -28,7 +29,7 @@ test('nothing of the book is in the app', async () => {
     expect(made).toContain(w);
     expect(app).not.toContain(w);
   }
-});
+}, 30_000);
 test('each page of the book opens without a server, because it asks for no other file', async () => {
   const pages = await Array.fromAsync(new Bun.Glob('*').scan(book));
   expect(pages.sort()).toEqual(['frame.html', 'index.html']);
