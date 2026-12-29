@@ -2,6 +2,7 @@ import { type KeyboardEvent, type PointerEvent, useEffect, useLayoutEffect, useR
 import { createPortal } from 'react-dom';
 import { keyLabel } from '../keys';
 import { PetBody } from './PetBody';
+import { Sky } from './Sky';
 import type { PetState, Place } from './usePet';
 
 const COLUMNS = { list: 'list', brief: 'mid', code: 'code' } as const;
@@ -146,16 +147,18 @@ export function PetWindow({ own }: { own: PetState }) {
         </button>
       </div>
       <div className="petroom">
-        <PetBody
-          look={pet}
-          style={own.pets.styleOf(pet)}
-          stays={own.stays}
-          job={tells?.job}
-          sign={tells?.sign}
-          count={tells?.count ?? 0}
-          says={own.says}
-          onPress={tells?.job === 'none' ? undefined : () => own.askOne(0)}
-        />
+        <Sky on={own.weather} now={own.time}>
+          <PetBody
+            look={pet}
+            style={own.pets.styleOf(pet)}
+            stays={own.stays}
+            job={tells?.job}
+            sign={tells?.sign}
+            count={tells?.count ?? 0}
+            says={own.says}
+            onPress={tells?.job === 'none' ? undefined : () => own.askOne(0)}
+          />
+        </Sky>
       </div>
       <Talk own={own} />
       <div className="petasks">
