@@ -89,6 +89,9 @@ export function PetPage({ sift, own }: { sift: Sift; own: PetState }) {
             <Pick value={own.levels[kind]} names={LEVELS} onPick={(level) => own.setLevel(kind, level)} />
           </Row>
         ))}
+        <Row name="Sound" note="A soft one when it speaks. What it only counts is silent">
+          <Switch name="Sound" on={own.sound} onChange={own.setSound} />
+        </Row>
       </div>
       <button type="button" className="btn sm" disabled={!own.shown} onClick={own.tryNews}>
         Try some news

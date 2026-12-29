@@ -7,6 +7,7 @@ import { called, type Pr } from '../model';
 import { useSetting } from '../settings';
 import { pageOf } from '../shell/slots';
 import { type Kind, type Level, type News, newsOf, type Standing, standing } from './news';
+import { chime } from './sound';
 import { useDesk } from './useDesk';
 import { useMarketed } from './useMarketed';
 import { usePets } from './usePets';
@@ -31,6 +32,7 @@ export function usePet({ queue, own, moves, look }: Sift) {
   const [out, setOut] = useSetting('pet.out', false);
   const [everywhere, setEverywhere] = useSetting('pet.everywhere', true);
   const [windows, setWindows] = useSetting('pet.windows', true);
+  const [sound, setSound] = useSetting('pet.sound', true);
   const [levels, setLevels] = useSetting<Record<Kind, Level>>('pet.levels', {
     review: 'speak',
     mine: 'speak',
@@ -48,6 +50,12 @@ export function usePet({ queue, own, moves, look }: Sift) {
     setSaid(s);
     setSays((n) => n + 1);
   }, []);
+
+  /** It speaks up by itself. What you ask it is answered without a sound. */
+  const tell = (s: Said) => {
+    say(s);
+    if (sound) chime();
+  };
 
   const everyPr = useMemo(() => [...items, ...mine].flatMap((i) => i.prs), [items, mine]);
   const refTo = (key: string) => {
@@ -72,7 +80,7 @@ export function usePet({ queue, own, moves, look }: Sift) {
     const [first] = news.filter((n) => levels[n.kind] === 'speak');
     const rest = news.filter((n) => n !== first);
     if (rest.length) setCounted((o) => [...rest, ...o.filter((x) => !news.some((n) => n.key === x.key))]);
-    if (first) say({ text: first.text, key: first.key, pr: refTo(first.key) });
+    if (first) tell({ text: first.text, key: first.key, pr: refTo(first.key) });
     // eslint-disable-next-line react-hooks/exhaustive-deps -- the same
   }, [items, mine, shown, loaded]);
 
@@ -160,6 +168,8 @@ export function usePet({ queue, own, moves, look }: Sift) {
     setWindows,
     stays,
     setStays,
+    sound,
+    setSound,
     levels,
     setLevel: (kind: Kind, level: Level) => setLevels((o) => ({ ...o, [kind]: level })),
     pets,
@@ -172,7 +182,7 @@ export function usePet({ queue, own, moves, look }: Sift) {
     askFirst,
     askNews,
     askApprove: () => say({ text: 'No. That one is always yours.' }),
-    tryNews: () => say({ text: 'kim needs your review of demo #7. This one is made up.' }),
+    tryNews: () => tell({ text: 'kim needs your review of demo #7. This one is made up.' }),
     open,
   };
 }

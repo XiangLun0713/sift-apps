@@ -52,6 +52,7 @@ export const pet = feature<PetState>({
         ['Where it shows', 'pet screen'],
         ['Its window', 'pet place'],
         ['Movement', 'pet walks stays'],
+        ['Sound', 'pet noise mute quiet'],
         ['More pets', 'pet bring another several'],
       ],
       brief: () => <PetPage sift={sift} own={own} />,
