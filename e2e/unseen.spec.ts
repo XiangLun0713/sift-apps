@@ -15,15 +15,20 @@ const holds = (w: World, n: number, files: ChangedFile[]) => {
 };
 const long = () => [file('src/auth/token.ts', many(200, 'token'))];
 
-test('on a high risk the first press only shows what you have not seen, however long you hold it', async ({ sift }) => {
+test('on a high risk the first press only shows what you have not seen, however long you hold it', async ({
+  sift,
+  page,
+}) => {
   await sift.start((w) => holds(w, 13, long()));
   await sift.pick('Change sign-in');
   await expect(approve(sift)).toContainText(/\d+ unread/);
   await expect(row(sift, 'token100')).not.toBeInViewport();
   const top = () => sift.diff.evaluate((e) => e.scrollTop);
   const before = await top();
-  await sift.hold('a', 2_900);
+  await page.keyboard.down('a');
   await expect(sift.toast).toContainText(/You have not seen \d+ lines, and here is the next. Hold A to approve/);
+  await page.clock.runFor(3_100);
+  await page.keyboard.up('a');
   await expect.poll(top).toBeGreaterThan(before);
   expect(await sent(sift)).toEqual([]);
   // You were told, so it is yours to decide. What you skip still takes longer than a hold without it.
@@ -38,9 +43,10 @@ test('what it shows first is the code with the most to read, not a document', as
   await sift.start((w) => holds(w, 13, [doc, file('src/auth/token.ts', many(200, 'token'))]));
   await sift.pick('Change sign-in');
   await expect(approve(sift)).toContainText(/\d+ unread/);
+  await expect(row(sift, 'token50')).not.toBeInViewport();
   await sift.press('a');
   await expect(sift.toast).toContainText('You have not seen');
-  await expect(sift.diff.locator('.l2', { hasText: /token\d+ / }).first()).toBeInViewport();
+  await expect(row(sift, 'token50')).toBeInViewport();
   await expect(row(sift, 'word0')).not.toBeInViewport();
 });
 
@@ -192,14 +198,17 @@ test('lines that the author took out after your review count until you have seen
   expect(await sent(sift)).toEqual([]);
 });
 
-test('with the critical code first, a high risk opens what is closed before it can be held', async ({ sift }) => {
-  await sift.page.addInitScript(() => localStorage.setItem('sift.critical', 'true'));
+test('with the critical code first, a high risk opens what is closed before it can be held', async ({ sift, page }) => {
+  await page.addInitScript(() => localStorage.setItem('sift.critical', 'true'));
   const names = Array.from({ length: 200 }, (_, n) => `const row${n} = names;`);
   await sift.start((w) => holds(w, 13, [file('src/auth/token.ts', many(3, 'token')), file('src/table.ts', names)]));
   await sift.pick('Change sign-in');
   await expect(approve(sift)).toContainText('200 lines not opened');
-  await sift.hold('a', 2_900);
+  // It is said at the press, and gone again before a hold that is long enough to approve would end.
+  await page.keyboard.down('a');
   await expect(sift.toast).toContainText('Here are the 200 lines you had not opened.');
+  await page.clock.runFor(3_100);
+  await page.keyboard.up('a');
   expect(await sent(sift)).toEqual([]);
   await sift.hold('a', 3_100);
   await expect.poll(() => sent(sift)).toEqual([13]);
