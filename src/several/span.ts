@@ -28,7 +28,8 @@ export function codeOn(patch: string, { start, line }: Span): string | null {
   const all = partWith(patch, 'RIGHT', line).filter((l) => l.new >= first && l.new <= line);
   return all.length === line - first + 1 ? all.map((l) => l.text).join('\n') : null;
 }
-export const sayLines = ({ start, line }: Span) => (start ? `lines ${start} to ${line}` : `line ${line}`);
+export const sayLines = ({ start, line }: Span) =>
+  !line ? 'whole file' : start ? `lines ${start} to ${line}` : `line ${line}`;
 
 const BLOCK = /^ {0,3}(`{3,}|~{3,})\s*suggestion\s*$/m;
 export const suggests = (text: string) => BLOCK.test(text);

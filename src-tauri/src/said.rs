@@ -189,7 +189,7 @@ mod tests {
             "reviewRequests",
             "latestReviews",
             "statusCheckRollup{state}",
-            "reviewThreads(first:60){nodes{id isResolved path line}}",
+            "reviewThreads(first:60){nodes{id isResolved path line subjectType}}",
         ] {
             assert!(list.contains(needed), "{needed}");
         }

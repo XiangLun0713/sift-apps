@@ -36,11 +36,20 @@ impl LineComment {
     }
 }
 
+/// A comment on a whole file.
+#[derive(Deserialize)]
+pub struct FileComment {
+    path: String,
+    body: String,
+}
+
 #[derive(Deserialize)]
 pub struct Review {
     event: String,
     body: String,
     comments: Vec<LineComment>,
+    #[serde(default)]
+    files: Vec<FileComment>,
     /// The commit that was on screen, so a push in between cannot be approved unseen.
     commit: String,
 }
@@ -49,7 +58,11 @@ fn payload(r: &Review) -> Result<Value, String> {
     if !["APPROVE", "COMMENT", "REQUEST_CHANGES"].contains(&r.event.as_str()) {
         return Err(format!("Unknown review: {}", r.event));
     }
-    if r.event != "APPROVE" && r.body.trim().is_empty() && r.comments.is_empty() {
+    if r.event != "APPROVE"
+        && r.body.trim().is_empty()
+        && r.comments.is_empty()
+        && r.files.is_empty()
+    {
         return Err("Write a comment first".into());
     }
     if r.comments
@@ -57,6 +70,9 @@ fn payload(r: &Review) -> Result<Value, String> {
         .any(|c| c.body.trim().is_empty() || !["LEFT", "RIGHT"].contains(&c.side.as_str()))
     {
         return Err("A comment is empty or has no side".into());
+    }
+    if (r.files.iter()).any(|c| c.body.trim().is_empty() || c.path.is_empty()) {
+        return Err("A comment on a file is empty".into());
     }
     if !r.comments.iter().all(LineComment::spans_well) {
         return Err("A comment on several lines does not say which".into());
@@ -72,10 +88,65 @@ pub fn review(pr: &PrRef, review: &Review) -> Result<(), String> {
         return Err("The author pushed new code, so nothing was posted. Look at the changes and post again.".into());
     }
     let url = format!("repos/{}/{}/pulls/{}/reviews", pr.owner, pr.repo, pr.number);
+    if !review.files.is_empty() {
+        return in_steps(&url, body, &review.files, github::answer);
+    }
     github::send(
         &["api", &url, "--method", "POST", "--input", "-", "--silent"],
         &body,
     )
+}
+
+/// GitHub takes a comment on a file only into a review that is not posted yet. So that one is made first, seen by nobody
+/// else, and posted in one go at the end. When a step fails it is taken away again.
+fn in_steps(
+    url: &str,
+    mut review: Value,
+    files: &[FileComment],
+    ask: impl Fn(&[&str], &Value) -> Result<String, String>,
+) -> Result<(), String> {
+    let (event, words) = (review["event"].take(), review["body"].take());
+    let draft = json!({ "commit_id": review["commit_id"], "comments": review["comments"] });
+    let made = ask(&["api", url, "--method", "POST", "--input", "-"], &draft)?;
+    let made: Value = serde_json::from_str(&made).map_err(|e| e.to_string())?;
+    let id = &made["node_id"];
+    let ask_for = |query: &str, vars: Value, answer: &str| {
+        let body = json!({ "query": query, "variables": vars });
+        let said = ask(&["api", "graphql", "--input", "-"], &body)?;
+        let said: Value = serde_json::from_str(&said).map_err(|e| e.to_string())?;
+        // GitHub can leave a comment out without calling it an error.
+        match said.pointer(answer) {
+            Some(x) if !x.is_null() => Ok(()),
+            _ => Err("GitHub did not take it".to_string()),
+        }
+    };
+    let rest = || {
+        for f in files {
+            ask_for(
+                "mutation($r:ID!,$p:String!,$b:String!){addPullRequestReviewThread(input:{pullRequestReviewId:$r,path:$p,body:$b,subjectType:FILE}){thread{id}}}",
+                json!({ "r": id, "p": f.path, "b": f.body }),
+                "/data/addPullRequestReviewThread/thread/id",
+            )
+            .map_err(|e| format!("The comment on {}: {e}", f.path))?;
+        }
+        ask_for(
+            "mutation($r:ID!,$e:PullRequestReviewEvent!,$b:String!){submitPullRequestReview(input:{pullRequestReviewId:$r,event:$e,body:$b}){pullRequestReview{id}}}",
+            json!({ "r": id, "e": event, "b": words }),
+            "/data/submitPullRequestReview/pullRequestReview/id",
+        )
+    };
+    rest().map_err(|e| {
+        let own = format!("{url}/{}", made["id"]);
+        match ask(
+            &["api", &own, "--method", "DELETE", "--input", "-"],
+            &json!({}),
+        ) {
+            Ok(_) => format!("Nothing was posted. {e}"),
+            Err(_) => format!(
+                "Look at the PR on GitHub, where a review that is not posted may be left. {e}"
+            ),
+        }
+    })
 }
 
 pub fn mutate(query: &str, vars: Value) -> Result<(), String> {
@@ -111,6 +182,7 @@ mod tests {
             event: event.into(),
             body: body.into(),
             comments,
+            files: vec![],
             commit: "abc".into(),
         }
     }
@@ -173,5 +245,67 @@ mod tests {
         assert!(payload(&make("REQUEST_CHANGES", "", vec![])).is_err());
         assert!(payload(&make("APPROVE", "", vec![])).is_ok());
         assert!(payload(&make("APPROVE", "", vec![on(1, " ")])).is_err());
+    }
+
+    /// Posts a review with one comment on a file, on a GitHub that says no to the step with `bad` in it.
+    fn steps(bad: &str) -> (Result<(), String>, Vec<String>) {
+        let mut r = make("COMMENT", "All in all", vec![on(7, "Look")]);
+        r.files = vec![FileComment {
+            path: "b.png".into(),
+            body: "Too big".into(),
+        }];
+        let asked = std::cell::RefCell::new(Vec::new());
+        let done = in_steps("u/reviews", payload(&r).unwrap(), &r.files, |args, body| {
+            let step = format!("{} {body}", args[1..].join(" "));
+            let no = !bad.is_empty() && step.contains(bad);
+            asked.borrow_mut().push(step);
+            match no {
+                true => Err("no".into()),
+                false => Ok(json!({ "id": 5, "node_id": "R5", "data": {
+                    "addPullRequestReviewThread": { "thread": { "id": "T" } },
+                    "submitPullRequestReview": { "pullRequestReview": { "id": "R5" } }
+                } })
+                .to_string()),
+            }
+        });
+        (done, asked.into_inner())
+    }
+
+    #[test]
+    fn a_comment_on_a_file_goes_out_with_the_rest_of_the_review() {
+        let (done, asked) = steps("");
+        assert!(done.is_ok());
+        assert_eq!(asked.len(), 3);
+        assert!(!asked[0].contains("event"), "it would be posted too early");
+        assert!(asked[0].contains("Look"));
+        assert!(asked[1].contains("subjectType:FILE") && asked[1].contains("Too big"));
+        assert!(asked[2].contains("submitPullRequestReview") && asked[2].contains("All in all"));
+    }
+
+    #[test]
+    fn a_review_that_fails_half_way_is_taken_away() {
+        for bad in ["subjectType", "submitPull"] {
+            let (done, asked) = steps(bad);
+            assert!(done.unwrap_err().starts_with("Nothing was posted"));
+            assert!(
+                asked
+                    .last()
+                    .unwrap()
+                    .starts_with("u/reviews/5 --method DELETE")
+            );
+        }
+        let (done, asked) = steps("u/reviews --method");
+        assert!(done.is_err());
+        assert_eq!(asked.len(), 1, "a review it did not make is never deleted");
+    }
+
+    #[test]
+    fn an_empty_comment_on_a_file_is_refused() {
+        let mut r = make("APPROVE", "", vec![]);
+        r.files = vec![FileComment {
+            path: "a.ts".into(),
+            body: " ".into(),
+        }];
+        assert!(payload(&r).is_err());
     }
 }

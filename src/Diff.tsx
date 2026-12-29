@@ -13,6 +13,7 @@ import type { Stop } from './reading';
 import type { LineAt } from './reading-aids/rows';
 import { kindOf } from './risk';
 import type { Since } from './since';
+import { isWhole } from './whole-file/whole';
 
 const stepsOf = (since: Since | null, path: string) => {
   const s = since?.files.get(path);
@@ -56,7 +57,8 @@ export const isShut = (
   const k = `${pr.key}|${f.path}`;
   if (k in folds) return folds[k]!;
   if (noted) return false;
-  if (viewed[k] || !f.patch) return true;
+  if (viewed[k]) return true;
+  if (!f.patch) return !pr.raw.reviewThreads.nodes.some((t) => !t.isResolved && isWhole(t) && t.path === f.path);
   if (ruled) return false;
   if (since) return kindOf(f.path) === 'generated';
   if (stops.some((x) => x.path === f.path)) return false;

@@ -49,32 +49,38 @@ export function useReview(
   };
   const oldCode = () => say(`The author pushed. ${keyLabel('draft')} checks your draft against the new code.`);
 
-  /** Puts a comment in your review, unless it cannot have one now. */
+  /** Puts a comment in your review and gives its id. Empty when it cannot have one now. */
   const put = (note: Omit<Note, 'id'>) => {
-    if (!pr || !writes) return false;
+    if (!pr || !writes) return '';
     if (stale) {
       oldCode();
-      return false;
+      return '';
     }
-    change((d) => ({ ...d, notes: [...d.notes, { ...note, id: `note${Date.now().toString(36)}` }] }));
-    return true;
+    const id = `note${Date.now().toString(36)}`;
+    change((d) => ({ ...d, notes: [...d.notes, { ...note, id }] }));
+    return id;
   };
   const add = (path: string | null, line: number, side: Side, { text = '', from = line, grow }: More = {}) => {
     if (!pr || !writes) return;
     if (stale) return oldCode();
     if (!path) turn('brief');
     const patch = pr.files?.find((f) => f.path === path)?.patch;
-    const on = patch ? spanOf(patch, side, from, line) : { line };
+    const on = patch && line ? spanOf(patch, side, from, line) : { line };
     const mine = draft?.notes.filter((n) => n.path === path && n.side === side) ?? [];
     const here = mine.find((n) => n.line === on.line && n.start === on.start);
     const grows = grow && !here ? mine.find((n) => from >= (n.start ?? n.line) && from <= n.line) : undefined;
     if (grows) edit(grows.id, { start: on.start, line: on.line });
     const there = here ?? grows;
-    if (there) return document.querySelector<HTMLTextAreaElement>(`#${there.id} textarea`)?.focus();
-    put({ path, ...on, side, tag: null, text });
+    const whole = path && !line;
+    // It stands above the first line, which can be far from where you are.
+    if (whole) unfold(path);
+    if (there)
+      return whole ? editNote(there.id) : document.querySelector<HTMLTextAreaElement>(`#${there.id} textarea`)?.focus();
+    const id = put({ path, ...on, side, tag: null, text });
+    if (whole && id) goNote(id);
   };
   const codeOf = (n: Note) => {
-    const patch = n.side === 'RIGHT' && !n.asks && pr?.files?.find((f) => f.path === n.path)?.patch;
+    const patch = n.side === 'RIGHT' && !!n.line && !n.asks && pr?.files?.find((f) => f.path === n.path)?.patch;
     return patch ? codeOn(patch, n) : null;
   };
   const edit = (id: string, c: Partial<Note>) =>

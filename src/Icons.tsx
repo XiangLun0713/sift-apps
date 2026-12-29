@@ -75,6 +75,11 @@ export const SearchIcon = () => (
     <path d="M10.4 10.4 14 14" />
   </Icon>
 );
+export const SpeechIcon = () => (
+  <Icon>
+    <path d="M2.2 3.4h11.6v7.6H7.2l-2.8 2.6V11H2.2z" />
+  </Icon>
+);
 export const MoreIcon = () => (
   <Icon>
     <path d="M3.5 8h.01M8 8h.01M12.5 8h.01" strokeWidth="2" />

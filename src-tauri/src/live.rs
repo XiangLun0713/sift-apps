@@ -75,6 +75,15 @@ fn live() {
         "a review with only a line comment",
         write::review(&pr, &review),
     );
+    let on_file: write::Review = from(
+        json!({ "event": "COMMENT", "body": "", "commit": old, "comments": [],
+        "files": [{ "path": "src/a.ts", "body": "Does this file belong here?" }] }),
+    );
+    step(
+        bad,
+        "a review with only a comment on a file",
+        write::review(&pr, &on_file),
+    );
     let stale: write::Review =
         from(json!({ "event": "COMMENT", "body": "x", "commit": "0".repeat(40), "comments": [] }));
     is(

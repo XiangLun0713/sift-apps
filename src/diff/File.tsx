@@ -21,6 +21,7 @@ import type { LineAt } from '../reading-aids/rows';
 import { kindOf } from '../risk';
 import { type Since, sinceRows } from '../since';
 import { NoteCard } from '../talk';
+import { FileTalk, SayOnFile } from '../whole-file/FileTalk';
 import { Code } from './Code';
 import { Gap } from './Gap';
 import { CLOSED, hold, numberIn, UNDRAWN } from './held';
@@ -77,7 +78,7 @@ export const File = memo(function File({
   shut,
   viewed,
   threads,
-  spots,
+  spots: said,
   places,
   unread,
   only,
@@ -91,6 +92,7 @@ export const File = memo(function File({
   plan,
   onOpen,
 }: FileProps) {
+  const spots = useMemo(() => said.filter((s) => s.line), [said]);
   const [text, setText] = useState<string[] | null>(null);
   const [opened, setOpened] = useState<Range[]>([]);
   const [reading, setReading] = useState<'busy' | 'failed' | ''>('');
@@ -186,13 +188,14 @@ export const File = memo(function File({
           {f.patch && !steps && kindOf(f.path) === 'code' && mechanicalFile(f) && (
             <span title={`This file cannot behave differently: ${mechanicalFile(f)}`}>Mechanical</span>
           )}
-          {shut && !viewed && (
+          {(shut || !f.patch) && !viewed && (
             <span>{f.patch ? LABEL[kindOf(f.path)] : f.add + f.del ? 'No text from GitHub' : 'No changed lines'}</span>
           )}
           <span className="plus">+{count('+', f.add)}</span>
           <span className="minus">−{count('-', f.del)}</span>
         </span>
         {canPage && <Ways page={paged} onTurn={turnTo} />}
+        <SayOnFile path={f.path} />
         {viewed !== null && (
           <label className="vw">
             <input type="checkbox" checked={viewed} onChange={() => onViewed(f.path)} />
@@ -203,6 +206,7 @@ export const File = memo(function File({
       {plan?.cant && !viewed && (
         <div className="hr cant">Can&apos;t be judged: {plan.cant}. Look at this file on GitHub.</div>
       )}
+      {!shut && <FileTalk threads={threads} spots={said} />}
       {page && <Page path={f.path} page={page} shown={shown} onGo={aids?.onGo} />}
       {!page && rows.length > 0 && (
         <Code path={f.path} aids={aids}>

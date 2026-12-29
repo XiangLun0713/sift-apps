@@ -57,6 +57,8 @@ export type RawPr = {
       isResolved: boolean;
       path: string;
       line: number | null;
+      /** A queue from before Sift asked for it has none. */
+      subjectType?: 'LINE' | 'FILE';
       comments: {
         nodes: { author: { login: string; __typename?: string } | null; bodyText: string; createdAt: string }[];
       };
