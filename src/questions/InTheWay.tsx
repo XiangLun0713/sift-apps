@@ -1,22 +1,20 @@
-import { type ReactNode, useMemo, useState, useSyncExternalStore } from 'react';
+import { type ReactNode, useState } from 'react';
 import { refOf } from '../api';
 import type { Sift } from '../app/useSift';
 import { num } from '../bits';
-import { fileKey, type Pr } from '../model';
-import { progress, seenVersion, subscribe, toSee } from './seen';
+import { useProgress } from '../calm/useProgress';
+import type { Pr } from '../model';
 import { doubtsOf } from './stops';
 
 /** This many names stand there at once. */
 const FEW = 3;
 const count = (n: number, one: string) => `${n} ${n === 1 ? one : `${one}s`}`;
 
-/** Everything between this PR and your decision, in one list. An empty list decides nothing. */
-export function InTheWay({ sift, pr }: { sift: Sift; pr: Pr }) {
+/** Everything between this PR and your decision, in one list. An empty list decides nothing. `bare` leaves out its name and the count. */
+export function InTheWay({ sift, pr, bare }: { sift: Sift; pr: Pr; bare?: boolean }) {
   const { checked, answers, reading, threads } = sift;
-  useSyncExternalStore(subscribe, seenVersion);
   const [all, setAll] = useState(false);
-  const files = useMemo(() => toSee(pr.files ?? [], reading.since), [pr.files, reading.since]);
-  const { on, total, unopened } = progress(fileKey(pr.raw), files, (path) => !!reading.viewed[`${pr.key}|${path}`]);
+  const { on, total, unopened, files } = useProgress(sift, pr);
   const doubts = doubtsOf(pr.raw).map((d) => d.thread);
   const open = pr.raw.reviewThreads.nodes.filter((t) => !t.isResolved && !doubts.includes(t.id));
   const failed = checked.failing.length;
@@ -37,13 +35,15 @@ export function InTheWay({ sift, pr }: { sift: Sift; pr: Pr }) {
   const names = all ? unopened : unopened.slice(0, FEW);
   return (
     <section aria-label="In the way">
-      <h2>
-        In the way<span>{ways.length + Number(unopened.length > 0) || 'Nothing'}</span>
-      </h2>
+      {!bare && (
+        <h2>
+          In the way<span>{ways.length + Number(unopened.length > 0) || 'Nothing'}</span>
+        </h2>
+      )}
       <div className="ways">
         {ways}
         {/* The names stay on one line, because they change while you scroll the code. */}
-        {files.length > 0 && (
+        {files > 0 && (!bare || unopened.length > 0) && (
           <p className={!unopened.length ? 'seen' : all ? 'all' : ''}>
             {unopened.length ? 'Not opened:' : 'Every changed file has been on your screen.'}
             {names.map((path) => (
@@ -59,9 +59,11 @@ export function InTheWay({ sift, pr }: { sift: Sift; pr: Pr }) {
           </p>
         )}
       </div>
-      <p className="mid">
-        {num(on)} of {num(total)} changed {total === 1 ? 'line has' : 'lines have'} been on your screen.
-      </p>
+      {!bare && (
+        <p className="mid">
+          {num(on)} of {num(total)} changed {total === 1 ? 'line has' : 'lines have'} been on your screen.
+        </p>
+      )}
     </section>
   );
 }

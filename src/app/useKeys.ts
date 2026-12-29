@@ -39,6 +39,7 @@ function press(e: KeyboardEvent, s: Sift, features: Features) {
     const everywhere: Partial<Record<KeyId, () => void>> = {
       search: () => setPanel('search'),
       settings: s.moves.openSettings,
+      everything: () => s.calm.showAll(!s.calm.all),
       sync: s.queue.sync,
       ...(panel ? {} : { queue: () => s.moves.show('queue'), mine: () => s.moves.show('mine') }),
       ...(panel || focus === 'asking' || on(e, TYPES)

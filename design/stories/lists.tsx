@@ -26,7 +26,16 @@ function Rows({ all, done = [], drafts = [] }: Shown) {
   const marked = (keys: string[], word: string) => Object.fromEntries(keys.map((k) => [k, word]));
   return (
     <List
-      {...{ view: 'queue', sort: 'suggested', flat: false, note: 'to review', titles: {}, more: null, foot: null }}
+      {...{
+        view: 'queue',
+        short: false,
+        sort: 'suggested',
+        flat: false,
+        note: 'to review',
+        titles: {},
+        more: null,
+        foot: null,
+      }}
       list={list}
       open={list.map((s) => s.id).filter((id) => !shut.includes(id))}
       selected={selected}

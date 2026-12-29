@@ -2,15 +2,15 @@ import { type ReactNode, useRef } from 'react';
 import type { Sift } from '../app/useSift';
 import { notOpened } from '../critical/plan';
 
-type Props = { sift: Sift; off?: boolean; children: ReactNode };
-/** Approves, or posts your draft. It fills while you hold it, and needs only a click where nothing has to be held. */
-export function HoldButton({ sift: { hold, rows }, off, children }: Props) {
+type Props = { sift: Sift; off?: boolean; quiet?: boolean; children: ReactNode };
+/** Approves, or posts your draft. It fills while you hold it, and needs only a click where nothing has to be held. It is `quiet` while something else comes first. */
+export function HoldButton({ sift: { hold, rows }, off, quiet, children }: Props) {
   /** The PR the mouse went down on. After a hold the next PR is under the same button, or this one needs no hold any more, and letting go is no click on it. */
   const down = useRef<{ pr: string | null; held: boolean }>(null);
   return (
     <button
       type="button"
-      className={`btn main holds${hold.on ? ' filling' : ''}`}
+      className={`btn${quiet ? '' : ' main'} holds${hold.on ? ' filling' : ''}`}
       style={{ '--hold': `${hold.ms}ms` } as React.CSSProperties}
       title={hold.ms ? 'Hold to approve' : undefined}
       disabled={off}

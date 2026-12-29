@@ -1,6 +1,5 @@
 import type { ComponentProps } from 'react';
 import { Notices } from '../../src/app/Notices';
-import type { PinState } from '../../src/home/usePins';
 import { Key } from '../../src/Key';
 import { type Command, Palette } from '../../src/Palette';
 import { Sheet } from '../../src/Sheet';
@@ -47,21 +46,8 @@ const COMMANDS: Command[] = [
   },
   { name: LONG, note: 'web #482', risk: 'high', group: 'go', often: true },
 ];
-const PINS = {
-  ...{ pins: [], all: false, offer: undefined, has: () => false, pinned: (id: string) => id === 'snooze' },
-  ...{ pin: nothing, pinAll: nothing, used: nothing, look: nothing, offered: nothing },
-  ...{ tells: false, tellNoMore: nothing },
-} satisfies PinState;
 const Search = () => (
-  <Palette
-    commands={COMMANDS}
-    prs={[]}
-    onPr={nothing}
-    onAsk={null as never}
-    onClose={nothing}
-    onHelp={nothing}
-    pins={PINS}
-  />
+  <Palette commands={COMMANDS} prs={[]} onPr={nothing} onAsk={null as never} onClose={nothing} onHelp={nothing} />
 );
 const menu = (stage: HTMLElement) =>
   [...stage.querySelectorAll<HTMLElement>('.o')].find((o) => o.textContent.includes('Sort the list'))?.click();

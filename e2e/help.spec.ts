@@ -139,7 +139,7 @@ test('Tab goes to the next group and ⇧Tab to the one before, with the cursor i
   await search(sift, 'comments');
   const first = () =>
     chosen(sift).evaluate((o) => {
-      const before = o.parentElement!.previousElementSibling;
+      const before = o.previousElementSibling;
       return before?.tagName === 'H3' ? before.textContent : '';
     });
   const titles = await heads(sift).allTextContents();

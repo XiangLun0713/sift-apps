@@ -1,11 +1,10 @@
 import { onceDrawn } from '../app/useScroll';
 import type { Sift } from '../app/useSift';
 import type { Command } from '../Palette';
-import type { ToolId } from './tools';
 
-/** Shows a part of the brief that is not pinned, opens it and puts the cursor on it. */
-function open({ shell, layout }: Sift, tool: ToolId, button: string) {
-  shell.ask(tool);
+/** Opens the facts, and in them this part, with the cursor on it. */
+function open({ shell, layout }: Sift, button: string) {
+  shell.setFacts(true);
   layout.turn('brief');
   onceDrawn(() => {
     const at = document.querySelector<HTMLElement>(`#brief ${button}`);
@@ -25,20 +24,20 @@ export const partsOf = (sift: Sift): Command[] => [
     tool: 'checks',
     group: 'go',
     also: 'ci passed',
-    run: () => open(sift, 'checks', '[data-fact=CI] button'),
+    run: () => open(sift, '[data-fact=CI] button'),
   },
   {
     name: 'Show the files',
     tool: 'files',
     group: 'go',
     also: 'contents folder',
-    run: () => open(sift, 'files', '[data-part=files] summary'),
+    run: () => open(sift, '[data-part=files] summary'),
   },
   {
     name: 'Show the comments by bots',
     tool: 'bots',
     group: 'go',
     also: 'hidden',
-    run: () => open(sift, 'bots', '[data-part=bots] summary'),
+    run: () => open(sift, '[data-part=bots] summary'),
   },
 ];

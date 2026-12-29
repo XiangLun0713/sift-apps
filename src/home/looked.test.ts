@@ -1,8 +1,8 @@
 import { expect, test } from 'bun:test';
+import { saidWords } from '../calm/MoreFacts';
 import type { Item } from '../groups';
 import type { Pr, RawPr } from '../model';
 import { changedWords, changesOf, firstOf, othersWords, whyWords, yoursWords } from './looked';
-import { saidWords } from './MoreFacts';
 
 const HOUR = 3_600_000;
 const LOOKED = Date.parse('2026-01-06T09:00:00Z');

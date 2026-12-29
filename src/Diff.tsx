@@ -26,8 +26,6 @@ type Props = {
   onFold(path: string): void;
   onViewed(path: string): void;
   onHop(by: 1 | -1): void;
-  /** Without the button for the previous place. Its key works. */
-  onward?: boolean;
   only: boolean;
   since: Since | null;
   note: string;
@@ -74,7 +72,6 @@ export function Diff({
   onFold,
   onViewed,
   onHop,
-  onward,
   only,
   since,
   note,
@@ -132,11 +129,9 @@ export function Diff({
         <span className="sp" />
         {flip}
         <span className="step">
-          {!onward && (
-            <button type="button" title="Previous" onClick={() => onHop(-1)}>
-              <Key id="previousPlace" />
-            </button>
-          )}
+          <button type="button" title="Previous" onClick={() => onHop(-1)}>
+            <Key id="previousPlace" />
+          </button>
           <span className="pos">{position}</span>
           <button type="button" title="Next" onClick={() => onHop(1)}>
             <Key id="nextPlace" />

@@ -81,6 +81,12 @@ test('after your review only what is new since then is left to see', () => {
 test('a file is opened once one of its changed lines was on screen, or when you ticked it', () => {
   const files = toSee([file('a.ts', ['x', 'y']), file('b.ts', ['x']), file('c.ts', ['x'])], null);
   see('one', 'a.ts', ['RIGHT2', 'RIGHT99']);
-  expect(progress('one', files, (p) => p === 'b.ts')).toEqual({ on: 1, total: 4, unopened: ['c.ts'] });
+  expect(progress('one', files, (p) => p === 'b.ts')).toEqual({
+    ...{ on: 1, total: 4, unopened: ['c.ts'] },
+    left: new Map([
+      ['a.ts', ['RIGHT3']],
+      ['c.ts', ['RIGHT2']],
+    ]),
+  });
   expect(progress('two', files, () => false).unopened).toHaveLength(3);
 });

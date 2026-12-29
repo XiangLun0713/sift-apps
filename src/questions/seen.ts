@@ -63,12 +63,16 @@ export function progress(id: string, files: { path: string; lines: Set<string> }
   let on = 0;
   let total = 0;
   const unopened: string[] = [];
+  /** The lines that were not on screen, by file. A file you ticked has none left. */
+  const left = new Map<string, string[]>();
   for (const { path, lines } of files) {
     const had = seenIn(id, path);
-    const here = [...lines].filter((l) => had.has(l)).length;
+    const rest = [...lines].filter((l) => !had.has(l));
+    const here = lines.size - rest.length;
+    if (rest.length && !viewed(path)) left.set(path, rest);
     on += here;
     total += lines.size;
     if (!here && !viewed(path)) unopened.push(path);
   }
-  return { on, total, unopened };
+  return { on, total, unopened, left };
 }

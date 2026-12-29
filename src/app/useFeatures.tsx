@@ -1,7 +1,7 @@
 import { Fragment } from 'react';
+import { SECTION_TOOLS, STRIP_TOOLS } from '../calm/tools';
 import { sheetOf } from '../feature';
 import { FEATURES } from '../features';
-import { SECTION_TOOLS, STRIP_TOOLS } from '../home/tools';
 import { follow } from '../panels/follow';
 import { placeOf } from '../panels/layouts';
 import { numberOf } from '../panels/numbers';
@@ -84,7 +84,7 @@ export function useFeatures(sift: Sift, all = FEATURES) {
     /** Only what is there now, so that a foot without anything on it is not drawn. */
     strip: live.flatMap((f) => {
       const tool = STRIP_TOOLS[f.id];
-      const own = (!tool || sift.pins.has(tool)) && f.strip?.(sift, f.own);
+      const own = (!tool || sift.calm.has(tool)) && f.strip?.(sift, f.own);
       return own ? [<Fragment key={f.id}>{own}</Fragment>] : [];
     }),
     over: live.map((f) => f.over && <Fragment key={f.id}>{f.over(sift, f.own)}</Fragment>),

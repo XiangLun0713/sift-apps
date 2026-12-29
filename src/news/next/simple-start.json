@@ -1,6 +1,6 @@
 {
   "kind": "new",
-  "what": "Sift shows less at first. Every tool waits in the search, where you can pin it to the screen, and Home names the pull request to start with.",
-  "where": "Search",
-  "key": "search"
+  "what": "Sift shows one thing at a time: the question you are at, beside its code. The rest is one press away, and one switch puts everything back.",
+  "where": "Show everything",
+  "key": "everything"
 }

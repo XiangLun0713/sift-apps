@@ -35,7 +35,7 @@ function BarButton({ name, id, icon, run, open, news }: BarItem) {
 
 /** The bar at the top. In focus mode it shows how far you are instead. */
 export function Header({ sift, synced }: { sift: Sift; synced: string }) {
-  const { queue, rows, moves, sheet, news, spaces, updates, pins } = sift;
+  const { queue, rows, moves, sheet, news, spaces, updates, calm } = sift;
   const { status, count } = queue;
   const { text } = sift.look;
   const tight = useBelow(barNeeds(text) + (spaces.many ? 12 * text : 0));
@@ -63,15 +63,13 @@ export function Header({ sift, synced }: { sift: Sift; synced: string }) {
         : last;
   const why = later && later.limited ? 'GitHub was asked too often and says to wait' : stuck && status.problem;
   const tip = [why, next && last, next && said !== next && next, `Sync now ${keyLabel('sync')}`];
-  /** Yours is a place to go to once you have one. */
-  const views = pins.has('views') || queue.mine.length > 0 || rows.view === 'mine';
   // A warning is never put away, so the button stands there when something went wrong.
   const wrong = stuck || (later && later.limited);
   const all: (BarItem | false)[] = [
     ...(tight && spaces.many ? [{ name: `Workspace: ${spaces.name}`, run: () => spaces.open(null) }] : []),
-    pins.has('focus') && { name: 'Focus mode', id: 'focus', icon: <FocusIcon />, run: moves.startFocus },
-    pins.has('keys') && { name: 'Help', id: 'help', icon: <HelpIcon />, run: () => sheet.setPanel('help') },
-    pins.has('settings') && {
+    calm.has('focus') && { name: 'Focus mode', id: 'focus', icon: <FocusIcon />, run: moves.startFocus },
+    calm.has('keys') && { name: 'Help', id: 'help', icon: <HelpIcon />, run: () => sheet.setPanel('help') },
+    calm.has('settings') && {
       name: 'Settings',
       id: 'settings',
       icon: <GearIcon />,
@@ -84,31 +82,29 @@ export function Header({ sift, synced }: { sift: Sift; synced: string }) {
   return (
     <header id="bar" className={tight ? 'tight' : undefined} data-tauri-drag-region>
       <div className="lights" data-tauri-drag-region>
-        {views && (
-          <div className="seg">
-            {(
-              [
-                ['queue', 'To review', count],
-                ['mine', 'Yours', queue.mine.length],
-              ] as const
-            ).map(([v, name, n]) => (
-              <button
-                type="button"
-                key={v}
-                aria-pressed={rows.view === v && !isPage(rows.selected)}
-                title={`${v === 'queue' ? 'PRs to review' : 'Your PRs'} ${keyLabel(v)}`}
-                onClick={() => moves.show(v)}
-              >
-                {name}
-                <b>{n}</b>
-              </button>
-            ))}
-          </div>
-        )}
+        <div className="seg">
+          {(
+            [
+              ['queue', 'To review', count],
+              ['mine', 'Yours', queue.mine.length],
+            ] as const
+          ).map(([v, name, n]) => (
+            <button
+              type="button"
+              key={v}
+              aria-pressed={rows.view === v && !isPage(rows.selected)}
+              title={`${v === 'queue' ? 'PRs to review' : 'Your PRs'} ${keyLabel(v)}`}
+              onClick={() => moves.show(v)}
+            >
+              {name}
+              <b>{n}</b>
+            </button>
+          ))}
+        </div>
       </div>
       <button type="button" id="find" onClick={() => sheet.setPanel('search')}>
         <SearchIcon />
-        <span>{pins.all ? 'Search or jump to a PR' : 'Search, or see all tools'}</span>
+        <span>Search or jump to a PR</span>
         <Key id="search" />
       </button>
       <div className="right">
@@ -125,7 +121,7 @@ export function Header({ sift, synced }: { sift: Sift; synced: string }) {
             <span>{spaces.name}</span>
           </BarMenu>
         )}
-        {pins.has('sync') || wrong ? (
+        {calm.has('sync') || wrong ? (
           <button
             type="button"
             className={`btn bare sync${status?.syncing ? ' on' : ''}`}

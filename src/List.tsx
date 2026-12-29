@@ -91,7 +91,11 @@ type Props = {
   /** The last words on the second line of a row. */
   about(i: Item): string;
   /** Which of its own tools stand at the head. */
-  has(tool: 'steps' | 'sort' | 'groups'): boolean;
+  has(tool: 'sort' | 'groups'): boolean;
+  /** Only who wrote it and how long it takes, under the title. */
+  short: boolean;
+  /** Beside the arrows. */
+  menu?: ReactNode;
   /** What this view adds to the head of the list. */
   tools?: ReactNode;
   onOpen(id: string): void;
@@ -151,7 +155,7 @@ export function List(p: Props) {
     return p.sort === 'updated' || p.view === 'mine' ? ago(updated(i)) : `${time(i)} min`;
   };
   const about = (i: Item) => {
-    const words = p.about(i);
+    const words = p.short && p.view === 'queue' && p.sort === 'suggested' ? '' : p.about(i);
     return words && ` · ${words}`;
   };
   const row = (i: Item) => {
@@ -164,7 +168,7 @@ export function List(p: Props) {
           pr={first}
           risk={i.risk}
           title={first.title}
-          said={p.view === 'mine' ? called(first.key) : `#${first.n} · ${first.author}`}
+          said={p.view === 'mine' ? called(first.key) : p.short ? first.author : `#${first.n} · ${first.author}`}
           draft={p.drafts[i.id]}
           about={about(i)}
           value={value(i)}
@@ -229,16 +233,15 @@ export function List(p: Props) {
           <b>{p.count}</b>
           <span>{p.note}</span>
           <span className="sp" />
-          {p.has('steps') && (
-            <span className="step kj">
-              <button type="button" title="Previous PR" onClick={() => p.onStep(-1)}>
-                <Key id="previousPr" />
-              </button>
-              <button type="button" title="Next PR" onClick={() => p.onStep(1)}>
-                <Key id="nextPr" />
-              </button>
-            </span>
-          )}
+          <span className="step kj">
+            <button type="button" title="Previous PR" onClick={() => p.onStep(-1)}>
+              <Key id="previousPr" />
+            </button>
+            <button type="button" title="Next PR" onClick={() => p.onStep(1)}>
+              <Key id="nextPr" />
+            </button>
+          </span>
+          {p.menu}
         </div>
         {p.has('sort') && (
           <label className="sortb">

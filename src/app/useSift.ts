@@ -1,13 +1,14 @@
 import type { StoredDrafts } from '../api';
+import { useCalm } from '../calm/useCalm';
 import { useClashes } from '../clash/useClashes';
 import type { Config } from '../config';
 import { useCritical } from '../critical/useCritical';
 import { useFirst } from '../critical/useFirst';
 import { useHome } from '../home/useHome';
-import { usePins } from '../home/usePins';
 import { useGuess } from '../judgement/useGuess';
 import { useScripts } from '../judgement/useScripts';
 import { useScriptStop } from '../judgement/useScriptStop';
+import { keyLabel } from '../keys';
 import { useWhy } from '../links/useWhy';
 import { useNews } from '../news/useNews';
 import { useLayout } from '../panels/useLayout';
@@ -64,7 +65,7 @@ export function useSift(choices: Choices, stored: StoredDrafts) {
   const news = useNews(rows.selected);
   const remarks = useRemarks(queue, rows, notices);
   const layout = useLayout(rows, shell, remarks, notices, look.text, config.terminal ? [] : [TERMINAL]);
-  const pins = usePins(shell, layout);
+  const calm = useCalm(shell);
   const claude = useClaude(ai, queue, rows);
   const drafts = useDrafts(stored, notices);
   const scroll = useScroll();
@@ -74,7 +75,7 @@ export function useSift(choices: Choices, stored: StoredDrafts) {
   const own = useOwn(queue, rows, checked, sheet, notices);
   const questions = useQuestions(ai, queue, rows, drafts, scroll);
   const first = useFirst();
-  const reading = useReading(queue, rows, layout, drafts, questions, pane, scroll, trail, notices, first);
+  const reading = useReading(queue, rows, layout, drafts, questions, pane, scroll, trail, notices, first, calm);
   const threads = useThreads(queue, rows, reading, own, remarks, notices);
   const moves = useMoves(
     queue,
@@ -112,7 +113,13 @@ export function useSift(choices: Choices, stored: StoredDrafts) {
   const stop = useStop(rows, guards, pane, reading, trail, scroll, notices);
   const scriptStop = useScriptStop(rows, review.draft, scripts, pane, reading, trail, scroll, notices);
   const answers = useAnswers(questions, pane, reading, review, notices);
-  const hold = useHold(rows, layout, review, answers, () => stop() || scriptStop(), critical, sheet, notices);
+  const toDecide = () => {
+    // The guarded lines come after it, because they show themselves in the code.
+    if (!reading.toDecide()) return stop() || scriptStop();
+    notices.say(`This is what is left. ${keyLabel('approve')} again approves.`);
+    return true;
+  };
+  const hold = useHold(rows, layout, review, answers, toDecide, critical, sheet, notices);
   const drafting = useDrafting(ai, queue, rows, drafts, review, notices);
   const snooze = useSnooze(queue, rows, moves, sheet, notices);
   useLinks(config, moves, notices);
@@ -141,7 +148,7 @@ export function useSift(choices: Choices, stored: StoredDrafts) {
     home,
     news,
     layout,
-    pins,
+    calm,
     claude,
     drafts,
     scroll,
