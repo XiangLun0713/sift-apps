@@ -1,5 +1,6 @@
 import type { ChangedFile } from './model';
 import { shownLines } from './reading';
+import { moveSpan, type Span, suggests } from './several/span';
 import { moveLine } from './since';
 import { type Draft, marked, type Note, type Tag } from './talk';
 
@@ -27,11 +28,14 @@ export const plain = (text: string) =>
     .trim();
 
 /** GitHub refuses a whole review when one comment is on a line outside the diff, so such a comment goes to the PR as a whole. */
-function put(note: Note, files: ChangedFile[], line: number | null): Note {
+function put(note: Note, files: ChangedFile[], { start, line }: { start?: number; line: number | null }): Note {
   const patch = files.find((f) => f.path === note.path)?.patch;
   const fits = line !== null && !!patch && (note.side === 'LEFT' || shownLines(patch).has(line));
-  if (fits) return { ...note, line };
-  return { ...note, path: null, line: 0, side: 'RIGHT', text: `\`${note.path!.split('/').pop()}\`: ${note.text}` };
+  // Code for several lines would take the place of the wrong ones when they are not all there.
+  const whole = start !== undefined || !note.start || !suggests(note.text);
+  if (fits && whole) return { ...note, start, line: line! };
+  const name = `\`${note.path!.split('/').pop()}\`:${/^\s*[`~]{3}/.test(note.text) ? '\n\n' : ' '}`;
+  return { ...note, path: null, start: undefined, line: 0, side: 'RIGHT', text: name + note.text };
 }
 
 export function toNotes(raw: RawDraft, files: ChangedFile[], id: string): Note[] {
@@ -47,7 +51,7 @@ export function toNotes(raw: RawDraft, files: ChangedFile[], id: string): Note[]
       by: 'claude',
       why: c.why,
     }))
-    .map((n) => put(n, files, n.line))
+    .map((n) => put(n, files, n))
     .map((n) => ({ ...n, was: marked(n) }))
     .sort(
       (a, b) =>
@@ -75,20 +79,18 @@ export function restand(
   const dropped = [...(d.claude?.dropped ?? [])];
   const notes = d.notes.flatMap((n) => {
     if (!n.path) return [n];
-    const moved = moveLine(
-      before.find((f) => f.path === n.path)?.patch,
-      now.find((f) => f.path === n.path)?.patch,
-      n.line,
-      n.side,
-    );
+    const was = before.find((f) => f.path === n.path)?.patch;
+    const is = now.find((f) => f.path === n.path)?.patch;
+    const move = (line: number) => moveLine(was, is, line, n.side);
+    const moved: Span | { line: number | null } = moveSpan(n, move) ?? { line: move(n.line) };
     const v = again?.verdicts.find((x) => asked[x.number - 1]?.id === n.id);
     if (v && !v.holds) {
       fixed++;
       dropped.push({ what: n.text, why: v.why });
       return [];
     }
-    const patch = now.find((f) => f.path === n.path)?.patch;
-    return [put(n, now, v && patch && shownLines(patch).has(v.line) ? v.line : moved)];
+    const other = v && v.line !== moved.line && is && shownLines(is).has(v.line);
+    return [put(n, now, other ? { line: v.line } : moved)];
   });
   return { draft: { ...d, notes, commit, ...(d.claude ? { claude: { ...d.claude, dropped } } : {}) }, fixed };
 }

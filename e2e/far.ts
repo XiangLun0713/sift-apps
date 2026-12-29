@@ -1,12 +1,13 @@
 import type { Page } from '@playwright/test';
 import type { ChangedFile } from '../src/model';
-import { expect, type Sift } from './sift';
+import { expect, pressMap, type Sift } from './sift';
 import { HEAD, type World } from './world';
 
 /** Lines of every length, so that many of them wrap and no height can be guessed exactly. */
 const line = (name: string, i: number) => `const ${name}${i} = make('${'word '.repeat((i * 7) % 13)}', ${i});`;
 export const LINES = 2400;
 export const LONG = 'src/long.ts';
+export const END = 'src/zend.ts';
 
 /** A file with four changes of ten lines each, which take the place of ten others. */
 function part(n: number): ChangedFile {
@@ -32,7 +33,7 @@ function added(path: string, name: string, n: number): ChangedFile {
 export const farFiles = (): ChangedFile[] => [
   ...Array.from({ length: 40 }, (_, n) => part(n)),
   added(LONG, 'far', LINES),
-  added('src/zend.ts', 'end', 30),
+  added(END, 'end', 30),
 ];
 
 /** Makes "Change sign-in" that large, and tells nothing about where to look in it. */
@@ -53,8 +54,7 @@ export const open = async (sift: Sift, change: (w: World) => void = () => {}) =>
 export const fileOf = (sift: Sift, path: string) => sift.diff.locator('.f', { hasText: path.split('/').pop()! });
 export const row = (sift: Sift, path: string, n: number) => fileOf(sift, path).locator(`.l2[data-now="${n}"]`);
 /** Goes to the start of a file with a press on the chart. */
-export const goFile = (sift: Sift, n: number) =>
-  sift.diff.locator(`.sieve button[data-file="${n}"]`).first().click({ force: true });
+export const goFile = (sift: Sift, n: number) => pressMap(sift, n, 0);
 export const on = (page: Page) => page.locator('#diff [data-on]');
 export const finder = (page: Page) => page.locator('#finder');
 /** Scrolls, and waits until the page has heard of it. The clock of the tests does not wait for real frames. */

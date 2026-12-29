@@ -1,0 +1,5 @@
+{
+  "kind": "better",
+  "what": "Code that only moved, was indented or renamed is quiet, and stands beside the place it came from. What is most to read comes first.",
+  "where": "The code"
+}

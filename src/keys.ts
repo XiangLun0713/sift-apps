@@ -38,6 +38,8 @@ const TABLE = {
   take: key('T', 't'),
   description: key('B', 'b'),
   whole: key('W', 'w'),
+  onlyGone: key('O', 'o'),
+  nextUse: key('N', 'n'),
   guard: key('⇧G', '⇧g'),
   inspect: key('I', 'i'),
   script: key('K', 'k'),
@@ -160,6 +162,8 @@ export const HELP: [string, [string, ...KeyId[]][]][] = [
       ["Body: the author's description", 'description'],
       ['Whole diff, or only what matters', 'whole'],
       ['Inspect a name: who else uses it', 'inspect'],
+      ['Next line with the name you follow', 'nextUse'],
+      ['Only taken away: the names that are gone', 'onlyGone'],
       ['Guard the line you are on, or stop', 'guard'],
       ['Log of the first failed check', 'log'],
       ['Run failed checks again', 'rerun'],
@@ -195,6 +199,9 @@ export const HELP: [string, [string, ...KeyId[]][]][] = [
 /** What the mouse does without a button to show it. */
 export const MOUSE: [what: string, how: string][] = [
   ['Comment on a line', 'Click its number'],
+  ['Comment on several lines', 'Drag over their numbers'],
+  ['Follow a name through the diff', 'Double-click it'],
+  ['Go to a place on the map', 'Click it, or drag the frame'],
   ['Resize a column', 'Drag its edge'],
   ['Put a column back', 'Double-click its edge'],
   ['Move a section of the brief', 'Drag its name, or ⌥↑ ⌥↓'],

@@ -1,4 +1,5 @@
-import { filesIn, heldOf, nearest, numberIn, onPage, toPage, wordsIn } from '../diff/held';
+import { filesIn, heldOf, nearest, numberIn, onPage, partOf, toPage, wordsIn } from '../diff/held';
+import type { Shown } from '../diff/lines';
 import type { Pr } from '../model';
 
 /** A line of the diff, by its number on the new side, or on the old side when it is gone from the new one. */
@@ -33,8 +34,14 @@ export function closest(pr: Pr, line: LineAt, text: string): HTMLElement | null 
 }
 /** The first row of a file from this place in its patch on. */
 export function rowFrom(file: Element, at: number): HTMLElement | null {
-  const s = heldOf(file)?.shown.find(({ row }) => !('gap' in row) && Number(row.at.toFixed(4)) >= at);
-  return s ? toPage(file, s) : null;
+  const lines = heldOf(file)?.shown ?? [];
+  const from = Number(at.toFixed(4));
+  const atOf = ({ row }: Shown) => ('gap' in row ? -1 : Number(row.at.toFixed(4)));
+  // Lines that belong together can stand in another order than in the patch, so the very line comes first.
+  const has = ({ row }: Shown) =>
+    !('gap' in row) && [row.left, row.right].some((l) => l && Number(l.at.toFixed(4)) === from);
+  const s = lines.find((x) => atOf(x) === from) ?? lines.find(has) ?? lines.find((x) => atOf(x) >= from);
+  return s ? (partOf(file, s) ?? toPage(file, s)) : null;
 }
 
 /** Where a row is among all lines of its file, drawn or not. */

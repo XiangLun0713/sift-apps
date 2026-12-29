@@ -1,7 +1,7 @@
 import { useRef } from 'react';
 import { type ChangedFile, fileKey, type Pr } from '../model';
-import { rowsOf } from '../patch';
 import { progress, toSee } from '../questions/seen';
+import { rowsOf } from '../quiet/lay';
 import type { Since } from '../since';
 
 /** Where a changed line stands in the patch of its file, from 0 to 1. */

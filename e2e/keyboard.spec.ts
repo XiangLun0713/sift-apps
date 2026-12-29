@@ -74,8 +74,8 @@ test('the page works by mouse and by keyboard, and a change can be taken back', 
   await sift.open();
   await openKeys(sift);
   await board(sift, 'S, Snooze, or wake').click();
-  await board(sift, 'N, free').click();
-  await expect(board(sift, 'N, Snooze, or wake')).toBeVisible();
+  await board(sift, ';, free').click();
+  await expect(board(sift, ';, Snooze, or wake')).toBeVisible();
   await expect(board(sift, 'S, free')).toBeVisible();
   await sift.diff.getByRole('button', { name: 'Put the old keys back' }).click();
   await expect(board(sift, 'S, Snooze, or wake')).toBeVisible();

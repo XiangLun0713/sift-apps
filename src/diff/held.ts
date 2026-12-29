@@ -6,7 +6,14 @@ import type { Shown } from './lines';
  * What a file of the diff knows of its lines, by its element. Far from the view only the place of a line is on the
  * page, so whoever looks for one asks here and never only the page.
  */
-export type Held = { path: string; shown: Shown[]; draw(keys: string[]): void; open(lines: Shown[]): void };
+export type Held = {
+  path: string;
+  shown: Shown[];
+  draw(keys: string[]): void;
+  open(lines: Shown[]): void;
+  /** Shows the lines instead of the page. Null when they already show. */
+  lines: (() => void) | null;
+};
 const files = new WeakMap<Element, Held>();
 export const hold = (file: Element, held: Held) => void files.set(file, held);
 export const heldOf = (file: Element | null | undefined) => (file ? files.get(file) : undefined);
@@ -15,6 +22,11 @@ export const heldOf = (file: Element | null | undefined) => (file ? files.get(fi
 export const UNDRAWN = 'undrawn';
 /** One line that stands for code you have not opened. */
 export const CLOSED = 'closedcode';
+/** A part of a document that is shown as a page, and what stands for all lines of it. */
+export const PARTS = 'mdp';
+export const WHOLE = 'mdwhole';
+/** The part of the page that a line is in, if it shows. */
+export const partOf = (file: Element, s: Shown) => file.querySelector<HTMLElement>(`.${PARTS}[data-rows~="${s.key}"]`);
 export const isClosed = (e: Element) => e.classList.contains(CLOSED);
 export const filesIn = (pane: ParentNode) => [...pane.querySelectorAll<HTMLElement>('.f')];
 export const undrawnIn = (e: ParentNode) => [...e.querySelectorAll<HTMLElement>(`.${UNDRAWN}`)];
@@ -71,6 +83,11 @@ function openAt(within: ParentNode, is: (s: Shown) => boolean) {
 export function toPage(file: Element, s: Shown): HTMLElement | null {
   const there = onPage(file, s);
   if (there) return there;
+  // A very line is wanted, and a page has none.
+  const lines = heldOf(file)?.lines;
+  if (lines) flushSync(lines);
+  const now = lines && onPage(file, s);
+  if (now) return now;
   openAt(file, (x) => x.key === s.key);
   const place = undrawnIn(file).find((e) => standsFor(e).some((x) => x.key === s.key));
   if (place) draw([place]);

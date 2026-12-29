@@ -239,6 +239,8 @@ export const world = {
     checks: { 'acme/web#11': { said: { bugs: [], hold: '' } } } as Record<string, unknown>,
   },
   files,
+  /** What a file says now, by its path. Any other has 500 lines with a number. */
+  texts: {} as Record<string, string>,
   description: '<h2>Why</h2><p>Because it is needed.</p>',
   talk: { extras: [] as unknown[], remarks: [] as unknown[] },
   checks: { all: [] as unknown[], older: 0 },

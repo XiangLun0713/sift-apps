@@ -28,10 +28,15 @@ export function placeIn(pane: HTMLElement): Place | null {
   const box = pane.getBoundingClientRect();
   const edge = box.top + covered(pane) - 2;
   const files = filesIn(pane);
-  const file = files[firstOf(files, (at) => at.bottom > edge)];
+  const first = firstOf(files, (at) => at.bottom > edge);
+  if (first >= files.length) return null;
+  // At the very end of a file no line of it may be left, so the first line of the next one is held.
+  return rowIn(files[first]!, box, edge) ?? (files[first + 1] ? rowIn(files[first + 1]!, box, edge) : null);
+}
+function rowIn(file: HTMLElement, box: DOMRect, edge: number): Place | null {
   const held = heldOf(file);
-  const all = file?.querySelector('.code')?.children;
-  if (!file || !held || !all) return null;
+  const all = file.querySelector('.code')?.children;
+  if (!held || !all) return null;
   let lo = firstOf(all, (at) => at.top >= edge);
   while (lo < all.length && !isRow(all[lo]!)) lo++;
   const row = all[lo] as HTMLElement | undefined;

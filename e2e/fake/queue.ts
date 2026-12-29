@@ -18,5 +18,5 @@ export const queue: Part = (world, { keyOf }) => ({
     return known?.[1] ?? [];
   },
   files_at: (a) => Object.entries(world.files).find(([k]) => k === `${keyOf(a.pr)}@${a.oid}`)?.[1] ?? [],
-  file_text: () => Array.from({ length: 500 }, (_, i) => `line ${i + 1}`).join('\n'),
+  file_text: (a) => world.texts[String(a.path)] ?? Array.from({ length: 500 }, (_, i) => `line ${i + 1}`).join('\n'),
 });

@@ -3,6 +3,7 @@ import { api, type Commit, refOf } from '../api';
 import { age } from '../bits';
 import { Key } from '../Key';
 import type { ChangedFile, Pr } from '../model';
+import { lay } from '../quiet/lay';
 import { kindOf } from '../risk';
 import { TalkContext, useTalk } from '../talk';
 import { File, NONE } from './File';
@@ -49,6 +50,7 @@ export function CommitView({ pr, commit, position, find, onHop, onStep, onReady,
     };
   }, [oid]);
   const files = made.get(oid);
+  if (files) lay(files);
   // eslint-disable-next-line react-hooks/exhaustive-deps -- the text depends on the commit alone, and a new function draws every file again
   const read = useCallback((path: string) => api.fileText({ ...pr.raw, headRefOid: oid }, path), [oid]);
   const wanted = find.toLowerCase();

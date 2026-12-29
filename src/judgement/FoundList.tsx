@@ -33,7 +33,7 @@ export function FoundList({ sift }: { sift: Sift }) {
               className="btn sm bare"
               disabled={!!noteAt(f)}
               onClick={() => {
-                review.add(f.path, f.line, 'RIGHT', f.script.say);
+                review.add(f.path, f.line, 'RIGHT', { text: f.script.say });
                 go(f);
               }}
             >

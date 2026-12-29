@@ -1,5 +1,5 @@
 import type { ChangedFile } from '../model';
-import { rowsOf } from '../patch';
+import { rowsOf } from '../quiet/lay';
 import { kindOf } from '../risk';
 import type { Since } from '../since';
 

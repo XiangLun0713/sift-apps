@@ -25,6 +25,7 @@ export const TOOLS = {
   commits: 'facts',
   files: 'facts',
   take: 'facts',
+  gone: 'pr',
   draft: 'pr',
   snooze: 'pr',
   handOff: 'pr',

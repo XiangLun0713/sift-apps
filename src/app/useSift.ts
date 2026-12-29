@@ -10,6 +10,7 @@ import { useScripts } from '../judgement/useScripts';
 import { useScriptStop } from '../judgement/useScriptStop';
 import { keyLabel } from '../keys';
 import { useWhy } from '../links/useWhy';
+import { useCodeMap } from '../map/useCodeMap';
 import { useNews } from '../news/useNews';
 import { useLayout } from '../panels/useLayout';
 import { useAnswers } from '../questions/useAnswers';
@@ -92,6 +93,7 @@ export function useSift(choices: Choices, stored: StoredDrafts) {
     sheet,
     notices,
   );
+  const map = useCodeMap(rows, reading, notices);
   const uses = useUses(shell, rows, layout, trail, notices);
   const review = useReview(
     config,
@@ -163,6 +165,7 @@ export function useSift(choices: Choices, stored: StoredDrafts) {
     threads,
     moves,
     uses,
+    map,
     goTo,
     review,
     critical,

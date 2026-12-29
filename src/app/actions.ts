@@ -4,8 +4,10 @@ import type { KeyId } from '../keys';
 import { opening } from '../List';
 import type { Command } from '../Palette';
 import { placeOf } from '../panels/layouts';
+import { pathOf } from '../reading-aids/rows';
 import type { Here } from '../search/results';
 import { reviewedNow } from '../service/said';
+import { markedLines } from '../several/pick';
 import { onceDrawn } from './useScroll';
 import type { Sift } from './useSift';
 
@@ -52,6 +54,9 @@ export function keysOf(s: Sift): Partial<Record<KeyId, (e: KeyboardEvent) => voi
     mine: () => moves.show('mine'),
     approve: (e) => s.hold.approve(e.code),
     comment: () => {
+      const marked = review.writes ? markedLines() : null;
+      const path = marked && pathOf(marked.file, rows.pr!);
+      if (marked && path) return review.add(path, marked.to, marked.side, { from: marked.from });
       if (answers.ask()) return;
       if (review.writes) review.add(null, 0, 'RIGHT');
       else if (rows.pr?.raw.state === 'OPEN') s.remarks.openSay();

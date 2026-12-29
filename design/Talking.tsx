@@ -29,6 +29,7 @@ export function Talking({
     edit,
     decide: (keep, id) => edit(id, { keep }),
     typeReply: (now) => setReply((r) => r && { ...r, text: now }),
+    codeOf: () => null,
     ...{ add: nothing, remove: nothing, startReply: nothing, sendReply: nothing, cancelReply: nothing },
     ...{ resolve: nothing, say: nothing, react: nothing },
   };

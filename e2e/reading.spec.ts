@@ -1,4 +1,4 @@
-import { expect, test } from './sift';
+import { expect, pressMap, test } from './sift';
 import { HEAD } from './world';
 
 const AT = '#brief .reads>button.at';
@@ -126,7 +126,7 @@ test('opening a PR that Claude has not read starts one read, and a failure can b
   expect(await sift.calls('brief')).toHaveLength(2);
 });
 
-test('the chart sits on the diff: a click goes there, its frame follows, and the panel stays still', async ({
+test('the map sits on the diff: a click goes there, its frame follows, and the panel stays still', async ({
   sift,
   page,
 }) => {
@@ -140,9 +140,9 @@ test('the chart sits on the diff: a click goes there, its frame follows, and the
   const panel = () =>
     page.locator('#brief h2, #brief .reads>button').evaluateAll((all) => all.map((e) => e.getBoundingClientRect().top));
   const still = await panel();
-  await bars.locator('button').nth(100).click({ force: true });
+  await pressMap(sift, 1, 0.7);
   await expect.poll(async () => (await frame()).x).toBeGreaterThan(before.x + 50);
-  // The header of a file must not slide under the chart.
+  // The header of a file must not slide under the map.
   const [chart, head] = [
     await sift.diff.locator('.mapbar').boundingBox(),
     await sift.diff.locator('.f', { hasText: 'long.ts' }).locator('.fh').boundingBox(),

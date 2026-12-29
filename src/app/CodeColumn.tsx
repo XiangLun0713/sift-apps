@@ -1,15 +1,16 @@
 import { useCallback, useMemo, useRef } from 'react';
-import { Bars } from '../Bars';
 import { StackMap } from '../brief/StackBrief';
 import { Diff } from '../Diff';
 import { CommitView } from '../diff/CommitView';
 import { Find } from '../Find';
+import { MapBar } from '../map/MapBar';
 import type { Pr } from '../model';
 import { AskContext } from '../questions/QuestionPin';
 import { useSeen } from '../questions/useSeen';
 import { guardRow } from '../reading-aids/feature';
 import { repoOf } from '../reading-aids/guard';
 import type { Features } from './useFeatures';
+import { onceDrawn } from './useScroll';
 import type { Sift } from './useSift';
 
 /** The code: the diff, or a commit or the map of a stack in its place. */
@@ -47,10 +48,24 @@ function Code({ sift, pr }: { sift: Sift; pr: Pr }) {
   const onLine = sift.trail.pick;
   const repo = repoOf(pr);
   const onName = useCallback((name: string) => latest.current.uses.show(name), []);
+  const onGo = useCallback((path: string, at: number) => latest.current.reading.jump(path, at), []);
+  const onFollow = useCallback((name: string) => {
+    latest.current.map.follow(name);
+    // The first of the two presses went to who else uses it, and the keys would go there.
+    onceDrawn(() => document.querySelector<HTMLElement>('.nms :focus')?.blur());
+  }, []);
   const { names } = sift.uses;
   const aids = useMemo(
-    () => ({ guards: sift.guards.all.filter((g) => g.repo === repo), onLine, onGuard, onName, names: new Set(names) }),
-    [sift.guards.all, repo, onLine, onGuard, onName, names],
+    () => ({
+      guards: sift.guards.all.filter((g) => g.repo === repo),
+      onLine,
+      onGuard,
+      onName,
+      onGo,
+      onFollow,
+      names: new Set(names),
+    }),
+    [sift.guards.all, repo, onLine, onGuard, onName, onGo, onFollow, names],
   );
   if (commit)
     return (
@@ -82,7 +97,17 @@ function Code({ sift, pr }: { sift: Sift; pr: Pr }) {
       since={reading.since}
       whole={reading.whole}
       find={find}
-      map={<Bars pr={pr} pane={diff} onJump={reading.jump} />}
+      map={
+        <MapBar
+          pr={pr}
+          pane={diff}
+          viewed={reading.viewed}
+          map={sift.map}
+          scroll={sift.scroll}
+          buttons={sift.calm.has('gone')}
+          onJump={reading.jump}
+        />
+      }
       onWhole={reading.canShorten ? reading.flipWhole : null}
       note={reading.sinceNote}
       aids={aids}

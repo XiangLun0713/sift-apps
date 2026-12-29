@@ -1,5 +1,3 @@
-import type { ChangedFile } from './model';
-
 export type Line = {
   type: ' ' | '+' | '-';
   old: number;
@@ -12,7 +10,18 @@ export type Line = {
 /** A gap may say which new-side lines it hides; `end` is the one after the last change, and its `to` is null until the file is read. An `extra` row is not part of the patch. */
 export type Row =
   | { gap: string; from?: number; to?: number | null; end?: boolean }
-  | { left: Line | null; right: Line | null; at: number; extra?: boolean };
+  | ({ left: Line | null; right: Line | null; at: number; extra?: boolean } & Said);
+/**
+ * Why a changed line needs no reading: it went `to` another place or came `from` one, stands further in or out, only got
+ * another `name`, did so `again`, is `blank`, or is the `same` as the line it takes the place of.
+ */
+export type Quiet = 'to' | 'from' | 'indent' | 'name' | 'again' | 'blank' | 'same';
+/** A line somewhere else in the PR. */
+export type Mate = { path: string; line: Line };
+/** What the rules in `src/quiet/` say of a row. Its `mate` is where the line was, or where it went. */
+type Said = { quiet?: Quiet; mate?: Mate; notes?: RowNote[] };
+/** A short fact above a line, and where it leads. */
+export type RowNote = { text: string; to?: { path: string; at: number } };
 
 const word = (c: string | undefined) => c !== undefined && /[\w$]/.test(c);
 
@@ -30,6 +39,12 @@ export function markOf({ text: a, beside: b }: Line): [number, number] | undefin
   const changed = a.slice(i, a.length - j) + b.slice(i, b.length - j);
   if (!changed.trim() || !same || same < Math.max(a.trim().length, b.trim().length) * 0.35) return undefined;
   return [i, a.length - j];
+}
+
+/** Sets two lines beside each other, so that each shows what differs. */
+export function markPair(x: Line, y: Line) {
+  x.beside = y.text;
+  y.beside = x.text;
 }
 
 /** The lines of a patch, with a gap where each part starts. `at` is the place in the patch, from 0 to 1. */
@@ -62,8 +77,7 @@ export function pairUp(lines: (Line | { gap: string })[]): Row[] {
   let right: Line[] = [];
   const flush = () => {
     for (let i = 0; i < Math.min(left.length, right.length); i++) {
-      left[i]!.beside = right[i]!.text;
-      right[i]!.beside = left[i]!.text;
+      markPair(left[i]!, right[i]!);
     }
     for (let i = 0; i < Math.max(left.length, right.length); i++)
       rows.push({ left: left[i] ?? null, right: right[i] ?? null, at: (right[i] ?? left[i])!.at });
@@ -88,13 +102,6 @@ export function pairUp(lines: (Line | { gap: string })[]): Row[] {
 }
 
 export const toRows = (patch: string): Row[] => pairUp(toLines(patch));
-const known = new WeakMap<ChangedFile, Row[]>();
-/** The rows of a file, worked out once, so that coming back to a PR does not read its patches again. */
-export function rowsOf(f: ChangedFile): Row[] {
-  const rows = known.get(f) ?? (f.patch ? toRows(f.patch) : []);
-  known.set(f, rows);
-  return rows;
-}
 
 const TOKEN =
   /(\/\/.*$|\/\*.*?\*\/)|("(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*'|`[^`]*`)|\b(import|from|export|const|let|var|function|return|if|else|for|while|new|class|extends|type|interface|async|await|throw|try|catch|finally|private|public|internal|override|val|fun|when|is|as|in|of|null|true|false|undefined|this|guard|defer|static)\b|\b(\d[\d_.]*)\b/g;
