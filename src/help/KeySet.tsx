@@ -1,6 +1,6 @@
 import { Key } from '../Key';
 import { isYours, type KeyId, keyLabel } from '../keys';
-import { IN_LOG, inUse, type keysFor } from './find';
+import { IN_LOG, type keysFor } from './find';
 
 /** One action, and its keys. */
 export const KeyRow = ({ what, ids }: { what: string; ids: KeyId[] }) => (
@@ -8,7 +8,7 @@ export const KeyRow = ({ what, ids }: { what: string; ids: KeyId[] }) => (
     <span className="mid">{what}</span>
     <span className="k">
       {ids.some(isYours) && <small>yours</small>}
-      {inUse(ids).map((id) => (
+      {ids.map((id) => (
         <Key key={id} id={id} />
       ))}
     </span>

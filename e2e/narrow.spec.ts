@@ -228,7 +228,7 @@ test('every key that goes somewhere brings it to the front', async ({ sift, page
 test('nothing is approved while the code is behind a tab, or behind the list', async ({ sift, page }) => {
   await size(page, 720);
   await sift.open();
-  await sift.press('1');
+  await sift.press('Meta+b');
   await list(page).locator('.row', { hasText: 'Tidy the docs' }).click();
   await sift.press('a');
   await sift.wait();
