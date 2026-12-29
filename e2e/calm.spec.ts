@@ -327,7 +327,9 @@ test('a workspace keeps the switch, and its code says so', async ({ sift, page }
   await expect(sheet).toContainText('The calm screen');
   await sheet.getByRole('button', { name: 'Copy its code' }).click();
   expect(fromCode(await sheet.getByLabel('Code of this workspace').inputValue())!.tools).toEqual([]);
-  await sift.press('Escape');
+  // Esc would put away the code first, and the sheet only after that.
+  await page.locator('.behind1').click({ position: { x: 5, y: 5 } });
+  await expect(sheet).toHaveCount(0);
   await sift.press('Meta+.');
   await expect(files(sift)).toBeVisible();
   await page
