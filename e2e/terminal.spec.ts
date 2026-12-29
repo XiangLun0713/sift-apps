@@ -147,6 +147,28 @@ test('⌘J in the terminal folds it away, and ⌘J in Sift puts you back in it',
   expect(await asked(sift)).toEqual([true, true]);
 });
 
+test('a quick second ⌘J puts you back too, so what you type next is no key of Sift', async ({ sift, page }) => {
+  await opened(sift, page);
+  await says(page, 'fold');
+  await expect(box(page)).toBeHidden();
+  await says(page, 'gone');
+  await page.clock.runFor(50);
+  await sift.press('Meta+j');
+  await expect(box(page)).toBeVisible();
+  await expect.poll(() => asked(sift)).toEqual([true, true]);
+  await sift.press('c');
+  await expect(page.locator('textarea')).toHaveCount(0);
+  // Or it comes while the terminal still has the keyboard.
+  await says(page, 'there');
+  await says(page, 'fold');
+  await expect(box(page)).toBeHidden();
+  await says(page, 'fold');
+  await expect(box(page)).toBeVisible();
+  await expect.poll(() => asked(sift)).toEqual([true, true, true]);
+  await sift.press('c');
+  await expect(page.locator('textarea')).toHaveCount(0);
+});
+
 test('where the terminal stands on a side, ⌘J in it folds the bottom and you stay in the shell', async ({
   sift,
   page,

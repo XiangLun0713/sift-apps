@@ -134,7 +134,8 @@ export function useTerminal(sift: Sift) {
       // It does what it does in Sift, so what that is stands in one place.
       dispatchEvent(new KeyboardEvent('keydown', { key: 'j', metaKey: true, cancelable: true }));
       folded.current = true;
-      soon();
+      // Without the wait below: a quick second press has to put you back.
+      return soon();
     }
     left.current = performance.now();
     if (what === 'search') sheet.setPanel('search');
