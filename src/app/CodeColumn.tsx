@@ -80,6 +80,7 @@ function Code({ sift, pr, features }: { sift: Sift; pr: Pr; features: Features }
         commit={commit}
         position={reading.position}
         find={find}
+        glideTo={sift.scroll.glideTo}
         onHop={reading.hop}
         onStep={pane.stepCommit}
         onReady={pane.onArrive}
@@ -96,6 +97,8 @@ function Code({ sift, pr, features }: { sift: Sift; pr: Pr; features: Features }
       viewed={reading.viewed}
       position={reading.position}
       onFold={reading.onFold}
+      onFoldAll={reading.foldAll}
+      glideTo={sift.scroll.glideTo}
       onViewed={reading.onViewed}
       onHop={reading.hop}
       only={reading.short}

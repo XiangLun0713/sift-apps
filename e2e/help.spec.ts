@@ -80,7 +80,7 @@ test('a key stands in the middle of its line, and nothing is cut off at any text
       );
     expect(Math.max(...off)).toBeLessThanOrEqual(1);
     // The arrows scroll the list while the cursor is in the box, so the last line is in reach.
-    for (let i = 0; i < 22; i++) await sift.press('ArrowDown');
+    for (let i = 0; i < 24; i++) await sift.press('ArrowDown');
     await expect(keys(sift).locator('li').last()).toBeInViewport();
   }
 });
