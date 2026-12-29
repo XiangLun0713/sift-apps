@@ -56,41 +56,55 @@ export const toReview = (d: Draft, commit: string, style: TagStyle) => ({
     .map((n) => ({ path: n.path!, line: n.line, side: n.side, body: posted(n, style) })),
 });
 
-type Waiting = { label: string; send(): Promise<unknown>; back(): void; timer: ReturnType<typeof setTimeout> };
+type Change = { label: string; send(): Promise<unknown>; back(): void };
+type Waiting = Change & { at: number; timer: ReturnType<typeof setTimeout> };
 export const UNDO_MS = 5000;
+/** A change waits this long at most for the one before it, so that a slow one can't hold up the rest. */
+const TURN_MS = 10_000;
 
-/** Holds each change for five seconds before GitHub hears of it. A new change sends the one before. */
+/**
+ * Holds each change for five seconds of its own before GitHub hears of it, also when more follow. They leave in the order
+ * you made them. Undo takes back the newest that still waits.
+ */
 export function useOutbox(fail: (what: string) => void) {
-  const waiting = useRef<Waiting | null>(null);
-  const [label, setLabel] = useState<string | null>(null);
-  const send = useCallback(() => {
-    const w = waiting.current;
-    if (!w) return;
-    clearTimeout(w.timer);
-    waiting.current = null;
-    setLabel(null);
-    w.send().catch((e) => {
-      w.back();
-      fail(`${w.label} failed. ${e}`);
-    });
-  }, [fail]);
+  const waiting = useRef<Waiting[]>([]);
+  const sent = useRef<Promise<unknown>>(Promise.resolve());
+  const [all, setAll] = useState<Waiting[]>([]);
+  const show = useCallback((next: Waiting[]) => {
+    waiting.current = next;
+    setAll(next);
+  }, []);
   const queue = useCallback(
-    (next: Omit<Waiting, 'timer'>) => {
-      send();
-      waiting.current = { ...next, timer: setTimeout(send, UNDO_MS) };
-      setLabel(next.label);
+    (change: Change) => {
+      const send = () => {
+        show(waiting.current.filter((x) => x !== w));
+        const turn = Promise.race([sent.current, new Promise((r) => setTimeout(r, TURN_MS))]);
+        sent.current = turn.then(change.send).catch((e) => {
+          change.back();
+          fail(`${change.label} failed. ${e}`);
+        });
+      };
+      const w: Waiting = { ...change, at: Date.now(), timer: setTimeout(send, UNDO_MS) };
+      show([...waiting.current, w]);
     },
-    [send],
+    [fail, show],
   );
   const undo = useCallback(() => {
-    const w = waiting.current;
+    const w = waiting.current.at(-1);
     if (!w) return;
     clearTimeout(w.timer);
-    waiting.current = null;
-    setLabel(null);
+    show(waiting.current.slice(0, -1));
     w.back();
-  }, []);
-  return { label, queue, undo };
+  }, [show]);
+  const last = all.at(-1);
+  return {
+    /** What undo takes back now. Null when nothing waits. */
+    label: last ? `${last.label}${all.length > 1 ? `, and ${all.length - 1} more` : ''}` : null,
+    /** When that one was made. */
+    at: last?.at ?? 0,
+    queue,
+    undo,
+  };
 }
 
 type Talk = {

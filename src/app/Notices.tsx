@@ -16,9 +16,10 @@ export function Notices({ notices: { problem, setProblem, outbox, message, say, 
       )}
       <output id="toast" className={outbox.label || message ? 'on' : ''}>
         {outbox.label ? (
-          <Fragment key={outbox.label}>
+          <Fragment key={`${outbox.label} ${outbox.at}`}>
             <svg viewBox="0 0 18 18" aria-hidden="true">
-              <circle cx="9" cy="9" r="7" />
+              {/* One that is back in sight after an undo has only the rest of its time. */}
+              <circle cx="9" cy="9" r="7" style={{ animationDelay: `${outbox.at - Date.now()}ms` }} />
             </svg>
             <span>{outbox.label}</span>
             <button type="button" onClick={outbox.undo}>
