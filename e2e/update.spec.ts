@@ -41,7 +41,7 @@ test('it waits for the time to undo, and for the review you are writing', async 
   await page.clock.fastForward(4_000);
   await expect(sift.toast).not.toContainText('is ready');
   // Posted, but it can still be undone.
-  await sift.press('Meta+Enter');
+  await sift.send();
   await expect(sift.toast).toContainText('Undo');
   await restart(sift).click();
   expect(await sift.calls('restart_to_update')).toEqual([]);

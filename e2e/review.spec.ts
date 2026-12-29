@@ -68,9 +68,16 @@ test('holding ⌘⏎ posts one review', async ({ sift, page }) => {
   await sift.pick('Tidy the docs');
   await sift.press('c');
   await sift.type('Looks tidy');
-  await page.keyboard.down('Meta');
-  await hold(page, 'Enter');
-  await page.keyboard.up('Meta');
+  const post = async () => {
+    await page.keyboard.down('Meta');
+    await hold(page, 'Enter');
+    await page.keyboard.up('Meta');
+  };
+  await post();
+  await sift.press('c');
+  await sift.wait();
+  expect(await sift.calls('review')).toEqual([]);
+  await post();
   await expect(sift.toast).toContainText('Undo');
   expect(await sift.calls('review')).toEqual([]);
   await sift.wait();
@@ -178,7 +185,7 @@ test("nothing Claude drafted is posted until you keep it, and Claude's name is n
   await sift.press('y');
   await sift.press('y');
   await sift.press('x');
-  await sift.press('Meta+Enter');
+  await sift.send();
   await sift.wait();
   await expect.poll(() => sift.calls('review')).toHaveLength(1);
   const [sent] = await sift.calls('review');
@@ -190,7 +197,7 @@ test("nothing Claude drafted is posted until you keep it, and Claude's name is n
   expect(await sift.calls('learn')).toEqual([{ lessons: ['Dropped: "[S] shorter name?"'] }]);
 });
 
-test('the preview shows exactly what is sent, in the style you chose', async ({ sift, page }) => {
+test('the preview shows exactly what is sent, in the style you chose', async ({ sift }) => {
   await sift.open((w) => {
     w.settings.tags = 'words';
     w.answers.draft_review = { comments: drafted, dropped: [], unread: [] };
@@ -200,9 +207,9 @@ test('the preview shows exactly what is sent, in the style you chose', async ({ 
   await expect(sift.brief.locator('.review')).toContainText('2 to check');
   await sift.press('y');
   await sift.press('y');
-  await page.locator('.review').getByRole('button', { name: 'Preview' }).click();
-  await expect(sift.dialog('Preview')).toContainText('Must change: this never expires');
-  await expect(sift.dialog('Preview')).toContainText('1 drafted comment is not checked');
+  await sift.press('Meta+Enter');
+  await expect(sift.dialog('Send your review')).toContainText('Must change: this never expires');
+  await expect(sift.dialog('Send your review')).toContainText('Not checked, so it stays behind');
 });
 
 test('after a push nothing can be posted on the old code', async ({ sift }) => {

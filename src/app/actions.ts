@@ -119,12 +119,12 @@ export function commandsOf(s: Sift): Command[] {
   const { draft, writes, stale } = review;
   const all: (Command | false | undefined)[] = [
     writes && !draft && { name: 'Approve', group: 'act', often: true, key: 'approve', run: s.hold.ask },
-    review.canPost && {
-      name: 'Post the review',
+    review.canSend && {
+      name: 'Finish the review',
       group: 'act',
       often: true,
       key: 'confirm',
-      also: 'approve send',
+      also: 'approve comment request changes post send',
       run: s.hold.ask,
     },
     writes &&

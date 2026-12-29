@@ -50,8 +50,7 @@ test('a comment on a part of the page goes to its lines', async ({ sift }) => {
   await part(sift, 'tries').getByRole('button', { name: 'Comment on the part at line 7' }).click();
   await expect(readme(sift).locator('.card')).toContainText('lines 7 to 10');
   await sift.type('Why five?');
-  await sift.press('Meta+Enter');
-  await sift.press('Meta+Enter');
+  await sift.send();
   await sift.wait();
   await expect.poll(async () => (await sift.calls('review')).length).toBe(1);
   expect((await sift.calls('review'))[0]).toMatchObject({

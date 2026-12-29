@@ -1,5 +1,5 @@
 {
-  "kind": "fixed",
-  "what": "Only you choose Comment, Approve or Request changes, never a draft by Claude. Post shows first which comments you did not check.",
+  "kind": "better",
+  "what": "Before a review goes out you see all of it, what stays behind, and pick the verdict last. A draft by Claude never picks it.",
   "key": "confirm"
 }

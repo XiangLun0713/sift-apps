@@ -32,6 +32,8 @@ export type Verdict = 'APPROVE' | 'COMMENT' | 'REQUEST_CHANGES';
 /** `commit` is the code the notes were written on. */
 export type Draft = {
   verdict: Verdict;
+  /** You picked the verdict yourself. Without it nothing goes out. */
+  chosen?: boolean;
   notes: Note[];
   commit?: string;
   claude?: { dropped: { what: string; why: string }[]; unread: number };

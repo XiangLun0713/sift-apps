@@ -163,7 +163,6 @@ function PrBrief({ sift, pr, features }: { sift: Sift; pr: Pr; features: Feature
               stop={pane.stop}
               coming={coming}
               onNote={review.goNote}
-              onPreview={() => sift.sheet.setPanel('preview')}
               onDiscard={review.discard}
             />
           ) : (

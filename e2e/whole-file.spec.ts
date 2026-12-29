@@ -34,11 +34,10 @@ test('a comment on a file, also on a picture, is posted with the rest of the rev
   await expect(file(sift, LOGO).locator('textarea')).toBeFocused();
   await sift.type('Still used?');
   await sift.press('Escape');
-  await sift.brief.getByRole('button', { name: 'Preview' }).click();
+  await sift.press('Meta+Enter');
   await expect(sift.page.getByRole('dialog')).toContainText(`${LOGO}, whole file`);
   await sift.press('Escape');
-  await sift.press('Meta+Enter');
-  await sift.press('Meta+Enter');
+  await sift.send();
   await sift.wait();
   await expect.poll(async () => (await sift.calls('review')).length).toBe(1);
   expect((await sift.calls('review'))[0]!.review).toMatchObject({

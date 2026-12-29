@@ -18,8 +18,7 @@ async function drag(page: Page, from: Locator, to: Locator) {
   await page.mouse.move(b.x + 10, b.y + 5, { steps: 4 });
 }
 const sent = async (sift: Sift) => {
-  await sift.press('Meta+Enter');
-  await sift.press('Meta+Enter');
+  await sift.send();
   await sift.wait();
   await expect.poll(async () => (await sift.calls('review')).length).toBe(1);
   return ((await sift.calls('review'))[0]!.review as { comments: unknown[] }).comments;

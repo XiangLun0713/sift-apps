@@ -92,7 +92,7 @@ test('with one thing at a time only the brief tells of a draft, and no button mo
 test('a draft beside your own comment leaves the bar alone, and stands under your comment', async ({ sift }) => {
   await open(sift, 1000);
   await ownComment(sift);
-  const names = ['Request changes', 'Post'];
+  const names = ['Finish review'];
   const before = await bar(sift, names);
   await sift.press('d');
   await expect(review(sift)).toContainText('Claude is drafting');

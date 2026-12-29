@@ -10,7 +10,6 @@ import { fileKey } from '../model';
 import type { LayoutState } from '../panels/useLayout';
 import type { Answers } from '../questions/useAnswers';
 import { index } from '../spaces/kept';
-import { undecided } from '../talk';
 import { holdFor, isSecond } from './hold';
 
 export type Hold = ReturnType<typeof useHold>;
@@ -21,7 +20,7 @@ export type Hold = ReturnType<typeof useHold>;
 export function useHold(
   { pr }: Rows,
   { hidesCode, turn, who }: LayoutState,
-  { writes, draft, canPost, approve, postDraft }: Review,
+  { writes, draft, canPost, canSend, approve, postDraft, setVerdict }: Review,
   { left, next }: Answers,
   /** Shows a guarded line that this PR changes, once, in place of approving. True when it did. */
   stopped: () => boolean,
@@ -67,10 +66,12 @@ export function useHold(
     say('Here is the code. Read it, then approve.');
     return true;
   };
-  /** With drafted comments you did not check, it first shows what goes out and what stays behind. The next press sends. */
-  const unchecked = () => {
-    if (!ready || panel === 'preview' || !undecided(draft).length) return false;
-    setPanel('preview');
+  /** A draft goes out only by its own sheet, which shows all of it. Outside of that, a press opens the sheet. */
+  const looks = () => {
+    if (!draft || panel === 'send') return false;
+    if (canSend) setPanel('send');
+    // It says why there is nothing to send.
+    else postDraft();
     return true;
   };
   const latest = useRef(send);
@@ -95,8 +96,9 @@ export function useHold(
   /** The button that was only pressed asks, for whoever can't hold it. Code that is not open yet comes first. */
   const tapped = () => {
     const opened = unopened ? openAll() : null;
-    if (opened) say(opened);
-    else ask();
+    if (!opened) return ask();
+    setPanel(null);
+    say(opened);
   };
   const hint = useRef(explain);
   hint.current = explain;
@@ -105,8 +107,8 @@ export function useHold(
   const start = (what: string, button = false) => {
     short.current = false;
     // A hold is long enough to be meant.
-    if (timer.current || (!ms && second()) || unchecked() || unseen()) return;
-    if (ready && approves && (unanswered() || stopped())) return;
+    if (timer.current || (!ms && second()) || looks() || unseen()) return;
+    if (ready && approves && (unanswered() || stopped())) return setPanel(null);
     // Sending also says why something cannot be sent.
     if (!ready || !ms) return send();
     by.current = what;
@@ -151,9 +153,13 @@ export function useHold(
   const about = `${pr ? fileKey(pr.raw) : ''} ${ms} ${ready} ${hidesCode}`;
   // eslint-disable-next-line react-hooks/exhaustive-effect-dependencies -- it closes because this changed
   useEffect(() => () => setPanel((p) => (p === 'approve' ? null : p)), [about, setPanel]);
+  // The same for the sheet of a draft. Picking a verdict in it changes the hold, and must not close it.
+  const from = `${pr ? fileKey(pr.raw) : ''} ${!draft}`;
+  // eslint-disable-next-line react-hooks/exhaustive-effect-dependencies -- it closes because this changed
+  useEffect(() => () => setPanel((p) => (p === 'send' ? null : p)), [from, setPanel]);
   function ask() {
-    if (second() || unchecked() || unseen()) return;
-    if (ready && approves && stopped()) return;
+    if (second() || looks() || unseen()) return;
+    if (ready && approves && stopped()) return setPanel(null);
     if (ready && approves && (ms || left.length)) setPanel('approve');
     else send();
   }
@@ -175,9 +181,10 @@ export function useHold(
       if (short.current) tapped();
       short.current = false;
     },
-    /** A is only for a PR without a draft. */
+    /** With a draft, A only picks the verdict, and the sheet asks for the rest. */
     approve: (what: string) => {
-      if (!draft) start(what);
+      if (canSend) setVerdict('APPROVE');
+      start(what);
     },
     /** ⌘⏎ is only for a draft. It asks, because a Mac does not tell when ⏎ comes up while ⌘ is down. */
     post: () => {
