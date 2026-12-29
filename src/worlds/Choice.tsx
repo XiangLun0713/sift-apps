@@ -1,5 +1,6 @@
 import { useEffect, useMemo } from 'react';
 import { Pick, Row } from '../settingParts';
+import { useStill } from '../still';
 import { clean } from '../themes/look';
 import { LookPic } from '../themes/LookPic';
 import { lookNow } from '../themes/store';
@@ -13,6 +14,7 @@ const lookOf = (theme: Raw | undefined) => (theme && clean(theme.looks[theme.par
 export function WorldChoice() {
   const chosen = useChosen();
   const moves = useMoves();
+  const still = useStill();
   const themes = useThemes();
   useEffect(() => void loadThemes(), []);
   const looks = useMemo(() => Object.fromEntries(Object.keys(NAMES).map((id) => [id, lookOf(themes?.[id])])), [themes]);
@@ -35,8 +37,13 @@ export function WorldChoice() {
         </div>
       </Row>
       {chosen !== 'off' && (
-        <Row name="When it moves">
-          <Pick value={moves} names={MOVES} onPick={chooseMoves} />
+        <Row name="When it moves" note={still ? 'It stands still while Animation is off' : undefined}>
+          <Pick
+            value={still ? 'still' : moves}
+            names={MOVES}
+            off={still ? ['answers', 'always'] : []}
+            onPick={chooseMoves}
+          />
         </Row>
       )}
     </div>

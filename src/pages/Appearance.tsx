@@ -1,6 +1,7 @@
 import type { Sift } from '../app/useSift';
 import { keyLabel } from '../keys';
 import { Pick, Row, Size, Switch } from '../settingParts';
+import { animate, macWantsLess, useAnimation, useStill } from '../still';
 import { Looks } from '../themes/Looks';
 import { draftNow, useLooks } from '../themes/store';
 import { WorldChoice } from '../worlds/Choice';
@@ -10,6 +11,9 @@ import { SettingPage } from './SettingPage';
 export const Appearance = ({ sift }: { sift: Sift }) => {
   const { look } = sift;
   useLooks();
+  const on = useAnimation();
+  useStill();
+  const less = macWantsLess();
   return (
     <SettingPage sift={sift} name="Appearance">
       {({ tell }) => (
@@ -24,6 +28,16 @@ export const Appearance = ({ sift }: { sift: Sift }) => {
               />
             </Row>
           )}
+          <Row
+            name="Animation"
+            note={
+              less
+                ? 'Off now, because Reduce motion is on in macOS'
+                : 'Off stops all movement, also of pets, weather and themes'
+            }
+          >
+            <Switch name="Animation" on={on && !less} disabled={less} onChange={animate} />
+          </Row>
           <WorldChoice />
           <Looks sift={sift} tell={tell} />
           <Row name="Density" note="Compact has less space between things, and the same text">

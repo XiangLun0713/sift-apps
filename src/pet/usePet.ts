@@ -7,6 +7,7 @@ import { called, type Pr } from '../model';
 import { keep } from '../same';
 import { useSetting } from '../settings';
 import { pageOf } from '../shell/slots';
+import { useStill } from '../still';
 import { isQuiet } from '../times/times';
 import { clashesNow, newClashes, ownNow, pairsOf, type Report, reviewsNow, teller } from './jobs';
 import { type Kind, type Level, type News, newsSince, type Standing } from './news';
@@ -60,6 +61,7 @@ export function usePet({ config, clashes, queue, own, moves, look }: Sift) {
     setSaid({ ...s, by });
     setSays((n) => n + 1);
   }, []);
+  const still = useStill();
   /** In Sift there is only the first, so the others tell nothing while they are at home. */
   const jobs = out ? pets.jobs : pets.jobs.slice(0, 1);
   // Another one can stand in that place now, and the words were not its own.
@@ -205,6 +207,7 @@ export function usePet({ config, clashes, queue, own, moves, look }: Sift) {
           text: now?.text ?? '',
           opens: !!now?.pr,
           theme: look.theme,
+          still,
           size: look.text,
           everywhere,
           windows,

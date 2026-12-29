@@ -2,6 +2,7 @@ import { useEffect, useRef, useSyncExternalStore } from 'react';
 import { api } from '../api';
 import type { Sift } from '../app/useSift';
 import { feature } from '../feature';
+import { useStill } from '../still';
 import { solve } from '../themes/solve';
 import { read } from '../tokens/contrast';
 import { Engine, type Held, type Measure } from './engine';
@@ -124,7 +125,7 @@ function Scene({ sift, world }: { sift: Sift; world: World }) {
       e.stop();
     };
   }, [world]);
-  const reduced = useMedia('(prefers-reduced-motion: reduce)');
+  const reduced = useStill();
   useEffect(() => {
     if (!engine.current) return;
     engine.current.moves = reduced ? 'still' : moves;

@@ -56,6 +56,7 @@ test('one theme gives way to another, and that one is still on after a restart',
 });
 
 test('what is behind the panels never takes a click', async ({ sift, page }) => {
+  await noGraphics(page);
   await start(page, 'golden', 'always');
   await sift.open();
   await expect(scene(page)).toHaveCount(1);

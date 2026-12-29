@@ -1,6 +1,7 @@
 import { useSyncExternalStore } from 'react';
 import { read } from '../settings';
 import { store } from '../spaces/kept';
+import { isStill } from '../still';
 import { clean, type Look } from '../themes/look';
 import { overrule } from '../themes/store';
 import type { Theme } from '../themes/theme';
@@ -120,7 +121,7 @@ async function show() {
   await fonts.get(next.id);
   // Another one may have been chosen while the fonts came.
   if (chosen !== next.id) return;
-  const still = moves === 'still' || matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const still = moves === 'still' || isStill();
   if (!world || still || !document.startViewTransition) return put(next);
   // One theme gives way to the next as one picture to another. The window takes keys and clicks all the while.
   document.startViewTransition(() => put(next));

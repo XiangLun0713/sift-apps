@@ -1,0 +1,5 @@
+{
+  "kind": "new",
+  "what": "Turn animation off in all of Sift, also for pets, their weather and themes. It is off by itself while Reduce motion is on in macOS.",
+  "where": "Settings, Appearance"
+}
