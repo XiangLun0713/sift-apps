@@ -61,7 +61,11 @@ test('Vim and Gmail keys go through the list, and the arrows still do', async ({
   await sift.press('Escape');
   const title = sift.brief.locator('h1');
   const first = await title.textContent();
+  await sift.press('k');
+  await expect(title).not.toHaveText(first!);
   await sift.press('j');
+  await expect(title).toHaveText(first!);
+  await sift.press('ArrowDown');
   await expect(title).not.toHaveText(first!);
   await sift.press('ArrowUp');
   await expect(title).toHaveText(first!);

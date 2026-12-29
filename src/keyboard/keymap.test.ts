@@ -31,7 +31,7 @@ test('a changed key works at once, in the label too, and the old one does the ot
 
 test('arrows, ⌘ and the snooze question keep their keys', () => {
   applyKeys(give(give(keymapOf(PRESETS.Vim!), 'approve', '1'), 'undo', '2'));
-  expect([press('ArrowDown'), press('j'), press('Escape')]).toEqual(['nextPr', 'nextPr', 'close']);
+  expect([press('ArrowDown'), press('k'), press('Escape')]).toEqual(['nextPr', 'nextPr', 'close']);
   expect([press('k', { metaKey: true }), press('z', { metaKey: true })]).toEqual(['search', 'undo']);
   expect(press('1')).toBe('approve');
   expect(pressed({ key: '1', metaKey: false, shiftKey: false }, 'snooze')).toBe('untilMorning');
@@ -55,6 +55,13 @@ test('an action that loses its key to one without a letter gets a free one', () 
   expect(map.approve).not.toBe('a');
   // And it stays there when something else changes.
   expect(give(map, 'focus', 'q').approve).toBe(map.approve);
+});
+
+test('with the keys of Vim and of Gmail, J is the previous PR and K the next', () => {
+  for (const name of ['Vim', 'Gmail']) {
+    applyKeys(keymapOf(PRESETS[name]!));
+    expect([press('j'), press('k')]).toEqual(['previousPr', 'nextPr']);
+  }
 });
 
 test('a letter can be taken off an action that has an arrow', () => {
