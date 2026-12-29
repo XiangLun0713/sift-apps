@@ -1,6 +1,7 @@
 import { Fragment, type ReactNode } from 'react';
 import { Brief } from '../Brief';
 import { Analysing } from '../brief/Analysing';
+import { Coming } from '../brief/Coming';
 import { StackBrief } from '../brief/StackBrief';
 import { CiFact } from '../ChecksList';
 import { Commits, Files } from '../Contents';
@@ -51,6 +52,8 @@ function PrBrief({ sift, pr, sections }: { sift: Sift; pr: Pr; sections: ReactNo
   const { claude, reading, look, pane, checked, own, remarks, review } = sift;
   const { extras } = remarks;
   const { unread } = claude;
+  const { now } = sift.drafting;
+  const coming = review.writes && now && <Coming work={now} own={!!review.draft} />;
   return (
     <Brief
       pr={pr}
@@ -110,14 +113,17 @@ function PrBrief({ sift, pr, sections }: { sift: Sift; pr: Pr; sections: ReactNo
       review={
         <>
           <Next sift={sift} pr={pr} />
-          {review.draft && (
+          {review.draft ? (
             <ReviewList
               draft={review.draft}
               stop={pane.stop}
+              coming={coming}
               onNote={review.goNote}
               onPreview={() => sift.sheet.setPanel('preview')}
               onDiscard={review.discard}
             />
+          ) : (
+            coming && <div className="review">{coming}</div>
           )}
         </>
       }

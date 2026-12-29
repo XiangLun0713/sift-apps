@@ -36,13 +36,18 @@ export function ActionBar({ sift, features, start }: Props) {
           Reopen <Key id="merge" />
         </button>
       )}
-      {(!writes || stale) && <Step drafting={drafting} />}
       {writes && !draft && <Decide sift={sift} />}
-      {writes && draft && stale && !drafting.step && (
+      {writes && draft && stale && (
         <>
           <span className="mid">The author pushed after this draft.</span>
           <span className="sp" />
-          <button type="button" className="btn main" onClick={drafting.startDraft}>
+          <button
+            type="button"
+            className={drafting.now ? 'btn' : 'btn main'}
+            title={drafting.now?.step}
+            aria-disabled={drafting.now ? true : undefined}
+            onClick={drafting.startDraft}
+          >
             Check it again <Key id="draft" />
           </button>
         </>
@@ -56,9 +61,7 @@ export function ActionBar({ sift, features, start }: Props) {
               </button>
             ))}
           </div>
-          <span className="sp">
-            <Step drafting={drafting} />
-          </span>
+          <span className="sp" />
           <HoldButton sift={sift} off={!review.canPost}>
             Post {written(draft).length || ''} <Key id="confirm" />
           </HoldButton>
@@ -80,15 +83,6 @@ export function ActionBar({ sift, features, start }: Props) {
     </div>
   );
 }
-
-/** How far Claude is with a draft. */
-const Step = ({ drafting: { step, far } }: Pick<Sift, 'drafting'>) =>
-  step && (
-    <span className="prog" style={{ '--v': far } as React.CSSProperties}>
-      <span>{step}</span>
-      <i />
-    </span>
-  );
 
 function OwnActions({ sift: { own }, pr }: { sift: Sift; pr: Pr }) {
   return (
@@ -133,18 +127,17 @@ function Decide({ sift }: { sift: Sift }) {
           Approve <Key id="approve" />
         </HoldButton>
       )}
-      {(claude.ai || drafting.step) && (
-        <span className="drafts">
-          <Step drafting={drafting} />
-          <button
-            type="button"
-            className="btn"
-            title="Claude reads the code and drafts comments. You decide which ones to post."
-            onClick={drafting.startDraft}
-          >
-            <span>Draft{!open && <span className="roomy"> review</span>} with Claude</span> <Key id="draft" />
-          </button>
-        </span>
+      {(claude.ai || drafting.now) && (
+        <button
+          type="button"
+          className="btn drafts"
+          title={drafting.now?.step ?? 'Claude reads the code and drafts comments. You decide which ones to post.'}
+          aria-disabled={drafting.now ? true : undefined}
+          onClick={drafting.startDraft}
+        >
+          <span>Draft{!open && <span className="roomy"> review</span>} with Claude</span> <Key id="draft" />
+          {drafting.now && <span className="on">Drafting with Claude</span>}
+        </button>
       )}
       <button type="button" className="btn" onClick={() => review.add(null, 0, 'RIGHT')}>
         Comment <Key id="comment" />
