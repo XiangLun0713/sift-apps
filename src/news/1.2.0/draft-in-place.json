@@ -1,4 +1,6 @@
 {
-  "kind": "fixed",
-  "what": "The buttons under a pull request stay where they are while Claude drafts your review."
+  "kind": "better",
+  "what": "While Claude drafts your review, the brief shows how far it is and where the comments will be.",
+  "where": "On a pull request",
+  "key": "draft"
 }

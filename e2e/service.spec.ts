@@ -84,7 +84,7 @@ test('the line about that review stays while Claude drafts, so Approve does not 
   await expect(line(sift)).toBeVisible();
   const before = await approve.boundingBox();
   await sift.press('d');
-  await expect(sift.actions).toContainText('Starting');
+  await expect(sift.actions).toContainText('Drafting with Claude');
   await expect(line(sift)).toBeVisible();
   expect(await approve.boundingBox()).toEqual(before);
 });

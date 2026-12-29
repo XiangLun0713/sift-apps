@@ -1,37 +1,18 @@
-/* The step of a draft never takes room from the buttons, so none of them moves while Claude works. */
-#act .prog {
-  flex: 1 1 0;
-  min-width: 0;
-  max-width: 40rem;
+/* While Claude drafts, the button says so in the same width. */
+.drafts {
+  position: relative;
 }
-#act .prog > span {
-  min-width: 0;
+.drafts > .on {
+  position: absolute;
+  inset-inline: 0.7em;
   overflow: hidden;
   text-overflow: ellipsis;
 }
-#act > .sp:has(.prog) {
-  min-width: 0;
-  padding-inline: var(--space-2);
-}
-/* It stands where its button was. The button stays there unseen, to keep the width. */
-.drafts {
-  position: relative;
-  flex: none;
-}
-.drafts > .prog + .btn {
+.drafts:has(> .on) > :not(.on) {
   visibility: hidden;
 }
-#act .drafts > .prog {
-  position: absolute;
-  inset: 0;
-  height: auto;
-  flex-direction: column;
-  align-items: stretch;
-  justify-content: center;
-  gap: var(--space-half);
-  padding-inline: var(--space-2);
-  font-size: var(--type-note-size);
-}
-.drafts > .prog > i {
-  flex: none;
+#act .btn[aria-disabled='true'] {
+  color: var(--dim);
+  background-image: none;
+  transform: none;
 }
