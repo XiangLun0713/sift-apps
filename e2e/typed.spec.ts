@@ -7,12 +7,13 @@ const chosen = (sift: Sift) => offers(sift).locator('[aria-selected=true] b');
 const errors = (sift: Sift) => sift.diff.getByRole('list', { name: 'Errors' }).getByRole('button');
 const status = (sift: Sift) => sift.diff.locator('.tfound output');
 const button = (sift: Sift, name: string) => sift.diff.getByRole('button', { name, exact: true });
-/** Puts the cursor after this text. */
+/** Puts the cursor after this text. The box may scroll to it, and that closes suggestions, so it waits until that is drawn. */
 const after = (sift: Sift, text: string) =>
-  box(sift).evaluate((e: HTMLTextAreaElement, t) => {
+  box(sift).evaluate(async (e: HTMLTextAreaElement, t) => {
     e.focus();
     const at = e.value.indexOf(t) + t.length;
     e.setSelectionRange(at, at);
+    for (const _ of [1, 2]) await new Promise(requestAnimationFrame);
   }, text);
 const cursor = (sift: Sift) => box(sift).evaluate((e: HTMLTextAreaElement) => e.value.slice(0, e.selectionStart));
 

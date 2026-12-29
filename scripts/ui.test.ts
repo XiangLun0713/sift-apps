@@ -23,9 +23,10 @@ test('everything the page asks for was built', async () => {
   for (const path of asked) expect((await get(path)).status).toBe(200);
 });
 test('the app gets the small React, not the one for developers', async () => {
+  // A Mac that scans new files opens a large one slowly the first time, and 5 seconds were too few.
   for (const path of new Bun.Glob('*.js').scanSync(out))
     expect(await Bun.file(join(out, path)).text()).not.toContain('react-dom-client.development');
-});
+}, 30_000);
 test('only built files can be asked for', async () => {
   expect((await get('/package.json')).status).toBe(404);
   expect((await get('/..%2fpackage.json')).status).toBe(404);

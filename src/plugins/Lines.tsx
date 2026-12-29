@@ -60,17 +60,16 @@ export function PluginLine({ plugin, plugins, sift, prs }: Props) {
         </div>
       </li>
     );
-  const move = (by: 1 | -1) => {
-    const had = document.activeElement as HTMLElement | null;
+  /** A line that changes places loses the cursor. `had` is handed in, because on a Mac a click gives a button no cursor. */
+  const move = (by: 1 | -1, had: HTMLElement) => {
     step(id, by);
-    // A line that changes places loses the cursor.
-    onceDrawn(() => had?.focus());
+    onceDrawn(() => had.focus());
   };
   const keys = (e: KeyboardEvent) => {
     const by = { ArrowUp: -1 as const, ArrowDown: 1 as const }[e.key];
     if (!e.altKey || !by || shipped) return;
     e.preventDefault();
-    move(by);
+    move(by, e.target as HTMLElement);
   };
   const does = shipped ? DOES[name] : origin?.item?.line;
   return (
@@ -119,10 +118,10 @@ export function PluginLine({ plugin, plugins, sift, prs }: Props) {
               <div className="plugmore">
                 {plugins.installed.length > 1 && (
                   <>
-                    <button type="button" className="btn sm" title="⌥↑" onClick={() => move(-1)}>
+                    <button type="button" className="btn sm" title="⌥↑" onClick={(e) => move(-1, e.currentTarget)}>
                       Move up
                     </button>
-                    <button type="button" className="btn sm" title="⌥↓" onClick={() => move(1)}>
+                    <button type="button" className="btn sm" title="⌥↓" onClick={(e) => move(1, e.currentTarget)}>
                       Move down
                     </button>
                   </>

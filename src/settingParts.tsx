@@ -1,4 +1,5 @@
 import { type ReactNode, useEffect, useRef, useState } from 'react';
+import { flushSync } from 'react-dom';
 
 /** One setting: what it is on the left, the control on the right. `wide` puts the control below, for the large ones. */
 export const Row = ({
@@ -54,6 +55,14 @@ type SizeProps = {
   name: string;
   onSize(n: number): void;
 };
+/** Changes something while the slider stays where it is, because a larger text would push it away from the mouse. */
+function holding(slider: HTMLElement, change: () => void) {
+  const { top } = slider.getBoundingClientRect();
+  flushSync(change);
+  const pane = document.getElementById('brief');
+  if (pane?.contains(slider)) pane.scrollTop += slider.getBoundingClientRect().top - top;
+}
+
 export const Size = ({ value, min, max = 18, step = 0.5, unit = 'px', name, onSize }: SizeProps) => (
   <>
     <input
@@ -64,7 +73,7 @@ export const Size = ({ value, min, max = 18, step = 0.5, unit = 'px', name, onSi
       step={step}
       value={value}
       style={{ '--p': `${((value - min) / (max - min || 1)) * 100}%` } as React.CSSProperties}
-      onChange={(e) => onSize(Number(e.target.value))}
+      onChange={(e) => holding(e.currentTarget, () => onSize(Number(e.target.value)))}
     />
     <output>
       {value} {unit}
