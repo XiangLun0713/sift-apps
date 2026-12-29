@@ -55,10 +55,6 @@ export function toNotes(raw: RawDraft, files: ChangedFile[], id: string): Note[]
     );
 }
 
-/** What the draft suggests. You still choose, and nothing is marked before you do. */
-export const suggested = (notes: Note[]) =>
-  notes.some((n) => n.tag === 'R') ? 'REQUEST_CHANGES' : notes.length ? 'COMMENT' : 'APPROVE';
-
 /** The comments Claude is asked about again after a push. Yours are only moved, never judged. */
 export const toAsk = (d: Draft) => d.notes.filter((n) => n.by && n.keep !== false && n.path);
 

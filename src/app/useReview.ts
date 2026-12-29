@@ -150,7 +150,8 @@ export function useReview(
   const postDraft = () => {
     if (stale) return oldCode();
     setPanel(null);
-    if (draft && canPost) post(draft, draft.verdict === 'APPROVE' ? 'Approved' : 'Reviewed');
+    if (!canPost) return say('Nothing to post yet. Write a comment, or choose Approve.');
+    if (draft) post(draft, draft.verdict === 'APPROVE' ? 'Approved' : 'Reviewed');
   };
   // The same list for the same places, so that typing in a comment does not draw the diff again.
   const spotsKey = JSON.stringify(
