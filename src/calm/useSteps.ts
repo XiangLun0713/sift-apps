@@ -17,6 +17,8 @@ export function useSteps(
   me: string,
   stops: Stop[],
   { stop, setStop }: Pane,
+  /** The stored questions are known. They come first, so opening waits the moment it takes to look them up. */
+  looked: boolean,
   goTo: ((id: string) => void) | null,
 ) {
   const steps = useMemo((): Step[] => {
@@ -28,19 +30,28 @@ export function useSteps(
     ];
   }, [pr, me, stops]);
   const was = useRef<string>(undefined);
+  /** The PR that has yet to open at its first place. */
+  const opening = useRef<string>(undefined);
   const start = useEffectEvent(() => {
     const again = was.current === pr?.key;
     was.current = pr?.key;
     // The author pushed, so what you were done with is not what is here now.
     if (again) return stop === DECIDE ? setStop('') : undefined;
-    if (!goTo) return;
+    opening.current = pr?.key;
+  });
+  const open = useEffectEvent(() => {
+    if (!looked || !pr || opening.current !== pr.key) return;
+    opening.current = undefined;
     const first = steps[0];
-    if (!first || stop) return;
+    // You can have gone on by yourself in the meantime.
+    if (!goTo || !first || stop || document.getElementById('diff')?.scrollTop) return;
     setStop(first.id);
     onceDrawn(() => goTo(first.id));
   });
   const version = pr ? fileKey(pr.raw) : '';
   // eslint-disable-next-line react-hooks/exhaustive-effect-dependencies -- once for each version of a PR
   useEffect(() => start(), [version]);
+  // eslint-disable-next-line react-hooks/exhaustive-effect-dependencies -- the same, as soon as its questions are looked up
+  useEffect(() => open(), [version, looked]);
   return steps;
 }

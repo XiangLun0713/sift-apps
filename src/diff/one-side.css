@@ -1,0 +1,15 @@
+/* A file that is new or gone has lines on one side only, so that side gets the room of both. */
+.code[data-only='new'] > .l2 > :nth-child(-n + 2),
+.code[data-only='old'] > .l2 > :nth-child(n + 3):not(.pmark) {
+  display: none;
+}
+.code[data-only] > .l2 > span {
+  width: calc(100% - 4em);
+}
+.code[data-only] > .l2 > i:nth-child(3) {
+  border-left: 0;
+}
+.code[data-only] > .pin,
+.code[data-only] > .pin.left {
+  margin-inline: calc(var(--space-8) * 2) var(--space-4);
+}
