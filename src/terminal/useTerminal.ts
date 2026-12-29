@@ -3,6 +3,8 @@ import { useCallback, useEffect, useLayoutEffect, useRef } from 'react';
 import { api, refOf } from '../api';
 import type { Box } from '../api/terminal';
 import type { Sift } from '../app/useSift';
+import { pressed } from '../keys';
+import { TYPES } from '../panels/follow';
 import { placeOf } from '../panels/layouts';
 import { isPage, pageOf } from '../shell/slots';
 import { isCovered } from './over';
@@ -48,8 +50,10 @@ export function useTerminal(sift: Sift) {
   const wanted = useRef(false);
   const hand = useHandover(on, notices);
   const left = useRef(-1000);
+  /** You folded it away with ⌘J while the keyboard was in it. */
+  const folded = useRef(false);
 
-  const latest = useRef({ say: () => {}, go: () => {}, busy: false });
+  const latest = useRef({ say: () => {}, go: () => {}, busy: false, isFolded: false });
   /** At the next frame, however much has changed until then. */
   const soon = useCallback(() => {
     frame.current ||= requestAnimationFrame(() => latest.current.say());
@@ -67,6 +71,7 @@ export function useTerminal(sift: Sift) {
       last.current = next;
       api.standTerminal(now?.at ?? null, shows, colours, pr).catch((e: unknown) => notices.say(String(e)));
     }
+    if (now) folded.current = false;
     if (shows && wanted.current) {
       wanted.current = false;
       if (hand.goes()) hand.ask();
@@ -82,7 +87,9 @@ export function useTerminal(sift: Sift) {
     else layout.move(TERMINAL, 'Terminal', 'bottom');
     soon();
   };
-  latest.current = { say, go, busy: !!sheet.panel };
+  // Another PR can have a layout in which the terminal stands somewhere else.
+  const isFolded = placeOf(layout.now, TERMINAL) === 'bottom' && layout.now.folded.includes('bottom');
+  latest.current = { say, go, busy: !!sheet.panel, isFolded };
 
   useLayoutEffect(() => {
     if (on) soon();
@@ -99,6 +106,14 @@ export function useTerminal(sift: Sift) {
         e.preventDefault();
         if (!e.repeat && !latest.current.busy) latest.current.go();
       }
+      // ⌘J took you out of it, so ⌘J puts you back. Otherwise what you type next would be keys of Sift.
+      const typing = e.target instanceof Element && e.target.matches(TYPES);
+      const { busy, isFolded } = latest.current;
+      if (pressed(e) === 'foldBottom' && folded.current && isFolded && !busy && !typing) {
+        e.preventDefault();
+        e.stopImmediatePropagation();
+        if (!e.repeat) latest.current.go();
+      }
     };
     addEventListener('keydown', down, true);
     return () => {
@@ -114,7 +129,13 @@ export function useTerminal(sift: Sift) {
 
   const heard = (what: string) => {
     if (what === 'there') return hand.here();
-    if (what === 'gone') return hand.ends();
+    if (what === 'gone') return folded.current ? hand.here() : hand.ends();
+    if (what === 'fold') {
+      // It does what it does in Sift, so what that is stands in one place.
+      dispatchEvent(new KeyboardEvent('keydown', { key: 'j', metaKey: true, cancelable: true }));
+      folded.current = true;
+      soon();
+    }
     left.current = performance.now();
     if (what === 'search') sheet.setPanel('search');
     if (what === 'settings') moves.openPage(pageOf('settings', 'claude'), 'Folder with your checkouts');

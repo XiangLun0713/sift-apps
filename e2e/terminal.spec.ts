@@ -116,6 +116,56 @@ test('when the terminal goes away while you type, the rest of your words are no 
   await expect(sift.dialog('Search')).toHaveCount(1);
 });
 
+/** What the page of the terminal passes on, and Rust when the terminal went away with the keyboard in it. */
+const says = (page: Page, what: 'fold' | 'gone' | 'there') =>
+  page.evaluate((w) => window.__fake.fire('terminal', w), what);
+
+test('⌘J in the terminal folds it away, and ⌘J in Sift puts you back in it', async ({ sift, page }) => {
+  await opened(sift, page);
+  await says(page, 'fold');
+  await expect(box(page)).toBeHidden();
+  await expect.poll(async () => (await stood(sift))?.at).toBeNull();
+  await says(page, 'gone');
+  // You asked for it, so the next key is one of Sift at once.
+  await sift.press('Meta+k');
+  await expect(sift.dialog('Search')).toHaveCount(1);
+  await sift.press('Escape');
+  await page.clock.runFor(300);
+  await sift.press('Meta+j');
+  await expect(box(page)).toBeVisible();
+  await expect.poll(() => asked(sift)).toEqual([true, true]);
+  // Until the keyboard is there, what you type is not for Sift.
+  await sift.press('c');
+  await expect(page.locator('textarea')).toHaveCount(0);
+  await says(page, 'there');
+  // From Sift itself ⌘J still only folds and unfolds.
+  await sift.press('Meta+j');
+  await expect(box(page)).toBeHidden();
+  await sift.press('Meta+j');
+  await expect(box(page)).toBeVisible();
+  await shows(sift, true);
+  expect(await asked(sift)).toEqual([true, true]);
+});
+
+test('where the terminal stands on a side, ⌘J in it folds the bottom and you stay in the shell', async ({
+  sift,
+  page,
+}) => {
+  await opened(sift, page);
+  await sift.choose('Terminal', 'Right');
+  await sift.choose('Comments', 'Bottom');
+  await expect(sift.in('bottom')).toBeVisible();
+  await says(page, 'fold');
+  await expect(sift.panel('panels/comments')).toBeHidden();
+  await expect(box(page)).toBeVisible();
+  await shows(sift, true);
+  // It goes away later for another reason, so the rest of your words are no keys of Sift.
+  await page.clock.runFor(300);
+  await says(page, 'gone');
+  await sift.press('c');
+  await expect(page.locator('textarea')).toHaveCount(0);
+});
+
 test('⌘K and the number of its panel go there too, and say so while it is off', async ({ sift, page }) => {
   await sift.open(withTerminal);
   await sift.pick('Tidy the docs');
