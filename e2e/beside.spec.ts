@@ -105,6 +105,20 @@ test('the small Sift follows the look, the sizes and the descriptions', async ({
   await expect(beside(sift).locator('details p')).toBeVisible();
 });
 
+test('the slider of the text size stays under the mouse while everything around it grows', async ({ sift, page }) => {
+  await sift.open();
+  await sift.settings('Appearance');
+  const slider = sift.brief.getByRole('slider', { name: 'Text size' });
+  await slider.scrollIntoViewIfNeeded();
+  const { x, y, width, height } = (await slider.boundingBox())!;
+  await page.mouse.move(x + width * 0.375, y + height / 2);
+  await page.mouse.down();
+  await page.mouse.move(x + width, y + height / 2, { steps: 10 });
+  await expect(slider).toHaveValue('18');
+  expect(Math.abs((await slider.boundingBox())!.y - y)).toBeLessThan(height);
+  await page.mouse.up();
+});
+
 test('a repository shows what it brings, also before you save', async ({ sift }) => {
   await sift.open();
   await sift.settings('Repositories');
