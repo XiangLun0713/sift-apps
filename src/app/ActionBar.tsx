@@ -9,6 +9,7 @@ import { HoldButton } from '../shell/HoldButton';
 import { type Verdict, written } from '../talk';
 import type { Features } from './useFeatures';
 import type { Sift } from './useSift';
+import './act.css';
 
 type Props = { sift: Sift; features: Features; start: Arranged['bar'] };
 /** What you can do now, always in the same place at the foot of the window, whatever the layout. */
@@ -37,12 +38,7 @@ export function ActionBar({ sift, features, start }: Props) {
           Reopen <Key id="merge" />
         </button>
       )}
-      {drafting.step && (
-        <div className="prog" style={{ '--v': drafting.far } as React.CSSProperties}>
-          <span>{drafting.step}</span>
-          <i />
-        </div>
-      )}
+      {(!writes || stale) && <Step drafting={drafting} />}
       {writes && !draft && <Decide sift={sift} />}
       {writes && draft && stale && !drafting.step && (
         <>
@@ -62,7 +58,9 @@ export function ActionBar({ sift, features, start }: Props) {
               </button>
             ))}
           </div>
-          <span className="sp" />
+          <span className="sp">
+            <Step drafting={drafting} />
+          </span>
           <HoldButton sift={sift} off={!review.canPost}>
             Post {written(draft).length || ''} <Key id="confirm" />
           </HoldButton>
@@ -70,7 +68,7 @@ export function ActionBar({ sift, features, start }: Props) {
       )}
       {pr && !draft && (
         <>
-          <span className="sp" />
+          <span className="sp">{writes && !calm.has('draft') && <Step drafting={drafting} />}</span>
           {rows.view === 'queue' && calm.has('snooze') && (
             <button type="button" className="btn bare spare" onClick={sift.snooze.askSnooze}>
               Snooze <Key id="snooze" />
@@ -91,6 +89,15 @@ export function ActionBar({ sift, features, start }: Props) {
     </div>
   );
 }
+
+/** How far Claude is with a draft. */
+const Step = ({ drafting: { step, far } }: Pick<Sift, 'drafting'>) =>
+  step && (
+    <span className="prog" style={{ '--v': far } as React.CSSProperties}>
+      <span>{step}</span>
+      <i />
+    </span>
+  );
 
 function OwnActions({ sift: { own, calm }, pr }: { sift: Sift; pr: Pr }) {
   return (
@@ -119,10 +126,9 @@ function OwnActions({ sift: { own, calm }, pr }: { sift: Sift; pr: Pr }) {
 function Decide({ sift }: { sift: Sift }) {
   const { claude, config, review, answers, drafting, layout, rows, calm } = sift;
   const open = answers.left.length;
-  const asks = claude.ai && !drafting.step;
   return (
     <>
-      {asks && rows.pr && reviewedNow(rows.pr.raw, config.service) && (
+      {claude.ai && rows.pr && reviewedNow(rows.pr.raw, config.service) && (
         <span className="mid already">{nameOf(config.service)} already reviewed this version.</span>
       )}
       {open && calm.all ? (
@@ -140,15 +146,18 @@ function Decide({ sift }: { sift: Sift }) {
           Approve <Key id="approve" />
         </HoldButton>
       )}
-      {asks && calm.has('draft') && (
-        <button
-          type="button"
-          className="btn"
-          title="Claude reads the code and drafts comments. You decide which ones to post."
-          onClick={drafting.startDraft}
-        >
-          <span>Draft{!open && <span className="roomy"> review</span>} with Claude</span> <Key id="draft" />
-        </button>
+      {(claude.ai || drafting.step) && calm.has('draft') && (
+        <span className="drafts">
+          <Step drafting={drafting} />
+          <button
+            type="button"
+            className="btn"
+            title="Claude reads the code and drafts comments. You decide which ones to post."
+            onClick={drafting.startDraft}
+          >
+            <span>Draft{!open && <span className="roomy"> review</span>} with Claude</span> <Key id="draft" />
+          </button>
+        </span>
       )}
       <button type="button" className="btn" onClick={() => review.add(null, 0, 'RIGHT')}>
         Comment <Key id="comment" />

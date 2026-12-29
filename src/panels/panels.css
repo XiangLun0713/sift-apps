@@ -35,9 +35,6 @@
 #act {
   grid-area: 2 / 1 / 3 / 3;
 }
-#act .prog {
-  max-width: 40rem;
-}
 
 .panel {
   overflow: hidden;
