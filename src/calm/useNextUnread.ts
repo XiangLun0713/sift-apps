@@ -1,7 +1,19 @@
 import { useRef } from 'react';
-import { fileKey, type Pr } from '../model';
+import { type ChangedFile, fileKey, type Pr } from '../model';
+import { toRows } from '../patch';
 import { progress, toSee } from '../questions/seen';
 import type { Since } from '../since';
+
+/** Where a changed line stands in the patch of its file, from 0 to 1. */
+function spotOf(f: ChangedFile, line: string): number {
+  for (const r of toRows(f.patch ?? '')) {
+    if ('gap' in r) continue;
+    const { left, right, at } = r;
+    if (`RIGHT${right?.new}` === line || (left?.type === '-' && `LEFT${left.old}` === line))
+      return Number(at.toFixed(4));
+  }
+  return 0;
+}
 
 /** Goes to the next changed line that has not been on your screen. False when there is none, or when it was there already and does not go there `again`. */
 export function useNextUnread(
@@ -19,8 +31,13 @@ export function useNextUnread(
     const next = all[(all.findIndex((x) => x.id === last.current) + 1) % all.length];
     if (!next || (!again && next.id === last.current)) return false;
     last.current = next.id;
-    // A line that went away has no number of its own in the new file, so its file is shown from the top.
-    jump(next.path, next.line.startsWith('RIGHT') ? Number(next.line.slice('RIGHT'.length)) : 0);
+    jump(
+      next.path,
+      spotOf(
+        pr.files.find((f) => f.path === next.path)!,
+        next.line,
+      ),
+    );
     return true;
   };
 }

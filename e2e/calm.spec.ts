@@ -147,6 +147,20 @@ test('Space scrolls on when it was at the next unseen line already', async ({ si
   await expect.poll(top).toBeGreaterThan(1500);
 });
 
+test('Space goes on until every line of files longer than the screen has been seen', async ({ sift, page }) => {
+  const gone = file('src/b.ts', many(90, 'old'));
+  gone.patch = gone.patch!.replace('-1,2 +1,92', '-1,92 +1,2').replace(/^\+/gm, '-');
+  await sift.start((w) => withFiles(w, [file('src/a.ts', many(90, 'row')), { ...gone, add: 0, del: 90 }]));
+  await sift.pick('Change sign-in');
+  await expect(title(sift)).toHaveText(/ of 180 changed lines seen$/);
+  for (let i = 0; i < 12; i++) {
+    await sift.press('Space');
+    await page.clock.runFor(1500);
+  }
+  await expect(title(sift)).toHaveText('Every changed line has been on your screen');
+  await expect(approve(sift)).toHaveClass(/main/);
+});
+
 test('the end says how many generated files it leaves out', async ({ sift }) => {
   await sift.start((w) => withFiles(w, [file('src/a.ts', ['one']), file('bun.lock', ['x'])]));
   await sift.pick('Change sign-in');
