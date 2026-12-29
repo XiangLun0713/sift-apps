@@ -3,7 +3,7 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import type { Item } from '../groups';
 import { type RawPr, RULES, toItems, toPr } from '../model';
-import { newsOf, standing } from './news';
+import { newsSince, type Standing } from './news';
 
 const HEAD = 'a'.repeat(40);
 const pull = (number: number, over: Partial<RawPr> = {}): RawPr => ({
@@ -44,9 +44,20 @@ const mine = (...all: Partial<RawPr>[]) =>
     ),
   );
 const ci = (state: string) => ({ commits: { nodes: [{ commit: { statusCheckRollup: { state } } }] } });
-/** What is said on the way from one look to the next. */
-const told = (was: [Item[], Item[]], now: [Item[], Item[]], quiet = (_: string) => false) =>
-  newsOf(standing(...was), ...now, quiet).map((n) => `${n.kind}: ${n.text}`);
+type Look = [Item[], Item[]];
+/** What is said at each look after the first. */
+const all = (looks: Look[], quiet = (_: string) => false) => {
+  let was: Standing = {};
+  return looks
+    .map((l) => {
+      const { now, news } = newsSince(was, ...l, quiet);
+      // It is kept as text between two starts of Sift.
+      was = JSON.parse(JSON.stringify(now));
+      return news.map((n) => `${n.kind}: ${n.text}`);
+    })
+    .slice(1);
+};
+const told = (was: Look, now: Look, quiet?: (key: string) => boolean) => all([was, now], quiet)[0]!;
 
 test('nothing is said when nothing changed', () => {
   expect(told([asked(pull(1)), mine({})], [asked(pull(1)), mine({})])).toEqual([]);
@@ -90,10 +101,72 @@ test('what you did yourself is no news, and neither is a PR you just opened', ()
   expect(told([[], []], [[], mine(ci('FAILURE'))])).toEqual([]);
 });
 
+const DRAFT = { isDraft: true, reviewRequests: { nodes: [] } };
+const READY = 'mine: Your web #21: mark it ready for review.';
+const PUSHED = { headRefOid: 'b'.repeat(40) };
+const yours = (...looks: Partial<RawPr>[]) => all(looks.map((over): Look => [[], mine({ ...DRAFT, ...over })]));
+const theirs = (...looks: Partial<RawPr>[]) => all(looks.map((over): Look => [asked(pull(1, over)), []]));
+
+test('checks that run again are no news, until you push', () => {
+  const [runs, done] = [ci('PENDING'), ci('SUCCESS')];
+  expect(yours(runs, done, runs, done, runs, done)).toEqual([[READY], [], [], [], []]);
+  expect(yours(runs, done, { ...runs, ...PUSHED }, { ...done, ...PUSHED })).toEqual([[READY], [], [READY]]);
+  const ask = 'review: kim needs your review of web #1.';
+  const fails = ci('FAILURE');
+  expect(theirs(fails, done, fails, done)).toEqual([[ask], [], []]);
+  expect(theirs(fails, done, { ...fails, ...PUSHED }, { ...done, ...PUSHED })).toEqual([[ask], [], [ask]]);
+});
+
+test('while GitHub works out whether it merges, its last answer counts for the same code', () => {
+  const [clash, unknown] = [{ mergeable: 'CONFLICTING' }, { mergeable: 'UNKNOWN' }] as const;
+  expect(yours(clash, unknown, unknown, clash)).toEqual([[], [], []]);
+  expect(theirs(clash, unknown, unknown, clash)).toEqual([[], [], []]);
+  expect(yours({}, unknown, clash)).toEqual([[], ['mine: Your web #21: resolve the conflicts with main.']]);
+  expect(yours(clash, { ...unknown, ...PUSHED })).toEqual([[READY]]);
+});
+
+test('someone who says something again is news, also on the same code', () => {
+  const said = (...who: string[]) => ({
+    reviewThreads: {
+      nodes: [
+        {
+          ...{ id: 'T1', isResolved: false, path: 'a.ts', line: 1 },
+          comments: {
+            nodes: who.map((login, i) => ({ author: { login }, bodyText: '', createdAt: `2026-01-06T0${i}:00:00Z` })),
+          },
+        },
+      ],
+    },
+  });
+  const [one, two] = [said('robin', 'kim'), said('robin', 'kim', 'robin')];
+  const three = said('robin', 'kim', 'robin', 'kim');
+  const reply = 'review: You have a reply on web #1.';
+  expect(theirs(two, three, two, three)).toEqual([[reply], [], []]);
+  expect(theirs(one, two, three).at(-1)).toEqual([reply]);
+  expect(yours(one, two, three).at(-1)).toEqual(['mine: Your web #21: reply to kim.']);
+});
+
+test('a review that comes again is news, and so is the end of each snooze', () => {
+  const by = (state: string) => ({ latestReviews: { nodes: [{ author: { login: 'kim' }, state }] }, isDraft: false });
+  const [no, yes] = [by('CHANGES_REQUESTED'), { ...by('APPROVED'), reviewDecision: 'APPROVED' }];
+  const ready = 'mine: Your web #21 is ready to merge.';
+  expect(yours(no, yes, no, yes)).toEqual([[ready], ['mine: Your web #21: make the changes kim asked for.'], [ready]]);
+  const awake: Look = [asked(pull(1)), []];
+  const later: Look = [awake[0].map((i) => ({ ...i, group: 'later' as const })), []];
+  const back = 'review: web #1 is back from its snooze.';
+  expect(all([awake, later, awake, later, awake])).toEqual([[], [back], [], [back]]);
+});
+
+test('one that you and a bot share is told once', () => {
+  const raw = pull(1, { author: { login: 'bot', __typename: 'Bot' } });
+  const both: Look = [asked(raw), asked(raw)];
+  expect(all([[[], []], both, both, both])).toEqual([['review: bot needs your review of web #1.'], [], []]);
+});
+
 test('it never says a title, because others can see your screen', () => {
-  const all = told([[], mine({})], [asked(pull(1), pull(2, { changedSince: true })), mine(ci('FAILURE'))]);
-  expect(all).toHaveLength(3);
-  expect(all.join()).not.toContain('secret');
+  const said = told([[], mine({})], [asked(pull(1), pull(2, { changedSince: true })), mine(ci('FAILURE'))]);
+  expect(said).toHaveLength(3);
+  expect(said.join()).not.toContain('secret');
 });
 
 test('the pet has no way to approve, post or merge', () => {

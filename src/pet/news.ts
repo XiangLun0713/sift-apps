@@ -14,8 +14,10 @@ export const LEVELS: Record<Level, string> = { speak: 'Speak', count: 'Count', i
 
 /** Numbers and names, never titles, because other people can see your screen. */
 export type News = { kind: Kind; key: string; text: string };
-/** How each PR stands, by its key. Two of the same words mean that there is nothing to say. */
-export type Standing = Record<string, string>;
+/** How a PR stands. `told` is what it was already told about this version of the PR. */
+type Stand = { word: string; version: string; told: string[]; merges: Pr['raw']['mergeable'] };
+/** By the key of the PR. It is kept, so a restart brings nothing up again. */
+export type Standing = Record<string, Stand>;
 
 const review = (i: Item, p: Pr) => {
   if (i.group === 'later') return 'later';
@@ -32,44 +34,71 @@ const REVIEW: Record<string, (p: Pr) => News> = {
 };
 const back = (p: Pr): News => ({ kind: 'review', key: p.key, text: `${called(p.key)} is back from its snooze.` });
 
+/** GitHub forgets whether a PR merges each time the base moves. Until it knows, its last answer for this code counts. */
+const settled = (p: Pr, was?: Stand): Pr =>
+  p.raw.mergeable === 'UNKNOWN' && was?.version.startsWith(p.raw.headRefOid)
+    ? { ...p, raw: { ...p.raw, mergeable: was.merges } }
+    : p;
+/** When someone last said something that waits for your answer. */
+const asks = (p: Pr) =>
+  p.raw.reviewThreads.nodes
+    .filter((t) => (p.own ? !t.isResolved : p.answered.includes(t.id)))
+    .flatMap((t) => t.comments.nodes.at(-1) ?? [])
+    .filter((c) => c.author?.__typename !== 'Bot' && !(p.own && c.author?.login === p.author))
+    .reduce((last, c) => (c.createdAt > last ? c.createdAt : last), '');
+const versionOf = (p: Pr, ...more: string[]) => [p.raw.headRefOid, p.raw.isDraft ? 'draft' : '', ...more].join(' ');
+/** Your own is also another one once somebody reviewed it, or was asked to. */
+const reviewsOf = ({ raw }: Pr) => [
+  raw.timelineItems?.nodes.at(-1)?.createdAt ?? '',
+  ...raw.latestReviews.nodes.map((r) => `${r.author?.login}:${r.state}`),
+];
+
 const lower = (s: string) => s.charAt(0).toLowerCase() + s.slice(1);
 /** Nothing to say while it only waits, or about one that you have just opened yourself. */
-function own(p: Pr, was: string | undefined): News[] {
+function own(p: Pr, first: boolean): News[] {
   const { group, step } = moveOf(p);
-  if (group === 'wait' || (p.own && !was)) return [];
+  if (group === 'wait' || (p.own && first)) return [];
   const name = p.own ? `Your ${called(p.key)}` : called(p.key);
   if (group === 'ready') return [{ kind: 'mine', key: p.key, text: `${name} is ready to merge.` }];
   return [{ kind: group === 'you' ? 'mine' : 'other', key: p.key, text: `${name}: ${lower(step)}.` }];
 }
 
-export const standing = (items: Item[], mine: Item[]): Standing => ({
-  ...Object.fromEntries(items.flatMap((i) => i.prs.map((p) => [p.key, review(i, p)]))),
-  ...Object.fromEntries(
-    mine.flatMap((i) =>
-      i.prs.map((p) => {
-        const { group, step } = moveOf(p);
-        return [p.key, `${group}: ${step}`];
-      }),
-    ),
-  ),
-});
-
-/** What changed between two looks, the most important first. `quiet` holds what you did yourself. */
-export function newsOf(was: Standing, items: Item[], mine: Item[], quiet: (key: string) => boolean): News[] {
-  const now = standing(items, mine);
-  const changed = (p: Pr) => now[p.key] !== was[p.key] && !quiet(p.key);
-  const theirs = items
-    .flatMap((i) => i.prs)
-    .filter(changed)
-    .flatMap((p) => {
-      const say = REVIEW[now[p.key]!];
-      if (!say) return [];
-      return [was[p.key] === 'later' ? back(p) : say(p)];
-    });
+/**
+ * How everything stands now, and what is news since `was`, the most important first. The same is told once for each
+ * version of a PR, because checks run again and GitHub changes its mind. `quiet` holds what you did yourself.
+ */
+export function newsSince(was: Standing, items: Item[], mine: Item[], quiet: (key: string) => boolean) {
+  const now: Standing = {};
+  /** Notes how it stands, and says whether that is news. */
+  const isNews = (p: Pr, word: string, version: string) => {
+    const old = was[p.key];
+    const told = old?.version === version ? old.told : [];
+    const what = `${word} ${asks(p)}`;
+    const fresh = old?.word !== word && !told.includes(what);
+    now[p.key] = { word, version, told: fresh ? [...told, what] : told, merges: p.raw.mergeable };
+    return fresh && !quiet(p.key);
+  };
+  const theirs = items.flatMap((i) =>
+    i.prs.flatMap((pr) => {
+      const old = was[pr.key];
+      const p = settled(pr, old);
+      const word = review(i, p);
+      // After each snooze it is new again.
+      if (!isNews(p, word, versionOf(p, word === 'later' ? word : '')) || !REVIEW[word]) return [];
+      return [old?.word === 'later' ? back(p) : REVIEW[word](p)];
+    }),
+  );
   const yours = mine
     .flatMap((i) => i.prs)
-    .filter(changed)
-    .flatMap((p) => own(p, was[p.key]));
+    // A bot's PR can be in both lists.
+    .filter((pr) => !now[pr.key])
+    .flatMap((pr) => {
+      const old = was[pr.key];
+      const p = settled(pr, old);
+      const { group, step } = moveOf(p);
+      return isNews(p, `${group}: ${step}`, versionOf(p, ...reviewsOf(p))) ? own(p, !old) : [];
+    });
   const order = Object.keys(KINDS);
-  return [...theirs, ...yours].sort((a, b) => order.indexOf(a.kind) - order.indexOf(b.kind));
+  const news = [...theirs, ...yours].sort((a, b) => order.indexOf(a.kind) - order.indexOf(b.kind));
+  return { now, news };
 }
