@@ -112,7 +112,7 @@ test('a difference shows both reasons and the proof, and nothing of it leaves th
   ];
   // The button counts what you have not seen, and all of it is on screen here.
   await page.clock.runFor(2_000);
-  await expect(sift.actions.locator('.unopened')).toHaveCount(0);
+  await expect(sift.actions).not.toContainText('unread');
   const before = await seen();
   await withIt(sift);
   await sift.pick('Same number elsewhere');

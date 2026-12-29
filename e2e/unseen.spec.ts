@@ -65,6 +65,30 @@ test('with every line seen, one press approves from any place, and nothing speak
   await expect.poll(() => sent(sift)).toEqual([13]);
 });
 
+test('the count goes down and away without moving a button', async ({ sift, page }) => {
+  await sift.start((w) => holds(w, 13, [file('src/auth/token.ts', many(120, 'token'))]));
+  await sift.pick('Change sign-in');
+  await expect(approve(sift)).toContainText(/\d+ unread/);
+  const places = () =>
+    sift.actions
+      .getByRole('button')
+      .evaluateAll((all) => all.map((b) => [b.getBoundingClientRect().x, b.getBoundingClientRect().width]));
+  const before = await places();
+  for (let i = 0; i < 6; i++) {
+    await sift.press('Space');
+    await page.clock.runFor(1_500);
+    expect(await places()).toEqual(before);
+  }
+  await expect(approve(sift)).toHaveText('Approve A');
+  expect(await places()).toEqual(before);
+  // The name stands in the middle of that room, and as high as the names beside it.
+  const [button, key, other] = await Promise.all(
+    [approve(sift), approve(sift).locator('kbd'), sift.actions.locator('kbd').last()].map((e) => e.boundingBox()),
+  );
+  expect(Math.abs(key!.y - other!.y)).toBeLessThan(1);
+  expect(button!.x + button!.width - key!.x - key!.width).toBeGreaterThan(20);
+});
+
 test('a tap never approves a low risk with lines that you have not seen, and a hold does', async ({ sift }) => {
   await sift.start((w) => holds(w, 11, [file('docs/a.md', many(200, 'word'))]));
   await sift.pick('Tidy the docs');

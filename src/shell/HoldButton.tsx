@@ -14,6 +14,8 @@ function Button({ sift, off, quiet, children, pr }: Props & { pr: Pr }) {
   const { hold, rows } = sift;
   const { unread, total } = useProgress(sift, pr);
   const skips = hold.approves && !hold.unopened ? (hold.skips ?? unread) : 0;
+  /** The most it will ever count, for which it keeps room: a button that shrinks as you read moves all the others. */
+  const room = hold.approves && !hold.unopened && total > 0 ? `${num(total)} unread` : '';
   const ms = hold.on ? hold.ms : hold.msFor({ unread, total });
   /** The PR the mouse went down on. After a hold the next PR is under the same button, or this one needs no hold any more, and letting go is no click on it. */
   const down = useRef<{ pr: string | null; held: boolean }>(null);
@@ -43,10 +45,14 @@ function Button({ sift, off, quiet, children, pr }: Props & { pr: Pr }) {
         else if (!hold.msNow()) hold.start('');
       }}
     >
-      <span>
+      <span className={room && !skips ? 'spread' : undefined}>
         {children}
         {hold.unopened > 0 && <span className="unopened"> {notOpened(hold.unopened)}</span>}
-        {skips > 0 && <span className="unopened"> {num(skips)} unread</span>}
+        {room && (
+          <span className="unopened widest" data-most={room}>
+            {skips > 0 && ` ${num(skips)} unread`}
+          </span>
+        )}
       </span>
     </button>
   );
