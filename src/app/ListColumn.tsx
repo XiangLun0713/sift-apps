@@ -1,3 +1,4 @@
+import { ListMore } from '../calm/menus';
 import { aboutOf } from '../day/glance';
 import { left, TimeChoice } from '../day/TimeChoice';
 import { sheetOf } from '../feature';
@@ -41,12 +42,14 @@ const nextOf = ({ queue, own }: Sift, p: Pr) =>
 
 /** The first column: the queue, your own PRs, or the settings pages. */
 export function ListColumn({ sift, features }: { sift: Sift; features: Features }) {
-  const { queue, rows, moves, claude } = sift;
+  const { queue, rows, moves, claude, calm } = sift;
   const { view, sorts, sortBy, fitted, flats, setFlats } = rows;
   const { mine } = queue;
-  const { count, words } = left(rows.queued, queue.doneNow, !!fitted);
+  const { count, words } = left(rows.queued, queue.doneNow, !!fitted || !calm.all);
   const inDraft = mine.filter((i) => i.prs[0]!.raw.isDraft).length;
   const foot = <Strip sift={sift} features={features} />;
+  /** Tools that are at work now. What changes your list is never out of sight. */
+  const works = { sort: sorts[view] !== 'suggested', groups: flats[view] };
   if (isPage(rows.selected)) return <PageList sift={sift} features={features} foot={foot} />;
   return (
     <List
@@ -63,14 +66,17 @@ export function ListColumn({ sift, features }: { sift: Sift; features: Features 
       flat={flats[view]}
       count={view === 'mine' ? mine.length : count}
       note={view === 'mine' ? `open, ${inDraft} in draft` : words}
+      short={!calm.all}
+      menu={!calm.all && <ListMore sift={sift} features={features} />}
+      has={(tool) => works[tool] || calm.has(tool)}
       tools={
-        view === 'queue' ? (
-          <TimeChoice sift={sift} />
-        ) : (
-          <button type="button" className="sortb" onClick={() => sift.sheet.setPanel(sheetOf('own'))}>
-            Digest
-          </button>
-        )
+        view === 'queue'
+          ? (fitted || calm.has('time')) && <TimeChoice sift={sift} />
+          : calm.has('digest') && (
+              <button type="button" className="sortb" onClick={() => sift.sheet.setPanel(sheetOf('own'))}>
+                Digest
+              </button>
+            )
       }
       empty={view === 'queue' && fitted ? `Nothing that is ready fits in ${fitted.time} minutes.` : ''}
       onOpen={(id) => rows.setOpen((o) => toggle(o, id))}

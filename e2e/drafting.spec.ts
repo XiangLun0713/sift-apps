@@ -23,7 +23,7 @@ const says = (sift: Sift, step: string) =>
   sift.page.evaluate((s) => window.__fake.fire('drafting', { name: 'acme/web#13', step: s }), step);
 const review = (sift: Sift) => sift.brief.locator('.review');
 const places = (sift: Sift) => review(sift).locator('.place');
-const reached = (sift: Sift) => review(sift).locator('.far > :is(.done, .now)');
+const reached = (sift: Sift) => review(sift).locator('.far > [data-step]');
 
 /** Where the bar stands, and each of these buttons in it. */
 async function bar(sift: Sift, names: (string | RegExp)[]) {
@@ -57,6 +57,11 @@ test('the brief says how far a draft is, and the comments come where their place
   await says(sift, 'Checking each finding');
   await expect(review(sift).getByRole('status')).toHaveText('Checking each finding');
   await expect(reached(sift)).toHaveCount(4);
+  const marks = await review(sift)
+    .locator('.far > i')
+    .evaluateAll((all) => all.map((e) => e.getBoundingClientRect().y));
+  expect(marks).toHaveLength(5);
+  expect(new Set(marks).size, 'the steps stand in one line').toBe(1);
   const next = sift.brief.getByRole('heading', { name: 'What to read' });
   const [place, below] = [await places(sift).first().boundingBox(), await next.boundingBox()];
   // A second press asks for nothing more.
@@ -68,6 +73,20 @@ test('the brief says how far a draft is, and the comments come where their place
   expect([come!.y, come!.height]).toEqual([place!.y, place!.height]);
   expect(await next.boundingBox()).toEqual(below);
   expect(await sift.calls('draft_review')).toHaveLength(1);
+});
+
+test('with one thing at a time only the brief tells of a draft, and no button moves or comes', async ({ sift }) => {
+  await sift.start((w) => {
+    w.slow.draft_review = 60_000;
+  });
+  await sift.pick('Change sign-in');
+  const names = [/^Approve/, 'Comment'];
+  const before = await bar(sift, names);
+  await sift.press('d');
+  await expect(review(sift).getByRole('status')).toHaveText('Starting');
+  await expect(places(sift)).toHaveCount(2);
+  await expect(sift.actions.getByRole('button')).toHaveCount(2);
+  expect(await bar(sift, names)).toEqual(before);
 });
 
 test('a draft beside your own comment leaves the bar alone, and stands under your comment', async ({ sift }) => {

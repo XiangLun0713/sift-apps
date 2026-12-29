@@ -1,11 +1,12 @@
 //! Sift itself: its state, its settings and what it opens.
 
 use crate::{
+    ai,
     app::{Shared, Shell, config, config_file, log, test_alert_now},
     browser,
     claude::Reader,
     config::{self, Config},
-    feature, notify,
+    feature, hear, login, notify,
     poll::{self, Later, SYNCED, poll},
     setup,
     store::Store,
@@ -14,7 +15,6 @@ use crate::{
 use serde::Serialize;
 use std::thread;
 use tauri::{AppHandle, Emitter, Manager, State};
-use tauri_plugin_autostart::ManagerExt;
 
 feature![
     status,
@@ -24,7 +24,8 @@ feature![
     check_now,
     browse,
     test_alert,
-    set_at_login
+    set_at_login,
+    who_does_what
 ];
 
 #[derive(Serialize)]
@@ -35,6 +36,8 @@ struct Status {
     synced_at: Option<u64>,
     /// The next check, when it is not simply a few minutes away.
     later: Option<Later>,
+    /// GitHub does not let this sign-in read notifications, although you want to hear sooner.
+    deaf: bool,
     version: String,
     alerts: &'static str,
     reading: usize,
@@ -48,14 +51,20 @@ fn status(app: AppHandle, shell: State<'_, Shared>, store: State<'_, Store>) -> 
         shell,
         synced_at: store.get(SYNCED).and_then(|s| s.parse().ok()),
         later: poll::later(&app),
+        deaf: hear::deaf(),
         version: app.package_info().version.to_string(),
         alerts: notify::permission(),
         reading: app
             .state::<Reader>()
             .left
             .load(std::sync::atomic::Ordering::SeqCst),
-        at_login: app.autolaunch().is_enabled().unwrap_or(false),
+        at_login: app.path().home_dir().is_ok_and(|h| login::is_on(&h)),
     }
+}
+
+#[tauri::command]
+fn who_does_what() -> Vec<ai::Does> {
+    ai::who_does_what()
 }
 
 #[tauri::command(async)]
@@ -110,7 +119,7 @@ fn test_alert() -> Result<(), String> {
 
 #[tauri::command(async)]
 fn set_at_login(app: AppHandle, on: bool) -> Result<(), String> {
-    let login = app.autolaunch();
     log(&app, &format!("start at login: {on}"));
-    if on { login.enable() } else { login.disable() }.map_err(|e| e.to_string())
+    let home = app.path().home_dir().map_err(|e| e.to_string())?;
+    login::set(&home, on)
 }

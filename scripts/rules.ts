@@ -1,7 +1,9 @@
 /** Rules of this repository that no linter knows. Each says what is wrong and what to do instead. */
-import { readdirSync, readFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { untold } from './design';
+import { lost } from './docs';
+import { guide } from './guide';
 import type { Counts } from './lint';
 import { news } from './news';
 import { COUNTS, css, MADE, named, pale, themes } from './tokens';
@@ -143,6 +145,7 @@ if (import.meta.main) {
         .map((l) => l.trim())
         .filter(Boolean)
     : [];
+  const { version, scripts } = JSON.parse(read('package.json')) as { version: string; scripts: object };
   const wrong = [
     ...commands(within('src/api'), rust, within('e2e/fake/')),
     ...guarded(rust),
@@ -152,8 +155,10 @@ if (import.meta.main) {
     ...files.filter((f) => f.path.endsWith('.json')).flatMap(doubles),
     ...named(files, JSON.parse(read(COUNTS)) as Counts, read(MADE)),
     ...pale(files),
-    ...news(files, (JSON.parse(read('package.json')) as { version: string }).version),
+    ...news(files, version),
     ...untold(files),
+    ...guide(files),
+    ...lost(files, (path) => existsSync(join(root, path)), Object.keys(scripts)),
     ...(read(MADE) === css(await themes()) ? [] : [`${MADE} is not what its files say. Run: bun run tokens`]),
   ];
   if (wrong.length) {

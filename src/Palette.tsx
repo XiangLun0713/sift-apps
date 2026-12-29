@@ -1,6 +1,7 @@
 import { Fragment, useEffect, useId, useMemo, useRef, useState } from 'react';
 import { api, type FoundPr, type PrRef } from './api';
 import { Chevron, Grain } from './bits';
+import type { ToolId } from './calm/tools';
 import { Key } from './Key';
 import { type KeyId, keyLabel } from './keys';
 import { isWrapped, pasted, type Spot, toAddress } from './links/address';
@@ -28,6 +29,8 @@ export type Command = {
   code?: boolean;
   /** What it is about, which says its heading. An action when it is left out. */
   group?: Group;
+  /** The tool it is, for the ⋯ menus of the calm screen. */
+  tool?: ToolId;
   /** Used in most reviews, so it is listed before you type. The rest is listed once you do. */
   often?: boolean;
   /** The search stays open. */
@@ -37,6 +40,8 @@ export type Command = {
 type Props = {
   commands: Command[];
   prs: Here[];
+  /** What is typed already when it opens. */
+  start?: string;
   onPr(pr: PrRef & { spot?: Spot | null }): void;
   onAsk: Ask;
   onClose(): void;
@@ -48,9 +53,9 @@ const refName = (p: PrRef) => `${p.repo} #${p.number}`;
 const hits = (c: Command, query: string) => holds(`${c.name} ${c.note ?? ''} ${query ? (c.also ?? '') : ''}`, query);
 
 /** Search for PRs and actions. An action with choices opens its own menu. */
-export function Palette({ commands, prs, onPr, onAsk, onClose, onHelp }: Props) {
+export function Palette({ commands, prs, start = '', onPr, onAsk, onClose, onHelp }: Props) {
   const [menu, setMenu] = useState<Command | null>(null);
-  const [query, setQuery] = useState('');
+  const [query, setQuery] = useState(start);
   const [at, setAt] = useState(0);
   const input = useRef<HTMLInputElement>(null);
   const own = useId();
@@ -66,7 +71,8 @@ export function Palette({ commands, prs, onPr, onAsk, onClose, onHelp }: Props) 
   // eslint-disable-next-line react-hooks/exhaustive-deps -- a plugin can answer while you search
   const local = useMemo(() => look(prs, asked), [prs, asked, tagged]);
   const [remote, setRemote] = useState<{ q: string; all: FoundPr[]; error: string }>({ q: '', all: [], error: '' });
-  const wanted = !menu && !linked.length && !isWrapped(q) && !asked.here && q.length > 1 ? q : '';
+  // What it opened with is in Sift itself, so GitHub is asked only once you type.
+  const wanted = !menu && query !== start && !linked.length && !isWrapped(q) && !asked.here && q.length > 1 ? q : '';
   useEffect(() => {
     if (!wanted) return;
     let live = true;

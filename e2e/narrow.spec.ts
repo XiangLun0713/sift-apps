@@ -87,7 +87,11 @@ for (const density of ['comfortable', 'compact'])
       }
       await sift.press('Meta+,');
       for (const name of ['Appearance', 'Sync and alerts', 'AI sessions']) {
-        if (narrow) await strip(page).click();
+        if (narrow) {
+          await strip(page).click();
+          // The cursor goes there once it is drawn, and the scroll with it would take a press off its row.
+          await expect(list(page).locator('[aria-current=true]')).toBeFocused();
+        }
         await list(page).getByRole('button', { name, exact: true }).click();
         await expect(sift.brief.locator('h1')).toHaveText(name);
         await look(name);
@@ -246,7 +250,7 @@ test('what the title bar has no room for is in one menu', async ({ sift, page })
   const more = page.locator('#bar').getByRole('button', { name: 'More' });
   await more.click();
   const items = page.getByRole('menu', { name: 'More' }).getByRole('menuitem');
-  await expect(items).toHaveText([/^Focus mode/, /^Keyboard shortcuts/, /^Settings/]);
+  await expect(items).toHaveText([/^Focus mode/, /^Help/, /^Settings/]);
   await expect(items.first()).toBeFocused();
   // Its keys stay in it.
   await sift.press('a');
@@ -267,10 +271,10 @@ test('the title bar holds an update and a failed sync at the largest text', asyn
   await size(page, 720);
   await set(page, { text: 18 });
   await sift.open((w) => {
-    w.answers.newer_version = '12.10.10';
+    w.updates.now.ready = '12.10.10';
     w.status.problem = 'GitHub did not answer';
   });
-  await expect(page.locator('#bar')).toContainText('Update to');
+  await expect(page.locator('#bar')).toContainText('Restart for');
   await expect(page.getByRole('button', { name: 'Search or jump to a PR' })).toBeInViewport({ ratio: 1 });
   expect(await around(page)).toEqual([]);
   // Every machine has another font, so it must also fit in a wide one.

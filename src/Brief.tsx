@@ -50,6 +50,10 @@ export function Brief({
   onUpdate,
   onThread,
   onGithub,
+  has,
+  more,
+  menu,
+  fold,
 }: {
   pr: Pr;
   ai: boolean;
@@ -65,7 +69,16 @@ export function Brief({
   behind: BehindState | undefined;
   onUpdate: (() => void) | null;
   onThread(id: string): void;
-  onGithub(): void;
+  /** Null where only the name of the PR stands there. */
+  onGithub: (() => void) | null;
+  /** Whether these tools stand here. */
+  has(tool: 'take' | 'risk'): boolean;
+  /** More facts, under the first row. */
+  more: ReactNode;
+  /** At the end of the line over the title. */
+  menu?: ReactNode;
+  /** Puts all that is not needed now behind the line of facts, on the calm screen. */
+  fold?(all: ReactNode): ReactNode;
 }) {
   const reading = pr.reading;
   const back = pr.risk === 'low' ? heldBack(pr) : null;
@@ -74,13 +87,17 @@ export function Brief({
   const openThreads = waiting.length;
   const blocking = mine ? blockers(pr).filter((b) => !/ open threads?$/.test(b)) : [];
   const left = mine ? blocking.length + openThreads : 0;
-  return (
+  const head = (
     <>
       <div className="meta">
         <span>
-          <button type="button" title="Open on GitHub (G)" onClick={onGithub}>
-            {called(pr.key)}
-          </button>
+          {onGithub ? (
+            <button type="button" title="Open on GitHub (G)" onClick={onGithub}>
+              {called(pr.key)}
+            </button>
+          ) : (
+            called(pr.key)
+          )}
         </span>
         <span>{pr.author}</span>
         <span>{age(pr.raw.createdAt)}</span>
@@ -90,8 +107,13 @@ export function Brief({
         ) : (
           pr.raw.isDraft && <span>Draft</span>
         )}
+        {menu}
       </div>
       <h1>{pr.title}</h1>
+    </>
+  );
+  const facts = (
+    <>
       <dl className="facts">
         {pr.risk ? (
           <PopFact
@@ -105,6 +127,7 @@ export function Brief({
             }
             says={cap(pr.risk)}
             className="reasons"
+            still={pr.why.length < 2 && !has('risk')}
           >
             {() => (
               <>
@@ -143,7 +166,11 @@ export function Brief({
           {pr.approvals || 'None'}
         </Fact>
       </dl>
-      {/* What it is, what needs you, where to look, why it exists, what Claude thinks, then what others said. */}
+      {more}
+    </>
+  );
+  const about = (
+    <>
       {reading && (
         <p className="say">
           <Words>{reading.summary}</Words>
@@ -158,6 +185,10 @@ export function Brief({
           </span>
         </p>
       )}
+    </>
+  );
+  const needs = (
+    <>
       {review}
       {!mine && pr.answered.length > 0 && (
         <>
@@ -184,6 +215,10 @@ export function Brief({
         <LeftToDo key={`left ${pr.key}`} pr={pr} />
       )}
       {!mine && read}
+    </>
+  );
+  const rest = (
+    <>
       <details open={guide.description} onToggle={(e) => guide.onDescription(e.currentTarget.open)}>
         <summary>
           Description
@@ -193,7 +228,7 @@ export function Brief({
         </summary>
         {guide.description && <Description key={pr.key} pr={pr} />}
       </details>
-      {reading && (
+      {reading && (guide.take || has('take')) && (
         <Take
           text={reading.think}
           open={guide.take}
@@ -205,7 +240,9 @@ export function Brief({
           }
         />
       )}
-      {!reading && ai && pr.raw.state === 'OPEN' && <Still name="Claude's take">Once it has read the PR</Still>}
+      {!reading && ai && has('take') && pr.raw.state === 'OPEN' && (
+        <Still name="Claude's take">Once it has read the PR</Still>
+      )}
       {mine && pr.raw.state === 'OPEN' && <Behind pr={pr} behind={behind} onUpdate={onUpdate} />}
       {sections}
       <div className="refs">
@@ -213,6 +250,30 @@ export function Brief({
         {bots}
         {contents}
       </div>
+    </>
+  );
+  // What it is, what needs you, where to look, why it exists, what Claude thinks, then what others said.
+  if (!fold)
+    return (
+      <>
+        {head}
+        {facts}
+        {about}
+        {needs}
+        {rest}
+      </>
+    );
+  return (
+    <>
+      {head}
+      {about}
+      {fold(
+        <>
+          {facts}
+          {rest}
+        </>,
+      )}
+      {needs}
     </>
   );
 }

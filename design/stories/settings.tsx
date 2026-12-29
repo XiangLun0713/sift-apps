@@ -1,6 +1,7 @@
 import { RepoPicker } from '../../src/allowed/RepoPicker';
 import { api } from '../../src/api';
 import type { Sift } from '../../src/app/useSift';
+import { Drawing, Shows } from '../../src/pages/Beside';
 import { SettingPage } from '../../src/pages/SettingPage';
 import { Field, Row, Switch } from '../../src/settingParts';
 import { Kept } from '../Kept';
@@ -76,6 +77,40 @@ export const SETTINGS: Part[] = [
               </Row>
             )}
           </SettingPage>
+        ),
+      },
+    ],
+  },
+  {
+    id: 'shows',
+    name: 'Beside the settings',
+    group: 'Controls',
+    use: 'On the right of a page of settings, for what they do. A drawing is made of real parts and made-up data, and follows each setting at once.',
+    not: 'For another setting, or for words that the setting has already said.',
+    stories: [
+      {
+        id: 'drawing',
+        name: 'With a drawing',
+        show: () => (
+          <Shows name="How it looks">
+            <Drawing className="rated">
+              <p className="stitle">Refuse old refunds</p>
+              <p className="mid">Nothing in here can be pressed.</p>
+            </Drawing>
+            <p>About 54 checks in sight.</p>
+          </Shows>
+        ),
+      },
+      {
+        id: 'long',
+        name: 'Very long text',
+        show: () => (
+          <Shows name={LONG}>
+            <Drawing className="rated">
+              <p className="stitle">{LONG_WORD}</p>
+            </Drawing>
+            <p>{LONG}</p>
+          </Shows>
         ),
       },
     ],

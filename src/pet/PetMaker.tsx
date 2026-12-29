@@ -1,25 +1,25 @@
 import { type RefObject, useEffect, useRef, useState } from 'react';
 import { Copy } from '../own/Copy';
 import { Pick } from '../settingParts';
-import { fromCode, toCode } from './code';
-import type { Design } from './design';
+import { fromCode, toCode, whyNot } from './code';
+import { isOld, type Style } from './design';
 import { DrawGrid } from './DrawGrid';
 import { type Built, cleanName, type Look, PART_IDS, type PartId, PARTS, type Pet } from './look';
 import { PetArt } from './PetArt';
+import { StylePick } from './StylePick';
+import { useTics } from './tics';
 import { COATS, type Pets, surprise } from './usePets';
 import type { Does } from './walk';
 import './maker.css';
 
 const TITLES: Record<PartId, string> = { ears: 'Ears', tail: 'Tail', coat: 'Coat', eyes: 'Eyes', wear: 'Wearing' };
 const CLASSIC = { walk: 'Walk', sit: 'Sit', wave: 'Wave', sleep: 'Sleep', held: 'Pick up' };
-/** What each design has a pose for. */
-const SHOWS: Record<Design, Partial<Record<Does, string>>> = {
-  classic: CLASSIC,
-  new: { ...CLASSIC, happy: 'Stroke', dizzy: 'Drop' },
-};
+/** What a style has a pose for. */
+const showsOf = (style: Style): Partial<Record<Does, string>> =>
+  style === 'classic' ? CLASSIC : { ...CLASSIC, happy: 'Stroke', dizzy: 'Drop' };
 
-type PartsProps = { look: Built & { name: string }; design: Design; onChange(look: Look): void };
-function Parts({ look, design, onChange }: PartsProps) {
+type PartsProps = { look: Built & { name: string }; style: Style; onChange(look: Look): void };
+function Parts({ look, style, onChange }: PartsProps) {
   return (
     <>
       <h2>Main colour</h2>
@@ -64,7 +64,7 @@ function Parts({ look, design, onChange }: PartsProps) {
               return (
                 <button type="button" key={which} aria-pressed={look[part] === which} onClick={() => onChange(with_)}>
                   <span className="petpic">
-                    <PetArt look={with_} design={design} />
+                    <PetArt look={with_} style={style} />
                   </span>
                   {name}
                 </button>
@@ -115,7 +115,10 @@ function Share({ pet, onAdd }: { pet: Pet; onAdd(look: Look): void }) {
     <section aria-label="Share">
       <h2>Share {pet.name}</h2>
       <p className="mid">
-        Anyone with Sift can add it from this code. It holds the name and the looks, never your PRs.
+        {isOld(pet.style)
+          ? 'Anyone with Sift can add it from this code.'
+          : 'Anyone with Sift 1.2 or newer can add it from this code.'}{' '}
+        It holds the name and the looks, never your PRs or its job.
       </p>
       <div className="row3">
         <input
@@ -136,7 +139,7 @@ function Share({ pet, onAdd }: { pet: Pet; onAdd(look: Look): void }) {
         onSubmit={(e) => {
           e.preventDefault();
           const look = fromCode(text);
-          if (!look) return setSaid('That is not the code of a pet. Copy all of it, from “pet1-” to the end.');
+          if (!look) return setSaid(whyNot(text));
           onAdd(look);
         }}
       >
@@ -164,17 +167,20 @@ function Share({ pet, onAdd }: { pet: Pet; onAdd(look: Look): void }) {
 
 /** Where you design the pet you have now. Every change is kept at once. One that comes with Sift can only be copied. */
 export function PetMaker({ own }: { own: Pets }) {
-  const { pet, builtIn, change, design } = own;
+  const { pet, builtIn, change } = own;
+  const style = own.styleOf(pet);
   const [does, setDoes] = useState<string>('walk');
-  const shows = SHOWS[design];
+  const shows = showsOf(style);
   const shown = does in shows ? does : 'walk';
   /** The next pet shown is a copy that was just made. */
   const copied = useRef(false);
+  const stage = useRef<HTMLDivElement>(null);
+  useTics(stage, style);
   return (
     <div className="petmaker" key={pet.id}>
       <div className="petshow">
-        <div data-does={shown} data-way="right">
-          <PetArt look={pet} design={design} />
+        <div ref={stage} data-does={shown} data-way="right">
+          <PetArt look={pet} style={style} />
         </div>
         <div>
           {builtIn ? (
@@ -213,6 +219,12 @@ export function PetMaker({ own }: { own: Pets }) {
       </div>
       {!builtIn && (
         <>
+          <section aria-label="Style">
+            <h2>Style</h2>
+            <p className="mid">Another style keeps everything else about {pet.name}.</p>
+            <StylePick look={pet} value={style} onPick={(to) => change({ ...pet, style: to })} />
+          </section>
+          <h2>How it is made</h2>
           <Pick
             value={pet.kind}
             names={{ parts: 'Build it from parts', drawn: 'Draw it yourself' }}
@@ -221,7 +233,7 @@ export function PetMaker({ own }: { own: Pets }) {
           {pet.kind === 'drawn' ? (
             <DrawGrid cells={pet.cells} onChange={(cells) => change({ ...pet, cells })} />
           ) : (
-            <Parts look={pet} design={design} onChange={change} />
+            <Parts look={pet} style={style} onChange={change} />
           )}
         </>
       )}

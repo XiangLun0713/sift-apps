@@ -16,7 +16,7 @@ use std::{
     thread,
 };
 
-pub const PR: &str = "fragment F on PullRequest{repository{name owner{login} defaultBranchRef{name}} stack{size} number title body url isDraft state createdAt updatedAt author{__typename login} additions deletions changedFiles baseRefName headRefName headRefOid isCrossRepository mergeable isInMergeQueue autoMergeRequest{enabledAt} reviewDecision viewerLatestReview{state submittedAt commit{oid}} reviewRequests(first:30){nodes{requestedReviewer{__typename ... on User{login} ... on Team{slug}}}} latestReviews(first:20){nodes{author{__typename login} state commit{oid}}} timelineItems(last:30,itemTypes:[REVIEW_REQUESTED_EVENT,READY_FOR_REVIEW_EVENT]){nodes{__typename ... on ReviewRequestedEvent{createdAt requestedReviewer{... on User{login} ... on Team{slug}}} ... on ReadyForReviewEvent{createdAt}}} commits(last:1){nodes{commit{statusCheckRollup{state}}}} reviewThreads(first:60){nodes{id isResolved path line comments(first:20){nodes{author{__typename login} bodyText createdAt}}}}}";
+pub const PR: &str = "fragment F on PullRequest{id repository{name owner{login} defaultBranchRef{name}} stack{size} number title body url isDraft state createdAt updatedAt author{__typename login} additions deletions changedFiles totalCommentsCount baseRefName headRefName headRefOid isCrossRepository mergeable isInMergeQueue autoMergeRequest{enabledAt} reviewDecision viewerLatestReview{state submittedAt commit{oid}} reviewRequests(first:30){nodes{requestedReviewer{__typename ... on User{login} ... on Team{slug}}}} latestReviews(first:20){nodes{author{__typename login} state commit{oid}}} timelineItems(last:30,itemTypes:[REVIEW_REQUESTED_EVENT,READY_FOR_REVIEW_EVENT]){nodes{__typename ... on ReviewRequestedEvent{createdAt requestedReviewer{... on User{login} ... on Team{slug}}} ... on ReadyForReviewEvent{createdAt}}} commits(last:1){nodes{commit{statusCheckRollup{state}}}} reviewThreads(first:60){nodes{id isResolved path line comments(first:20){nodes{author{__typename login} bodyText createdAt}}}}}";
 
 /// Your own `gh` when you have one, otherwise the one inside the app. Both keep the login in the same place.
 /// An app started from Finder or at login does not get the shell's PATH.
@@ -60,19 +60,35 @@ fn asked(args: &[&str]) -> Result<String, String> {
 
 /// The same, but an answer that is `enough` counts also when `gh` calls it a failure.
 fn asked_or(args: &[&str], enough: impl Fn(&str) -> bool) -> Result<String, String> {
+    let said = with_head(args)?;
+    match said.error {
+        Some(e) if !enough(&said.body) => {
+            limit::note(&said.head, &e);
+            Err(e)
+        }
+        _ => Ok(said.body),
+    }
+}
+
+/// An answer with its headers. `gh` calls everything a failure that is not in the 200s, such as "nothing new".
+#[derive(Debug, Default)]
+pub struct Said {
+    pub head: String,
+    pub body: String,
+    pub error: Option<String>,
+}
+
+pub fn with_head(args: &[&str]) -> Result<Said, String> {
     let mut command = command(args)?;
     let out = command.arg("--include").output();
     let out = out.map_err(|e| e.to_string())?;
-    let said = String::from_utf8_lossy(&out.stdout).into_owned();
-    let (head, body) = headed(&said);
-    match read(out) {
-        Ok(_) => Ok(body.into()),
-        Err(_) if enough(body) => Ok(body.into()),
-        Err(e) => {
-            limit::note(head, &e);
-            Err(e)
-        }
-    }
+    let all = String::from_utf8_lossy(&out.stdout).into_owned();
+    let (head, body) = headed(&all);
+    Ok(Said {
+        head: head.into(),
+        body: body.into(),
+        error: read(out).err(),
+    })
 }
 
 /// Everything GitHub still has was answered, and the rest was deleted.

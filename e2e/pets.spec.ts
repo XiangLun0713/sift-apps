@@ -5,7 +5,7 @@ import { expect, type Sift, test } from './sift';
 const [KOPI, MOCHI, BOLT, BEBEK] = STARTERS;
 const NOW: PetNow = {
   ...{ look: KOPI, others: [MOCHI, BOLT, BEBEK], design: 'classic' },
-  ...{ stays: false, count: 0, says: 0, text: '', opens: false },
+  ...{ stays: false, tells: [], by: 0, says: 0, text: '', opens: false },
   ...{ theme: 'dark', size: 13, everywhere: true, windows: true },
 };
 const all = (sift: Sift) => sift.page.locator('.pet');
@@ -109,7 +109,13 @@ test('inside Sift there is one pet, the first', async ({ sift, page }) => {
 });
 
 test('on the desktop only the first speaks, over a pet beside it, and its words can be pressed', async ({ sift }) => {
-  await openDesk(sift, { count: 2, says: 1, text: 'kim needs your review of web #11.', opens: true, stays: true });
+  await openDesk(sift, {
+    tells: [{ job: 'all', count: 2, sign: null }],
+    says: 1,
+    text: 'kim needs your review of web #11.',
+    opens: true,
+    stays: true,
+  });
   await expect(all(sift).getByRole('status')).toHaveText(['kim needs your review of web #11.']);
   await expect(all(sift).locator('button > b')).toHaveText(['2']);
   await sift.page.clock.runFor(2_000);
@@ -118,7 +124,7 @@ test('on the desktop only the first speaks, over a pet beside it, and its words 
   // They share the place, so this says something.
   expect(beside.x).toBeLessThan(words.x + words.width);
   await sift.page.getByRole('button', { name: 'Open it' }).click();
-  expect(await sift.calls('ask_pet')).toEqual([{ ask: 'open' }]);
+  expect(await sift.calls('ask_pet')).toEqual([{ ask: 'open', who: 0 }]);
 });
 
 test('another one that you press greets you and asks nothing', async ({ sift }) => {

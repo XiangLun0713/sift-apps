@@ -183,12 +183,42 @@ pub fn sent(app: &AppHandle, what: &str, done: Result<(), String>) -> Result<(),
     done
 }
 
+/// Why nobody would see an alert. macOS takes one that it blocks without a word, so it has to be asked first.
+fn unheard(says: &str) -> Option<&'static str> {
+    match says {
+        "denied" => Some(
+            "macOS blocks the alerts of Sift. Allow them in System Settings, Notifications, Sift.",
+        ),
+        "not decided yet" => {
+            Some("macOS has not let Sift send alerts yet. Answer its question first.")
+        }
+        _ => None,
+    }
+}
+
 /// Works without a real PR, to see whether macOS lets alerts through.
 pub fn test_alert_now() -> Result<(), String> {
+    if let Some(why) = unheard(notify::permission()) {
+        return Err(why.into());
+    }
     let pr = PrRef {
         owner: "example".into(),
         repo: "demo".into(),
         number: 1,
     };
     notify::show(&pr, "Test alert", "", "Click me and Sift opens this PR.")
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn an_alert_that_macos_would_drop_is_no_success() {
+        assert!(unheard("denied").is_some_and(|e| e.contains("System Settings")));
+        assert!(unheard("not decided yet").is_some());
+        for fine in ["allowed", "limited", "unknown"] {
+            assert_eq!(unheard(fine), None, "{fine}");
+        }
+    }
 }

@@ -17,6 +17,8 @@ export type Status = {
   synced_at: number | null;
   /** The next check, when it is not simply a few minutes away. */
   later: Later | null;
+  /** GitHub does not let this sign-in read notifications, although you want to hear sooner. */
+  deaf: boolean;
   version: string;
   alerts: string;
   at_login: boolean;
@@ -24,6 +26,9 @@ export type Status = {
   /** PRs that ask for your review in repositories you did not allow. Null when it is not known. */
   missing: number | null;
 };
+
+/** A kind of question, by its name in Rust, and the model that answers it. */
+export type Does = { work: string; model: string };
 
 /** Sift itself. */
 export const sift = {
@@ -33,11 +38,12 @@ export const sift = {
   setupState: () => invoke<SetupState>('setup_state'),
   signIn: () => invoke<{ code: string; copied: boolean }>('sign_in'),
   stopSignIn: () => invoke<void>('stop_sign_in'),
-  newerVersion: () => invoke<string | null>('newer_version'),
-  installUpdate: () => invoke<void>('install_update'),
   checkNow: () => invoke<void>('check_now'),
   setWaiting: (count: number) => invoke<void>('set_waiting', { count }),
   browse: (url: string) => invoke<void>('browse', { url }),
+  /** Fails with the reason when this sign-in may not read notifications. */
+  canHear: () => invoke<void>('can_hear'),
   testAlert: () => invoke<void>('test_alert'),
+  whoDoesWhat: () => invoke<Does[]>('who_does_what'),
   setAtLogin: (on: boolean) => invoke<void>('set_at_login', { on }),
 };

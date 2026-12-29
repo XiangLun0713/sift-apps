@@ -1,11 +1,11 @@
 import { FocusBar } from '../FocusBar';
-import { FocusIcon, GearIcon, KeysIcon, SearchIcon, SyncIcon } from '../Icons';
+import { FocusIcon, GearIcon, HelpIcon, SearchIcon, SyncIcon } from '../Icons';
 import { Key } from '../Key';
 import { keyLabel } from '../keys';
 import { barNeeds } from '../panels/narrow';
 import { isPage } from '../shell/slots';
 import { spaceItems } from '../spaces/spaceItems';
-import { Update } from '../Update';
+import { Ready } from '../update/Ready';
 import { laterWords } from '../when';
 import './bar.css';
 import { type BarItem, BarMenu } from './BarMenu';
@@ -19,7 +19,7 @@ function BarButton({ name, id, icon, run, open, news }: BarItem) {
       className={`btn bare ico${news ? ' fresh' : ''}`}
       aria-label={name}
       aria-describedby={news && 'fresh'}
-      data-tip={`${name === 'Keyboard shortcuts' ? 'Shortcuts' : name}${id ? ` ${keyLabel(id)}` : ''}${news ? ` · ${news}` : ''}`}
+      data-tip={`${name}${id ? ` ${keyLabel(id)}` : ''}${news ? ` · ${news}` : ''}`}
       aria-expanded={open}
       onClick={run}
     >
@@ -35,7 +35,7 @@ function BarButton({ name, id, icon, run, open, news }: BarItem) {
 
 /** The bar at the top. In focus mode it shows how far you are instead. */
 export function Header({ sift, synced }: { sift: Sift; synced: string }) {
-  const { queue, rows, moves, sheet, notices, news, spaces } = sift;
+  const { queue, rows, moves, sheet, news, spaces, updates, calm } = sift;
   const { status, count } = queue;
   const { text } = sift.look;
   const tight = useBelow(barNeeds(text) + (spaces.many ? 12 * text : 0));
@@ -53,14 +53,23 @@ export function Header({ sift, synced }: { sift: Sift; synced: string }) {
   const later = !status?.syncing && status?.later;
   const last = `${status?.problem ? 'Sync failed, last' : 'Synced'} ${synced}`;
   const next = later && laterWords(later, new Date(queue.now));
-  const said = status?.syncing ? 'Syncing' : next && (!stuck || later.limited) ? next : last;
+  const off = later && later.at === null;
+  const said = status?.syncing
+    ? 'Syncing'
+    : off
+      ? `${last}, checks off`
+      : next && (!stuck || later.limited)
+        ? next
+        : last;
   const why = later && later.limited ? 'GitHub was asked too often and says to wait' : stuck && status.problem;
   const tip = [why, next && last, next && said !== next && next, `Sync now ${keyLabel('sync')}`];
-  const buttons: BarItem[] = [
+  // A warning is never put away, so the button stands there when something went wrong.
+  const wrong = stuck || (later && later.limited);
+  const all: (BarItem | false)[] = [
     ...(tight && spaces.many ? [{ name: `Workspace: ${spaces.name}`, run: () => spaces.open(null) }] : []),
-    { name: 'Focus mode', id: 'focus', icon: <FocusIcon />, run: moves.startFocus },
-    { name: 'Keyboard shortcuts', id: 'help', icon: <KeysIcon />, run: () => sheet.setPanel('help') },
-    {
+    calm.has('focus') && { name: 'Focus mode', id: 'focus', icon: <FocusIcon />, run: moves.startFocus },
+    calm.has('keys') && { name: 'Help', id: 'help', icon: <HelpIcon />, run: () => sheet.setPanel('help') },
+    calm.has('settings') && {
       name: 'Settings',
       id: 'settings',
       icon: <GearIcon />,
@@ -69,6 +78,7 @@ export function Header({ sift, synced }: { sift: Sift; synced: string }) {
       news: news.fresh ? "See what's new" : undefined,
     },
   ];
+  const buttons = all.filter((b) => !!b);
   return (
     <header id="bar" className={tight ? 'tight' : undefined} data-tauri-drag-region>
       <div className="lights" data-tauri-drag-region>
@@ -105,23 +115,31 @@ export function Header({ sift, synced }: { sift: Sift; synced: string }) {
               ? `Claude is reading ${status.reading} ${status.reading === 1 ? 'PR' : 'PRs'}`
               : ''}
         </span>
-        <Update onSay={notices.say} />
+        <Ready updates={updates} />
         {spaces.many && !tight && (
           <BarMenu name={`Workspace: ${spaces.name}`} className="btn bare space" items={spaceItems(spaces)}>
             <span>{spaces.name}</span>
           </BarMenu>
         )}
-        <button
-          type="button"
-          className={`btn bare sync${status?.syncing ? ' on' : ''}`}
-          aria-label="Sync with GitHub"
-          data-tip={tip.filter(Boolean).join(' · ')}
-          onClick={queue.sync}
-        >
-          <SyncIcon />
-          <span className={stuck ? 'minus' : ''}>{said}</span>
-        </button>
-        {tight ? <BarMenu items={buttons} /> : buttons.map((b) => <BarButton key={b.name} {...b} />)}
+        {calm.has('sync') || wrong ? (
+          <button
+            type="button"
+            className={`btn bare sync${status?.syncing ? ' on' : ''}`}
+            aria-label="Sync with GitHub"
+            data-tip={tip.filter(Boolean).join(' · ')}
+            onClick={queue.sync}
+          >
+            <SyncIcon />
+            <span className={stuck ? 'minus' : ''}>{said}</span>
+          </button>
+        ) : (
+          <span className="synced">{said}</span>
+        )}
+        {!buttons.length ? null : tight ? (
+          <BarMenu items={buttons} />
+        ) : (
+          buttons.map((b) => <BarButton key={b.name} {...b} />)
+        )}
       </div>
     </header>
   );

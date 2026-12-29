@@ -1,10 +1,11 @@
+import { stackCovers } from '../critical/StackCritical';
 import { feature } from '../feature';
 import { Key } from '../Key';
 import { keyOf } from '../model';
 import { StackSection, WholeBrief } from './Layers';
 import './stack.css';
 import { type StackState, useStack } from './useStack';
-import { WholeDiff } from './WholeDiff';
+import { nextWhole, WholeDiff } from './WholeDiff';
 
 /** Where this PR stands in its stack, from the bottom up. */
 const placeOf = ({ raw, asked }: StackState) => {
@@ -56,7 +57,15 @@ export const stack = feature({
       ],
     },
   ],
-  keys: (_, own) => (own.reads && own.layers[0] ? { go: () => own.goLayer(keyOf(own.layers[0]!.pr)) } : {}),
+  keys: (sift, own) =>
+    own.reads && own.layers[0]
+      ? {
+          go: () => own.goLayer(keyOf(own.layers[0]!.pr)),
+          ...(own.change && stackCovers(sift.critical.first, own.layers, own.filesOf)
+            ? { whole: () => nextWhole(sift, own) }
+            : {}),
+        }
+      : {},
   actions: (_, own) => [
     own.canRead && { name: 'Read the whole stack as one change', group: 'act', also: 'layers', run: own.readWhole },
   ],

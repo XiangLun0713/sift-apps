@@ -3,6 +3,8 @@ import type { Notices } from '../app/useNotices';
 import type { PanelState } from '../app/usePanel';
 import type { Review } from '../app/useReview';
 import type { Rows } from '../app/useRows';
+import { num } from '../bits';
+import type { CriticalState } from '../critical/useCritical';
 import { keyLabel } from '../keys';
 import { fileKey } from '../model';
 import type { LayoutState } from '../panels/useLayout';
@@ -22,6 +24,8 @@ export function useHold(
   { left, next }: Answers,
   /** Shows a guarded line that this PR changes, once, in place of approving. True when it did. */
   stopped: () => boolean,
+  /** What the trial with the critical code says you have not opened. Nothing while it is off. */
+  { unopened: closed, missing, waits, openAll }: Pick<CriticalState, 'unopened' | 'missing' | 'waits' | 'openAll'>,
   { panel, setPanel }: PanelState,
   { say }: Notices,
 ) {
@@ -32,7 +36,8 @@ export function useHold(
   const send = draft ? postDraft : approve;
   const ready = draft ? canPost : writes;
   const approves = !draft || draft.verdict === 'APPROVE';
-  const ms = pr && approves ? holdFor(pr.risk) : 0;
+  const unopened = pr && approves ? closed : 0;
+  const ms = pr && approves ? holdFor(pr.risk, unopened > 0 || waits) : 0;
   /** With questions open, it goes to the next one in place of approving. True when it did. */
   const unanswered = () => {
     if (!left.length) return false;
@@ -59,10 +64,16 @@ export function useHold(
     timer.current = undefined;
     setOn(false);
   }, []);
-  const explain = () =>
-    say(
-      `Hold ${draft ? 'the button' : keyLabel('approve')} to approve. ${pr?.risk ? `The risk is ${pr.risk}.` : 'The risk is not known yet.'}`,
-    );
+  /** A press that ends early opens the code that is not open yet, or says why it takes a hold. */
+  const explain = () => {
+    const opened = unopened ? openAll() : null;
+    if (opened) return say(opened);
+    const hold = `Hold ${draft ? 'the button' : keyLabel('approve')} to approve`;
+    if (waits && approves) return say(`${hold} without the code. It is still on its way.`);
+    if (unopened)
+      return say(`${hold}. GitHub left out ${num(missing)} ${missing === 1 ? 'line' : 'lines'}, so look there first.`);
+    say(`${hold}. ${pr?.risk ? `The risk is ${pr.risk}.` : 'The risk is not known yet.'}`);
+  };
   const hint = useRef(explain);
   hint.current = explain;
   const start = (what: string) => {
@@ -78,7 +89,7 @@ export function useHold(
     }, ms);
   };
   // Another PR, new code, another rating, another layout or workspace, or a sheet on top: what was held is no longer what you see.
-  const what = `${pr ? fileKey(pr.raw) : ''} ${ms} ${panel} ${ready} ${!draft} ${hidesCode} ${who} ${!left.length} ${index().at}`;
+  const what = `${pr ? fileKey(pr.raw) : ''} ${ms} ${panel} ${ready} ${!draft} ${unopened} ${hidesCode} ${who} ${!left.length} ${index().at}`;
   // eslint-disable-next-line react-hooks/exhaustive-effect-dependencies -- it stops because this changed
   useEffect(() => stop, [what, stop]);
   useEffect(() => {
@@ -116,6 +127,12 @@ export function useHold(
   return {
     on,
     ms,
+    /** Changed lines you have not opened, for the button and the question. */
+    unopened,
+    openCode: () => {
+      setPanel(null);
+      explain();
+    },
     /** The button, held or clicked. `what` is the key that holds it, if one does. */
     start,
     /** A is only for a PR without a draft. */

@@ -2,6 +2,9 @@ import { Fragment, memo, useMemo, useState } from 'react';
 import type { StackLayer } from '../api';
 import type { Sift } from '../app/useSift';
 import { Chevron, num } from '../bits';
+import { Levels } from '../critical/Levels';
+import { type Level, LEVELS } from '../critical/plan';
+import { stackCounts, stackCovers, StackCritical, stackLevel } from '../critical/StackCritical';
 import { Key } from '../Key';
 import { keyOf } from '../model';
 import { type Line, pairUp, tokens } from '../patch';
@@ -121,8 +124,22 @@ const File = memo(function File({ file: f, index, layers, onGo }: FileProps) {
   );
 });
 
+/** Opens this much in every PR of the stack. With everything, they read as one change. */
+function chooseWhole({ first }: Sift['critical'], { onArrive }: Sift['pane'], { layers }: StackState, to: Level) {
+  first.choose(
+    layers.map((l) => l.pr),
+    to,
+  );
+  // Other code brings other places to go through.
+  onArrive();
+}
+export function nextWhole({ critical, pane }: Sift, own: StackState) {
+  const at = LEVELS.indexOf(stackLevel(critical.first, own.layers));
+  chooseWhole(critical, pane, own, LEVELS[at + 1] ?? 'critical');
+}
+
 /** The third column: every open layer as one diff. Nothing can be decided here, because a review belongs to one PR. */
-export function WholeDiff({ sift: { reading }, own }: { sift: Sift; own: StackState }) {
+export function WholeDiff({ sift: { reading, critical, pane }, own }: { sift: Sift; own: StackState }) {
   const { change, error, layers } = own;
   if (!change)
     return (
@@ -131,6 +148,9 @@ export function WholeDiff({ sift: { reading }, own }: { sift: Sift; own: StackSt
       </p>
     );
   const { files } = change;
+  const { first, rules } = critical;
+  const covers = stackCovers(first, layers, own.filesOf);
+  const level = covers ? stackLevel(first, layers) : 'all';
   return (
     <>
       <div className="dh">
@@ -147,9 +167,18 @@ export function WholeDiff({ sift: { reading }, own }: { sift: Sift; own: StackSt
           </button>
         </span>
       </div>
-      {files.map((f, i) => (
-        <File key={f.path} file={f} index={i} layers={layers} onGo={own.goLine} />
-      ))}
+      {covers && (
+        <Levels
+          level={level}
+          counts={stackCounts(first, layers, own.filesOf, rules)}
+          onChoose={(to) => chooseWhole(critical, pane, own, to)}
+        />
+      )}
+      {level === 'all' ? (
+        files.map((f, i) => <File key={f.path} file={f} index={i} layers={layers} onGo={own.goLine} />)
+      ) : (
+        <StackCritical layers={layers} files={own.filesOf} first={first} rules={rules} onGo={own.goLayer} />
+      )}
       <div className="end">
         <span>{files.length ? 'End of the stack' : 'Together these PRs change nothing.'}</span>
       </div>

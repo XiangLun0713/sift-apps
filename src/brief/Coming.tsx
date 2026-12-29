@@ -24,7 +24,7 @@ export function Coming({ work: { step, again }, own }: { work: Work; own: boolea
       )}
       <div className="far" aria-hidden="true">
         {steps.map((s, i) => (
-          <i key={s} className={i < at ? 'done' : i === at ? 'now' : ''} />
+          <i key={s} data-step={i < at ? 'done' : i === at ? 'at' : undefined} />
         ))}
       </div>
       {!again && <Row />}

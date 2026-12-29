@@ -1,0 +1,38 @@
+.home {
+  max-width: 46rem;
+  margin: 0 auto;
+  padding: var(--space-8) 0;
+}
+.home > .btn.main {
+  margin: var(--space-4) 0 0;
+}
+.away {
+  display: block;
+  margin-bottom: var(--space-4);
+  color: var(--med);
+}
+.trio {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr));
+  gap: var(--space-4);
+  margin: var(--space-8) 0 var(--space-4);
+  padding: var(--space-4) 0;
+  border-block: 1px solid var(--line);
+}
+.trio dt {
+  color: var(--dim);
+  font-size: var(--type-note-size);
+}
+.trio dd {
+  margin: 0;
+}
+.trio dd > * {
+  display: block;
+}
+.trio dd > span {
+  color: var(--mid);
+}
+.tip1,
+.fresh1 {
+  margin-top: var(--space-2);
+}

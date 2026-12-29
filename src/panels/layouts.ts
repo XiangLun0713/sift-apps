@@ -204,7 +204,11 @@ export function cleanShared(raw: unknown): Shared | null {
     (!id.startsWith(PLUGIN) && cleanName(given.get(id))) ||
     cleanName(id.startsWith(PLUGIN) ? pluginName(id) : id.slice(id.indexOf('/') + 1));
   const names = extrasOf(l).map((id) => [id, called(id)]);
-  return { name: cleanName(raw.name) || 'Layout', line: toLine(l), names: Object.fromEntries(names) };
+  return {
+    name: cleanName(raw.name) || 'Layout',
+    line: toLine(l),
+    names: Object.fromEntries(names),
+  };
 }
 const cleanSaved = (raw: unknown): Saved[] => {
   const seen = new Set<string>();

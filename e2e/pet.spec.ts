@@ -265,7 +265,7 @@ test('nothing in its window or on its page is cut off, at every text size, in li
 const art = (sift: Sift) => pet(sift).locator('.pet .petart');
 async function chooseNew(sift: Sift) {
   await openPage(sift);
-  await sift.brief.getByLabel('New design').check();
+  await sift.brief.getByRole('button', { name: 'Flat' }).click();
   await expect(art(sift)).not.toHaveClass(/classic/);
 }
 /** Rubs the pointer over it. */
@@ -274,10 +274,7 @@ async function rub(sift: Sift) {
   for (const x of [20, 50, 20, 50, 20, 50]) await sift.page.mouse.move(b.x + x, b.y + 30, { steps: 3 });
 }
 
-test('the new design is there only once you choose it, also after a restart, and goes again', async ({
-  sift,
-  page,
-}) => {
+test('another style is there only once you choose it, also after a restart, and goes again', async ({ sift, page }) => {
   await sift.open();
   await show(sift);
   await expect(art(sift)).toHaveClass(/classic/);
@@ -285,7 +282,7 @@ test('the new design is there only once you choose it, also after a restart, and
   await page.reload();
   await expect(art(sift)).not.toHaveClass(/classic/);
   await openPage(sift);
-  await sift.brief.getByLabel('New design').uncheck();
+  await sift.brief.getByRole('button', { name: 'Classic' }).click();
   await expect(art(sift)).toHaveClass(/classic/);
 });
 

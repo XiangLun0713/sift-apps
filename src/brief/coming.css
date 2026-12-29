@@ -37,9 +37,9 @@
   background: var(--line);
   translate: 0 calc(-50% - var(--space-2) / 2);
 }
-.far > :is(.done, .now) {
+.far > [data-step] {
   background: var(--ink);
 }
-.far > .now {
+.far > [data-step='at'] {
   animation: pulse2 1.6s ease-in-out infinite;
 }

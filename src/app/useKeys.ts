@@ -39,6 +39,7 @@ function press(e: KeyboardEvent, s: Sift, features: Features) {
     const everywhere: Partial<Record<KeyId, () => void>> = {
       search: () => setPanel('search'),
       settings: s.moves.openSettings,
+      everything: () => s.calm.showAll(!s.calm.all),
       sync: s.queue.sync,
       ...(panel ? {} : { queue: () => s.moves.show('queue'), mine: () => s.moves.show('mine') }),
       ...(panel || focus === 'asking' || on(e, TYPES)
@@ -90,7 +91,10 @@ function press(e: KeyboardEvent, s: Sift, features: Features) {
     if (isPage(s.rows.selected)) return s.moves.leavePage();
     if (find) return s.pane.setFind(null);
     if (log) return s.pane.closeLog();
-    return commit ? s.pane.closeCommit() : s.moves.leaveFocus();
+    if (commit) return s.pane.closeCommit();
+    if (focus) return s.moves.leaveFocus();
+    // What you are writing stays in front of you. ⌘K still goes Home.
+    return s.review.draft || reply || saying ? undefined : s.moves.goHome();
   }
   if (panel === 'snooze') {
     const until = pressed(e, 'snooze');
@@ -113,8 +117,8 @@ function press(e: KeyboardEvent, s: Sift, features: Features) {
     if (!held) goPanel(s, features, to);
     return;
   }
-  // On a button reached with Tab, these two press it.
-  if ((id === 'go' || id === 'scroll') && on(e, 'button,summary')) return;
+  // On a button or a switch reached with Tab, these two press it.
+  if ((id === 'go' || id === 'scroll') && on(e, 'button,summary,input')) return;
   const run = id && { ...keysOf(s), ...features.keys() }[id];
   if (run) {
     e.preventDefault();

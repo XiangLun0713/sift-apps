@@ -96,6 +96,27 @@ export function takeAway(id: string) {
     for (const [k, text] of was) if (text !== null) localStorage.setItem(k, text);
   };
 }
+const idsIn = (key: string, field: string) => {
+  const all = isRecord(usualOf(key)) ? (usualOf(key) as Record<string, unknown>)[field] : [];
+  return (Array.isArray(all) ? all : []).filter(isRecord);
+};
+/** Your own layouts and looks, by id. All workspaces share them. */
+export const library = () => [...idsIn('panels', 'saved'), ...idsIn('looks', 'own')].map((x) => x.id);
+/** Takes these out of what all workspaces share, but for one that a workspace uses. */
+export function forget(ids: unknown[]) {
+  const used = [...everywhere('panels'), ...everywhere('looks')].filter(isRecord);
+  const gone = ids.filter((id) => !used.some((x) => x.at === id || x.light === id || x.dark === id));
+  if (!gone.length) return;
+  for (const [key, field] of [
+    ['panels', 'saved'],
+    ['looks', 'own'],
+  ] as const)
+    if (idsIn(key, field).some((x) => gone.includes(x.id)))
+      put(USUAL, key, {
+        ...(usualOf(key) as object),
+        [field]: idsIn(key, field).filter((x) => !gone.includes(x.id)),
+      });
+}
 /**
  * The repositories you chose for each plugin, as `id` has them, or else the one you are in, Usual or any other. A
  * workspace from someone else starts with these, so going to it never has a plugin run in more of them.
@@ -104,6 +125,27 @@ export function limitsFor(id: string): Record<string, unknown> {
   const all = index().all.map((s) => s.id);
   const from = [...all.filter((s) => s === id), index().at, USUAL, ...all].map((s) => load('only', s));
   return Object.assign({}, ...from.filter(isRecord).toReversed());
+}
+/** What every workspace says about a plugin. Gives back what has them say it again, once its file is there again. */
+export function holdPlugin(name: string) {
+  const all = [USUAL, ...index().all.map((s) => s.id)].filter((id) => holderOf(id, 'plugins') === id);
+  const list = (id: string) => {
+    const on = get(id, 'plugins');
+    return Array.isArray(on) ? on : [];
+  };
+  const limits = (id: string) => {
+    const only = get(id, 'only');
+    return isRecord(only) ? only : {};
+  };
+  const was = all.map((id) => ({ id, on: list(id).includes(name), only: limits(id)[name] }));
+  return () => {
+    for (const { id, on, only } of was) {
+      if (holderOf(id, 'plugins') !== id) continue;
+      // Where it works comes first, so it never runs in more repositories than you let it.
+      if (only !== undefined) put(id, 'only', { ...limits(id), [name]: only });
+      if (on && !list(id).includes(name)) put(id, 'plugins', [...list(id), name]);
+    }
+  };
 }
 /** A plugin whose file is gone is off in every other workspace too, or a later file of that name could run unasked. */
 export function dropPlugins(there: string[]) {

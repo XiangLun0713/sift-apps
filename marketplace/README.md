@@ -9,7 +9,7 @@ Each item is a folder: `marketplace/<kind>/<name>/`. The kinds are `plugins`, `l
 | `item.json`                | `name`, `line` (one line that says what it does), `owner` (your GitHub name) and `icon` (one emoji)          |
 | `icon.svg`                 | A small drawing, in place of the emoji. At most 4 KB, and only plain shapes                                  |
 | `about.md`                 | What you want to say about it. Headings, lists, code and links work. Pictures do not                         |
-| `plugin.ts` or `code.txt`  | The plugin as you wrote it in Sift, or the code that Sift gives you to share a layout (`layout1-`), a look (`theme1-`), a pet (`pet1-`) or a workspace (`space1-`) |
+| `plugin.ts` or `code.txt`  | The plugin as you wrote it in Sift, or the code that Sift gives you to share a layout (`layout1-`), a look (`theme1-`), a pet (`pet1-` or `pet2-`) or a workspace (`space1-`) |
 
 - The folder is the name in small letters, with a dash for each space.
 - All files of an item together have at most 40 KB.

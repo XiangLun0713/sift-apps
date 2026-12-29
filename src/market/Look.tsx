@@ -3,7 +3,7 @@ import { keyed } from '../keyed';
 import { fromCode as toLayout } from '../panels/code';
 import { Holds } from '../panels/OwnLayouts';
 import { fromCode as toPet } from '../pet/code';
-import { cleanDesign, type Design } from '../pet/design';
+import { cleanDesign, type Style } from '../pet/design';
 import { PetArt } from '../pet/PetArt';
 import { useSetting } from '../settings';
 import { fromCode as toSpace } from '../spaces/code';
@@ -13,16 +13,17 @@ import { LookPic } from '../themes/LookPic';
 import { differs } from './differs';
 import type { Item } from './item';
 import type { Kind } from './kinds';
+import { layoutNow, spaceNow } from './moved';
 
-/** In the design you chose for your own. */
+/** In its own style, or else in the one you chose for your own. */
 const Pet = ({ code }: { code: string }) => {
-  const [design] = useSetting<Design>('pet.design', 'classic');
+  const [design] = useSetting<Style>('pet.design', 'classic');
   const look = toPet(code);
-  return look && <PetArt look={look} design={cleanDesign(design)} />;
+  return look && <PetArt look={look} style={look.style ?? cleanDesign(design)} />;
 };
 const Layout = ({ code }: { code: string }) => {
   const layout = toLayout(code);
-  return layout && <Holds layout={layout} />;
+  return layout && <Holds layout={layoutNow(layout)} />;
 };
 
 const Theme = ({ code }: { code: string }) => {
@@ -31,7 +32,7 @@ const Theme = ({ code }: { code: string }) => {
 };
 const Workspace = ({ code }: { code: string }) => {
   const space = toSpace(code);
-  return space && <SpaceHolds space={space} />;
+  return space && <SpaceHolds space={spaceNow(space)} />;
 };
 
 /** The thing itself, before it is yours. A plugin is all of its code, and it does not run. */
