@@ -1,5 +1,5 @@
 import { type RefObject, useEffect, useRef } from 'react';
-import { isUndrawn, standsFor, UNDRAWN } from './diff/held';
+import { filesIn, firstOf, isUndrawn, standsFor, UNDRAWN } from './diff/held';
 import { upTo } from './keyed';
 import type { Pr } from './model';
 import { kindOf } from './risk';
@@ -28,20 +28,14 @@ export function Bars({
     if (!d) return;
     // Where a height on screen falls on the bars.
     const spot = (y: number) => {
-      const shown = [...d.querySelectorAll<HTMLElement>('.f')];
-      const f = shown.findLast((e) => e.getBoundingClientRect().top <= y) ?? shown[0];
+      const shown = filesIn(d);
+      const f = shown[Math.max(0, firstOf(shown, (at) => at.top > y) - 1)];
       if (!f || !root.current) return null;
       const box = f.getBoundingClientRect();
       const rows = f.querySelectorAll<HTMLElement>(`.l2, .${UNDRAWN}`);
       let at = Math.max(0, Math.min(1, (y - box.top) / box.height));
       if (rows.length && at < 1) {
-        let [lo, hi] = [0, rows.length - 1];
-        while (lo < hi) {
-          const mid = (lo + hi + 1) >> 1;
-          if (rows[mid]!.getBoundingClientRect().top <= y) lo = mid;
-          else hi = mid - 1;
-        }
-        const row = rows[lo]!;
+        const row = rows[Math.max(0, firstOf(rows, (at) => at.top > y) - 1)]!;
         const here = row.getBoundingClientRect();
         const lines = isUndrawn(row) ? standsFor(row) : [];
         const line = lines[Math.floor(Math.max(0, (y - here.top) / here.height) * lines.length)]?.row;

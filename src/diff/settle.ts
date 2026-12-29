@@ -1,5 +1,5 @@
 import { covered, isRow, type LineAt, lineOf, textOf } from '../reading-aids/rows';
-import { draw, filesIn, heldOf, nearest, standsFor, toPage, undrawnIn, wordsIn } from './held';
+import { draw, filesIn, firstOf, heldOf, nearest, standsFor, toPage, undrawnIn, wordsIn } from './held';
 import { type Sizes, tallness } from './lines';
 
 /** The line at the top of the view, and how far down it and the name of its file stand, in pixels. */
@@ -13,6 +13,8 @@ type State = {
   empty: boolean;
   /** Files with new places, whose heights are still a guess. */
   fresh: Set<HTMLElement>;
+  /** Files that are laid out in full, and may be left out once they are far from the view. */
+  full: Set<HTMLElement>;
   sizes: Sizes;
   /** The frame in which more is drawn ahead. */
   ahead: number;
@@ -25,17 +27,12 @@ export function placeIn(pane: HTMLElement): Place | null {
   if (pane.scrollTop <= 0) return null;
   const box = pane.getBoundingClientRect();
   const edge = box.top + covered(pane) - 2;
-  const file = filesIn(pane).find((f) => f.getBoundingClientRect().bottom > edge);
+  const files = filesIn(pane);
+  const file = files[firstOf(files, (at) => at.bottom > edge)];
   const held = heldOf(file);
   const all = file?.querySelector('.code')?.children;
   if (!file || !held || !all) return null;
-  // They stand one below the other, so half of them can be left out at each look.
-  let [lo, hi] = [0, all.length];
-  while (lo < hi) {
-    const mid = (lo + hi) >> 1;
-    if (all[mid]!.getBoundingClientRect().top < edge) lo = mid + 1;
-    else hi = mid;
-  }
+  let lo = firstOf(all, (at) => at.top >= edge);
   while (lo < all.length && !isRow(all[lo]!)) lo++;
   const row = all[lo] as HTMLElement | undefined;
   const top = row?.getBoundingClientRect().top ?? box.bottom;
@@ -87,20 +84,27 @@ function size(pane: HTMLElement, state: State) {
 }
 
 /** The files near the view are laid out. One that you read and left keeps its height, and costs nothing until you return. */
-function layOut(pane: HTMLElement) {
+function layOut(pane: HTMLElement, { full }: State) {
   const box = pane.getBoundingClientRect();
-  const all = filesIn(pane)
-    .filter((f) => heldOf(f))
-    .map((f) => ({ f, at: f.getBoundingClientRect(), high: f.clientHeight }));
+  const all = filesIn(pane);
   const near: HTMLElement[] = [];
-  for (const { f, at, high } of all) {
-    const close = at.bottom > box.top - pane.clientHeight && at.top < box.bottom + pane.clientHeight;
-    if (close) near.push(f);
-    const want = close || !f.dataset.read ? 'visible' : 'auto';
-    if (close) f.dataset.read = '';
-    if (f.style.contentVisibility === want) continue;
-    if (want === 'auto') f.style.containIntrinsicBlockSize = `auto ${high}px`;
-    f.style.contentVisibility = want;
+  // Only these are measured. In a PR with hundreds of files, asking each of them made every step of a scroll slow.
+  for (let i = firstOf(all, (at) => at.bottom > box.top - pane.clientHeight); i < all.length; i++) {
+    if (all[i]!.getBoundingClientRect().top >= box.bottom + pane.clientHeight) break;
+    if (heldOf(all[i])) near.push(all[i]!);
+  }
+  const close = new Set(near);
+  const left = [...full].filter((f) => !close.has(f)).map((f) => ({ f, high: f.clientHeight }));
+  for (const f of near) {
+    f.dataset.read = '';
+    if (f.style.contentVisibility !== 'visible') f.style.contentVisibility = 'visible';
+    full.add(f);
+  }
+  for (const { f, high } of left) {
+    full.delete(f);
+    if (!f.dataset.read) continue;
+    f.style.containIntrinsicBlockSize = `auto ${high}px`;
+    f.style.contentVisibility = 'auto';
   }
   return near;
 }
@@ -135,7 +139,7 @@ export function settle(pane: HTMLElement, more = false) {
   // Drawing changes heights, which can bring more into view. It ends soon, and never goes round.
   for (let left = 8; left; left--) {
     size(pane, state);
-    const files = layOut(pane);
+    const files = layOut(pane, state);
     if (place) putBack(pane, place);
     const { inView, ahead } = nearPlaces(pane, files);
     if (!inView.length && ahead && !more) {
@@ -180,7 +184,17 @@ function start(pane: HTMLElement): State {
   // Sift keeps the place itself, and two that correct the same shift would go too far.
   pane.style.overflowAnchor = 'none';
   const sizes = { side: 0, end: 0, letter: 0, text: 0 };
-  const state: State = { place: null, top: 0, due: false, empty: false, fresh: new Set(), sizes, ahead: 0, watch };
+  const state: State = {
+    place: null,
+    top: 0,
+    due: false,
+    empty: false,
+    fresh: new Set(),
+    full: new Set(),
+    sizes,
+    ahead: 0,
+    watch,
+  };
   states.set(pane, state);
   watch.observe(pane);
   return state;
@@ -191,6 +205,7 @@ export function changed(file: HTMLElement) {
   if (!pane) return;
   const state = states.get(pane) ?? start(pane);
   state.fresh.add(file);
+  state.full.add(file);
   file.style.contentVisibility = 'visible';
   soon(pane);
 }
@@ -202,6 +217,7 @@ export function follow(file: HTMLElement) {
   return () => {
     state?.watch.unobserve(file);
     state?.fresh.delete(file);
+    state?.full.delete(file);
     if (pane) soon(pane);
   };
 }

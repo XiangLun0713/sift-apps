@@ -18,6 +18,19 @@ export const CLOSED = 'closedcode';
 export const isClosed = (e: Element) => e.classList.contains(CLOSED);
 export const filesIn = (pane: ParentNode) => [...pane.querySelectorAll<HTMLElement>('.f')];
 export const undrawnIn = (e: ParentNode) => [...e.querySelectorAll<HTMLElement>(`.${UNDRAWN}`)];
+/**
+ * The first element from which on this is true, or how many there are. They must stand one below the other, so that half
+ * of them can be left out at each look: a PR can have hundreds of files, and this runs at every step of a scroll.
+ */
+export function firstOf(all: ArrayLike<Element>, is: (at: DOMRect) => boolean): number {
+  let [lo, hi] = [0, all.length];
+  while (lo < hi) {
+    const mid = (lo + hi) >> 1;
+    if (is(all[mid]!.getBoundingClientRect())) hi = mid;
+    else lo = mid + 1;
+  }
+  return lo;
+}
 export const isUndrawn = (e: Element) => e.classList.contains(UNDRAWN);
 /** The lines whose place an element keeps. */
 export const standsFor = (e: HTMLElement): Shown[] =>
