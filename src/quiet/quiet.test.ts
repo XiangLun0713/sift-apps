@@ -98,3 +98,30 @@ test('a line of plain letters is read in the same way as one with others in it',
   ).toBe(plain);
   expect(content(`${plain}é`)).toBe(content(plain) + 1);
 });
+test('code that moved into a function which a new loop calls is not quiet, because it can run more than once', () => {
+  const body = [
+    '  const reply = await gateway.post(order);',
+    '  store(order.id, reply.body.id);',
+    '  return reply.ok;',
+  ];
+  const moved = (loop: string) =>
+    file('a.ts', [
+      ' export async function charge(order: Order) {',
+      ...body.map((l) => `-${l}`),
+      `+  ${loop} {`,
+      '+    if (await tryOnce(order)) return true;',
+      '+  }',
+      ' }',
+      '+async function tryOnce(order: Order) {',
+      ...body.map((l) => `+${l}`),
+      '+}',
+    ]);
+  const [once, often] = [moved('if (order.open)'), moved('for (let i = 0; i < 3; i++)')];
+  lay([once]);
+  lay([often]);
+  const quiet = (f: ChangedFile) => full(f).filter((r) => r.quiet === 'from').length;
+  expect([quiet(once), quiet(often)]).toEqual([3, 0]);
+  expect(full(often).flatMap((r) => r.notes?.map((n) => n.text) ?? [])).toContain(
+    '3 older lines now run in this loop, through tryOnce: lines 7 to 9',
+  );
+});

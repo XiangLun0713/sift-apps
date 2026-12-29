@@ -64,6 +64,14 @@ test('a route that stays and loses its check is named, and one that gets another
   expect(says([was, "+router.get('/admin/orders', requireUser, requireScope('orders'), show);"])).toEqual([]);
 });
 
+test('a route that checks in its own code is not odd', () => {
+  const route = "+router.get('/admin/orders/export', requireUser, async (req, res) => {";
+  expect(says([LIST, ' });', route, '+  if (!isAdmin(req.user)) return res.status(403).end();', '+});'])).toEqual([]);
+  // What the next route does says nothing about this one.
+  const next = [" router.get('/news', (req, res) => {", '   if (!isAdmin(req.user)) return;', ' });'];
+  expect(says([LIST, ' });', route, '+  res.send(all());', '+});', ...next])).toHaveLength(1);
+});
+
 test('a call that asks for a route is none', () => {
   expect(says([LIST, "+api.get('/admin/orders/export');", "+api.post('/admin/orders', { id });"])).toEqual([]);
 });

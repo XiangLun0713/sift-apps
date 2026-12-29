@@ -1,5 +1,6 @@
 import type { Sift } from '../app/useSift';
 import { Words } from '../bits';
+import { byRule, OddPair } from '../gaps/OddPair';
 import { Key } from '../Key';
 import type { Pr } from '../model';
 import type { Step } from './useSteps';
@@ -19,10 +20,16 @@ export function Asking({ sift, pr, step, there }: Props) {
   );
   return (
     <>
-      <h2 tabIndex={-1} className={stop && 'claudes'}>
+      <h2 tabIndex={-1} className={stop && !q?.odd ? 'claudes' : undefined}>
         {stop ? <Words>{stop.why}</Words> : `Claude has not read ${name}`}
       </h2>
-      {q?.why && (
+      {q?.odd && <OddPair odd={q.odd} />}
+      {q?.odd && (
+        <p className="mid">
+          {q.why} {byRule}
+        </p>
+      )}
+      {q?.why && !q.odd && (
         <p className="why3">
           <Words>{q.why}</Words>
         </p>

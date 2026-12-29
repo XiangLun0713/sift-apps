@@ -1,4 +1,3 @@
-import type { Question } from '../api/questions';
 import type { Notices } from '../app/useNotices';
 import type { Pane } from '../app/usePane';
 import type { Reading } from '../app/useReading';
@@ -7,13 +6,15 @@ import { keyLabel } from '../keys';
 import { plain } from '../review';
 import { marked, type Note, undecided, written } from '../talk';
 import { nameOf } from './stops';
-import type { QuestionState } from './useQuestions';
+import type { Asked, QuestionState } from './useQuestions';
 
 /** The comment that asks the author. One without words is yours to write. */
-function noteFor(q: Question): Omit<Note, 'id'> {
+function noteFor(q: Asked): Omit<Note, 'id'> {
   const text = plain(q.comment);
   const note = { path: q.path, line: q.line, side: 'RIGHT', tag: null, text, asks: nameOf(q) } as const;
   const drafted = { ...note, id: '', tag: 'Q', by: 'claude', keep: true } as const;
+  // Nobody drafted the words of a rule, so they are yours from the start.
+  if (q.odd) return { ...note, tag: 'Q', was: marked({ ...note, id: '', tag: 'Q' }) };
   return text ? { ...drafted, was: marked(drafted) } : note;
 }
 
