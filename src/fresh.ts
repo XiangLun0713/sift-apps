@@ -20,7 +20,7 @@ const tells = (text: string) => (text.match(/[\p{L}\p{N}]/gu)?.length ?? 0) >= 1
 const TRIES = 20;
 
 /** One line of code. `is` must be equal, and so must the space before it, unless that means nothing on both sides. */
-type Code = { is: string; space: string; loose: boolean; tells: boolean };
+type Code = { is: string; text: string; space: string; loose: boolean };
 /** Lines with nothing between them but empty lines and comments. */
 type Block = Code[];
 type Said = { text: string; changed: boolean };
@@ -78,9 +78,9 @@ function blocksOf(path: string, lines: Said[]): { blocks: Block[]; unread: numbe
     const text = inside ? l.text : l.text.trim();
     blocks.at(-1)!.push({
       is: `${kind}${inside ? ' text' : ''}\n${text}`,
+      text,
       space: /^\s*/.exec(l.text)![0],
       loose,
-      tells: tells(text),
     });
   }
   return { blocks: blocks.filter((b) => b.length), unread: 0 };
@@ -98,8 +98,12 @@ function movedIn(added: Block[], removed: Block[]): number {
   type Place = { block: Block; i: number };
   const places = new Map<string, Place[]>();
   const used = new Set<Code>();
+  // A run starts with a line that is on both sides. Most lines are not, and joining the lines of a run takes longer.
+  const firsts = (all: Block[]) => new Set(all.flatMap((b) => b.map((l) => l.is)));
+  const [come, gone] = [firsts(added), firsts(removed)];
   for (const block of removed.toReversed())
     for (let i = block.length - RUN; i >= 0; i--) {
+      if (!come.has(block[i]!.is)) continue;
       const key = start(block, i);
       const here = places.get(key);
       if (here) here.push({ block, i });
@@ -108,6 +112,10 @@ function movedIn(added: Block[], removed: Block[]): number {
   let moved = 0;
   for (const block of added)
     for (let i = 0; i + RUN <= block.length;) {
+      if (!gone.has(block[i]!.is)) {
+        i++;
+        continue;
+      }
       const from = places.get(start(block, i)) ?? [];
       while (from.length && used.has(from.at(-1)!.block[from.at(-1)!.i]!)) from.pop();
       let best: Code[] = [];
@@ -120,7 +128,7 @@ function movedIn(added: Block[], removed: Block[]): number {
         }
         if (n > best.length) best = p.block.slice(p.i, p.i + n);
       }
-      const enough = best.length >= RUN && new Set(best.filter((l) => l.tells).map((l) => l.is)).size >= TELLING;
+      const enough = best.length >= RUN && new Set(best.filter((l) => tells(l.text)).map((l) => l.is)).size >= TELLING;
       if (enough) {
         for (const l of best) used.add(l);
         moved += best.length;
