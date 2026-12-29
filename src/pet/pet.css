@@ -12,6 +12,7 @@
   box-shadow: var(--shadow);
 }
 .petw:not(.float) {
+  position: relative;
   border-top: 1px solid var(--line);
 }
 #list > .petw,
@@ -46,7 +47,6 @@
 }
 .petroom {
   position: relative;
-  height: 88px;
   margin: 0 14px;
   overflow: hidden;
   border-bottom: 2px solid var(--dim);

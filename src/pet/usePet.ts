@@ -13,6 +13,8 @@ import { usePets } from './usePets';
 
 export const PLACES = { list: 'List', brief: 'Brief', code: 'Code', float: 'Floating' };
 export type Place = keyof typeof PLACES;
+/** How high its room is, until you make it higher. */
+export const ROOM = 88;
 export type Spot = { place: Place; x: number | null; y: number | null };
 type Said = { text: string; pr?: PrRef; key?: string };
 
@@ -26,6 +28,8 @@ export function usePet({ queue, own, moves, look }: Sift) {
   const loaded = !!queue.queue?.queue;
   const [shown, setShown] = useSetting('pet', false);
   const [spot, setSpot] = useSetting<Spot>('pet.spot', { place: 'list', x: null, y: null });
+  /** How high you made its room at the foot of a column. */
+  const [room, setRoom] = useSetting('pet.room', ROOM);
   const [stays, setStays] = useSetting('pet.stays', false);
   /** It walks on the desktop and has no window in Sift. */
   const [out, setOut] = useSetting('pet.out', false);
@@ -152,6 +156,8 @@ export function usePet({ queue, own, moves, look }: Sift) {
     flip,
     spot,
     setSpot,
+    room,
+    setRoom,
     out,
     goOut,
     everywhere,
