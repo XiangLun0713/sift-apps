@@ -12,15 +12,23 @@ async function keyed(page: Page, is: boolean) {
   }
 }
 
-test('while ⌘ is held each list shows its key in the place of its count, and nothing moves', async ({ sift, page }) => {
+const left = async (page: Page) => (await yours(page).locator('kbd').boundingBox())!.x;
+
+test('while ⌘ is held each list shows its key in the place of its count, and nothing else moves', async ({
+  sift,
+  page,
+}) => {
   await sift.open();
   await keyed(page, false);
   const before = [await review(page).boundingBox(), await yours(page).boundingBox()];
+  const from = await left(page);
   await page.keyboard.down('Meta');
   await keyed(page, true);
   await expect(review(page).locator('kbd')).toHaveText('⌘1');
   await expect(yours(page).locator('kbd')).toHaveText('⌘2');
   expect([await review(page).boundingBox(), await yours(page).boundingBox()]).toEqual(before);
+  // It came from the right, by more than the bit that it grows.
+  await expect.poll(async () => from - (await left(page))).toBeGreaterThan(6);
   await page.keyboard.press('2');
   await expect(yours(page)).toHaveAttribute('aria-pressed', 'true');
   await keyed(page, true);
