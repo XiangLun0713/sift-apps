@@ -12,6 +12,56 @@ export type Note = { version: string; line: string; cards: Card[]; also: string[
 /** The newest first. */
 export const NOTES: Note[] = [
   {
+    version: '1.2',
+    line: 'One thing at a time.',
+    cards: [
+      {
+        id: 'calm',
+        title: 'Only what you need now',
+        what: 'One question at a time, beside its code. The rest is one press away.',
+        alt: 'A pull request with one line of facts and one question, beside the code it is about',
+      },
+      {
+        id: 'critical',
+        title: 'Critical code first',
+        what: 'Fixed rules pick where to start. A trial, off until you turn it on.',
+        alt: 'A diff with the choices Critical, All code and Everything, and 34 lines not opened',
+      },
+      {
+        id: 'cutting',
+        title: 'Make a stack',
+        what: 'Cut one branch into several pull requests, or put open ones on each other.',
+        alt: 'The sheet Make a stack with the branch and title of two layers',
+      },
+      {
+        id: 'help',
+        title: 'Help that takes you there',
+        what: 'Press ? and say what you want to do.',
+        alt: 'Help with the card Put a PR away for later, its four steps and the button Take me there',
+      },
+      {
+        id: 'quiet',
+        title: 'Sync when you like',
+        what: 'On a schedule, when you come back, or only when you ask.',
+        alt: 'The setting When Sift checks GitHub with On a schedule, When I come back and Off',
+      },
+      {
+        id: 'styles',
+        title: 'Pets with a style and a job',
+        what: 'Five styles. Each pet can hold up how many reviews or clashes wait.',
+        alt: 'The same cat in five styles: Classic, Flat, Ink, Pixels and Clay',
+      },
+    ],
+    also: [
+      'Each change has its own five seconds to undo',
+      'Updates load by themselves, and you can go back',
+      'Remove plugins you added',
+      'See which packages a pull request changes',
+      'Settings show what they do',
+      'Check that everything Sift needs works',
+    ],
+  },
+  {
     version: '1.1',
     line: 'Make it yours.',
     cards: [

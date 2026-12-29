@@ -3,7 +3,7 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import type { Browser, Page } from '@playwright/test';
 import { fakeScript } from '../../e2e/fake';
-import type { World } from '../../e2e/world';
+import { file, many, type World } from '../../e2e/world';
 import { STARTERS } from '../../src/pet/look';
 import { card, type Piece, type Theme } from './art';
 import { story } from './story';
@@ -54,6 +54,40 @@ const goods = (): World['market']['items'] => {
         return { kind, folder, files };
       }),
     );
+};
+
+/** A longer change, in which the rule finds little to read first. */
+const long = (w: World) => {
+  const [key, files] = Object.entries(w.files).find(([k]) => k.startsWith('acme/web#482'))!;
+  const names = Array.from({ length: 34 }, (_, i) => `+  region${i + 1}: 'Region ${i + 1}',`);
+  const table = {
+    path: 'src/orders/regions.ts',
+    status: 'modified' as const,
+    add: names.length,
+    del: 0,
+    patch: `@@ -1,2 +1,${names.length + 2} @@\n export const REGIONS = {\n${names.join('\n')}\n };`,
+  };
+  w.files[key] = [table, ...files!.filter((f) => f.path === 'src/orders/submit.ts')];
+};
+/** A pushed branch of three commits, and what each of them holds. */
+const branch = (w: World) => {
+  const at = { owner: 'acme', repo: 'web', branch: 'delivery-dates' };
+  const commits = ['Store when an order is due', 'Ask the server for it', 'Show delivery dates'].map((text, i) => ({
+    oid: String(i + 1).repeat(40),
+    text,
+  }));
+  const look = (i: number, some = commits) => ({
+    commits: some,
+    files: [file(`src/orders/${['due', 'load', 'Row'][i]}.ts`, many([12, 20, 31][i]!, 'due'))],
+    ...{ template: '', behind: 0, straight: true },
+  });
+  const tip = commits[2]!.oid;
+  w.branches = [
+    { at, commit: tip, title: 'Show delivery dates', base: 'main', pushed: '2026-01-07T08:40:00Z', commits: 3 },
+  ];
+  w.look = look(2);
+  w.looks = Object.fromEntries(commits.map((c, i) => [`${c.oid} into ${commits[i - 1]?.oid ?? 'main'}`, look(i, [c])]));
+  w.files[`acme/web#0@${tip}`] = w.look.files!;
 };
 
 const SCENES: Record<string, (t: Tools) => Promise<Piece[]>> = {
@@ -209,6 +243,50 @@ const SCENES: Record<string, (t: Tools) => Promise<Piece[]>> = {
     const page = await open({ width: 720, height: 800 });
     return [await cut(page, { x: 0, y: 0, width: 720, height: 800 }, { left: 110, top: 44 }, 420)];
   },
+  async calm({ open }) {
+    const page = await open({ kept: { everything: false } });
+    await row(page);
+    await page.keyboard.press('ArrowRight');
+    return [await cut(page, { x: 300, y: 43, width: 860, height: 480 }, { left: 40, top: 44 }, 640)];
+  },
+  async critical({ open }) {
+    const page = await open({ kept: { critical: true }, change: long });
+    await row(page);
+    return [await cut(page, { x: 750, y: 43, width: 690, height: 400 }, { left: 40, top: 44 }, 640)];
+  },
+  async cutting({ open }) {
+    const page = await open({ change: branch });
+    await page.keyboard.press('Meta+2');
+    await row(page, 'Show delivery dates');
+    await page.getByRole('button', { name: 'Cut into a stack' }).click();
+    await rest(page);
+    for (const key of ['Space', 'ArrowDown', 'Space', 'Meta+Enter']) await page.keyboard.press(key);
+    const sheet = await around(page, 'role=dialog');
+    return [await cut(page, { ...sheet, height: Math.min(sheet.height, 440) }, { left: 40, top: 44 }, 560)];
+  },
+  async help({ open }) {
+    const page = await open();
+    await row(page);
+    await page.keyboard.press('?');
+    await rest(page);
+    await page.keyboard.type('later');
+    const sheet = await around(page, 'role=dialog');
+    return [await cut(page, { ...sheet, height: Math.min(sheet.height, 440) }, { left: 40, top: 44 }, 560)];
+  },
+  async quiet({ open }) {
+    const page = await open();
+    await settings(page, 'Sync and alerts');
+    return [await cut(page, { x: 300, y: 210, width: 560, height: 320 }, { left: 40, top: 60 }, 600)];
+  },
+  async styles({ open }) {
+    const page = await open();
+    await settings(page, 'Pet');
+    const { x, y, width, height } = await around(page, '#brief .setrow:has-text("Style")');
+    // Room at the sides only, because another setting stands above it.
+    return [
+      await cut(page, { x: x - 12, y: y + 1, width: width + 24, height: height + 8 }, { left: 40, top: 110 }, 560),
+    ];
+  },
   async pets({ open, theme }) {
     const app = await open({ width: 720, height: 800 });
     const piece = await cut(app, { x: 0, y: 0, width: 720, height: 400 }, { left: 40, top: 150 }, 320);
@@ -247,36 +325,39 @@ const SCENES: Record<string, (t: Tools) => Promise<Piece[]>> = {
   },
 };
 
-export async function notes(browser: Browser, port: number, theme: Theme) {
+export async function notes(browser: Browser, port: number, theme: Theme, only?: string[]) {
   await Promise.all(
-    Object.entries(SCENES).map(async ([id, scene]) => {
-      const pages: Page[] = [];
-      const open = async ({ change, kept = {}, url = '', width = 1440, height = 900 }: Way = {}) => {
-        const page = await browser.newPage({ viewport: { width, height }, deviceScaleFactor: 2, colorScheme: theme });
-        page.setDefaultTimeout(8_000);
+    Object.entries(SCENES)
+      .filter(([id]) => only?.includes(id) ?? true)
+      .map(async ([id, scene]) => {
+        const pages: Page[] = [];
+        const open = async ({ change, kept = {}, url = '', width = 1440, height = 900 }: Way = {}) => {
+          const page = await browser.newPage({ viewport: { width, height }, deviceScaleFactor: 2, colorScheme: theme });
+          page.setDefaultTimeout(8_000);
+          pages.push(page);
+          await page.clock.install({ time: new Date('2026-01-07T09:00:00Z') });
+          const w = story();
+          change?.(w);
+          await page.addInitScript({ content: fakeScript(w) });
+          await page.addInitScript(
+            (all) => {
+              // The same dice each time, so that each pet does the same.
+              Math.random = () => 0.2;
+              for (const [k, v] of Object.entries(all)) localStorage.setItem(`sift.${k}`, JSON.stringify(v));
+            },
+            // The older notes show the whole screen, as it was then.
+            { theme, news: 999, everything: true, 'shows-less': true, ...kept },
+          );
+          await page.goto(`http://localhost:${port}/${url}`);
+          await rest(page);
+          return page;
+        };
+        const pieces = await scene({ theme, open });
+        const page = await browser.newPage({ viewport: { width: 640, height: 400 }, deviceScaleFactor: 1.5 });
         pages.push(page);
-        await page.clock.install({ time: new Date('2026-01-07T09:00:00Z') });
-        const w = story();
-        change?.(w);
-        await page.addInitScript({ content: fakeScript(w) });
-        await page.addInitScript(
-          (all) => {
-            // The same dice each time, so that each pet does the same.
-            Math.random = () => 0.2;
-            for (const [k, v] of Object.entries(all)) localStorage.setItem(`sift.${k}`, JSON.stringify(v));
-          },
-          { theme, news: 999, ...kept },
-        );
-        await page.goto(`http://localhost:${port}/${url}`);
-        await rest(page);
-        return page;
-      };
-      const pieces = await scene({ theme, open });
-      const page = await browser.newPage({ viewport: { width: 640, height: 400 }, deviceScaleFactor: 1.5 });
-      pages.push(page);
-      await page.setContent(card(theme, pieces));
-      await page.locator('.art').screenshot({ path: join(root, `docs/notes/${id}-${theme}.png`) });
-      await Promise.all(pages.map((p) => p.close()));
-    }),
+        await page.setContent(card(theme, pieces));
+        await page.locator('.art').screenshot({ path: join(root, `docs/notes/${id}-${theme}.png`) });
+        await Promise.all(pages.map((p) => p.close()));
+      }),
   );
 }
