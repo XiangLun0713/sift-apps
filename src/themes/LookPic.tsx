@@ -1,17 +1,21 @@
-import type { CSSProperties } from 'react';
+import { type CSSProperties, memo } from 'react';
 import { Grain } from '../bits';
 import { Behind } from './Backdrop';
 import type { Look } from './look';
 import { valuesOf } from './paint';
 import { solve } from './solve';
 
+/** Working out the colours takes some ms for each look, and Appearance shows more than twenty on every key you type. */
+const known = new WeakMap<Look, CSSProperties>();
+const styleOf = (look: Look): CSSProperties => {
+  const style = known.get(look) ?? ({ colorScheme: look.for, ...valuesOf(look, solve(look)) } as CSSProperties);
+  known.set(look, style);
+  return style;
+};
+
 /** A look in small: a piece of a brief with its risk and a check, and three lines of code. */
-export const LookPic = ({ look }: { look: Look }) => (
-  <span
-    className="lookpic"
-    style={{ colorScheme: look.for, ...valuesOf(look, solve(look)) } as CSSProperties}
-    aria-hidden="true"
-  >
+export const LookPic = memo(({ look }: { look: Look }) => (
+  <span className="lookpic" style={styleOf(look)} aria-hidden="true">
     <Behind look={look} />
     <span className="lpbrief">
       <b>Round the totals</b>
@@ -32,4 +36,4 @@ export const LookPic = ({ look }: { look: Look }) => (
       <span className="lpadd">+ refuse(all)</span>
     </span>
   </span>
-);
+));
