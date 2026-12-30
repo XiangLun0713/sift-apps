@@ -38,7 +38,7 @@ kbd{font:500 var(--type-small-size)/1.35 var(--sans);min-width:1.3em;padding:0 .
 .chev{width:.6em;flex:none;transition:transform var(--motion-base);color:var(--dim)}.grp .chev{margin-left:auto}:is([aria-expanded=true],[open]>summary)>.chev{transform:rotate(90deg)}
 .row{width:100%;display:grid;grid-template-columns:1.05rem minmax(0,1fr);gap:1px var(--space-2);padding:var(--space-2) var(--space-3) var(--space-2);border-radius:var(--radius-medium)}.row{scroll-margin:44px 0 12px}.row:hover{background:var(--hover)}.row[aria-current=true]{background:var(--sel);--dim:var(--mid)}
 /* These fill the box they stand in, or stand right under a heading. Either would cut off a ring around them. */
-:is(.row,.grp,.o,.gap button,.helplist button,.where,.pname,.lht,.mecard,.reads>button):focus-visible{outline-offset:-2px}
+:is(.row,.grp,.o,.gap button,.helplist button,.where,.pname,.mecard,.reads>button):focus-visible,#lhead :is(.lht,.btn):focus-visible{outline-offset:-2px}
 .row .t{font-weight:500;line-height:1.35;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .row .s{grid-column:2;font-size:var(--type-note-size);color:var(--dim);white-space:nowrap;display:flex;gap:var(--space-2)}.row .s span:first-child{flex:1;overflow:hidden;text-overflow:ellipsis}
 .row .g{line-height:0;padding-top:.3em}.row.out{color:var(--dim)}.row.out .g{opacity:.38}.row.out .t{text-decoration:line-through;text-decoration-thickness:.5px}
