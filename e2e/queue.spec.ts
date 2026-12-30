@@ -3,7 +3,7 @@ import { expect, test } from './sift';
 test('lists what needs you, and tells the menu bar how many', async ({ sift, page }) => {
   await sift.open();
   await expect(page.locator('#rows .row')).toHaveCount(4);
-  await expect(page.locator('#lhead')).toContainText('4');
+  await expect(page.getByRole('button', { name: /^To review/ })).toContainText('4');
   await expect.poll(async () => (await sift.calls('set_waiting')).at(-1)).toEqual({ count: 4 });
 });
 

@@ -13,7 +13,7 @@ kbd{font:500 var(--type-small-size)/1.35 var(--sans);min-width:1.3em;padding:0 .
 .scroll{overflow:hidden auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:var(--line) transparent}
 
 /* Enough to press at any text size, also where compact takes away space (WCAG 2.2, 2.5.8). */
-:is(.btn,.row,.o,.more,.vw,.grp,.sortb,.sortb select,.seg button,.step button,.keyset button,.keyacts button,.plugs button,.gap button,.rownote,[data-fact] button,summary,.st){min-width:24px;min-height:24px}
+:is(.btn,.row,.o,.more,.vw,.grp,.seg button,.step button,.keyset button,.keyacts button,.plugs button,.gap button,.rownote,[data-fact] button,summary,.st){min-width:24px;min-height:24px}
 
 /* title bar */
 #bar{display:grid;grid-template-columns:auto 1fr auto;gap:var(--space-5);align-items:center;height:max(40px,3.4rem);background:var(--side);border-bottom:1px solid var(--line);user-select:none;-webkit-user-select:none}
@@ -32,9 +32,7 @@ kbd{font:500 var(--type-small-size)/1.35 var(--sans);min-width:1.3em;padding:0 .
 .grip{position:absolute;top:0;bottom:0;width:9px;margin-left:-5px;cursor:col-resize;z-index:9;touch-action:none}.grip::after{content:"";position:absolute;inset:0 4px;background:var(--ink);opacity:0;transition:opacity var(--motion-fast)}.grip:hover::after,.grip.on::after,.grip:focus-visible::after{opacity:.5}.grip:focus-visible{outline:0}
 
 /* list */
-.tot{padding:14px var(--space-2) 0 var(--space-3);display:flex;flex-wrap:wrap;align-items:baseline;gap:0 .6em}.tot b{font-size:var(--type-large-size);line-height:1;font-weight:600;letter-spacing:-.03em;font-variant-numeric:tabular-nums}.tot span{color:var(--mid)}
-.kj{gap:1px}.sortb{margin:var(--space-half) 0 var(--space-half) 6px;padding:0 .5em;border-radius:6px;color:var(--mid);font-size:var(--type-note-size)}.sortb:hover{background:var(--hover);color:var(--ink)}
-.step.kj span{min-width:0}
+.kj{gap:1px}
 .none{padding:var(--space-3) var(--space-3);color:var(--mid)}
 .grp{position:sticky;top:0;z-index:2;width:100%;display:flex;gap:.55em;align-items:center;padding:var(--space-3) var(--space-3) var(--space-1);background:var(--side);font-weight:600;font-size:var(--type-note-size);color:var(--mid)}.grp em{font-style:normal;font-weight:500;color:var(--dim)}
 .chev{width:.6em;flex:none;transition:transform var(--motion-base);color:var(--dim)}.grp .chev{margin-left:auto}:is([aria-expanded=true],[open]>summary)>.chev{transform:rotate(90deg)}
@@ -139,7 +137,7 @@ input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:20px
 .body{color:var(--mid);overflow-wrap:anywhere;padding-bottom:14px}.body img,.body video{max-width:100%;border-radius:6px}.body table{display:block;overflow-x:auto;border-collapse:collapse;font-size:var(--type-note-size)}.body td,.body th{border:1px solid var(--line);padding:var(--space-1) var(--space-2);vertical-align:top;text-align:start}.body h1,.body h2,.body h3{display:block;font-size:var(--type-body-size);margin:var(--space-3) 0 var(--space-1);color:var(--ink);letter-spacing:0}.body code{font:.9em var(--mono)}.body pre{overflow-x:auto}.body p,.body ul{margin:0 0 var(--space-2)}.body ul,.body ol{padding-left:var(--space-4);list-style:disc}
 .setting{display:flex;justify-content:space-between;align-items:center;height:32px}
 #root{display:contents}
-.sortb{display:inline-flex;align-items:center;gap:.35em}.sortb select{field-sizing:content;font:inherit;color:inherit;background:none;border:0;appearance:none;-webkit-appearance:none;outline-offset:3px}.sortb input{accent-color:var(--ink);margin:0}
+
 .th{cursor:default}.th:hover b{text-decoration:underline}.jump,.jump>span{display:block;width:100%}.jump{overflow-wrap:anywhere}.jump .clamp{margin-top:var(--space-half)}
 .step .ar{color:var(--dim);margin:0 var(--space-1)}.back .chev{transform:rotate(180deg)}.keys kbd{margin-left:var(--space-1)}
 #problem{position:fixed;left:50%;top:60px;transform:translateX(-50%);z-index:61;display:flex;gap:14px;align-items:center;max-width:70vw;padding:var(--space-2) var(--space-3);border-radius:10px;background:var(--raise);box-shadow:var(--shadow),inset 3px 0 var(--high)}#problem .btn{flex:none}

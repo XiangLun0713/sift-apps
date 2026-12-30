@@ -3,6 +3,7 @@ import { ago, Chevron, Grain, num } from './bits';
 import { time } from './day/glance';
 import {
   ACTIVE,
+  DRAFTS,
   type Group,
   type Item,
   type Known,
@@ -14,7 +15,6 @@ import {
   sortItems,
   updated,
 } from './groups';
-import { Key } from './Key';
 import { called, type Pr } from './model';
 import { sameVersion } from './plugins/asked';
 import { RowWords } from './plugins/RowWords';
@@ -32,7 +32,7 @@ const GROUPS: [Group, string][] = [
   ['team', 'Team requests'],
   ['later', 'Snoozed'],
 ];
-export const OPEN_AT_FIRST: string[] = [...ACTIVE, ...MINE.map(([g]) => g)];
+export const OPEN_AT_FIRST: string[] = [...ACTIVE, ...MINE.map(([g]) => g).filter((g) => g !== DRAFTS)];
 
 /** Saved lists of open groups are older than this group, so for this one the list says that it is folded. */
 const FIRST = 'unblocks';
@@ -62,7 +62,9 @@ export function sections(view: View, items: Item[], sort: Sort, flat: boolean, k
             pick(g, name, (i) => i.group === g && !first(i)),
           ),
         ];
-  return all.filter((s) => s.items.length);
+  const some = all.filter((s) => s.items.length);
+  // With nothing before them, a fold would hide all you have.
+  return some.length === 1 && some[0]!.id === DRAFTS ? [{ ...some[0]!, name: null }] : some;
 }
 
 export const isStack = (i: Item) => i.prs.length > 1;
@@ -82,30 +84,21 @@ type Props = {
   open: string[];
   selected: string | null;
   sort: Sort;
-  sorts: [Sort, string][];
-  flat: boolean;
-  count: number;
-  note: string;
-  /** Set until the first list is there, because no number is true before that. */
+  /** Set until the first list is there, because nothing is true before that. */
   waits: 'waits' | 'stuck' | null;
   done: Record<string, string>;
   drafts: Record<string, string>;
   titles: Record<string, string>;
   /** The last words on the second line of a row. */
   about(i: Item): string;
-  /** Which of its own tools stand at the head. */
-  has(tool: 'sort' | 'groups'): boolean;
   /** Only who wrote it and how long it takes, under the title. */
   short: boolean;
-  /** Beside the arrows. */
-  menu?: ReactNode;
-  /** What this view adds to the head of the list. */
-  tools?: ReactNode;
+  /** Its title, and what stands beside it. */
+  head: ReactNode;
+  /** What belongs to one group only, beside its heading. */
+  beside?(group: string): ReactNode;
   onOpen(id: string): void;
   onSelect(id: string): void;
-  onStep(by: 1 | -1): void;
-  onSort(sort: Sort): void;
-  onFlat(flat: boolean): void;
   /** Said when no PR is in the list. */
   empty: string;
   /** Below the PRs, and at the foot of the column. */
@@ -237,52 +230,20 @@ export function List(p: Props) {
   };
   return (
     <nav id="list">
-      <div id="lhead">
-        <div className="tot">
-          {/* Its height is there from the start. */}
-          <b>{p.waits ? '\u200b' : p.count}</b>
-          <span>{p.waits === 'waits' ? 'Reading your list' : p.waits ? 'No list yet' : p.note}</span>
-          <span className="sp" />
-          <span className="step kj">
-            <button type="button" title="Previous PR" onClick={() => p.onStep(-1)}>
-              <Key id="previousPr" />
-            </button>
-            <button type="button" title="Next PR" onClick={() => p.onStep(1)}>
-              <Key id="nextPr" />
-            </button>
-          </span>
-          {p.menu}
-        </div>
-        {p.has('sort') && (
-          <label className="sortb">
-            Sort:{' '}
-            <select value={p.sort} onChange={(e) => p.onSort(e.target.value as Sort)}>
-              {p.sorts.map(([k, name]) => (
-                <option key={k} value={k}>
-                  {name}
-                </option>
-              ))}
-            </select>
-            <span className="dim">▾</span>
-          </label>
-        )}
-        {p.has('groups') && (
-          <label className="sortb">
-            <input type="checkbox" checked={!p.flat} onChange={(e) => p.onFlat(!e.target.checked)} /> Groups
-          </label>
-        )}
-        {p.tools}
-      </div>
+      <div id="lhead">{p.head}</div>
       <div id="rows" className="scroll">
         {p.waits === 'waits' && <Waits says="Asking GitHub for your PRs" shape="rows" rows={6} />}
         {p.list.map((s) => (
           <section key={s.id}>
             {s.name && (
-              <button type="button" className="grp" aria-expanded={isOpen(s, p.open)} onClick={() => p.onOpen(s.id)}>
-                {s.name}
-                <em>{s.items.length}</em>
-                <Chevron />
-              </button>
+              <div className="grph">
+                <button type="button" className="grp" aria-expanded={isOpen(s, p.open)} onClick={() => p.onOpen(s.id)}>
+                  {s.name}
+                  <em>{s.items.length}</em>
+                  <Chevron />
+                </button>
+                {p.beside?.(s.id)}
+              </div>
             )}
             {isOpen(s, p.open) && s.items.map(row)}
           </section>

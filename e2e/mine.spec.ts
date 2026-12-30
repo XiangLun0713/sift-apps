@@ -33,7 +33,8 @@ test('your PRs stand by whose move it is, each with its next step', async ({ sif
   await sift.open(story);
   await sift.yours();
   await expect(group(sift, 'With a reviewer').locator('.row')).toContainText('web #21 · Waiting for kim');
-  await expect(group(sift, 'Your move').locator('.row')).toHaveCount(2);
+  await expect(group(sift, 'Your move').locator('.row')).toHaveCount(1);
+  await expect(group(sift, 'Drafts').locator('.row')).toHaveCount(1);
   await expect(row(sift, 'My draft')).toContainText('Mark it ready for review');
   await sift.pick('My ready change');
   await expect(sift.brief).toContainText('Next: Waiting for kim, 3 days');
@@ -186,7 +187,7 @@ test('the digest is copied, never sent', async ({ sift, page }) => {
   });
   await sift.open(story);
   await sift.yours();
-  await page.getByRole('button', { name: 'Digest' }).click();
+  await group(sift, 'With a reviewer').getByRole('button', { name: '1 slow' }).click();
   const text = sift.dialog('Digest').getByRole('textbox');
   await expect(text).toHaveValue(/web #21 My ready change\nkim, about \d+ minutes?\. Waiting 3 days\./);
   await sift.dialog('Digest').getByRole('button', { name: 'Copy' }).click();
@@ -201,7 +202,10 @@ test('without a slow reviewer there is no nudge, and the digest says so', async 
   await sift.pick('My ready change');
   await expect(sift.brief.getByRole('button', { name: /^Nudge/ })).toHaveCount(0);
   await expect(sift.actions.getByRole('button', { name: /^Nudge/ })).toHaveCount(0);
-  await page.getByRole('button', { name: 'Digest' }).click();
+  await expect(page.getByRole('button', { name: /slow/ })).toHaveCount(0);
+  await sift.press('Meta+k');
+  await sift.type('digest');
+  await sift.press('Enter');
   await expect(sift.dialog('Digest')).toContainText('No PR of yours has waited a day');
 });
 

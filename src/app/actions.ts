@@ -264,9 +264,23 @@ export function commandsOf(s: Sift): Command[] {
     { name: 'Previous place to read', tool: 'back', group: 'go', key: 'previousPlace', run: () => reading.hop(-1) },
     { name: 'Next PR', tool: 'steps', group: 'go', often: true, key: 'nextPr', run: () => moves.step(1) },
     { name: 'Previous PR', tool: 'steps', group: 'go', key: 'previousPr', run: () => moves.step(-1) },
+    rows.groups.length > 1 && {
+      name: 'Show one group of the list',
+      group: 'act',
+      note: rows.groups.find((g) => g.id === rows.only)?.name?.toLowerCase() ?? 'all',
+      also: 'filter only drafts ready waiting reply',
+      menu: [
+        { name: 'Everything', on: !rows.only && !rows.fitted, run: () => rows.choose(null) },
+        ...rows.groups.map((g) => ({
+          name: g.name!,
+          note: String(g.items.length),
+          on: rows.only === g.id,
+          run: () => rows.choose(g.id),
+        })),
+      ],
+    },
     {
       name: 'Sort the list',
-      tool: 'sort',
       group: 'act',
       again: true,
       note: SORTS[sorts[view]].toLowerCase(),
@@ -287,7 +301,6 @@ export function commandsOf(s: Sift): Command[] {
     },
     {
       name: flats[view] ? 'Put the list in groups' : 'List without groups',
-      tool: 'groups',
       group: 'act',
       id: 'groups',
       again: true,

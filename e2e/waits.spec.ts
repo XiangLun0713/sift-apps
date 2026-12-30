@@ -11,11 +11,11 @@ test('before the first list there is its shape and no wrong number, then the lis
   });
   const head = page.locator('#lhead');
   await expect(head).toContainText('Reading your list');
-  await expect(head.locator('.tot > b')).not.toContainText(/\d/);
+  await expect(head).not.toContainText(/\d/);
   for (const n of await page.locator('.lists b').all()) await expect(n).toBeEmpty();
   await expect(page.locator('#rows .waits i')).toHaveCount(6);
-  // What fits your time cannot be told yet.
-  await expect(page.getByRole('combobox', { name: 'Time:' })).toBeDisabled();
+  // There is no group and no time to choose yet.
+  await expect(head.locator('.lht')).not.toHaveRole('button');
   await expect(sift.brief.getByRole('status')).toHaveText('Reading your queue from GitHub');
 
   await sift.news((w) => {

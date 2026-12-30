@@ -6,12 +6,8 @@ import { COMMENTS, LOG } from '../panels/places';
  * never in this list, and neither is what decides about a PR.
  */
 export const TOOLS = {
-  sort: 'list',
-  groups: 'list',
-  time: 'list',
   focus: 'list',
   sync: 'list',
-  digest: 'list',
   stack: 'list',
   plans: 'list',
   layout: 'list',

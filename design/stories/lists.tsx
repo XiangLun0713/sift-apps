@@ -2,7 +2,7 @@ import { type ReactNode, useState } from 'react';
 import { Still } from '../../src/bits';
 import { Take } from '../../src/brief/Take';
 import { Clamp, Ghosts } from '../../src/Clamp';
-import { type Item, type Sort, SORTS } from '../../src/groups';
+import type { Item } from '../../src/groups';
 import { List, sections } from '../../src/List';
 import { BotRemarks } from '../../src/Remarks';
 import { Waits } from '../../src/Waits';
@@ -32,24 +32,19 @@ function Rows({ all, done = [], drafts = [] }: Shown) {
         short: false,
         waits: null,
         sort: 'suggested',
-        flat: false,
-        note: 'to review',
         titles: {},
+        head: null,
         more: null,
         foot: null,
       }}
       list={list}
       open={list.map((s) => s.id).filter((id) => !shut.includes(id))}
       selected={selected}
-      sorts={Object.entries(SORTS) as [Sort, string][]}
-      count={all.length}
       done={marked(done, 'approved')}
       drafts={marked(drafts, '2 drafts')}
       about={() => ''}
-      has={() => true}
       onOpen={(id) => setShut((s) => (s.includes(id) ? s.filter((x) => x !== id) : [...s, id]))}
       onSelect={setSelected}
-      {...{ onStep: nothing, onSort: nothing, onFlat: nothing }}
       empty="Nothing needs you now."
     />
   );
