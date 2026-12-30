@@ -131,6 +131,8 @@
 }
 .along .ctl {
   flex-wrap: wrap;
+  /* Without this it keeps the width of one line, and goes over the edge instead of using two. */
+  max-width: 100%;
 }
 .along select {
   width: auto;
