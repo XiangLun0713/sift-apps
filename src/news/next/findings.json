@@ -1,0 +1,5 @@
+{
+  "kind": "better",
+  "what": "A risk names what was found in the code first. A route without the check of the one beside it, or personal details in a log, is high.",
+  "where": "The line with the risk"
+}

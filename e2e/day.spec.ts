@@ -7,7 +7,7 @@ const sort = (sift: Sift) => sift.page.getByRole('combobox', { name: 'Sort:' });
 test('a row says what a PR touches and how long it takes, also once it is the smallest first', async ({ sift }) => {
   await sift.open();
   await expect(row(sift, 'Change sign-in')).toContainText('#13 · lee · Sign-in and permissions');
-  await expect(row(sift, 'Change sign-in')).toContainText('6 min');
+  await expect(row(sift, 'Change sign-in')).toContainText('5 min');
   await expect(row(sift, 'Tidy the docs')).toContainText('#11 · kim · docs');
   await expect(row(sift, 'Tidy the docs')).toContainText('1 min');
   await sort(sift).selectOption('Smallest');
@@ -43,12 +43,12 @@ test('ten minutes hold what fits, stay the same set while you work, and go away 
   await expect(head(sift)).toContainText('4need your review, 13 min');
   await time(sift).selectOption('10 min');
   await expect(page.locator('#rows .row')).toHaveCount(3);
-  await expect(head(sift)).toContainText('3to review, 10 min');
-  await expect(row(sift, 'Same number elsewhere')).toHaveCount(0);
+  await expect(head(sift)).toContainText('3to review, 7 min');
+  await expect(row(sift, 'Add a long table')).toHaveCount(0);
   await sift.pick('Tidy the docs');
   await sift.press('a');
   await expect(sift.brief.locator('h1')).toHaveText('Change sign-in');
-  await expect(head(sift)).toContainText('2to review, 9 min');
+  await expect(head(sift)).toContainText('2to review, 6 min');
   await expect(page.locator('#rows .row')).toHaveCount(3);
   // The menu bar still counts everything that waits for you.
   await expect.poll(async () => (await sift.calls('set_waiting')).at(-1)).toEqual({ count: 3 });
@@ -59,16 +59,15 @@ test('ten minutes hold what fits, stay the same set while you work, and go away 
 test('another sort fills the time again, and a PR you search for is always shown', async ({ sift, page }) => {
   await sift.open((w: World) => {
     w.queue.queue.mine[1]!.baseRefName = 'feat/12';
-    w.queue.queue.mine[1]!.repository.owner.login = 'globex';
   });
   await sift.press('Meta+k');
   await sift.type('Fit the list');
   await sift.press('Enter');
   await page.getByText('10 minutes', { exact: true }).click();
   await expect(time(sift)).toHaveValue('10');
-  await expect(row(sift, 'Same number elsewhere')).toHaveCount(0);
+  await expect(row(sift, 'Add a long table')).toHaveCount(0);
   await sort(sift).selectOption('Who it unblocks');
-  await expect(page.locator('#rows .row').first()).toContainText('Same number elsewhere');
+  await expect(page.locator('#rows .row').first()).toContainText('Add a long table');
   await expect(row(sift, 'Change sign-in')).toHaveCount(0);
   await sift.press('Meta+k');
   await sift.type('sign-in');

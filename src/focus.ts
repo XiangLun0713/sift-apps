@@ -1,15 +1,23 @@
 import { ACTIVE, type Item, sortItems } from './groups';
 import type { Pr } from './model';
 import type { Row } from './patch';
+import { weightOf } from './quiet/size';
 import type { Stop } from './reading';
 
 export type Focus = { set: string[]; at: number };
-const BASE = { low: 1, medium: 3, high: 6 };
+const BASE = { low: 0, medium: 1, high: 5 };
+/** Lines a minute: those Claude picked out, the rest of the same PR, all when nothing was picked, and what only needs a glance. */
+const PACE = { picked: 30, rest: 80, plain: 60, glance: 150 };
 
-/** A rough guess: more for riskier PRs, and more for each line Claude picked out. */
+/**
+ * A rough guess: more for riskier PRs, and more for each line to read. A quiet line, a document or a lockfile takes a
+ * glance. Until the files are here, only the size is known.
+ */
 export function minutes(p: Pr): number {
-  const lines = p.reading?.places.length ? p.reading.places.reduce((n, x) => n + x.lines, 0) : p.lines * 0.35;
-  return Math.max(1, Math.min(20, Math.round(lines / 30 + BASE[p.risk ?? 'medium'])));
+  const { read, glance } = (p.files && weightOf(p.files)) ?? { read: p.lines, glance: 0 };
+  const picked = Math.min(read, p.reading?.places.reduce((n, x) => n + x.lines, 0) ?? 0);
+  const time = picked ? picked / PACE.picked + (read - picked) / PACE.rest : read / PACE.plain;
+  return Math.max(1, Math.min(20, Math.round(time + glance / PACE.glance + BASE[p.risk ?? 'medium'])));
 }
 
 const waits = (p: Pr) => p.raw.isDraft || p.raw.mergeable === 'CONFLICTING' || p.ci === 'failing' || !!p.reading?.hold;

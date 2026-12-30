@@ -48,7 +48,7 @@ test('a pushed branch becomes a PR after one press and five seconds', async ({ s
   await expect(sheet(sift).getByLabel('Title')).toHaveValue('Say something when the basket is empty');
   await expect(sheet(sift)).toContainText('Claude wrote these words');
   await sheet(sift).getByRole('button', { name: '+ kim' }).click();
-  await expect(sheet(sift)).toContainText('Asks about 3 minutes of kim.');
+  await expect(sheet(sift)).toContainText('Asks about 1 minute of kim.');
   await sift.press('Meta+Enter');
   await expect(sift.toast).toContainText('Opening a PR from fix/empty-basket');
   expect(await sift.calls('open_pull_request')).toEqual([]);

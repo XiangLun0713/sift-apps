@@ -84,6 +84,8 @@ export type Pr = {
   lines: number;
   files: ChangedFile[] | null;
   risk: Risk | null;
+  /** The rating before what was found in the new lines raised it. */
+  was?: Risk;
   why: string[];
   /** The sensitive parts it touches, by name. */
   areas: string[];

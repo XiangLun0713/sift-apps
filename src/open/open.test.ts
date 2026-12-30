@@ -60,8 +60,8 @@ test('the price names who pays it, and compares it with your open PRs', () => {
     const raw = { ...rawOf(branch, 'main', look({ files }), 'robin'), author: { login: author } };
     return toPr(raw, 'robin', files, RULES);
   };
-  expect(priceOf(pr(1), ['kim'], [])).toEqual({ asks: 'Asks about 3 minutes of kim.', usual: '' });
+  expect(priceOf(pr(1), ['kim'], [])).toEqual({ asks: 'Asks about 1 minute of kim.', usual: '' });
   const both = priceOf(pr(1), ['kim', 'lee'], [pr(1), pr(400), pr(2000, 'helper')]);
-  expect(both.asks).toBe('Asks about 3 minutes of each of kim and lee.');
-  expect(both.usual).toBe('Your open PRs ask 6 minutes on average.');
+  expect(both.asks).toBe('Asks about 1 minute of each of kim and lee.');
+  expect(both.usual).toBe('Your open PRs ask 3 minutes on average.');
 });
