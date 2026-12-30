@@ -6,8 +6,10 @@ import { useStill } from '../still';
 import { solve } from '../themes/solve';
 import { read } from '../tokens/contrast';
 import { Engine, type Held, type Measure } from './engine';
-import { type Part, useMoves, useWorld, type World } from './store';
+import { useMoves, useWorld, type Worn } from './store';
+import type { Part } from './theme';
 import { useBodies } from './useBodies';
+import { useMarketed } from './useMarketed';
 import { keepOf } from './words';
 import './worlds.css';
 
@@ -26,7 +28,7 @@ const box = (e: Element | null | undefined) => {
   return r?.width && r.height ? r : null;
 };
 /** Where words stand now. Everything else is open, and there the scene is seen as it is. */
-function measureOf(w: World): () => Measure {
+function measureOf(w: Worn): () => Measure {
   const about = (part: Part) => {
     const look = w.looks[w.parts[part]]!;
     const [r, g, b] = read(solve({ ...look, back: undefined }).colours.win);
@@ -84,7 +86,7 @@ function measureOf(w: World): () => Measure {
   };
 }
 
-function Scene({ sift, world }: { sift: Sift; world: World }) {
+function Scene({ sift, world }: { sift: Sift; world: Worn }) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const engine = useRef<Engine>(null);
   const { hold, rows, queue } = sift;
@@ -98,7 +100,7 @@ function Scene({ sift, world }: { sift: Sift; world: World }) {
       return;
     }
     engine.current = e;
-    void e.wear(world.scene, world.picture).catch(() => {});
+    void e.wear(world.scene, world.image).catch(() => {});
     const move = (v: PointerEvent) => {
       e.to = [v.clientX, v.clientY];
       const m = e.measure();
@@ -166,7 +168,8 @@ function Scene({ sift, world }: { sift: Sift; world: World }) {
 /** A theme that goes all the way: a place behind the panels, signs, fonts, an hour for each part, and the Dock. */
 export const worlds = feature({
   id: 'worlds',
-  use: () => {
+  use: (sift) => {
+    useMarketed(sift);
     const world = useWorld();
     const night = useMedia('(prefers-color-scheme: dark)');
     const worn = useRef(false);
@@ -174,7 +177,7 @@ export const worlds = feature({
       // Someone who never puts one on has nothing asked of the Dock.
       if (!world && !worn.current) return;
       worn.current = !!world;
-      void api.dockIcon(world && `${world.id}-${night ? 'night' : 'day'}`).catch(() => {});
+      void api.dockIcon(world?.icon ? `${world.icon}-${night ? 'night' : 'day'}` : null).catch(() => {});
     }, [world, night]);
     return world;
   },

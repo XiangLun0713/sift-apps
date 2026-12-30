@@ -15,6 +15,11 @@ export const market: Part = (world) => ({
     sessionStorage.setItem(KEY, JSON.stringify(now));
     return now;
   },
+  market_picture: (a) => {
+    const { [String(a.folder)]: picture } = world.market.pictures;
+    if (!picture) throw 'gh: Not Found (HTTP 404)';
+    return picture;
+  },
   may_send: () => ({ on: world.settings.send && !world.market.locked, locked: world.market.locked }),
   // Rust looks for far more. One name and one key are enough to see what the page does with them.
   look_over: (a) =>

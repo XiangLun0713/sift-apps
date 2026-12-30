@@ -15,7 +15,8 @@ const dirs = (path: string) =>
 const all: Raw[] = dirs(root).flatMap((kind) =>
   dirs(join(root, kind)).map((folder) => {
     const from = join(root, kind, folder);
-    const texts = readdirSync(from).map((f) => [f, readFileSync(join(from, f), 'utf8')]);
+    // GitHub gives a picture as no text.
+    const texts = readdirSync(from).map((f) => [f, f.endsWith('.webp') ? '' : readFileSync(join(from, f), 'utf8')]);
     return { kind, folder, files: Object.fromEntries(texts) as Raw['files'] };
   }),
 );
@@ -89,12 +90,24 @@ test('what is wrong with an item is said, and it is not shown', () => {
 test('a layout and a pet are codes that carry the name of the item', () => {
   for (const { kind, folder, files: texts } of all.filter((r) => r.kind !== 'plugins')) {
     if (!isKind(kind)) throw new Error(kind);
-    const { file } = aboutKind(kind);
-    expect(faults({ kind, folder, files: { ...texts, [file]: 'pet1-x' } })).toContain('is not the code of a');
+    const { file, wrong } = aboutKind(kind);
+    expect(faults({ kind, folder, files: { ...texts, [file]: 'pet1-x' } })).toContain(
+      wrong ? 'It is not JSON' : 'is not the code of a',
+    );
     const json = JSON.stringify({ ...JSON.parse(texts['item.json']!), name: 'Other' });
     const other = { kind, folder: folderOf('Other'), files: { ...texts, 'item.json': json } };
     expect(faults(other)).toContain('and not as the item');
   }
+});
+
+test('a moving theme needs the picture it names, and nothing else beside it', () => {
+  const theme = all.find((r) => r.kind === 'moving' && r.folder === 'golden-age')!;
+  const { 'picture.webp': picture, ...bare } = theme.files;
+  expect(picture).toBeDefined();
+  expect(faults({ ...theme, files: bare })).toContain('picture.webp is missing');
+  expect(faults({ ...theme, files: { ...theme.files, 'more.webp': '' } })).toContain('does not belong');
+  const without = JSON.stringify({ ...JSON.parse(theme.files['theme.json']!), picture: null });
+  expect(faults({ ...theme, files: { ...theme.files, 'theme.json': without } })).toContain('does not belong');
 });
 
 test('an icon is plain shapes, and all else in it is refused', () => {

@@ -1,3 +1,4 @@
+import { Guard } from './guard';
 import { MOST_HELD, wrap } from './shader';
 import type { Moves } from './store';
 
@@ -23,7 +24,7 @@ export class Engine {
   last = 0;
   frame = 0;
   drawn = 0;
-  scale = 0.75;
+  guard = new Guard();
   moves: Moves = 'answers';
   size = [1, 1];
   still = [1, 1];
@@ -96,7 +97,8 @@ export class Engine {
   }
   step = (now: number) => {
     const { state } = this;
-    const calm = this.moves === 'still';
+    this.guard.saw(now - this.last);
+    const calm = this.guard.tired || this.moves === 'still';
     const dt = Math.min(0.1, (now - this.last) / 1000);
     const busy = !!this.holding || state.hold > 0;
     // Thirty a second is enough for wind. A press gets all there are.
@@ -120,14 +122,14 @@ export class Engine {
             ? this.to[i]!
             : this.at[i]! + (this.to[i]! - this.at[i]!) * Math.min(1, dt * 7);
     this.draw(calm);
-    const more = this.pace > 0 || want || state.hold > 0 || (!calm && now < this.until);
+    const more = !this.guard.tired && (this.pace > 0 || want || state.hold > 0 || (!calm && now < this.until));
     this.frame = more && !document.hidden ? requestAnimationFrame(this.step) : 0;
   };
   draw(calm = false) {
     const { gl, state, canvas } = this;
     if (!this.prog || gl.isContextLost()) return;
     const [w, h] = [innerWidth, innerHeight];
-    const px = Math.min(devicePixelRatio, 2) * this.scale;
+    const px = Math.min(devicePixelRatio, 2) * this.guard.scale;
     const [cw, ch] = [Math.round(w * px), Math.round(h * px)];
     if (canvas.width !== cw || canvas.height !== ch) [canvas.width, canvas.height] = [cw, ch];
     gl.viewport(0, 0, cw, ch);

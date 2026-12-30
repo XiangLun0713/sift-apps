@@ -142,7 +142,7 @@ export const NOTE_13: Note = {
       id: 'yours',
       title: 'Make it yours',
       skin: 'warm',
-      text: '19 themes that move. A theme changes the letters, the signs, the light and how a row leaves.',
+      text: 'Themes that move, from the marketplace. One changes the letters, the signs, the light and how a row leaves.',
       kind: 'strips',
       start: 7,
       of: [

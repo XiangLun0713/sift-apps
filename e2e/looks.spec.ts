@@ -275,6 +275,31 @@ test('a look from the marketplace is added, and used only once you choose it', a
   expect(await ground(page)).toBe('rgb(16, 32, 48)');
 });
 
+const pairOf = (name: string) =>
+  (['light', 'dark'] as const)
+    .map((hour) => ({ name, for: hour, colours: { win: hour === 'light' ? '#f0e0d0' : '#102030' } }))
+    .map((l) => `theme1-${btoa(JSON.stringify(l))}`)
+    .join('\n');
+test('a look with a light and a dark side is one item, and comes and goes as one', async ({ sift, page }) => {
+  await sift.open((w) => {
+    w.market.items.push(item('themes', 'Hujan', {}, { 'code.txt': pairOf('Hujan') }));
+  });
+  await sift.settings('Appearance');
+  await press(sift, 'Browse looks by others');
+  await press(sift, 'Add Hujan');
+  await expect(sift.brief.getByRole('listitem').filter({ hasText: 'Hujan' })).toHaveCount(1);
+  await sift.settings('Appearance');
+  await expect(tile(sift, 'Hujan')).toHaveCount(2);
+  await tile(sift, 'Hujan').last().click();
+  expect(await ground(page)).toBe('rgb(16, 32, 48)');
+  await press(sift, 'Remove');
+  await expect(tile(sift, 'Hujan')).toHaveCount(0);
+  expect(await ground(page)).toBe(DARK);
+  await sift.toast.getByRole('button', { name: 'Undo' }).click();
+  await expect(tile(sift, 'Hujan')).toHaveCount(2);
+  expect(await ground(page)).toBe('rgb(16, 32, 48)');
+});
+
 test('a look can have more room, and compact still wins', async ({ sift, page }) => {
   await start(page, mine({ room: 125 }));
   await sift.open();

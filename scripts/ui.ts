@@ -50,7 +50,7 @@ export async function build(outdir = dist, plugins: BunPlugin[] = []) {
     entrypoints: [join(root, 'index.html')],
     outdir,
     plugins,
-    // What is loaded only when it is asked for, such as the themes that move, is a file of its own.
+    // What is loaded only when it is asked for, such as the release notes, is a file of its own.
     splitting: true,
     minify: true,
     publicPath: '/',

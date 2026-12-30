@@ -1,3 +1,5 @@
+import { MOST_WORK, workOf } from './cost';
+
 /** A scene is one function that gives the colour of a point. Everything around it is Sift's own. */
 export const LONGEST_SCENE = 8 << 10;
 const MOST_TURNS = 24;
@@ -21,8 +23,8 @@ export function sceneFault(text: string): string | null {
   }
   if (deep) return 'The scene opens more than it closes';
   const loops = code.match(/\bfor\b/g)?.length ?? 0;
-  const plain = [...code.matchAll(/\bfor\s*\(\s*int\s+(\w+)\s*=\s*0\s*;\s*\1\s*<\s*(\d+)\s*;\s*\1\+\+\s*\)/g)];
-  if (plain.length !== loops) return 'A loop has to be “for (int i = 0; i < 8; i++)”, with a number';
+  const plain = [...code.matchAll(/\bfor\s*\(\s*int\s+(\w+)\s*=\s*0\s*;\s*\1\s*<\s*(\d+)\s*;\s*\1\+\+\s*\)\s*\{/g)];
+  if (plain.length !== loops) return 'A loop has to be “for (int i = 0; i < 8; i++) {”, with a number';
   if (plain.some((m) => Number(m[2]) > MOST_TURNS)) return `A loop may go round at most ${MOST_TURNS} times`;
   for (const [, i] of plain)
     if (
@@ -31,7 +33,10 @@ export function sceneFault(text: string): string | null {
       )
     )
       return 'A loop may not change its own count';
-  return /\bvec3\s+scene\s*\(\s*vec2\s+\w+\s*\)/.test(code) ? null : 'The scene needs “vec3 scene(vec2 p)”';
+  if (!/\bvec3\s+scene\s*\(\s*vec2\s+\w+\s*\)/.test(code)) return 'The scene needs “vec3 scene(vec2 p)”';
+  const work = workOf(code);
+  if (work === null) return 'The scene has a part that calls itself, or that Sift cannot read';
+  return work > MOST_WORK ? 'The scene asks for more work at each point than a Mac can do in time' : null;
 }
 
 export const MOST_HELD = 8;

@@ -1,6 +1,7 @@
 import type { Page } from '@playwright/test';
 import type { PetNow } from '../src/api';
 import { STARTERS } from '../src/pet/look';
+import { hasMoving } from './moving';
 import { expect, type Sift, test } from './sift';
 
 const row = (sift: Sift) => sift.brief.locator('[data-setting="Animation"]');
@@ -86,8 +87,8 @@ test('a theme that moves stands still too, and says why', async ({ sift, page })
   await off(page);
   await page.addInitScript(() => {
     HTMLCanvasElement.prototype.getContext = () => null;
-    localStorage.setItem('sift.world', '"brutal"');
   });
+  await hasMoving(page, ['brutal']);
   await sift.open();
   await expect(page.locator('#scene')).toHaveCount(1);
   await sift.settings('Appearance');

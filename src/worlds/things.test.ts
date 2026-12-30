@@ -1,9 +1,15 @@
 import { describe, expect, test } from 'bun:test';
+import { readdirSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { cleanSigns } from './signs';
-import { cleanWorld } from './store';
 import { bake, outlines } from './tape';
-import { THEMES } from './themes';
+import { readTheme } from './theme';
 import { cleanThings, LIMBO, MOST_LEAVE, now } from './things';
+
+const ROOT = join(import.meta.dir, '../../marketplace/moving');
+const texts = readdirSync(ROOT).map(
+  (folder) => [folder, readFileSync(join(ROOT, folder, 'theme.json'), 'utf8')] as const,
+);
 
 const room = {
   floor: 700,
@@ -16,8 +22,8 @@ const box = { x: 20, y: 120, width: 240, height: 50 };
 const none = { size: 0, risk: 0, left: 1 };
 const TOTAL = LIMBO + MOST_LEAVE;
 
-describe.each(Object.keys(THEMES))('%s', (id) => {
-  const world = cleanWorld(THEMES[id]!);
+describe.each(texts)('%s', (_, text) => {
+  const world = readTheme(text).theme!;
   test('has all of its twenty signs', () => expect(Object.keys(world.signs)).toHaveLength(20));
   test.each([0, 1])('starts in the row and is gone when the time to undo is over, at size %d', (size) => {
     const leave = now(world.things.leave, { size, risk: size, left: 0.5 });

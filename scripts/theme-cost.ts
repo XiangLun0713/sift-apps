@@ -1,10 +1,10 @@
 /**
- * What a theme that moves costs: `bun scripts/theme-cost.ts golden` builds Sift with a made-up queue and gives the processor
+ * What a theme that moves costs: `bun scripts/theme-cost.ts golden-age` builds Sift with a made-up queue and gives the processor
  * and graphics use without it, while it stands still, while it waits for you, and while someone goes through the queue.
  * Only on a Mac. Nothing may cover the window, and the Mac has to be left alone, for two minutes each round. The Sift it
  * builds has a name of its own and never asks GitHub, so yours is left alone.
  */
-import { cpSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { cpSync, existsSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { $, sleep } from 'bun';
@@ -13,8 +13,17 @@ import { processes, used } from './pet-cost';
 import { story } from './pictures/story';
 import { median } from './speed';
 
-/** By the names of their folders, so that this script needs none of their files. */
-const THEMES = readdirSync(join(import.meta.dir, '../src/worlds/themes')).filter((n) => !n.includes('.'));
+const FROM = join(import.meta.dir, '../marketplace/moving');
+const THEMES = readdirSync(FROM);
+const ID = 'moving-00000000-0000-4000-8000-000000000000';
+/** As Sift keeps one that was added. */
+function kept(theme: string) {
+  const [text, picture] = [readFileSync(join(FROM, theme, 'theme.json'), 'utf8'), join(FROM, theme, 'picture.webp')];
+  return {
+    kept: { id: ID, name: theme, text },
+    picture: existsSync(picture) ? `data:image/webp;base64,${readFileSync(picture).toString('base64')}` : null,
+  };
+}
 
 /** `less` is the part to take away, so that what is left is the theme alone. */
 export const PARTS = [
@@ -33,14 +42,22 @@ const COUNTS = 11;
 /** Runs before Sift, in a block so that none of its names takes the place of the page's own. */
 export const page = (theme: string) => `
 {
-const THEME = ${JSON.stringify(theme)};
+const { kept, picture } = ${JSON.stringify(kept(theme))};
+// Sift asks for the same place after this, and waits its turn.
+const open = indexedDB.open('sift-moving', 1);
+open.onupgradeneeded = () => {
+  const [themes, pictures] = ['themes', 'pictures'].map((s) => open.result.createObjectStore(s));
+  themes.put(kept, kept.id);
+  if (picture) pictures.put(picture, kept.id);
+};
+open.onsuccess = () => open.result.close();
 const PARTS = ${JSON.stringify(PARTS)};
 const { now } = Date;
 const part = () => Math.floor(now() / 1000 / ${PART}) % PARTS.length;
 const { matchMedia } = window;
 window.matchMedia = (q) => matchMedia.call(window, q.includes('reduced-motion') ? 'not all' : q);
 const mine = part();
-localStorage.setItem('sift.world', JSON.stringify(PARTS[mine].moves === 'off' ? 'off' : THEME));
+localStorage.setItem('sift.world', JSON.stringify(PARTS[mine].moves === 'off' ? 'off' : kept.id));
 localStorage.setItem('sift.worldMoves', JSON.stringify(PARTS[mine].moves === 'off' ? 'answers' : PARTS[mine].moves));
 setInterval(() => part() !== mine && location.reload(), 250);
 if (PARTS[mine].works) {
@@ -68,7 +85,7 @@ if (PARTS[mine].works) {
 `;
 
 /** Sift's own page with the made-up queue. Tauri locks the name its page calls Rust by, so the fake one has another. */
-export async function dress(from: string, to: string, theme = 'golden') {
+export async function dress(from: string, to: string, theme = 'golden-age') {
   rmSync(to, { recursive: true, force: true });
   cpSync(from, to, { recursive: true });
   const other = (text: string) => text.replaceAll('__TAURI_INTERNALS__', '__SIFT_FAKE__');
@@ -154,7 +171,7 @@ export function table(rounds: Found[][]) {
 
 if (import.meta.main) {
   if (process.platform !== 'darwin') throw new Error('This measures the app itself, so it needs a Mac');
-  const theme = process.argv[2] ?? 'golden';
+  const theme = process.argv[2] ?? 'golden-age';
   if (!THEMES.includes(theme)) throw new Error(`Name one of: ${THEMES.join(', ')}`);
   const app = await build(theme);
   const rounds: Found[][] = [];

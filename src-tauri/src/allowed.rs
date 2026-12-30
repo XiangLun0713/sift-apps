@@ -169,6 +169,7 @@ mod tests {
         "close_window",
         "clashes",
         "market",
+        "market_picture",
         "may_send",
         "look_over",
         "send_in",

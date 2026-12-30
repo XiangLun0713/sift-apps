@@ -27,9 +27,9 @@ import { cleanAlong } from '../pet/company';
 import { cleanKept, type Look, STARTERS } from '../pet/look';
 import { readAgain } from '../settings';
 import { BUILT } from '../themes/built';
-import { fromCode as toTheme, toCode as fromTheme } from '../themes/code';
+import { toCode as fromTheme } from '../themes/code';
 import { LONGEST_NAME as LONGEST_LOOK, type Look as Theme, plainLook } from '../themes/look';
-import { cleanLooks } from '../themes/store';
+import { cleanLooks, looksNow } from '../themes/store';
 import { type Times, toTimes } from '../times/times';
 import { pluginsIn, type Shared, toCode } from './code';
 import * as kept from './kept';
@@ -203,8 +203,7 @@ export function useSpaces({ config, chosen, onConfig }: Choices, { suggest, setP
     for (const look of [looks.light, looks.dark]) {
       const code = fromTheme(look);
       const bare = (l: Theme) => fromTheme({ ...l, name: 'Look' });
-      const isSame = (l: Theme | null) => !!l && bare(l) === bare(look);
-      const has = BUILT.find((b) => isSame(plainLook(b))) ?? shelf.yours.find((m) => isSame(toTheme(m.text)));
+      const has = [...BUILT, ...looksNow().own].find((l) => bare(plainLook(l)) === bare(look));
       const name = freeName(look.name, taken, LONGEST_LOOK);
       ids.push((has ?? (await shelf.add(name, code))).id);
       taken.push(name);

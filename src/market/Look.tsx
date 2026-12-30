@@ -8,8 +8,9 @@ import { PetArt } from '../pet/PetArt';
 import { useSetting } from '../settings';
 import { fromCode as toSpace } from '../spaces/code';
 import { SpaceHolds } from '../spaces/SpaceHolds';
-import { fromCode as toTheme } from '../themes/code';
+import { fromCodes as toThemes } from '../themes/code';
 import { LookPic } from '../themes/LookPic';
+import { readTheme } from '../worlds/theme';
 import { differs } from './differs';
 import type { Item } from './item';
 import type { Kind } from './kinds';
@@ -26,9 +27,25 @@ const Layout = ({ code }: { code: string }) => {
   return layout && <Holds layout={layoutNow(layout)} />;
 };
 
-const Theme = ({ code }: { code: string }) => {
-  const look = toTheme(code);
-  return look && <LookPic look={look} />;
+const Theme = ({ code }: { code: string }) => toThemes(code)?.map((look) => <LookPic key={look.for} look={look} />);
+/** Its colours by day and by night. What stands behind the panels is drawn only once you choose it. */
+const Moving = ({ text }: { text: string }) => {
+  const { theme } = readTheme(text);
+  return (
+    theme && (
+      <>
+        <div className="itemlook">
+          {Object.values(theme.looks).map((look) => (
+            <LookPic key={look.for} look={look} />
+          ))}
+        </div>
+        <p className="mid">
+          A moving theme also draws behind the panels. It sees no pull request, no text and no network. Sift stops it
+          when your Mac gets slow.
+        </p>
+      </>
+    )
+  );
 };
 const Workspace = ({ code }: { code: string }) => {
   const space = toSpace(code);
@@ -56,6 +73,7 @@ const LOOKS: Record<Kind, (text: string) => ReactNode> = {
       <Theme code={text} />
     </div>
   ),
+  moving: (text) => <Moving text={text} />,
   pets: (text) => (
     <div className="itemlook">
       <span className="petpic">
