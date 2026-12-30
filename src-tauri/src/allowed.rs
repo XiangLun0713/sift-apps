@@ -116,6 +116,7 @@ mod tests {
         "hand_off",
         "decided",
         "stand_terminal",
+        "type_in_terminal",
         "set_truer",
         "set_target",
     ];

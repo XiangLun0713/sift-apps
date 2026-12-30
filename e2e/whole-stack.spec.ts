@@ -371,3 +371,23 @@ test('a change that GitHub leaves out is not called read', async ({ sift }) => {
   await layer(sift, 32).click();
   await expect(sift.actions.getByRole('button', { name: 'Approve #32' })).toContainText('900 unread');
 });
+
+test('A does nothing on a PR that you answered before', async ({ sift }) => {
+  const layers = stack();
+  layers[0]!.pr.viewerLatestReview = {
+    state: 'CHANGES_REQUESTED',
+    submittedAt: '2026-01-05T09:00:00Z',
+    commit: { oid: layers[0]!.pr.headRefOid },
+  } as never;
+  await sift.open(tell(layers));
+  await read(sift);
+  await expect(sift.actions.getByRole('button', { name: 'Approve #32' })).toBeVisible();
+  await layer(sift, 31).click();
+  await expect(sift.actions).toContainText('#31: Changes requested');
+  await sift.press('a');
+  await sift.hold('a', 3_000);
+  await sift.press('Meta+Enter');
+  await sift.wait();
+  expect(await sift.calls('review')).toEqual([]);
+  await expect(layer(sift, 31)).toContainText('Changes requested');
+});

@@ -407,3 +407,19 @@ test('a line for a PR you have left is not typed', async ({ sift, page }) => {
   await page.clock.runFor(500);
   expect(await typed(sift)).toBe('');
 });
+
+test('a program that still runs is not called ended when you leave the question about it', async ({ sift, page }) => {
+  await started(sift, page);
+  await page.keyboard.type('sleep 100');
+  await sift.press('Enter');
+  await line(page);
+  await expect(page.getByRole('dialog')).toContainText('Start a new one');
+  await sift.press('Meta+Enter');
+  await expect(page.getByRole('dialog')).toContainText('This still runs');
+  await change(page, { shows: false });
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  await change(page, { shows: true });
+  await expect(text(page)).not.toContainText('The shell has ended');
+  await expect(page.getByRole('button', { name: 'Start again' })).toBeHidden();
+  expect(await sift.calls('terminal_start')).toHaveLength(1);
+});

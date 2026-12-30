@@ -111,7 +111,7 @@ export function useLayers(sift: Sift, own: StackState) {
   const hop = (by: 1 | -1) => {
     if (!lights.length)
       return say(
-        before.every((b) => b !== 'nothing')
+        before.every((b) => b === 'all')
           ? 'Nothing here is new since your reviews'
           : 'There is no line to go to here. Open the files to see what changed.',
       );
@@ -175,7 +175,7 @@ export function useLayers(sift: Sift, own: StackState) {
     draft?.verdict === 'APPROVE' && tied.length ? { ...draft, notes: [...draft.notes, tieNote(tied)] } : draft;
   const newest = useRef({ selected: sift.rows.selected, select: moves.select });
   newest.current = { selected: sift.rows.selected, select: moves.select };
-  const all = useReview(
+  const review = useReview(
     sift.config,
     { mine: queue.mine, doneNow: pr && sent[now] ? { [pr.key]: said[now]! } : {}, setDone: queue.setDone },
     { pr, setView: NOTHING, setFocus: NOTHING },
@@ -184,8 +184,9 @@ export function useLayers(sift: Sift, own: StackState) {
     { setStop: NOTHING },
     { marks: [] },
     { reveal: NOTHING, unfold: NOTHING },
-    // Nothing goes out on code that you know to be old.
-    { own: !!pr?.own || !!behind[now] },
+    // Nothing goes out on code that you know to be old. What you answered before needs no second answer, unless you wrote
+    // something more. It is refused in here, because every way to approve comes by here.
+    { own: !!pr?.own || !!behind[now] || (holds(now) && !draft) },
     {
       // Undo brings you back to the stack, with that PR in front.
       select: (key) => {
@@ -199,8 +200,6 @@ export function useLayers(sift: Sift, own: StackState) {
     sift.guess,
     sift.ending,
   );
-  // What you approved before needs no second approval, but you can still comment on it.
-  const review = { ...all, writes: all.writes && (!holds(now) || !!all.draft) };
   const since = pr ? changes[now]! : null;
   const seen = { since: null, changes: since, steps: [], viewed: reading.viewed };
   const lookNow = () => {

@@ -13,9 +13,9 @@ export function Tower({ by }: { by: Layers }) {
           const left = mine.filter((l) => !isOut(l));
           const word = said[n] || (p.own ? 'Yours' : '');
           const places = !mine.length
-            ? before[n] === 'nothing'
-              ? 'no places to go to'
-              : 'nothing new to read'
+            ? before[n] === 'all'
+              ? 'nothing new to read'
+              : 'no places to go to'
             : `${left.length} of ${mine.length} places left`;
           return (
             <button

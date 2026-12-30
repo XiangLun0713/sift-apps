@@ -191,8 +191,10 @@ async function put({ n, own, text }: { n: number; own: boolean; text: string }) 
   }
   const question = `You use this shell already. Start a new one in ${place.folder} for this line?`;
   if (!(await ask(question, line, 'Start', holds))) return;
-  if (await end(tab, holds)) await start(own, line);
-  else if (!holds()) tab.ended();
+  if (!(await end(tab, holds))) return;
+  // You can go to another PR while the shell ends.
+  if (holds()) await start(own, line);
+  else tab.ended();
 }
 
 function key(e: KeyboardEvent) {
