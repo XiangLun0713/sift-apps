@@ -21,7 +21,7 @@
 }
 
 /* A heading that stays in sight needs a ground of its own, and that would be a bar across the backdrop. */
-:root[data-backdrop] #list .grp {
+:root[data-backdrop] #list :is(.grp, .grph) {
   position: relative;
   background: none;
 }

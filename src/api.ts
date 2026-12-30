@@ -9,6 +9,7 @@ import { guess } from './api/guess';
 import { judgement } from './api/judgement';
 import { links } from './api/links';
 import { market } from './api/market';
+import { menus } from './api/menus';
 import { open } from './api/open';
 import { own } from './api/own';
 import { pet } from './api/pet';
@@ -67,6 +68,7 @@ export const api = {
   ...judgement,
   ...links,
   ...market,
+  ...menus,
   ...open,
   ...own,
   ...pet,

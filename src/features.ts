@@ -4,7 +4,7 @@ import { betas } from './betas';
 import { book } from './book';
 import { clash } from './clash';
 import { criticalCode } from './critical';
-import { day } from './day/TimeChoice';
+import { day } from './day/fit';
 import { doors } from './doors';
 import type { Feature } from './feature';
 import { foldAll } from './fold-all';
@@ -16,6 +16,7 @@ import { links, why } from './links/feature';
 import { lit } from './lit';
 import { codeMap } from './map';
 import { market } from './market';
+import { menus } from './menus';
 import { news } from './news';
 import { open } from './open';
 import { own } from './own';
@@ -89,4 +90,5 @@ export const FEATURES: Feature[] = [
   service,
   here,
   pointed,
+  menus,
 ];

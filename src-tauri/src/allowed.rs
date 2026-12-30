@@ -166,6 +166,8 @@ mod tests {
         "plans",
         "plan_repos",
         "set_waiting",
+        "draw_menus",
+        "pop_menu",
         "set_reviewing",
         "close_window",
         "clashes",

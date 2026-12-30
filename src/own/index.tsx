@@ -39,7 +39,6 @@ export const own = feature({
       },
     sift.rows.view === 'mine' && {
       name: 'Write a digest of what waits for review',
-      tool: 'digest',
       group: 'act',
       again: true,
       also: 'nudge remind reviewers standup copy',

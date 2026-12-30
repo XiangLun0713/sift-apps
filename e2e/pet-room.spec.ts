@@ -60,10 +60,9 @@ test('it never takes the whole column, nor less than it needs, also in a lower w
   await expect(page.locator('#strip')).toBeInViewport({ ratio: 1 });
 });
 
-test('the list keeps its rows in sight when its head needs a second line', async ({ sift, page }) => {
+test('the list keeps its rows in sight when its head is high', async ({ sift, page }) => {
   await sift.open();
-  // Some fonts are wider than others, and need the second line without this.
-  await page.addStyleTag({ content: '#lhead *{letter-spacing:.6px}' });
+  await page.addStyleTag({ content: '#lhead{height:110px}' });
   expect((await page.locator('#lhead').boundingBox())!.height).toBeGreaterThan(100);
   await show(sift);
   await drag(sift, -900);

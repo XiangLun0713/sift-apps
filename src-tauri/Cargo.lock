@@ -3010,6 +3010,7 @@ dependencies = [
  "base64 0.23.1",
  "block2",
  "libc",
+ "muda",
  "objc2",
  "objc2-app-kit",
  "objc2-foundation",

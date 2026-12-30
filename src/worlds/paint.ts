@@ -40,7 +40,7 @@ export function paintWorld(w: Worn | null) {
   }
   const { size, weight, width } = w.title;
   rules.push(
-    `#brief h1,.tot b{font-family:"${w.id}-title",var(--sans);font-weight:${weight};font-stretch:${width}%;letter-spacing:0}`,
+    `#brief h1{font-family:"${w.id}-title",var(--sans);font-weight:${weight};font-stretch:${width}%;letter-spacing:0}`,
     `#brief h1{font-size:calc(var(--type-title-size) * ${size});line-height:1.12}`,
   );
   sheet.replaceSync(rules.join('\n'));

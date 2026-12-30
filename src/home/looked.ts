@@ -1,5 +1,5 @@
 import { unseenSince } from '../day/firstLook';
-import { left } from '../day/TimeChoice';
+import { left } from '../day/fit';
 import { minutes } from '../focus';
 import type { Item } from '../groups';
 import type { Section } from '../List';
@@ -83,9 +83,8 @@ export function changedWords(c: Changes | null): Place {
 
 const isMove = (p: Pr) => ['you', 'ready'].includes(moveOf(p).group);
 export function yoursWords(items: Item[], mine: Item[], done: Done): Place {
-  const { count: n, words } = left(items, done, false);
+  const { count: n, time } = left(items, done);
   const own = mine.flatMap((i) => i.prs).filter((p) => p.own && !done[p.key] && isMove(p)).length;
-  const time = words.split(', ')[1];
   return {
     says: `${n} to review`,
     more: [time, own ? `${own} of yours ${own === 1 ? 'needs' : 'need'} you` : 'Nothing of yours is stuck']

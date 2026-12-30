@@ -48,7 +48,7 @@ export const decides = (page: Page) =>
     const all = (s: string) => [...copy.querySelectorAll(s)];
     return {
       rows: all('#rows .grp, #rows .row').map((e) => `${e.querySelector('.grain')?.className} ${e.textContent}`),
-      sorts: all('#lhead option').map((e) => e.textContent),
+      head: all('#lhead').map((e) => e.textContent),
       brief: all('#brief')[0]?.textContent,
       code: all('#diff .l2').map((e) => e.textContent),
       actions: all('#act button').map((e) => `${e.className} ${e.hasAttribute('disabled')} ${e.textContent}`),

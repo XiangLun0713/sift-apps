@@ -60,6 +60,9 @@ for (const way of WAYS)
         .evaluateAll((links) =>
           links.map((a) => ({ at: a.getAttribute('href')!, tall: Number((a as HTMLElement).dataset.tall ?? 640) })),
         );
+      // Two with one name would open the same story, and the other could never show.
+      const names = all.map(({ at }) => at);
+      expect(names.filter((at, i) => names.indexOf(at) !== i)).toEqual([]);
       const some = all.filter((_, i) => i % PARTS.length === part - 1);
       expect(some.length).toBeGreaterThan(80);
       expect(some.length, 'time for one more part').toBeLessThan(200);

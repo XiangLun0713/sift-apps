@@ -21,7 +21,7 @@ export function Swap({ sift, job, says }: { sift: Sift; job: JobId; says: string
   if (all.length < 2 || config.reading === 'off') return null;
   return (
     <p className="swap mid">
-      <label className="sortb">
+      <label>
         {says}{' '}
         <Picker
           name={says}

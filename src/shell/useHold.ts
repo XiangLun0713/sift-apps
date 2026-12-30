@@ -271,6 +271,12 @@ export function useHold(
     if (ready && approves && (always || ms || left.length || now()?.unread)) setPanel('approve');
     else send();
   }
+  /** For a menu, where the line beside the one you want is easily hit. It opens the sheet, also where a press would send. */
+  const onlyAsk = () => {
+    if (second()) return;
+    if (canSend) return setPanel('send');
+    if (!draft && ready && !unseen() && !stopped()) setPanel('approve');
+  };
   asks.current = ask;
   tryAgain.current = (of) => {
     if (!pr || of !== fileKey(pr.raw) || !writes || draft) return false;
@@ -319,6 +325,7 @@ export function useHold(
     answer: () => answer(),
     /** For a press that cannot be held, such as an action in ⌘K: it asks once more instead. */
     ask: () => ask(),
+    onlyAsk,
     confirm: () => {
       if (unseen()) return;
       setPanel(null);

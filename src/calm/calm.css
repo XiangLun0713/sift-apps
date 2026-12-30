@@ -34,9 +34,6 @@
   position: fixed;
   inset: auto;
 }
-.tot:has(.barmenu) {
-  flex-wrap: nowrap;
-}
 .factline {
   display: flex;
   justify-content: space-between;

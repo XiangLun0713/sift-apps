@@ -250,7 +250,7 @@ test('every tool of the two menus is there under its name, and its key still wor
     TOOL_IDS.filter((id) => TOOLS[id] === 'list' || TOOLS[id] === 'pr').length,
   );
   await more(sift, 'More for the list').click();
-  for (const name of ['Sort the list', 'Start focus mode', 'Layout', 'Show the pet', 'Help', 'Settings'])
+  for (const name of ['Start focus mode', 'Layout', 'Show the pet', 'Help', 'Settings'])
     await expect(page.getByRole('menuitem', { name: new RegExp(`^${name}`) })).toBeVisible();
   await sift.press('Escape');
   await more(sift, 'More for this PR').click();
@@ -272,11 +272,15 @@ test('every tool of the two menus is there under its name, and its key still wor
   await expect(sift.brief.locator('#take')).toBeVisible();
 });
 
-test('the list can be sorted from its menu with the keyboard only', async ({ sift, page }) => {
+test('the list can be sorted from its title with the keyboard only', async ({ sift, page }) => {
   await sift.start();
-  await more(sift, 'More for the list').focus();
+  await sift.title.focus();
   await sift.press('Enter');
-  await expect(page.getByRole('menuitem', { name: /^Sort the list/ })).toBeFocused();
+  await expect(page.getByRole('menuitemradio', { name: 'Everything' })).toBeFocused();
+  // Round to the end, past the switch for the groups.
+  await sift.press('ArrowUp');
+  await sift.press('ArrowUp');
+  await expect(page.getByRole('menuitem', { name: /^Sort/ })).toBeFocused();
   await sift.press('Enter');
   const newest = page.locator('.barmenu .o', { hasText: 'Newest' });
   await expect(newest).toBeVisible();
