@@ -206,8 +206,7 @@ test('a report works with the keyboard only', async ({ sift }) => {
   await report(sift);
   await expect(sift.brief.getByRole('button', { name: 'Open on GitHub' })).toBeEnabled();
   const to = async (there: Locator) => {
-    for (let i = 0; i < 30 && !(await there.evaluate((e) => e === document.activeElement)); i++)
-      await sift.press('Tab');
+    for (let i = 0; i < 30 && !(await there.evaluate((e) => e === document.activeElement)); i++) await sift.tab();
     await expect(there).toBeFocused();
   };
   await to(sift.brief.locator('textarea'));

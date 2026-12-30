@@ -47,7 +47,7 @@ const mine: Shared = {
 test('someone new gets from the first window to the list with the keyboard only', async ({ sift, page }) => {
   await sift.open(fresh);
   const tabTo = async (what: ReturnType<Sift['page']['locator']>) => {
-    for (let i = 0; i < 30 && !(await what.evaluate((e) => e === document.activeElement)); i++) await sift.press('Tab');
+    for (let i = 0; i < 30 && !(await what.evaluate((e) => e === document.activeElement)); i++) await sift.tab();
     await expect(what).toBeFocused();
   };
   await expect(page.getByLabel('acme/web')).toBeVisible();

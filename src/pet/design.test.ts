@@ -73,8 +73,29 @@ test.each([
   const art = styles.map(drawn).join('') + drawn('pixels');
   const has = new Set([...art.matchAll(/class="([^"]+)"/g)].flatMap(([, names]) => names!.split(' ')));
   const used = [...sheet().matchAll(/\.([a-z][a-z-]*)(?=[\s,{.):])/g)].map(([, name]) => name!);
-  const outside = ['pet', 'petpic', 'classic', 'holds', 'sign'];
+  const outside = ['pet', 'petpic', 'classic', 'withsign', 'sign'];
   expect([...new Set(used)].filter((name) => !has.has(name) && !outside.includes(name))).toEqual([]);
+});
+
+test('no style from elsewhere in Sift reaches a pet, because all of it is on one page', async () => {
+  const sign = { about: 'reviews', count: 1, is: 'plain' } as const;
+  const held = STYLE_IDS.map((style) =>
+    renderToStaticMarkup(createElement(PetArt, { look: OLD_STARTERS[0]!, style, sign })),
+  );
+  const art = [...STYLE_IDS.map(drawn), ...held].join('');
+  const mine = new Set([...art.matchAll(/class="([^"]+)"/g)].flatMap(([, names]) => names!.split(' ')));
+  const src = join(import.meta.dir, '..');
+  const reach: string[] = [];
+  for await (const path of new Bun.Glob('**/*.css').scan(src)) {
+    if (path.startsWith('pet/')) continue;
+    const text = (await Bun.file(join(src, path)).text()).replace(/\/\*[\s\S]*?\*\//g, '');
+    for (const [, selectors] of text.matchAll(/([^{};]+)\{/g))
+      for (const selector of selectors!.split(',')) {
+        const names = [...selector.matchAll(/\.([a-z][\w-]*)/gi)].map(([, name]) => name!);
+        if (names.length && names.every((name) => mine.has(name))) reach.push(`${path}: ${selector.trim()}`);
+      }
+  }
+  expect(reach).toEqual([]);
 });
 
 test('two pets of clay on one page have a light of their own', () => {

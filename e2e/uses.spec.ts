@@ -35,7 +35,7 @@ test('I shows who else uses a name, also in files the PR does not touch, with th
   await expect(page.locator('.nms [aria-pressed=true]')).toHaveText('MAX');
   await expect.poll(async () => (await sift.calls('who_uses')).at(-1)?.name).toBe('MAX');
   await sift.press('ArrowLeft');
-  await sift.press('Tab');
+  await sift.tab();
   await sift.press('Enter');
   await expect(page.locator('#diff [data-on]')).toHaveAttribute('data-now', '4');
   expect((await sift.calls('who_uses')).filter((c) => c.name === 'send')).toHaveLength(1);

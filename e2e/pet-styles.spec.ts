@@ -1,6 +1,6 @@
 import type { PetNow } from '../src/api';
 import { fromCode } from '../src/pet/code';
-import { STYLE_IDS } from '../src/pet/design';
+import { STYLE_IDS, STYLES } from '../src/pet/design';
 import { type Look, STARTERS } from '../src/pet/look';
 import { toCode as spaceCode } from '../src/spaces/code';
 import { expect, type Sift, test } from './sift';
@@ -85,6 +85,42 @@ test('a style is chosen with the keyboard, keeps the pet, and goes along with it
   await styles(sift).getByRole('button', { name: 'Classic' }).click();
   expect((fromCode(await code(sift)) as { body: string }).body).toBe('#f08a72');
   expect(await code(sift)).toMatch(/^pet1-/);
+});
+
+/** The boxes of parts that are not exactly where their pet is, or are cut off. Each part is drawn in a box as large as the pet. */
+const astray = (sift: Sift) =>
+  sift.page.evaluate(() =>
+    [...document.querySelectorAll<HTMLElement>('.petart')].flatMap((art) => {
+      const all = [...art.querySelectorAll<HTMLElement>('span')];
+      const sign = art.parentElement!.querySelector<HTMLElement>(':scope > .sign');
+      if (sign) all.push(sign);
+      return all
+        .filter((part) => part.offsetParent)
+        .filter(
+          (part) =>
+            part.offsetWidth !== art.offsetWidth ||
+            part.offsetHeight !== art.offsetHeight ||
+            part.offsetTop ||
+            part.offsetLeft ||
+            getComputedStyle(part.parentElement!).overflow !== 'visible',
+        )
+        .map((part) => part.className);
+    }),
+  );
+test('every part of a pet is in its place, in each style and with a sign in its hand', async ({ sift }) => {
+  await sift.open();
+  await sift.press('p');
+  await sift.settings('Pet');
+  await sift.brief.getByRole('button', { name: 'Stays put' }).click();
+  const tells = sift.brief.getByRole('region', { name: 'What each pet tells' });
+  await tells.getByRole('button', { name: 'Reviews', exact: true }).click();
+  await expect(sift.page.locator('.pet .sign')).toBeVisible();
+  for (const name of Object.values(STYLES)) {
+    const style = sift.brief.locator('.styles').getByRole('button', { name });
+    await style.click();
+    await expect(style).toHaveAttribute('aria-pressed', 'true');
+    expect(await astray(sift), name).toEqual([]);
+  }
 });
 
 test('a code from a newer Sift says so', async ({ sift }) => {

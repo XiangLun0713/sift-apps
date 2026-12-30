@@ -7,7 +7,7 @@ import type { Job, Sign } from './jobs';
 import type { Look } from './look';
 import { PetArt } from './PetArt';
 import { isStroked, NO_STROKE, stroke } from './stroke';
-import { lightAt } from './sun';
+import { isBedtime } from './sun';
 import { useTics } from './tics';
 import type { Land } from './useGround';
 import {
@@ -169,10 +169,9 @@ export function PetBody({
       const was = body.current!;
       // A jump that was held up goes on where it was. A walk went on meanwhile.
       const dt = was.does === 'air' ? Math.min(0.04, gone) : gone;
-      const room = roomOf(el, id, land);
       // In the air it has nothing to choose, and there this runs for each frame.
-      const night = was.does !== 'air' && lightAt(new Date()).night;
-      const next = step(was, dt, now, { ...room, night }, stays || waiting.current);
+      const night = was.does !== 'air' && isBedtime(new Date());
+      const next = step(was, dt, now, { ...roomOf(el, id, land), night }, stays || waiting.current);
       const b = reacts ? drowsy(was, next, now) : next;
       body.current = b;
       paint(b, now);

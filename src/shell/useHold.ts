@@ -10,6 +10,7 @@ import { fileKey } from '../model';
 import type { LayoutState } from '../panels/useLayout';
 import type { Answers } from '../questions/useAnswers';
 import { index } from '../spaces/kept';
+import { undecided } from '../talk';
 import { holdFor, isSecond } from './hold';
 
 export type Hold = ReturnType<typeof useHold>;
@@ -66,6 +67,12 @@ export function useHold(
     say('Here is the code. Read it, then approve.');
     return true;
   };
+  /** With drafted comments you did not check, it first shows what goes out and what stays behind. The next press sends. */
+  const unchecked = () => {
+    if (!ready || panel === 'preview' || !undecided(draft).length) return false;
+    setPanel('preview');
+    return true;
+  };
   const latest = useRef(send);
   latest.current = send;
   const stop = useCallback(() => {
@@ -98,7 +105,7 @@ export function useHold(
   const start = (what: string, button = false) => {
     short.current = false;
     // A hold is long enough to be meant.
-    if (timer.current || (!ms && second()) || unseen()) return;
+    if (timer.current || (!ms && second()) || unchecked() || unseen()) return;
     if (ready && approves && (unanswered() || stopped())) return;
     // Sending also says why something cannot be sent.
     if (!ready || !ms) return send();
@@ -145,7 +152,7 @@ export function useHold(
   // eslint-disable-next-line react-hooks/exhaustive-effect-dependencies -- it closes because this changed
   useEffect(() => () => setPanel((p) => (p === 'approve' ? null : p)), [about, setPanel]);
   function ask() {
-    if (second() || unseen()) return;
+    if (second() || unchecked() || unseen()) return;
     if (ready && approves && stopped()) return;
     if (ready && approves && (ms || left.length)) setPanel('approve');
     else send();
