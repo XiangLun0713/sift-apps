@@ -46,6 +46,8 @@ const isStart = (t: Token) => '([{'.includes(t.text);
 /** `router.get('/orders', requireUser, …)`, with what stands between its address and what it does. */
 function calls(lines: Line[], side: Side): Route[] {
   const src = lines.map((l) => l.text).join('\n');
+  // Every one has an address, and `cache.get(key)` has none. Reading the piece takes much longer than looking for it.
+  if (!/["'`]\//.test(src)) return [];
   const t = read(src);
   if (!t) return [];
   const starts: number[] = [];

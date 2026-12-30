@@ -21,6 +21,15 @@ test('a new route without the check of the one above it is named, with the line 
   expect(one).toMatchObject({ path: JS, line: 3, missing: "requireRole('support')", near: { line: 1 } });
 });
 
+test('an address counts in whatever quotes it stands', () => {
+  for (const q of ['"', '`']) {
+    const [near, come] = [LIST, "+router.get('/admin/orders/export', requireUser, show);"].map((l) =>
+      l.replaceAll("'", q),
+    );
+    expect(says([near!, ' });', come!]), q).toEqual([[3, `requireRole(${q}support${q})`]]);
+  }
+});
+
 test('nothing is said when the check is there, also over more lines or with another role', () => {
   expect(says([LIST, "+router.post('/admin/orders', requireUser, requireRole('boss'), save);"])).toEqual([]);
   expect(
