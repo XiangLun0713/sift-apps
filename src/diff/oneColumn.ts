@@ -18,19 +18,18 @@ export function useRoom(pane: RefObject<HTMLElement | null>, text: number, page:
     // On one page the code has only a part of the column.
     const code = pane.current?.querySelector('.pagecode') ?? pane.current;
     if (!code) return;
-    const measure = () => {
-      const wide = code.clientWidth;
+    let next = 0;
+    // It tells the size before the first paint, so nobody has to ask for it. That would lay the page out once more.
+    const watch = new ResizeObserver(([told]) => {
+      const wide = told!.contentRect.width;
+      cancelAnimationFrame(next);
       // A layout can hide the code, which says nothing about its room.
       if (!wide || wide < ROOM * text === one) return;
-      one = !one;
-      for (const then of heard) then();
-    };
-    measure();
-    let next = 0;
-    // To draw while sizes are told would change them again, which the browser reports as an error.
-    const watch = new ResizeObserver(() => {
-      cancelAnimationFrame(next);
-      next = requestAnimationFrame(measure);
+      // Drawing while sizes are told would change them again, which the browser reports as an error.
+      next = requestAnimationFrame(() => {
+        one = !one;
+        for (const then of heard) then();
+      });
     });
     watch.observe(code);
     return () => {
