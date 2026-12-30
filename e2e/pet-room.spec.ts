@@ -62,11 +62,9 @@ test('it never takes the whole column, nor less than it needs, also in a lower w
 
 test('the list keeps its rows in sight when its head needs a second line', async ({ sift, page }) => {
   await sift.open();
-  const head = async () => (await page.locator('#lhead').boundingBox())!.height;
-  const one = await head();
-  // Some fonts are wider than others.
+  // Some fonts are wider than others, and need the second line without this.
   await page.addStyleTag({ content: '#lhead *{letter-spacing:.6px}' });
-  expect(await head()).toBeGreaterThan(one + 20);
+  expect((await page.locator('#lhead').boundingBox())!.height).toBeGreaterThan(100);
   await show(sift);
   await drag(sift, -900);
   await expect.poll(async () => (await page.locator('#rows').boundingBox())!.height).toBeGreaterThan(80);
