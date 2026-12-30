@@ -124,7 +124,7 @@ test('looks are in every workspace, and which two you have is not', () => {
   const sea = { id: 'own-sea', name: 'Sea', for: 'dark', colours: {} };
   night();
   store('looks', { own: [sea], light: 'kopi', dark: 'own-sea' });
-  expect(raw('looks')).toEqual({ own: [sea], light: 'sift-light', dark: 'sift-dark' });
+  expect(raw('looks')).toEqual({ own: [sea], light: 'white-sand-light', dark: 'white-sand-dark' });
   expect(load('looks')).toEqual({ own: [sea], light: 'kopi', dark: 'own-sea' });
 });
 

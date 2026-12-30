@@ -29,6 +29,7 @@ A style uses these names, never a size or colour of its own. Change a value in t
 
 A look is a short list of values for the names in `src/tokens/`, and a backdrop. `src/themes/look.ts` says what it can hold, and drops the rest. `src/themes/solve.ts` works out what it leaves out, and mends what could not be read.
 
+- Sift starts in White sand, `src/themes/whiteSand.ts`. To start in another look, change `OWN` in `src/themes/built.ts`. Try your part in White sand and in Sift light and dark, which set nothing.
 - A new colour name needs a line in `src/tokens/stands.ts` when text is written in it or on it. Then every look is held to it.
 - Only the title bar, the list, the panels and the code let the backdrop through. Paint a new ground with `--win`, `--side`, `--src` or `--raise`, and it is solid.
 - Look at your part with `&look=pasar-malam&room=125` in the design book.

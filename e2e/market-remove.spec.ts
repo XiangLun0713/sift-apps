@@ -103,7 +103,7 @@ test('a look that is on goes, and Sift has its own until you undo it', async ({ 
   await again(sift, 'Dusk', { looks: { ...looks, dark: id }, theme: 'dark' });
   await button(sift, 'Remove').click();
   await expect(sift.toast).toContainText('Dusk is removed. Sift is in its own look when it is dark.');
-  expect(await kept(page, 'looks')).toMatchObject({ own: [], dark: 'sift-dark' });
+  expect(await kept(page, 'looks')).toMatchObject({ own: [], dark: 'white-sand-dark' });
   await undo(sift).click();
   await expect(sift.toast).toContainText('Dusk is back');
   expect(await kept(page, 'looks')).toEqual({ ...looks, dark: id });

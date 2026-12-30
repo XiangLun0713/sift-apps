@@ -1,6 +1,7 @@
 /* The backdrop stands behind everything, and the panels let a little of it through. Sheets, menus and messages stay solid. */
 #backdrop {
-  position: fixed;
+  /* Never `fixed`: the page itself does not scroll, and WebKit then paints far more each time a panel does. */
+  position: absolute;
   inset: 0;
   z-index: -1;
   pointer-events: none;
