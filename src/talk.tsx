@@ -1,12 +1,13 @@
-import { createContext, useCallback, useContext, useEffect, useEffectEvent, useRef, useState } from 'react';
-import type { Extra } from './api';
+import { useCallback, useEffect, useEffectEvent, useRef, useState } from 'react';
 import { Words } from './bits';
 import type { TagStyle } from './config';
 import { Key } from './Key';
-import type { Person } from './mention';
 import { sayLines, suggests, withSuggestion } from './several/span';
 import { undoMs } from './shell/undo';
+import { TalkContext, useTalk } from './talkContext';
 import { Write } from './Write';
+
+export { TalkContext, useTalk };
 
 export const TAGS = { Q: 'Question', S: 'Suggestion', M: 'Handle in this PR', R: 'Must change' };
 export type Tag = keyof typeof TAGS;
@@ -158,33 +159,6 @@ export function useOutbox(fail: (what: string, again?: () => void) => void) {
 
 /** `from` is the line you began at. With `grow` the comment that is there takes more lines. */
 export type More = { text?: string; from?: number; grow?: boolean };
-type Talk = {
-  canComment: boolean;
-  tags: TagStyle;
-  notes: Note[];
-  stop: string;
-  decide(keep: boolean, id: string): void;
-  reply: Reply | null;
-  replies: Record<string, string[]>;
-  add(path: string | null, line: number, side: Side, more?: More): void;
-  /** The code a comment is about, as it is now. Null when there is none to suggest a change to. */
-  codeOf(note: Note): string | null;
-  edit(id: string, change: Partial<Note>): void;
-  remove(id: string): void;
-  startReply(thread: string): void;
-  typeReply(text: string): void;
-  sendReply(): void;
-  cancelReply(): void;
-  resolve(thread: string): void;
-  people: Person[];
-  near: string[];
-  say(m: unknown): void;
-  extras: Extra[];
-  react(comment: string, content: string): void;
-  apply: ((e: Extra) => void) | null;
-};
-export const TalkContext = createContext<Talk>(null!);
-export const useTalk = () => useContext(TalkContext);
 
 export function NoteCard({ id }: { id: string }) {
   const { notes, stop, tags, decide, edit, remove, codeOf } = useTalk();

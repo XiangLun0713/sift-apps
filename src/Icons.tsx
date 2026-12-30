@@ -1,20 +1,6 @@
-import type { ReactNode } from 'react';
+import { Icon } from './Icon';
 import { Sign } from './worlds/Sign';
 
-const Icon = ({ children }: { children: ReactNode }) => (
-  <svg
-    className="icon"
-    viewBox="0 0 16 16"
-    fill="none"
-    stroke="currentColor"
-    strokeWidth="1.4"
-    strokeLinecap="round"
-    strokeLinejoin="round"
-    aria-hidden="true"
-  >
-    {children}
-  </svg>
-);
 export const SyncIcon = () => (
   <Sign name="sync">
     <Icon>

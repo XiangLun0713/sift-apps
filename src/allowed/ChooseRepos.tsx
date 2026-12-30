@@ -1,8 +1,7 @@
 import { useState } from 'react';
 import type { Sift } from '../app/useSift';
 import type { Config } from '../config';
-import { Key } from '../Key';
-import { Sheet } from '../Sheet';
+import { Leave, Sheet } from '../Sheet';
 import { RepoPicker } from './RepoPicker';
 import { and, countOf, inUse, withRepos } from './repos';
 
@@ -30,9 +29,7 @@ export function ChooseRepos({ sift: { chosen: config, onConfig, queue }, onClose
       )}
       <div className="go">
         <span className="mid repocount">{countOf(chosen.length)}</span>
-        <button type="button" className="btn bare" onClick={onClose}>
-          Later <Key id="close" />
-        </button>
+        <Leave onClose={onClose} says="Later" />
         <button type="button" className="btn main" onClick={save}>
           Save
         </button>

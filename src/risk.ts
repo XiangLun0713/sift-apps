@@ -2,9 +2,12 @@ import { type Fact, factsFrom, factsOf } from './facts';
 import { type Finding, findingsOf } from './findings';
 import { freshLines } from './fresh';
 import type { Found } from './judgement/script';
+import { DOC, type Kind, kindOf, LOCK } from './kind';
 import { mechanical } from './mechanical';
 import type { ChangedFile } from './model';
 import { toRead } from './quiet/size';
+
+export { type Kind, kindOf, LOCK };
 
 export type RiskRules = { high?: { label: string; path: string }[]; shared?: string[] };
 /** What makes a change high risk unless you set your own rules. The paths are regular expressions. */
@@ -26,12 +29,7 @@ export const fits = (path: string) => {
   }
 };
 export type Risk = 'low' | 'medium' | 'high';
-export type Kind = 'code' | 'test' | 'doc' | 'generated';
 
-const TEST = /(^|\/)(__tests?__|__mocks__|e2e)\/|\.(spec|test)\.[cm]?[jt]sx?$/;
-const DOC = /\.mdx?$|(^|\/)(docs|openwiki)\//;
-export const LOCK = /(^|\/)(bun\.lock|package-lock\.json|pnpm-lock\.yaml|yarn\.lock|Cargo\.lock|Podfile\.lock)$/;
-const GENERATED = /\.(snap|svg)$|(^|\/)generated\//;
 /** What AI agents obey on the computer of whoever opens the code. */
 const AGENTS = /(^|\/)(\.claude|\.agents)\/|(^|\/)(AGENTS|CLAUDE)\.md$/;
 const SETTINGS = /^\.github\/|\.(jsonc?|ya?ml|toml|lock)$/;
@@ -41,8 +39,6 @@ const TOOLING =
 const NATIVE = /^(ios|android|modules|targets|plugins|patches)\/|^packages\/[^/]+\/(ios|android)\//;
 const RELEASE = /^\.github\/workflows\/.*(build|release|deploy|merge-queue|submit|publish)|^eas\.json$/;
 
-export const kindOf = (path: string): Kind =>
-  LOCK.test(path) || GENERATED.test(path) ? 'generated' : TEST.test(path) ? 'test' : DOC.test(path) ? 'doc' : 'code';
 export const ships = (f: ChangedFile) => kindOf(f.path) === 'code' && !TOOLING.test(f.path);
 const count = (files: ChangedFile[]) => files.reduce((sum, f) => sum + f.add + f.del, 0);
 

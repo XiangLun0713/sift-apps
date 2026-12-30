@@ -1,6 +1,6 @@
+import { kindOf } from '../kind';
 import type { ChangedFile } from '../model';
 import { toLines } from '../patch';
-import { kindOf } from '../risk';
 
 /** Splits code into its words, and keeps them. */
 export const WORD = /([\p{L}_$][\p{L}\p{N}_$]*)/u;

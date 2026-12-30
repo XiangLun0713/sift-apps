@@ -3,7 +3,7 @@ import { useProgress } from '../calm/useProgress';
 import { Key } from '../Key';
 import { called, type Pr } from '../model';
 import { whole } from '../send/words';
-import { Sheet } from '../Sheet';
+import { Leave, Sheet } from '../Sheet';
 import { StillOpen } from './StillOpen';
 
 /** Asks once more, for a riskier PR that is approved without holding A or the button. With a draft it names the comments that go along. */
@@ -24,9 +24,7 @@ function Ask({ sift, pr, says }: Props & { pr: Pr }) {
       {says && <p className="mid">It says: {says}</p>}
       <StillOpen sift={sift} pr={pr} />
       <div className="go">
-        <button type="button" className="btn bare" onClick={close}>
-          Close <Key id="close" />
-        </button>
+        <Leave onClose={close} />
         {(hold.unopened > 0 || unread > 0) && (
           <button type="button" className="btn" onClick={hold.openCode}>
             {hold.unopened > 0 ? 'Open them first' : 'Show me'}

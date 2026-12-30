@@ -1,8 +1,9 @@
-import { useEffect, useRef, useState } from 'react';
+import { useState } from 'react';
 import type { Sift } from '../app/useSift';
 import { Key } from '../Key';
 import { repoOf } from '../reading-aids/guard';
-import { Sheet } from '../Sheet';
+import { Leave, Sheet } from '../Sheet';
+import { useConfirm } from '../useConfirm';
 import { findIn, type Script } from './script';
 import { TrialView } from './TrialView';
 import type { Making } from './useMaking';
@@ -29,19 +30,7 @@ export function ScriptSheet({ sift, own, onClose }: Props) {
     notices.say(isNew ? 'Kept. It looks at every PR from now on.' : 'Your script is changed');
     onClose();
   };
-  const latest = useRef(keep);
-  latest.current = keep;
-  // For the whole window, because a press on a button here takes the cursor out of the sheet on a Mac.
-  useEffect(() => {
-    const down = (e: KeyboardEvent) => {
-      if (e.key !== 'Enter' || !e.metaKey) return;
-      e.preventDefault();
-      e.stopImmediatePropagation();
-      if (!e.repeat) latest.current();
-    };
-    addEventListener('keydown', down, true);
-    return () => removeEventListener('keydown', down, true);
-  }, []);
+  useConfirm(keep);
   return (
     <Sheet name="Never say it again" className="ask edit script" onClose={onClose}>
       <h3>{isNew ? 'Never say it again' : 'Change this script'}</h3>
@@ -100,9 +89,7 @@ export function ScriptSheet({ sift, own, onClose }: Props) {
       </div>
       <p className="mid">It can hold a PR back. It can never lower its risk, comment or approve.</p>
       <div className="go">
-        <button type="button" className="btn bare" onClick={onClose}>
-          Close <Key id="close" />
-        </button>
+        <Leave onClose={onClose} />
         <button type="button" className="btn main" disabled={!ready} onClick={keep}>
           Keep the script <Key id="confirm" />
         </button>
