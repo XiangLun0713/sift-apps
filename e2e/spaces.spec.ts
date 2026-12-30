@@ -274,7 +274,7 @@ const late = toCode({
   name: 'Late',
   layout: { name: 'Mine', line: toLine({ ...preset('deep'), folded: ['left'] }), names: {} },
   plugins: { on: ['sift/Count files', 'Never seen'], off: [], order: [] },
-  sync: { by: 'schedule', quick, week: weekOf(quick), away: 60 },
+  sync: { by: 'schedule', quick, week: weekOf(quick), away: 60, fresh: 5 },
   density: 'compact',
 });
 

@@ -11,4 +11,4 @@ When you want to run something in your own copy of the repository.
 
 1. Press [settings] and open **Terminal**. Read what it means, and turn it on.
 2. Go to a pull request and press [terminal]. Press it again to go back.
-3. Only your keyboard reaches it. It runs any command with your rights.
+3. Only your keyboard reaches it. It runs any command with your rights. Focus mode puts it away, and what runs in it goes on.

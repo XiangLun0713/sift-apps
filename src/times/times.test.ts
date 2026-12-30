@@ -26,7 +26,7 @@ test('a quick choice fills the week', () => {
   expect([hasRest(START), hasRest(OFFICE), hasRest({ ...START, to: 23 })]).toEqual([false, true, true]);
 });
 test('a quick choice counts only while the week is what it says', () => {
-  const kept = { by: 'schedule' as const, quick: OFFICE, week: weekOf(OFFICE), away: 15 };
+  const kept = { by: 'schedule' as const, quick: OFFICE, week: weekOf(OFFICE), away: 15, fresh: 5 };
   expect(quickOf(kept)).toEqual(OFFICE);
   expect(quickOf({ ...kept, week: weekOf(START) })).toEqual({ ...OFFICE, on: false });
   expect(quickOf({ ...kept, quick: { ...OFFICE, on: false } }).on).toBe(false);
@@ -36,7 +36,7 @@ test('a quick choice counts only while the week is what it says', () => {
   }
 });
 test('times from Sift 1.1 go by their week, and one with every hour off is off', () => {
-  const old = { quick: OFFICE, week: weekOf(OFFICE), away: 60 };
+  const old = { quick: OFFICE, week: weekOf(OFFICE), away: 60, fresh: 5 };
   expect(toTimes(old)).toEqual({ ...old, by: 'schedule' });
   expect(toTimes({ ...old, by: 'never' })).toEqual({ ...old, by: 'schedule' });
   const none = weekOf({ ...START, every: 0 });
@@ -44,8 +44,13 @@ test('times from Sift 1.1 go by their week, and one with every hour off is off',
   expect(byOf(toTimes({ ...old, week: none })!)).toBe('off');
   expect(byOf(toTimes({ ...old, week: none, by: 'back' })!)).toBe('back');
 });
+test('the minutes after a check are your own, and what cannot be read is five', () => {
+  const times = { by: 'back', quick: OFFICE, week: weekOf(OFFICE), away: 15 };
+  for (const fresh of [undefined, null, 0, 721, 2.5, '9']) expect(toTimes({ ...times, fresh })!.fresh).toBe(5);
+  expect(toTimes({ ...times, fresh: 30 })!.fresh).toBe(30);
+});
 test('the way back to a schedule brings the times along', () => {
-  const mine = { by: 'schedule' as const, quick: { ...OFFICE, on: false }, week: [[0, 45]], away: 60 };
+  const mine = { by: 'schedule' as const, quick: { ...OFFICE, on: false }, week: [[0, 45]], away: 60, fresh: 20 };
   for (const by of ['back', 'off'] as const) {
     const gone = goneBy(mine, by);
     expect(gone).toEqual({ ...mine, by });
@@ -56,9 +61,11 @@ test('the way back to a schedule brings the times along', () => {
   expect(again).toEqual({ ...mine, quick: OFFICE, week: weekOf(OFFICE) });
 });
 test('says in a few words what Sift goes by', () => {
-  const times = { by: 'schedule' as const, quick: START, week: weekOf(START), away: 15 };
+  const times = { by: 'schedule' as const, quick: START, week: weekOf(START), away: 15, fresh: 5 };
   expect(timesWords(times)).toBe('GitHub is checked every 5 minutes');
-  expect(timesWords(goneBy(times, 'back'))).toBe('GitHub is checked when you come back to Sift');
+  expect(timesWords(goneBy(times, 'back'))).toBe(
+    'GitHub is checked when you come back to Sift, if the last check is more than 5 minutes old',
+  );
   expect(timesWords(goneBy(times, 'off'))).toBe('GitHub is checked only when you ask');
 });
 test('only whole minutes from 1 to 720 are taken', () => {
@@ -92,6 +99,7 @@ test('only an hour of a schedule is quiet', () => {
     quick: null,
     week: weekOf({ ...START, from: 9, to: 18, rest: 0 }),
     away: null,
+    fresh: 5,
   };
   const at = (hour: number) => new Date(2026, 0, 5, hour);
   expect([isQuiet(times, at(8)), isQuiet(times, at(9))]).toEqual([true, false]);

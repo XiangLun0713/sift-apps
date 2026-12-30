@@ -179,7 +179,7 @@ const space: Shared = {
   name: 'Night',
   layout: { name: 'Mine', line: deep, names: {} },
   plugins: { on: ['One', 'sift/Tagging'], off: ['panels/pictures'], order: ['plugins/One', 'panels/log'] },
-  sync: { by: 'schedule', quick, week: weekOf(quick), away: 60 },
+  sync: { by: 'schedule', quick, week: weekOf(quick), away: 60, fresh: 20 },
   density: 'compact',
   looks: {
     light: { name: 'Sift light', for: 'light', colours: {} },
@@ -201,6 +201,7 @@ test('a code gives back the same workspace, also without some parts', () => {
     quick: null,
     week: weekOf(QUICK).map((d) => d.map((_, h) => h)),
     away: null,
+    fresh: 5,
   };
   expect(fromCode(toCode({ name: 'T', sync: table }))?.sync).toEqual(table);
   expect(toCode(space).length).toBeLessThan(LONGEST_CODE / 4);

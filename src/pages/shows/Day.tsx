@@ -1,5 +1,5 @@
 import { and } from '../../allowed/repos';
-import { byOf, DAYS, hourName, HOURS, type Times } from '../../times/times';
+import { agoWords, byOf, DAYS, hourName, HOURS, type Times } from '../../times/times';
 import { Drawing, Shows } from '../Beside';
 import { checksIn, legendOf, levelOf, outOfSight, quietIn } from './hours';
 
@@ -39,7 +39,7 @@ export function Day({ times, now }: { times: Times; now: number }) {
         <p className="mid">
           {by === 'off'
             ? 'By itself it does not check GitHub at all.'
-            : 'One check, when the last one is more than 5 minutes old. In between it does not check GitHub.'}
+            : `One check, ${agoWords(times.fresh)}. In between it does not check GitHub.`}
         </p>
       </Shows>
     );

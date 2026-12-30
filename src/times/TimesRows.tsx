@@ -81,14 +81,14 @@ const KINDS: Record<By, string> = { schedule: 'On a schedule', back: 'When I com
 const NOTES: Record<By, string> = {
   schedule:
     'An hour that is off is quiet: no check, no alert, and Claude reads nothing by itself. Sync now always works.',
-  back: 'Checks once when you come back to Sift, if the last check is more than 5 minutes old. No alerts while you are away.',
+  back: 'Checks once when you come back to Sift, unless the last check was a moment ago. No alerts while you are away.',
   off: 'Sift checks only when you sync. Until then there are no alerts, and Claude reads nothing new.',
 };
 
 type Props = { times: Times; onTimes(next: Times): void; tell: Tell };
 /** What makes Sift check GitHub by itself, and for a schedule a quick choice or a number for each hour of the week. */
 export function TimesRows({ times, onTimes, tell }: Props) {
-  const { week, away } = times;
+  const { week, away, fresh } = times;
   const quick = quickOf(times);
   /** The table you left for a quick choice, until you leave the page. */
   const [left, setLeft] = useState<Week>();
@@ -118,6 +118,18 @@ export function TimesRows({ times, onTimes, tell }: Props) {
               onTimes(goneBy(times, next));
             }}
           />
+          {by === 'back' && (
+            <span className="fresh">
+              Not within
+              <Minutes
+                name="Minutes after the last check"
+                value={fresh}
+                onSave={(minutes) => onTimes({ ...times, fresh: minutes })}
+                tell={tell}
+              />
+              minutes of the last check
+            </span>
+          )}
           {by === 'schedule' && (
             <>
               <span className="kinds">

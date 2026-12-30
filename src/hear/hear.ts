@@ -26,8 +26,29 @@ const lists = ({ owners, repos }: Listed) =>
       })
     : owners.map((o) => `.${o}.github.com>`);
 
+/** Where Outlook puts the mails: a folder, or what a smart folder of yours looks for. */
+export type Goal = { way: 'folder' | 'smart'; name: string };
+export const GOAL: Goal = { way: 'folder', name: '' };
+/** Until you give a name. */
+export const NAME = 'GitHub';
+/**
+ * A smart folder is a saved search, so no rule can move a mail into it. But a rule can give the mails a category, and
+ * the search can look for that.
+ */
+const actions = ({ way, name }: Goal) =>
+  way === 'smart'
+    ? [
+        'Action: Categorise',
+        `  ${name || NAME}`,
+        'Save',
+        '',
+        'In your smart folder: right-click it, Edit, and add to its search',
+        `  Category: ${name || NAME}`,
+      ]
+    : ['Action: Move to', `  ${name || `${NAME} (a folder you make first)`}`, 'Save'];
+
 /** The names are those of the rules in the new Outlook and in Outlook on the web. Empty without a repository. */
-export function outlookRule(listed: Listed): string {
+export function outlookRule(listed: Listed, goal = GOAL): string {
   const all = lists(listed);
   if (!all.length) return '';
   return [
@@ -38,8 +59,6 @@ export function outlookRule(listed: Listed): string {
     '  notifications@github.com',
     'Add another condition: Message header includes',
     ...all.map((l) => `  ${l}`),
-    'Action: Move to',
-    '  GitHub (a folder you make first)',
-    'Save',
+    ...actions(goal),
   ].join('\n');
 }

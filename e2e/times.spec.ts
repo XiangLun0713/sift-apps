@@ -40,7 +40,7 @@ test('quick choices fill the week, and are there after a restart', async ({ sift
   await expect.poll(() => saved(sift)).toMatchObject({ quick: { every: 10 } });
   await button(sift, '1 hour').click();
   const quick: Quick = { on: true, days: 'weekdays', from: 9, to: 18, every: 10, rest: 60 };
-  await expect.poll(() => saved(sift)).toEqual({ by: 'schedule', quick, week: weekOf(quick), away: 15 });
+  await expect.poll(() => saved(sift)).toEqual({ by: 'schedule', quick, week: weekOf(quick), away: 15, fresh: 5 });
   // A start after the end moves the end along.
   await sift.brief.getByLabel('From').selectOption('20:00');
   await expect(sift.brief.getByLabel('To', { exact: true })).toHaveValue('21');
@@ -184,7 +184,7 @@ test('Sift checks on a schedule, when you come back or not by itself, and your o
   const mine = await saved(sift);
   expect(mine).toMatchObject({ by: 'schedule', away: 15 });
   for (const [name, by, words] of [
-    ['When I come back', 'back', 'if the last check is more than 5 minutes old'],
+    ['When I come back', 'back', 'Not within'],
     ['Off', 'off', 'Until then there are no alerts, and Claude reads nothing new.'],
   ] as const) {
     await kind(sift, name).click();
@@ -222,7 +222,7 @@ test('a week of Sift 1.1 with every hour off shows as Off, and a schedule starts
   await kind(sift, 'On a schedule').click();
   await expect(sift.brief.getByLabel('Minutes between checks')).toHaveValue('10');
   const on = { ...quick, on: true };
-  await expect.poll(() => saved(sift)).toEqual({ by: 'schedule', quick: on, week: weekOf(on), away: 15 });
+  await expect.poll(() => saved(sift)).toEqual({ by: 'schedule', quick: on, week: weekOf(on), away: 15, fresh: 5 });
 });
 
 test('a table that you empty stays until you leave the page, and then shows as Off', async ({ sift }) => {
@@ -316,6 +316,7 @@ test('nothing is cut off at the smallest window and any text size', async ({ sif
       quick: null,
       week: w.settings.sync.week.map((d) => d.map(() => 720)),
       away: 720,
+      fresh: 720,
     };
     w.settings.sync.week[0]![0] = 1;
     w.status.later = { at: Date.parse('2026-01-12T08:00:00Z') / 1000, limited: true };
@@ -344,4 +345,19 @@ test('nothing is cut off at the smallest window and any text size', async ({ sif
     expect(await cut(tab), `off at ${size}`).toEqual([]);
     await kind(sift, 'On a schedule').click();
   }
+});
+
+test('how long coming back waits after the last check is yours to choose', async ({ sift }) => {
+  await page(sift);
+  const minutes = sift.brief.getByLabel('Minutes after the last check');
+  await expect(minutes).toHaveCount(0);
+  await kind(sift, 'When I come back').click();
+  await expect(minutes).toHaveValue('5');
+  await minutes.fill('0');
+  await minutes.press('Enter');
+  await expect(minutes).toHaveValue('5');
+  await minutes.fill('30');
+  await minutes.press('Enter');
+  await expect.poll(async () => (await saved(sift)).fresh).toBe(30);
+  await expect(sift.page.locator('#code')).toContainText('more than 30 minutes old');
 });
