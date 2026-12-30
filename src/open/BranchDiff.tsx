@@ -2,7 +2,8 @@ import { Fragment, memo, useMemo, useState } from 'react';
 import { spoken } from '../ai/services';
 import type { Pushed, Question } from '../api';
 import type { Sift } from '../app/useSift';
-import { Chevron, num, Words } from '../bits';
+import { num, Words } from '../bits';
+import { FileName } from '../diff/FileName';
 import { Key } from '../Key';
 import type { ChangedFile } from '../model';
 import { type Line, toRows } from '../patch';
@@ -33,18 +34,11 @@ const NONE: Pin[] = [];
 const File = memo(function File({ file: f, index, pins }: { file: ChangedFile; index: number; pins: Pin[] }) {
   const [shut, setShut] = useState(kindOf(f.path) === 'generated');
   const rows = useMemo(() => (f.patch ? toRows(f.patch) : []), [f.patch]);
-  const cut = f.path.lastIndexOf('/') + 1;
   let inChange = false;
   return (
     <div className="f">
       <div className="fh">
-        <button type="button" className="fold" aria-expanded={!shut} onClick={() => setShut(!shut)}>
-          <Chevron />
-          <span className="n">
-            &lrm;<i>{f.path.slice(0, cut)}</i>
-            {f.path.slice(cut)}
-          </span>
-        </button>
+        <FileName path={f.path} shut={shut} onFold={() => setShut(!shut)} />
         <span className="k">
           {f.status !== 'modified' && <span>{f.status.charAt(0).toUpperCase() + f.status.slice(1)}</span>}
           <span className="plus">+{num(f.add)}</span>

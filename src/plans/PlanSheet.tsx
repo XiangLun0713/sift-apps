@@ -1,8 +1,8 @@
-import { useEffect, useRef } from 'react';
 import type { Sift } from '../app/useSift';
 import { Key } from '../Key';
 import { Reviewers } from '../open/Reviewers';
-import { Sheet } from '../Sheet';
+import { Leave, Sheet } from '../Sheet';
+import { useConfirm } from '../useConfirm';
 import { ASKS, nameOfPlace } from './plan';
 import type { Plans } from './usePlans';
 
@@ -10,19 +10,7 @@ type Props = { sift: Sift; own: Plans; onClose(): void };
 /** Three lines about something you want to build, for someone to answer before you do. */
 export function PlanSheet({ own, onClose }: Props) {
   const { draft, to, places, change } = own;
-  const send = useRef(own.ask);
-  send.current = own.ask;
-  // For the whole window, because a press on a button here takes the cursor out of the sheet on a Mac.
-  useEffect(() => {
-    const down = (e: KeyboardEvent) => {
-      if (e.key !== 'Enter' || !e.metaKey) return;
-      e.preventDefault();
-      e.stopImmediatePropagation();
-      if (!e.repeat) send.current();
-    };
-    addEventListener('keydown', down, true);
-    return () => removeEventListener('keydown', down, true);
-  }, []);
+  useConfirm(own.ask);
   const known = Array.isArray(places) ? places : [];
   return (
     <Sheet name="Ask before the code" className="ask preview edit" onClose={onClose}>
@@ -74,9 +62,7 @@ export function PlanSheet({ own, onClose }: Props) {
         )}
       </div>
       <div className="go">
-        <button type="button" className="btn bare" onClick={onClose}>
-          Close <Key id="close" />
-        </button>
+        <Leave onClose={onClose} />
         <button type="button" className="btn main" disabled={!own.canAsk} onClick={own.ask}>
           Ask <Key id="confirm" />
         </button>

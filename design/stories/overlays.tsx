@@ -3,7 +3,7 @@ import { type BarItem, BarMenu } from '../../src/app/BarMenu';
 import { Notices } from '../../src/app/Notices';
 import { Key } from '../../src/Key';
 import { type Command, Palette } from '../../src/Palette';
-import { Sheet } from '../../src/Sheet';
+import { Leave, Sheet } from '../../src/Sheet';
 import { LONG } from '../made-up';
 import { type Part, pressed, type Story, type } from '../story';
 
@@ -28,9 +28,7 @@ const Asked = ({ says = 'It leaves your queue and comes back by itself.' }) => (
     <h3>Snooze this PR</h3>
     <p className="mid">{says}</p>
     <div className="go">
-      <button type="button" className="btn bare">
-        Close <Key id="close" />
-      </button>
+      <Leave onClose={nothing} />
       <button type="button" className="btn main">
         Until tomorrow <Key id="untilMorning" />
       </button>

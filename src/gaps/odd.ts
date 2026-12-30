@@ -1,7 +1,7 @@
+import { kindOf } from '../kind';
 import { CODE, read, type Token } from '../mechanical';
 import type { ChangedFile } from '../model';
 import { type Line, toLines } from '../patch';
-import { kindOf } from '../risk';
 
 /** A new route without a check that its neighbour in the same file has, or a route that lost the one it had. */
 export type Odd = {

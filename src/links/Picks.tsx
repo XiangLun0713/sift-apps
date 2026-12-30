@@ -1,6 +1,5 @@
 import { type KeyboardEvent, type ReactNode, useLayoutEffect, useRef } from 'react';
-import { Key } from '../Key';
-import { Sheet } from '../Sheet';
+import { Leave, Sheet } from '../Sheet';
 
 type Pick = { id: string; name: ReactNode; note?: string; run(): void };
 type Props = { title: string; label: string; picks: Pick[]; more?: ReactNode; onClose(): void };
@@ -29,9 +28,7 @@ export function Picks({ title, label, picks, more, onClose }: Props) {
       </div>
       <div className="go">
         {more}
-        <button type="button" className="btn bare" onClick={onClose}>
-          Close <Key id="close" />
-        </button>
+        <Leave onClose={onClose} />
       </div>
     </Sheet>
   );

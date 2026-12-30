@@ -11,3 +11,5 @@ A feature is a folder in `src/` that says in one object what it adds: keys, acti
 7. Test it on screen in `e2e/`, with the keyboard alone, in light and dark and in a narrow window.
 
 `src/App.tsx` only puts the parts of the window together. The main screen in `src/app/` has one hook of state for each job, put together in `useSift.ts`, and one component for each column.
+
+What is shared already does the hard part, so a new sheet or menu does not write it again: `Sheet` and `Leave` in `src/Sheet.tsx`, `useConfirm` for ⌘⏎, `useMenu` for a menu, and `FileName` over the lines of a file.

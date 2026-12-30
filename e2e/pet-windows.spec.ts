@@ -273,9 +273,15 @@ test('words that come while it walks stop it where it is seen', async ({ sift, p
   await openDesk(sift, {}, {}, WALKS);
   await page.clock.runFor(3_000);
   await expect(pet(sift)).toHaveAttribute('data-does', 'walk');
-  const { x } = await feet(sift);
+  // In one go, or it walks on between the look and the words on a slow machine.
+  const x = await pet(sift).evaluate(
+    (it, now) => {
+      window.__fake.fire('pet', now);
+      return it.getBoundingClientRect().x;
+    },
+    { ...MADE_UP, text: 'kim needs your review.' },
+  );
   expect(x).toBeGreaterThan(60);
-  await page.evaluate((now) => window.__fake.fire('pet', now), { ...MADE_UP, text: 'kim needs your review.' });
   await expect(pet(sift).getByRole('status')).toBeVisible();
   await page.clock.runFor(200);
   expect(Math.abs((await feet(sift)).x - x)).toBeLessThan(15);

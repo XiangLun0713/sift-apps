@@ -1,3 +1,5 @@
+import { Icon } from '../Icon';
+
 /** One line drawing for each line of the settings, so that the eye finds it before it reads. */
 const PATHS: Record<string, string> = {
   start: 'M3.5 14V2.5h8.6l-2 3 2 3H3.5',
@@ -24,16 +26,7 @@ const PATHS: Record<string, string> = {
 };
 const OTHER = 'M8 3v10M3 8h10';
 export const RoomIcon = ({ id }: { id: string }) => (
-  <svg
-    className="icon"
-    viewBox="0 0 16 16"
-    fill="none"
-    stroke="currentColor"
-    strokeWidth="1.4"
-    strokeLinecap="round"
-    strokeLinejoin="round"
-    aria-hidden="true"
-  >
+  <Icon>
     <path d={PATHS[id] ?? OTHER} />
-  </svg>
+  </Icon>
 );

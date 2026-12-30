@@ -1,0 +1,6 @@
+{
+  "kind": "better",
+  "what": "Approving a high risk together with a comment takes the same hold as without one.",
+  "where": "The sheet that sends your review",
+  "key": "confirm"
+}

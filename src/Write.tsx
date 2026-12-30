@@ -1,7 +1,7 @@
 import { type ComponentProps, type RefObject, useRef, useState } from 'react';
 import { tidied } from './links/address';
 import { ACCEPT, extension, freeName, type Image, mentionAt, type Person, suggest } from './mention';
-import { useTalk } from './talk';
+import { useTalk } from './talkContext';
 
 const LARGEST = 25_000_000;
 const read = (f: File) =>

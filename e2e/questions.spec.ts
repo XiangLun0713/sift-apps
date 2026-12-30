@@ -115,6 +115,9 @@ test('the sheet of a draft that approves says what is open, and shows it', async
   expect(await sift.calls('review')).toEqual([]);
   await sift.press('Meta+Enter');
   await sheet.getByRole('button', { name: /^Approve/ }).click();
+  // A high risk asks once more.
+  await expect(sift.dialog('Approve')).toContainText('Approve this high-risk PR?');
+  await sift.press('Meta+Enter');
   await sift.wait();
   await expect.poll(() => sift.calls('review')).toHaveLength(1);
 });

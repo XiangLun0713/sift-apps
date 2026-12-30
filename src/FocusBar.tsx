@@ -3,12 +3,9 @@ import { type Focus, minutes, plan } from './focus';
 import type { Item, Known } from './groups';
 import { Key } from './Key';
 import type { Pr } from './model';
+import { Leave } from './Sheet';
 
-const Close = ({ onClose }: { onClose(): void }) => (
-  <button type="button" className="btn bare" onClick={onClose}>
-    Close <Key id="close" />
-  </button>
-);
+const Close = ({ onClose }: { onClose(): void }) => <Leave onClose={onClose} />;
 
 type StartProps = {
   items: Item[];

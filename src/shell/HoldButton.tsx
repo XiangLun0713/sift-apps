@@ -13,7 +13,7 @@ type Props = { sift: Sift; quiet?: boolean; /** Names the PR, where more than on
 export const HoldButton = (props: Props) => props.sift.rows.pr && <Button {...props} pr={props.sift.rows.pr} />;
 
 function Button({ sift, quiet, what, pr }: Props & { pr: Pr }) {
-  const { hold, rows, answers, questions } = sift;
+  const { hold, answers, questions } = sift;
   const { unread, total } = useProgress(sift, pr);
   const open = answers.left.length;
   const skips = hold.approves && !hold.unopened ? (hold.skips ?? unread) : 0;
@@ -30,32 +30,14 @@ function Button({ sift, quiet, what, pr }: Props & { pr: Pr }) {
   /** Once everything is seen, a low risk needs no hold any more. */
   const couldHold = hold.approves && (hold.ms > 0 || total > 0);
   const most = counts.sort((a, b) => b.length - a.length)[0] ?? '';
-  /** The PR the mouse went down on. After a hold the next PR is under the same button, or this one needs no hold any more, and letting go is no click on it. */
-  const down = useRef<{ pr: string | null; held: boolean }>(null);
+  const holding = useHolding(sift);
   return (
     <button
       type="button"
       className={`btn${quiet ? '' : ' main'} holds${skips ? ' skips' : ''}${hold.on ? ' filling' : ''}`}
       style={{ '--hold': `${ms}ms`, '--read': total ? 1 - unread / total : 1 } as React.CSSProperties}
       title={open ? 'Goes to the open question first' : ms ? 'Hold to approve, or click to be asked' : undefined}
-      onPointerDown={(e) => {
-        if (e.button) return;
-        const held = !!hold.msNow();
-        down.current = { pr: rows.selected, held };
-        if (held) hold.start('');
-      }}
-      onKeyDown={(e) => {
-        if (e.metaKey || (e.key !== 'Enter' && e.key !== ' ') || !hold.msNow()) return;
-        e.preventDefault();
-        if (!e.repeat) hold.start(e.code);
-      }}
-      onClick={(e) => {
-        // A press without a mouse or a key comes from a tool that may not be able to hold, so it is asked.
-        if (!e.detail) hold.ask();
-        else if (down.current?.pr !== rows.selected) return;
-        else if (down.current?.held) hold.clicked();
-        else if (!hold.msNow()) hold.start('');
-      }}
+      {...holding}
     >
       <span className={most && !left ? 'spread' : undefined}>
         Approve {what && `${what} `}
@@ -73,4 +55,30 @@ function Button({ sift, quiet, what, pr }: Props & { pr: Pr }) {
       </span>
     </button>
   );
+}
+
+/** What makes a button one that you hold, with the mouse or with the keys that press a button. */
+export function useHolding({ hold, rows }: Pick<Sift, 'hold' | 'rows'>) {
+  /** The PR the mouse went down on. After a hold the next PR is under the same button, or this one needs no hold any more, and letting go is no click on it. */
+  const down = useRef<{ pr: string | null; held: boolean }>(null);
+  return {
+    onPointerDown: (e: React.PointerEvent) => {
+      if (e.button) return;
+      const held = !!hold.msNow();
+      down.current = { pr: rows.selected, held };
+      if (held) hold.start('');
+    },
+    onKeyDown: (e: React.KeyboardEvent) => {
+      if (e.metaKey || (e.key !== 'Enter' && e.key !== ' ') || !hold.msNow()) return;
+      e.preventDefault();
+      if (!e.repeat) hold.start(e.code);
+    },
+    onClick: (e: React.MouseEvent) => {
+      // A press without a mouse or a key comes from a tool that may not be able to hold, so it is asked.
+      if (!e.detail) hold.ask();
+      else if (down.current?.pr !== rows.selected) return;
+      else if (down.current?.held) hold.clicked();
+      else if (!hold.msNow()) hold.start('');
+    },
+  };
 }

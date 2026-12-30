@@ -1,8 +1,9 @@
-import { type KeyboardEvent, useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { Sift } from '../app/useSift';
 import { MoreIcon } from '../Icons';
 import { Key } from '../Key';
 import type { KeyId } from '../keys';
+import { useMenu } from '../useMenu';
 import { follow } from './follow';
 import { isCore, type Place, placeOf, PLACES } from './layouts';
 
@@ -64,22 +65,11 @@ const HIGH = 20;
 /** Beside the name of a panel: where it can go. */
 export function PanelMenu({ sift, id, name }: { sift: Sift; id: string; name: string }) {
   const [at, setAt] = useState<{ left: number; top?: number; bottom?: number } | null>(null);
-  const button = useRef<HTMLButtonElement>(null);
   const list = useRef<HTMLDivElement>(null);
   const open = !!at;
+  const { box, button, onKeyDown } = useMenu<HTMLSpanElement>({ open, close: () => setAt(null) });
   useEffect(() => {
-    if (!open) return;
-    list.current?.querySelector('button')?.focus();
-    const close = () => setAt(null);
-    const beside = (e: PointerEvent) => {
-      if (!(e.target instanceof Node && button.current?.parentElement?.contains(e.target))) close();
-    };
-    addEventListener('pointerdown', beside, true);
-    addEventListener('resize', close);
-    return () => {
-      removeEventListener('pointerdown', beside, true);
-      removeEventListener('resize', close);
-    };
+    if (open) list.current?.querySelector('button')?.focus();
   }, [open]);
   const flip = () => {
     const r = button.current?.getBoundingClientRect();
@@ -91,26 +81,9 @@ export function PanelMenu({ sift, id, name }: { sift: Sift; id: string; name: st
     // Large text in a small window has room on neither side, so there it lies over the button.
     else setAt({ left, top: Math.max(8, innerHeight - high) });
   };
-  const press = (e: KeyboardEvent) => {
-    if (!open || e.metaKey) return;
-    // While it is open, no key may reach the PR behind it.
-    e.stopPropagation();
-    const by = { ArrowDown: 1, ArrowUp: -1 }[e.key];
-    if (e.key === 'Escape') {
-      e.preventDefault();
-      setAt(null);
-      button.current?.focus();
-    } else if (e.key === 'Tab') setAt(null);
-    else if (by) {
-      e.preventDefault();
-      const all = [...(list.current?.querySelectorAll('button') ?? [])];
-      const now = all.indexOf(document.activeElement as HTMLButtonElement);
-      all[(now + by + all.length) % all.length]?.focus();
-    }
-  };
   return (
     // eslint-disable-next-line jsx-a11y/no-static-element-interactions -- it only listens to the keys of the buttons in it
-    <span className="pmenu" onKeyDown={press}>
+    <span className="pmenu" ref={box} onKeyDown={onKeyDown}>
       <button
         type="button"
         ref={button}
