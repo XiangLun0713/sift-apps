@@ -250,6 +250,7 @@ test('a comment from before a push goes out once, and can be let go when its que
   await sift.press('x');
   await expect(sift.toast).toContainText('The author pushed');
   await sift.press('d');
+  await expect(sift.toast).toContainText('still stands');
   await expect(review(sift)).toContainText('1 to post, 1 to check');
   await sift.diff
     .getByRole('button', { name: /^Let it go/ })

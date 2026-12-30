@@ -15,7 +15,9 @@ const signedOut = (w: World) => {
 const calls = (page: Page) => page.evaluate(() => window.__fake.calls.map((c) => c.command));
 const before = async (sift: Sift) => {
   await sift.open(signedOut);
-  await sift.page.getByRole('button', { name: 'Try it first' }).click();
+  // With the keyboard, because a click gives a button no focus in WebKit on a Mac.
+  await sift.page.getByRole('button', { name: 'Try it first' }).focus();
+  await sift.press('Enter');
   await expect(board(sift)).toBeVisible();
   await expect(says(sift)).toBeVisible();
 };

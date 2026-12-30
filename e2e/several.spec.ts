@@ -50,6 +50,9 @@ test('dragging over the numbers makes one comment, and a suggestion holds the co
   );
   await expect(card.getByRole('button', { name: 'Suggest a change' })).toHaveCount(0);
   // The code is marked, so what you type takes its place.
+  await expect
+    .poll(() => box(sift).evaluate((t: HTMLTextAreaElement) => t.selectionEnd - t.selectionStart))
+    .not.toBe(0);
   await sift.type('  return retry(order, tries);');
   const code = '```suggestion\n  return retry(order, tries);\n```';
   await expect(box(sift)).toHaveValue(code);

@@ -77,7 +77,8 @@ test('the first start of a new version leads to what is new, and a step back is 
   await sift.open((w) => {
     w.updates.came = { version: '1.3', newer: true };
   });
-  await expect(sift.actions).toBeVisible();
+  // Until a PR is open there is nothing to leave.
+  await expect(sift.brief.locator('h1')).toBeVisible();
   await expect(sift.toast).not.toHaveClass(/on/);
   await sift.press('Escape');
   await sift.toast.getByRole('button', { name: "What's new" }).click();
@@ -88,7 +89,8 @@ test('the first start of a new version leads to what is new, and a step back is 
   await sift.open((w) => {
     w.updates.came = { version: '1.2', newer: false };
   });
-  await expect(sift.actions).toBeVisible();
+  // Until a PR is open there is nothing to leave.
+  await expect(sift.brief.locator('h1')).toBeVisible();
   await sift.press('Escape');
   await expect(sift.toast).toContainText('You are back on Sift 1.2');
 });

@@ -11,16 +11,23 @@ const file = (sift: Sift, name: string) =>
 /** How far the name of a file stands from the top of the code. */
 const topOf = (sift: Sift, name: string) =>
   file(sift, name).evaluate((f) => f.getBoundingClientRect().top - f.closest('#diff')!.getBoundingClientRect().top);
-/** The words of the first line that shows whole below the headers. */
-const lineAtTop = (sift: Sift) =>
+/** The first line that shows whole below the headers: its words, and how far below them it stands. */
+const atTop = (sift: Sift) =>
   sift.diff.evaluate((d) => {
     const top = ['.dh', '.mapbar', '.fh'].reduce(
       (sum, c) => sum + (d.querySelector<HTMLElement>(c)?.offsetHeight ?? 0),
       0,
     );
     const edge = d.getBoundingClientRect().top + top - 2;
-    return [...d.querySelectorAll('.l2')].find((r) => r.getBoundingClientRect().top >= edge)?.textContent;
+    const row = [...d.querySelectorAll('.l2')].find((r) => r.getBoundingClientRect().top >= edge);
+    return { words: row?.textContent, off: row ? row.getBoundingClientRect().top - edge : Infinity };
   });
+const lineAtTop = async (sift: Sift) => (await atTop(sift)).words;
+/** The line at the top once the code there is drawn. Before that, the first one stands further down. */
+async function lineAtRest(sift: Sift) {
+  await expect.poll(async () => (await atTop(sift)).off).toBeLessThan(40);
+  return lineAtTop(sift);
+}
 async function open(sift: Sift) {
   await sift.open(laid);
   await sift.pick(TITLE);
@@ -56,7 +63,7 @@ test('the file you are in stays at the top, both when all fold and when all open
   const name = 'src/forms/form20.ts';
   await file(sift, name).evaluate((f) => f.scrollIntoView({ block: 'start' }));
   await expect.poll(() => topOf(sift, name)).toBeLessThan(100);
-  const line = await lineAtTop(sift);
+  const line = await lineAtRest(sift);
   await sift.press('Shift+F');
   await expect(rows(sift)).toHaveCount(0);
   await expect(shut(sift)).toHaveCount(50);
@@ -74,7 +81,7 @@ test('opening them again before the folded list came to rest brings you back too
   const name = 'src/forms/form20.ts';
   await file(sift, name).evaluate((f) => f.scrollIntoView({ block: 'start' }));
   await expect.poll(() => topOf(sift, name)).toBeLessThan(100);
-  const line = await lineAtTop(sift);
+  const line = await lineAtRest(sift);
   await sift.diff.evaluate(async (d) => {
     const press = () => d.querySelector<HTMLElement>('.foldall')!.click();
     press();
