@@ -63,6 +63,7 @@ const FEATURES: &[Feature] = &[
     crate::solid::FEATURE,
     crate::stacks::FEATURE,
     terminal::FEATURE,
+    terminal::typed::FEATURE,
     terminal::page::FEATURE,
     crate::update::FEATURE,
 ];

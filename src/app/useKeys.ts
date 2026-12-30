@@ -88,6 +88,8 @@ function press(e: KeyboardEvent, s: Sift, features: Features) {
         else if (reply) s.threads.sendReply();
         else if (saying && on(e, '#remarks *')) sendSay();
         else if (panel === 'approve') s.hold.confirm();
+        // The whole stack sends the review of one of its PRs.
+        else if (features.keys().confirm) features.keys().confirm!(e);
         // A feature's sheet has its own ⌘⏎. The review behind it must not go out instead.
         else if (!panel?.startsWith('feature:')) s.hold.post();
       },

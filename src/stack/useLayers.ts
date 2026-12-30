@@ -1,0 +1,314 @@
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
+import { usePasts } from '../app/useFiles';
+import type { PanelState } from '../app/usePanel';
+import { useReview } from '../app/useReview';
+import type { Sift } from '../app/useSift';
+import { partsOf, readOf } from '../calm/progress';
+import { stackCovers, stackLevel } from '../critical/StackCritical';
+import { judge } from '../critical/useCritical';
+import { sheetOf } from '../feature';
+import { fileKey, keyOf, type Pr, type RawPr } from '../model';
+import { seenIn, seenVersion, subscribe } from '../questions/seen';
+import { look } from '../questions/useSeen';
+import { markedLines } from '../several/pick';
+import { useHold } from '../shell/useHold';
+import { reviewedAt, toSince } from '../since';
+import type { Side } from '../talk';
+import { isBehind, type Light, type Read, readBefore, toLights, youSaid } from './fresh';
+import { rowKey, type Stop, type Target, toLaid } from './rows';
+import { tieNote, tiesOf, tieWords } from './ties';
+import { useNotes } from './useNotes';
+import type { useRebase } from './useRebase';
+import { lookAt, useSeenRows } from './useSeenRows';
+import type { StackState } from './useStack';
+import { WHOLE } from './useStack';
+
+const NO_PRS: RawPr[] = [];
+const NOTHING = () => {};
+export const SHEET = sheetOf('stack');
+type Asks = 'approve' | 'send';
+
+/** The PRs of the stack one by one: their places, what you say about each, and the one you decide about now. */
+export function useLayers(sift: Sift, own: StackState) {
+  const { queue, pane, scroll, notices, sheet, reading, moves } = sift;
+  const { say } = notices;
+  const { layers, change, reads } = own;
+  const { build, me, done } = queue;
+  const raws = useMemo(() => layers.map((l) => l.pr), [layers]);
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- `change` comes with the files
+  const files = useMemo(() => raws.map((r) => own.filesOf(r)), [raws, change]);
+  const prs = useMemo<Pr[]>(() => {
+    if (!change) return [];
+    const by = Object.fromEntries(raws.map((r, n) => [fileKey(r), files[n]!]));
+    // One by one, because `build` ties the PRs it gets to each other.
+    return raws.map((r) => build([r], by)[0]!);
+  }, [raws, files, change, build]);
+
+  const wanted = useMemo(
+    () => (reads ? raws.filter((r) => !queue.wanted.some((w) => fileKey(w) === fileKey(r))) : NO_PRS),
+    [reads, raws, queue.wanted],
+  );
+  const others = usePasts(wanted, me);
+  const changes = useMemo(
+    () =>
+      raws.map((r, n) => {
+        const key = `past:${keyOf(r)}@${reviewedAt(r, me)}`;
+        const past = reviewedAt(r, me) ? (queue.pasts[key] ?? others[key]) : null;
+        return past ? toSince(past, files[n]!) : null;
+      }),
+    [raws, files, me, queue.pasts, others],
+  );
+  const said = useMemo(() => raws.map((r) => youSaid(r, done[fileKey(r)])), [raws, done]);
+  const before = useMemo(
+    () => raws.map((r, n): Read => readBefore(r, changes[n]!, done[fileKey(r)])),
+    [raws, changes, done],
+  );
+
+  const laid = useMemo(() => (change ? toLaid(change, files) : undefined), [change, files]);
+  const rules = sift.critical.rules;
+  const lights = useMemo(() => {
+    if (!laid) return [];
+    const marks = files.map(
+      (f) =>
+        new Map(
+          judge(f, rules).said.pieces.flatMap((p) =>
+            p.place === 'show' ? p.lines.map((l) => [`${p.path} ${l.at}`, p.why] as const) : [],
+          ),
+        ),
+    );
+    const why = (s: Stop) => s.at.map((p) => marks[p.from]?.get(`${p.path} ${p.was}`)).find(Boolean) ?? '';
+    return toLights(laid, before, why);
+  }, [laid, files, rules, before]);
+  useSeenRows(scroll.diff, reads ? laid : undefined, raws);
+  useSyncExternalStore(subscribe, seenVersion);
+  const isOut = (l: Light) => l.lines.every((s) => seenIn(fileKey(raws[s.layer]!), s.path).has(s.name));
+
+  /** What you folded or opened by hand: files, and the longer runs of lines that a later PR changes. */
+  const [shut, setShut] = useState<Record<string, boolean>>({});
+  const open = (id: string) => setShut((o) => (o[id] === false ? o : { ...o, [id]: false }));
+  const fileOf = (row: string) => row.slice(0, row.indexOf('-'));
+  /** Goes to a row, and opens what it is in. */
+  const covers = !!change && stackCovers(sift.critical.first, layers, own.filesOf);
+  const isAll = !covers || stackLevel(sift.critical.first, layers) === 'all';
+  const goRow = (id: string) => {
+    // With the critical code first, the rows of the whole are not on the page.
+    if (!isAll) sift.critical.first.choose(raws, 'all');
+    open(fileOf(id));
+    open(id);
+    pane.setStop(id);
+    requestAnimationFrame(() => requestAnimationFrame(() => scroll.goTo(id)));
+  };
+  const goLine = (layer: number, path: string, side: Side, line: number) => {
+    const at = laid?.rows.get(rowKey(layer, path, side, line));
+    if (at) goRow(at.row);
+    return !!at;
+  };
+  const at = lights.findIndex((l) => l.id === pane.stop);
+  const hop = (by: 1 | -1) => {
+    if (!lights.length) return say('Nothing here is new since your reviews');
+    const next = (at < 0 ? (by > 0 ? 0 : lights.length - 1) : at + by + lights.length) % lights.length;
+    goRow(lights[next]!.id);
+    if (at >= 0 && (next - at) * by <= 0)
+      say(by > 0 ? 'That was the last one. Back to the first.' : 'Back to the last one');
+  };
+
+  const behind = useMemo(() => raws.map((r) => isBehind(r, queue.wanted)), [raws, queue.wanted]);
+  const notes = useNotes(sift, prs, files, laid, behind, open);
+
+  // The files of the whole draw again for a new one, so these stay the same.
+  const latest = useRef({ goLine: own.goLine, put: notes.put });
+  latest.current = { goLine: own.goLine, put: notes.put };
+  const onGo = useCallback<StackState['goLine']>((place) => latest.current.goLine(place), []);
+  const onPut = useCallback((at: Target) => latest.current.put(at), []);
+
+  /** Each lower PR with the higher ones that change its lines again, unless you took them apart. */
+  const [apart, setApart] = useState<Record<string, boolean>>({});
+  const ties = useMemo(() => (change ? tiesOf(change) : new Map<number, Map<number, number>>()), [change]);
+  const tieKey = (low: number) => fileKey(raws[low]!);
+  const tiedTo = (low: number) =>
+    apart[tieKey(low)]
+      ? []
+      : [...(ties.get(low)?.keys() ?? [])].filter((n) => said[n] !== 'Approved').sort((a, b) => a - b);
+  const numbers = (low: number) => tiedTo(low).map((n) => raws[n]!.number);
+
+  /** The one you picked, or else the lowest that still waits for you. */
+  const [picked, setPicked] = useState<string>();
+  const waits = prs.findIndex((p, n) => !p.own && !said[n]);
+  const chosen = prs.findIndex((p) => p.key === picked);
+  const now = chosen < 0 ? waits : chosen;
+  const pr = reads ? prs[now] : undefined;
+  const tied = pr ? numbers(now) : [];
+  const isDone = !!said[now];
+
+  const [mode, setMode] = useState<Asks>('approve');
+  const asks = useRef<Asks>('approve');
+  const { setPanel } = sheet;
+  // The same one each time, because a question closes when what it was asked with changes.
+  const setAsk = useCallback<PanelState['setPanel']>(
+    (next) => {
+      const inHere = (p: PanelState['panel']) => (p === SHEET ? asks.current : p);
+      // Asked of what is open, it only ever closes it.
+      if (typeof next === 'function') return setPanel((was) => (next(inHere(was)) === inHere(was) ? was : null));
+      if (next !== 'approve' && next !== 'send') return setPanel(next);
+      asks.current = next;
+      setMode(next);
+      setPanel(SHEET);
+    },
+    [setPanel],
+  );
+  const mapped = { panel: sheet.panel === SHEET ? mode : sheet.panel, setPanel: setAsk };
+  // The words that go along are part of the draft, so its sheet shows them as they are sent.
+  const draft = pr && sift.drafts.drafts[pr.key];
+  const full =
+    draft?.verdict === 'APPROVE' && tied.length ? { ...draft, notes: [...draft.notes, tieNote(tied)] } : draft;
+  const review = useReview(
+    sift.config,
+    { mine: queue.mine, doneNow: pr && isDone ? { [pr.key]: said[now]! } : {}, setDone: queue.setDone },
+    { pr, setView: NOTHING, setFocus: NOTHING },
+    { turn: NOTHING },
+    { ...sift.drafts, drafts: pr && full ? { [pr.key]: full } : {} },
+    { setStop: NOTHING },
+    { marks: [] },
+    { reveal: NOTHING, unfold: NOTHING },
+    // Nothing goes out on code that you know to be old.
+    { own: !!pr?.own || !!behind[now] },
+    {
+      // Undo brings you back to the stack, with that PR in front.
+      select: (key) => {
+        setPicked(key);
+        if (sift.rows.selected !== WHOLE) moves.select(WHOLE);
+      },
+      advance: () => setPicked(undefined),
+    },
+    mapped,
+    notices,
+    sift.guess,
+    sift.ending,
+  );
+  const since = pr ? changes[now]! : null;
+  const seen = { since: null, changes: since, steps: [], viewed: reading.viewed };
+  const lookNow = () => {
+    const d = scroll.diff.current;
+    if (!d || !laid) return;
+    if (d.querySelector('[data-row][id^=w],[data-row][id^=u]')) lookAt(d, laid, raws);
+    // With the critical code first, each PR has its own files.
+    else
+      look(d, (i) => {
+        const [p, f] = [prs[Math.floor(i / 1000)], i % 1000];
+        return p?.files?.[f] ? { pr: p.raw, path: p.files[f].path } : undefined;
+      });
+  };
+  const readNow = (first = true) => {
+    if (!pr) return null;
+    if (first) lookNow();
+    return readOf(pr, partsOf(pr, seen), reading.viewed);
+  };
+  const nextUnread = () => {
+    for (const [path, lines] of readNow(false)?.left ?? [])
+      for (const name of lines) {
+        const [, side, line] = /^(LEFT|RIGHT)(\d+)$/.exec(name) ?? [];
+        if (side && goLine(now, path, side as Side, Number(line))) return true;
+      }
+    return false;
+  };
+  const goFile = (path: string) => {
+    const f = laid?.files.find((x) => x.file.pieces.some((p) => p.layers.includes(now)) && x.file.path === path);
+    if (f) requestAnimationFrame(() => scroll.goTo(f.id));
+  };
+  /** The lines you guard and what your scripts look for, each shown once in place of approving, as on the PR itself. */
+  const shown = useRef(new Set<string>());
+  const stopped = () => {
+    if (!pr) return false;
+    const first = (id: string) => {
+      const name = `${id} ${fileKey(pr.raw)}`;
+      return !shown.current.has(name) && !!shown.current.add(name);
+    };
+    const guard = sift.guards.hits(pr).find((h) => first(h.guard.id));
+    if (guard) {
+      if (guard.line) goLine(now, guard.path, 'LEFT', guard.line);
+      say(`#${pr.n} may change a line you guard, in ${guard.path}. Look at it, then approve again.`);
+      return true;
+    }
+    const found = sift.scripts
+      .foundIn(pr)
+      .find((f) => !draft?.notes.some((n) => n.text.trim() === f.script.say) && first(f.script.id));
+    if (!found) return false;
+    goLine(now, found.path, 'RIGHT', found.line);
+    say(`Your script found “${found.script.find}” in #${pr.n}. Look at it, then approve again.`);
+    return true;
+  };
+  const words = tied.length ? tieWords(tied) : '';
+  /** On the lines you marked, or else about the whole of the PR you decide about now. */
+  const comment = () => {
+    const picked = isAll ? markedLines() : null;
+    const f = picked && laid?.files.find((x) => x.id === picked.file.id);
+    if (picked && f?.pieces.length === 1)
+      return notes.add(f.pieces[0]!.id, picked.to, picked.side, { from: picked.from });
+    if (!pr) return;
+    if (!isAll) sift.critical.first.choose(raws, 'all');
+    if (sift.layout.hidesCode) sift.layout.turn('code');
+    notes.put({ layer: now, path: null });
+  };
+  const answers = { ...sift.answers, left: [], next: NOTHING };
+  const hold = useHold(
+    { ...sift.rows, pr },
+    sift.layout,
+    { ...review, approve: () => review.approve(tied.length ? [tieNote(tied)] : []) },
+    answers,
+    { ...reading, readNow, nextUnread, jump: goFile, only: false, toDecide: () => false },
+    stopped,
+    { ...sift.critical, unopened: 0, missing: 0, waits: false, openAll: () => null },
+    { ...sheet, ...mapped },
+    notices,
+  );
+  // eslint-disable-next-line react-hooks/exhaustive-effect-dependencies -- another stack starts at its own lowest PR
+  useEffect(() => setPicked(undefined), [own.open?.raw]);
+
+  /** Sift as the parts of a single PR see it, with the PR you decide about now. */
+  const alone: Sift = {
+    ...sift,
+    rows: { ...sift.rows, pr, selected: pr?.key ?? null },
+    review: { ...review, goNote: () => pr && own.goLayer(pr.key) },
+    hold,
+    sheet: { ...sheet, ...mapped },
+    reading: { ...reading, since: null, changes: since, steps: [] },
+    questions: { ...sift.questions, all: [] },
+    answers,
+    drafting: { ...sift.drafting, now: undefined },
+  };
+  return {
+    prs,
+    files,
+    laid,
+    lights,
+    isOut,
+    before,
+    said,
+    behind,
+    /** The place you are at, and how many there are. */
+    position: `${at + 1} of ${lights.length}`,
+    hop,
+    goRow,
+    shut,
+    setShut,
+    notes,
+    ties,
+    numbers,
+    isApart: (low: number) => !!apart[tieKey(low)],
+    setApart: (low: number, to: boolean) => setApart((o) => ({ ...o, [tieKey(low)]: to })),
+    now: pr ? now : -1,
+    covers,
+    isAll,
+    onGo,
+    onPut,
+    comment,
+    pick: (n: number) => setPicked(prs[n]?.key),
+    /** What the approval says by itself. Empty when it stands alone. */
+    words,
+    review,
+    alone,
+    mode,
+  };
+}
+export type Layers = ReturnType<typeof useLayers>;
+export type Own = StackState & { by: Layers; rebase: ReturnType<typeof useRebase> };

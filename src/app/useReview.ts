@@ -29,16 +29,16 @@ export type Review = ReturnType<typeof useReview>;
 /** Your review of the PR you are on: its comments, the verdict, and posting it. */
 export function useReview(
   config: Config,
-  { mine, doneNow, setDone }: QueueState,
-  { pr, setView, setFocus }: Rows,
-  { turn }: LayoutState,
+  { mine, doneNow, setDone }: Pick<QueueState, 'mine' | 'doneNow' | 'setDone'>,
+  { pr, setView, setFocus }: Pick<Rows, 'pr' | 'setView' | 'setFocus'>,
+  { turn }: Pick<LayoutState, 'turn'>,
   { drafts, change: changeAny, remove: removeDraft, restore }: Drafts,
-  { setStop }: Pane,
-  { marks: answers }: QuestionState,
-  { reveal, unfold }: Reading,
-  { own }: Own,
-  { select, advance }: Moves,
-  { setPanel }: PanelState,
+  { setStop }: Pick<Pane, 'setStop'>,
+  { marks: answers }: Pick<QuestionState, 'marks'>,
+  { reveal, unfold }: Pick<Reading, 'reveal' | 'unfold'>,
+  { own }: Pick<Own, 'own'>,
+  { select, advance }: Pick<Moves, 'select' | 'advance'>,
+  { setPanel }: Pick<PanelState, 'setPanel'>,
   { say, setProblem, outbox }: Notices,
   { decided }: Guess,
   { add: sent, takeBack }: Ending,
@@ -153,8 +153,9 @@ export function useReview(
     send(pr, d, what, answers);
     advance(pr.key);
   };
-  const approve = () => {
-    if (writes && !draft) post({ verdict: 'APPROVE', notes: [] }, 'Approved');
+  /** `notes` are the words that go along, which stood beside the button. */
+  const approve = (notes: Note[] = []) => {
+    if (writes && !draft) post({ verdict: 'APPROVE', notes }, 'Approved');
   };
   const postDraft = () => {
     if (stale) return oldCode();

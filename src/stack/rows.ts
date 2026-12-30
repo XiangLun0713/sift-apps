@@ -1,0 +1,156 @@
+import type { ChangedFile } from '../model';
+import { type Line, pairUp, toLines } from '../patch';
+import type { Side } from '../talk';
+import { type Over, type Piece, type Place, type StackFile, type StackLine, toShow, type Whole } from './whole';
+
+/** The files of each layer, from the bottom up. */
+export type Files = ChangedFile[][];
+const known = new WeakMap<ChangedFile, Map<number, Line>>();
+/** A line as the PR of that layer has it, with the numbers GitHub knows there. */
+export function lineIn(files: Files, { from, path, was }: Place): Line | undefined {
+  const f = files[from]?.find((x) => x.path === path);
+  if (!f?.patch) return undefined;
+  let lines = known.get(f);
+  if (!lines) {
+    lines = new Map(toLines(f.patch).flatMap((l) => ('gap' in l ? [] : [[l.at, l] as const])));
+    known.set(f, lines);
+  }
+  return lines.get(was);
+}
+const placesOf = (l: StackLine): Place[] => [l, ...(l.also ?? [])];
+const on = (l: Line, side: Side) => (side === 'LEFT' ? l.type !== '+' : l.type !== '-');
+const numberOn = (l: Line, side: Side) => (side === 'LEFT' ? l.old : l.new);
+
+/** A changed line in the words of `questions/seen.ts`, with the layer it belongs to. */
+export type Seen = { layer: number; path: string; name: string };
+const seenOf = (files: Files, l: StackLine): Seen[] =>
+  placesOf(l).flatMap((p) => {
+    const own = lineIn(files, p);
+    if (!own || own.type === ' ') return [];
+    return [{ layer: p.from, path: p.path, name: own.type === '+' ? `RIGHT${own.new}` : `LEFT${own.old}` }];
+  });
+
+/** `starts` is a place to stop at. `says` is the layer to name above the line. */
+export type CodeRow = { left: StackLine | null; right: StackLine | null; starts: boolean; says: number | null };
+export type StackRow = { id: string } & ({ gap: string } | { over: Over[]; from: number; by: number } | CodeRow);
+/** Where to stop. On a seam one layer changes again what another one did. */
+export type Stop = { id: string; file: string; seam: boolean; layers: number[]; lines: Seen[]; at: Place[] };
+export type LaidPiece = { id: string; piece: Piece; rows: StackRow[] };
+export type LaidFile = { id: string; file: StackFile; pieces: LaidPiece[] };
+export type Laid = {
+  files: LaidFile[];
+  undone: LaidFile[];
+  stops: Stop[];
+  /** What is on each row, by its id. */
+  on: Map<string, Seen[]>;
+  /** The row of a line of a layer, by `rowKey`. */
+  rows: Map<string, { row: string; file: string }>;
+};
+export const rowKey = (layer: number, path: string, side: Side, line: number) => `${layer} ${side}${line} ${path}`;
+
+type RowNow = { [K in keyof CodeRow]: CodeRow[K] };
+/** The rows of a piece, with what a later layer changed again in front of what stands there now. */
+function rowsOf(piece: Piece, id: string): StackRow[] {
+  const left = [...Map.groupBy(piece.over, (o) => `${o.after} ${o.line.from} ${o.next.from}`).values()].sort(
+    (a, b) => a[0]!.after - b[0]!.after,
+  );
+  const out: StackRow[] = [];
+  let writer = -1;
+  let inChange = false;
+  const push = (row: { gap: string } | { over: Over[]; from: number; by: number } | RowNow) =>
+    out.push({ ...row, id: `${id}-${out.length}` } as StackRow);
+  const before = (n: number) => {
+    while (left[0] && left[0][0]!.after < n) {
+      const over = left.shift()!;
+      push({ over, from: over[0]!.line.from, by: over[0]!.next.from });
+      // What the later layer has there now belongs to this place.
+      [inChange, writer] = [true, over[0]!.next.from];
+    }
+  };
+  for (const r of pairUp(toShow(piece.lines ?? []))) {
+    if ('gap' in r) {
+      inChange = false;
+      push({ gap: r.gap });
+      continue;
+    }
+    const [l, right] = [r.left, r.right] as [StackLine | null, StackLine | null];
+    const number = right ? right.new : l!.new + 1;
+    before(number);
+    const line = right?.type === '+' ? right : l?.type === '-' ? l : null;
+    const other = !!line && line.from !== writer;
+    const over = 'over' in (out.at(-1) ?? {});
+    const starts = !!line && (!inChange || other);
+    push({ left: l, right, starts, says: line && (starts || over) ? line.from : null });
+    inChange = !!line;
+    if (line) writer = line.from;
+  }
+  before(Number.POSITIVE_INFINITY);
+  return out;
+}
+
+const linesOf = (r: StackRow): StackLine[] =>
+  'gap' in r
+    ? []
+    : 'over' in r
+      ? r.over.flatMap((o) => [o.line, o.next])
+      : r.left === r.right
+        ? [r.right!]
+        : [r.left, r.right].filter((l) => l !== null);
+
+/** The whole stack as it stands on the screen, with every place to stop at. */
+export function toLaid({ files, undone }: Whole, by: Files): Laid {
+  const laid: Laid = { files: [], undone: [], stops: [], on: new Map(), rows: new Map() };
+  const add = (file: StackFile, id: string): LaidFile => {
+    const pieces = file.pieces.map((piece, k) => ({ id: `${id}-${k}`, piece, rows: rowsOf(piece, `${id}-${k}`) }));
+    let stop: Stop | undefined;
+    for (const { rows } of pieces)
+      for (const r of rows) {
+        const lines = linesOf(r);
+        const seen = lines.flatMap((l) => seenOf(by, l));
+        if (seen.length) laid.on.set(r.id, seen);
+        for (const p of lines.flatMap(placesOf)) {
+          const own = lineIn(by, p);
+          for (const side of own ? (['LEFT', 'RIGHT'] as const) : []) {
+            const key = rowKey(p.from, p.path, side, numberOn(own!, side));
+            if (on(own!, side) && !laid.rows.has(key)) laid.rows.set(key, { row: r.id, file: id });
+          }
+        }
+        if ('over' in r || ('starts' in r && r.starts)) {
+          const layers = 'over' in r ? [r.from, r.by] : [r.says!];
+          stop = { id: r.id, file: id, seam: 'over' in r, layers, lines: [], at: [] };
+          laid.stops.push(stop);
+        }
+        if (stop && seen.length) {
+          stop.lines.push(...seen);
+          stop.at.push(...lines.flatMap(placesOf));
+        }
+      }
+    return { id, file, pieces };
+  };
+  laid.files = files.map((f, i) => add(f, `w${i}`));
+  laid.undone = undone.map((f, i) => add(f, `u${i}`));
+  return laid;
+}
+
+/** Where a comment goes: a PR, and the lines it has there. */
+export type Target = { layer: number; path: string; side: Side; from: number; line: number };
+/**
+ * The PR for a comment on these lines of the whole, which is the highest one that changed any of them: only there all of
+ * them exist. Without a changed line it is the highest that shows them.
+ */
+export function targetOf(piece: Piece, files: Files, side: Side, a: number, b: number): Target | null {
+  const [from, to] = [Math.min(a, b), Math.max(a, b)];
+  const picked = (piece.lines ?? []).filter((l) => on(l, side) && numberOn(l, side) >= from && numberOn(l, side) <= to);
+  const changed = picked.filter((l) => l.type !== ' ');
+  const layers = changed.length ? changed.map((l) => l.from) : picked.flatMap((l) => placesOf(l).map((p) => p.from));
+  if (!layers.length) return null;
+  const layer = Math.max(...layers);
+  const there = picked.flatMap((l) => {
+    const p = placesOf(l).find((x) => x.from === layer);
+    const own = p && lineIn(files, p);
+    return own && on(own, side) ? [{ path: p.path, n: numberOn(own, side) }] : [];
+  });
+  if (!there.length) return null;
+  const numbers = there.map((x) => x.n);
+  return { layer, path: there[0]!.path, side, from: Math.min(...numbers), line: Math.max(...numbers) };
+}

@@ -1,6 +1,6 @@
 import { type RefObject, useEffect } from 'react';
 import { PARTS } from '../diff/held';
-import { fileKey, type Pr } from '../model';
+import { fileKey, type Pr, type RawPr } from '../model';
 import { allRows, covered } from '../reading-aids/rows';
 import { see } from './seen';
 
@@ -8,15 +8,15 @@ import { see } from './seen';
 const LOOK = 400;
 
 /** The changed lines you can see now, by file. One that is not drawn has no row, so it never counts. A line counts when its middle is in view, because a long one may never fit. */
-function look(pane: HTMLElement, pr: Pr) {
+export function look(pane: HTMLElement, fileOf: (index: number) => { pr: RawPr; path: string } | undefined) {
   const box = pane.getBoundingClientRect();
   const top = box.top + covered(pane);
   for (const f of pane.querySelectorAll<HTMLElement>('.f')) {
     const at = f.getBoundingClientRect();
     if (at.bottom < top) continue;
     if (at.top > box.bottom) return;
-    const path = pr.files?.[Number(f.id.slice(1))]?.path;
-    if (!path) continue;
+    const file = fileOf(Number(f.id.slice(1)));
+    if (!file) continue;
     const lines: string[] = [];
     for (const row of allRows(f)) {
       const r = row.getBoundingClientRect();
@@ -34,13 +34,17 @@ function look(pane: HTMLElement, pr: Pr) {
       if (inView > 0 && inView >= Math.min(r.height, box.bottom - top) / 2)
         lines.push(...part.dataset.lines!.split(' ').filter(Boolean));
     }
-    see(fileKey(pr.raw), path, lines);
+    see(fileKey(file.pr), file.path, lines);
   }
 }
+const ofPr = (pr: Pr) => (index: number) => {
+  const path = pr.files?.[index]?.path;
+  return path ? { pr: pr.raw, path } : undefined;
+};
 
 /** Notes what is on screen at this moment, for a press that asks what you have seen. */
 export function lookNow(pane: HTMLElement | null, pr: Pr) {
-  if (pane?.checkVisibility({ visibilityProperty: true })) look(pane, pr);
+  if (pane?.checkVisibility({ visibilityProperty: true })) look(pane, ofPr(pr));
 }
 
 /** Notes which changed lines have been on screen. What only flies past does not count. A single commit is not the PR. */
@@ -64,7 +68,7 @@ export function useSeen(pr: Pr, pane: RefObject<HTMLElement | null>, off: boolea
       const place = `${now.top} ${now.height} ${d.clientHeight} ${rows.length} ${parts} ${first}`;
       if (flew || place === done) return;
       done = place;
-      look(d, pr);
+      look(d, ofPr(pr));
     }, LOOK);
     return () => clearInterval(t);
   }, [pr, pane, off]);

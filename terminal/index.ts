@@ -172,6 +172,29 @@ async function move() {
   else if (tab) tab.ended();
 }
 
+/**
+ * A line that Sift was asked to put there. It is only typed: you press ⏎. It never goes into a program that runs, or to
+ * a shell in another folder than the one it is about.
+ */
+async function put({ n, own, text }: { n: number; own: boolean; text: string }) {
+  const line = clean(text).replaceAll('\n', ' ');
+  const place = own ? here?.own : here?.yours;
+  const holds = () => shows && here?.n === n;
+  if (!holds() || !place || isAsking()) return;
+  if (front !== here!.repo) bring(here!.repo);
+  const tab = tabOf(front);
+  if (!tab?.live) return start(own, line);
+  const runs = await shell.runs(tab.started!.id);
+  if (!holds() || tabOf(front) !== tab || !tab.live) return;
+  if (!runs.length && tab.started!.folder === place.folder) {
+    tab.type(line);
+    return tab.term.focus();
+  }
+  const why = runs.length ? `${runs.join(', ')} still runs here` : `This shell began in ${tab.started!.folder}`;
+  if (!(await ask(`${why}. Start a new shell in ${place.folder} for this line?`, line, 'Start', holds))) return;
+  if (await end(tab, holds)) await start(own, line);
+}
+
 function key(e: KeyboardEvent) {
   const act = actOf(e, shows);
   if (act === 'pass') {
@@ -236,6 +259,7 @@ new ResizeObserver(() => {
 
 void shell.hear((news) => {
   if (news.kind === 'ended') return tabs.find((t) => t.live && t.started?.id === news.id)?.ended();
+  if (news.kind === 'type') return void put(news);
   const came = news.shows && !shows;
   const other = news.here?.repo !== here?.repo;
   ({ shows, look, here } = news);

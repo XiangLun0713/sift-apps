@@ -1,6 +1,7 @@
 //! What the main page last said about the panel, and what the page of the terminal is told.
 
 use super::folder::{Found, Place};
+use super::typed::Wanted;
 use crate::about::About;
 use crate::pr::PrRef;
 use serde::{Deserialize, Serialize};
@@ -103,6 +104,12 @@ pub enum News {
     Ended {
         id: u64,
     },
+    /// A line for you to run in the folder of the PR `n`, or in its own one.
+    Type {
+        n: u64,
+        own: bool,
+        text: String,
+    },
 }
 
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
@@ -127,6 +134,8 @@ pub struct Now {
     pub(super) keys: bool,
     pub(super) out: Option<Channel<News>>,
     pub(super) last: Option<News>,
+    /// A line that waits to be typed.
+    pub(super) wanted: Option<Wanted>,
 }
 
 impl Now {

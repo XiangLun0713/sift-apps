@@ -330,7 +330,12 @@ fn a_link_cannot_name_it() {
 
 #[test]
 fn off_covers_all_of_its_commands() {
-    let mut all = [FEATURE.commands, page::FEATURE.commands].concat();
+    let mut all = [
+        FEATURE.commands,
+        typed::FEATURE.commands,
+        page::FEATURE.commands,
+    ]
+    .concat();
     all.sort_unstable();
     let mut named: Vec<&str> = (crate::commands::names().into_iter())
         .filter(|c| c.contains("terminal"))

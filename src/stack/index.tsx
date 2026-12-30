@@ -1,9 +1,10 @@
-import { stackCovers } from '../critical/StackCritical';
 import { feature } from '../feature';
-import { Key } from '../Key';
 import { keyOf } from '../model';
 import { StackSection, WholeBrief } from './Layers';
 import './stack.css';
+import { Decide, StackSheet } from './Decide';
+import { type Own, SHEET, useLayers } from './useLayers';
+import { useRebase } from './useRebase';
 import { type StackState, useStack } from './useStack';
 import { nextWhole, WholeDiff } from './WholeDiff';
 
@@ -18,7 +19,11 @@ const placeOf = ({ raw, asked }: StackState) => {
 /** Every layer of a stack, also those nobody asked you about, and all of them read as one change. */
 export const stack = feature({
   id: 'stack',
-  use: useStack,
+  use: (sift): Own => {
+    const own = useStack(sift);
+    return { ...own, by: useLayers(sift, own), rebase: useRebase(sift, own) };
+  },
+  Sheet: StackSheet,
   sections: (sift, own) => [
     !!own.raw &&
       !own.reads && {
@@ -42,16 +47,7 @@ export const stack = feature({
           title: sift.queue.build([own.open.whole?.layers[0]?.pr ?? own.open.known[0]!])[0]!.title,
           note: own.open.whole ? `${own.layers.length} PRs as one change` : 'Reading the layers',
           brief: () => <WholeBrief sift={sift} own={own} />,
-          actions: () => {
-            const [first] = own.layers;
-            return (
-              first && (
-                <button type="button" className="btn main" onClick={() => own.goLayer(keyOf(first.pr))}>
-                  Start at the bottom <Key id="go" />
-                </button>
-              )
-            );
-          },
+          actions: () => own.layers.length > 0 && <Decide own={own} />,
           code: () => <WholeDiff sift={sift} own={own} />,
         },
       ],
@@ -61,12 +57,28 @@ export const stack = feature({
     own.reads && own.layers[0]
       ? {
           go: () => own.goLayer(keyOf(own.layers[0]!.pr)),
-          ...(own.change && stackCovers(sift.critical.first, own.layers, own.filesOf)
-            ? { whole: () => nextWhole(sift, own) }
-            : {}),
+          approve: (e) => own.by.alone.hold.approve(e.code),
+          comment: own.by.comment,
+          // It asks first, or sends what the open sheet shows. Another sheet has its own.
+          confirm: () => {
+            const { hold } = own.by.alone;
+            if (sift.sheet.panel === SHEET && own.by.mode === 'approve') hold.confirm();
+            else if (!sift.sheet.panel || sift.sheet.panel === SHEET) hold.post();
+          },
+          ...(own.by.isAll ? { nextPlace: () => own.by.hop(1), previousPlace: () => own.by.hop(-1) } : {}),
+          ...(own.by.covers ? { whole: () => nextWhole(sift, own) } : {}),
         }
       : {},
   actions: (_, own) => [
+    own.reads && own.rebase.can && { name: 'Rebase the stack in the terminal', group: 'act', run: own.rebase.go },
+    own.reads &&
+      own.by.review.writes &&
+      !own.by.review.draft && {
+        name: `Approve #${own.by.prs[own.by.now]!.n}`,
+        group: 'act',
+        key: 'approve',
+        run: own.by.alone.hold.ask,
+      },
     own.canRead && { name: 'Read the whole stack as one change', group: 'act', also: 'layers', run: own.readWhole },
   ],
 });

@@ -29,6 +29,7 @@ pub mod serve;
 mod shells;
 #[cfg_attr(not(target_os = "macos"), path = "linux/stand.rs")]
 mod stand;
+pub mod typed;
 
 feature![stand_terminal, go_to_terminal];
 
@@ -64,7 +65,12 @@ fn is_on(app: &AppHandle) -> bool {
 
 /// Looked at before any command runs. While the terminal is off, none of its commands does anything.
 pub fn refusal(app: &AppHandle, command: &str) -> Option<String> {
-    let of_it = [FEATURE.commands, page::FEATURE.commands].concat();
+    let of_it = [
+        FEATURE.commands,
+        typed::FEATURE.commands,
+        page::FEATURE.commands,
+    ]
+    .concat();
     (of_it.contains(&command) && !is_on(app)).then(|| OFF.into())
 }
 
@@ -106,6 +112,9 @@ fn tell(app: &AppHandle) {
     if now.out.is_some() && now.last.as_ref() != Some(&news) {
         now.send(news.clone());
         now.last = Some(news);
+    }
+    if let Some(line) = now.typed() {
+        now.send(line);
     }
 }
 
@@ -245,6 +254,8 @@ fn stand_terminal(
         if other {
             now.looks += 1;
             let n = now.looks;
+            // It was for the PR you were on.
+            now.wanted.take_if(|w| Some(&w.pr) != pr.as_ref());
             now.here = pr.map(|pr| Here {
                 n,
                 pr,

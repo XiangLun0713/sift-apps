@@ -13,6 +13,7 @@ export const terminal: Part = (world, { send }) => {
     if (news) send(news, { kind: 'now', shows: t.shows, look: t.look, here: t.here });
   };
   addEventListener('made-up terminal', tell);
+  addEventListener('made-up line', (e) => news && send(news, { kind: 'type', ...(e as CustomEvent).detail }));
   const say = (s: Shell, text: string) => send(s.out, new TextEncoder().encode(text).buffer);
   const ask = (s: Shell) => say(s, 'robin web % ');
   const run = (s: Shell, id: number) => {
@@ -35,6 +36,7 @@ export const terminal: Part = (world, { send }) => {
   return {
     stand_terminal: () => null,
     go_to_terminal: () => null,
+    type_in_terminal: () => null,
     terminal_hear: (a) => {
       news = a.out;
       tell();
@@ -73,6 +75,7 @@ export const terminal: Part = (world, { send }) => {
     terminal_size: () => null,
     terminal_took: () => null,
     terminal_branch: (a) => shells.get(a.id as number)!.branch,
+    terminal_runs: (a) => [shells.get(a.id as number)!.runs].filter(Boolean),
     terminal_end: (a) => {
       const s = shells.get(a.id as number)!;
       if (s.runs && !a.sure) return [s.runs];

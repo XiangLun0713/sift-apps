@@ -18,6 +18,7 @@ feature![
     terminal_size,
     terminal_took,
     terminal_branch,
+    terminal_runs,
     terminal_end,
     terminal_pass
 ];
@@ -122,6 +123,12 @@ fn terminal_took(terminal: State<'_, Terminal>, id: u64, bytes: usize) {
 #[tauri::command(async)]
 fn terminal_branch(terminal: State<'_, Terminal>, id: u64) -> Result<String, String> {
     Ok(branch(&shell(&terminal, id)?.folder))
+}
+
+/// What runs in it now. Sift types no line into a program.
+#[tauri::command(async)]
+fn terminal_runs(terminal: State<'_, Terminal>, id: u64) -> Result<Vec<String>, String> {
+    Ok(shell(&terminal, id)?.runs())
 }
 
 /// Ends a shell and all that runs in it. When something does and you are not `sure`, it ends nothing and names that.

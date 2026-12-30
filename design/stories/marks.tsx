@@ -3,15 +3,38 @@ import { CiFact } from '../../src/ChecksList';
 import { Faces } from '../../src/Faces';
 import * as Icons from '../../src/Icons';
 import { Reviewers } from '../../src/open/Reviewers';
+import type { Line } from '../../src/patch';
 import { STYLE_IDS, STYLES } from '../../src/pet/design';
 import { STARTERS } from '../../src/pet/look';
 import { PetArt } from '../../src/pet/PetArt';
 import { PopFact } from '../../src/PopFact';
+import { CodeRow } from '../../src/reading-aids/CodeRow';
 import { checks, LONG } from '../made-up';
 import type { Part, State } from '../story';
 import { Talking } from '../Talking';
 
 const nothing = () => {};
+const at = (type: Line['type'], text: string): Line => ({ type, text, old: 12, new: 12, at: 1 });
+const code =
+  (left: Line | null, right: Line | null, className = 'l2') =>
+  () => (
+    <div className="code">
+      <CodeRow
+        row={{ left, right, at: 1 }}
+        name="1"
+        id={undefined}
+        className={className}
+        plain={false}
+        fixedLeft={false}
+        guard={null}
+        gone={false}
+        on={false}
+        canGuard={false}
+        names={undefined}
+      />
+    </div>
+  );
+const [was, is] = [at('-', '  return order.paid;'), at('+', '  return order.paid - order.fee;')];
 const open = (stage: HTMLElement) => stage.querySelector<HTMLElement>('dd button')!.click();
 const Risk = ({ says = 'Medium', why = ['It changes who gets a refund.'] }) => (
   <dl className="facts">
@@ -233,5 +256,20 @@ export const MARKS: Part[] = [
         ),
       })),
     ),
+  },
+  {
+    id: 'code-row',
+    name: 'Line of code',
+    group: 'Marks',
+    use: 'For a line of a diff, with the old side on the left. Quiet once it needs no reading.',
+    not: 'For code that stands alone. That has no sides.',
+    stories: [
+      { id: 'changed', name: 'Changed', show: code(was, is) },
+      { id: 'same', name: 'Not changed', show: code(at(' ', '  const fee = 2;'), at(' ', '  const fee = 2;')) },
+      { id: 'added', name: 'Added', show: code(null, is) },
+      { id: 'removed', name: 'Removed', show: code(was, null) },
+      { id: 'quiet', name: 'Quiet', show: code(was, is, 'l2 quiet') },
+      { id: 'long', name: 'Very long text', show: code(null, at('+', LONG)) },
+    ],
   },
 ];

@@ -107,24 +107,29 @@ test('a PR that stands alone has no stack', async ({ sift }) => {
   await expect(sift.brief.locator('h1')).toHaveText('Tidy the docs');
 });
 
-test('a stack of three reads as one diff, without the code that a later layer replaces', async ({ sift }) => {
+test('a stack of three reads as one diff, and goes first to code that a later layer changes again', async ({
+  sift,
+}) => {
   await sift.open(tell);
   await read(sift);
   await expect(sift.diff.locator('.fh .n')).toHaveCount(2);
   await expect(sift.diff).toContainText('second try');
   await expect(sift.diff).toContainText('showDates();');
-  await expect(sift.diff).not.toContainText('first try');
-  await expect(sift.brief).toContainText('1 line that a later PR replaces is left out');
+  await expect(sift.diff.locator('.over')).toHaveText(/#31 wrote this, and #33 already changes it again.*first try/);
+  await expect(sift.brief).toContainText('In one place a later PR changes again what an earlier one did');
+  await sift.press('ArrowRight');
+  await expect(sift.diff.locator('.pos')).toHaveText('1 of 3');
+  await expect(sift.diff.locator('.over.at')).toContainText('first try');
   await sift.press('ArrowRight');
   await sift.press('ArrowRight');
-  await expect(sift.diff.locator('.pos')).toHaveText('2 of 2');
+  await expect(sift.diff.locator('.pos')).toHaveText('3 of 3');
   await expect(sift.diff.locator('.hs.at')).toContainText('showDates();');
 });
 
-test('nothing can be decided about the whole stack', async ({ sift }) => {
+test('nothing can be decided about the whole stack at once', async ({ sift }) => {
   await sift.open(tell);
   await read(sift);
-  for (const key of ['a', 'c', 'd', 's', 'v', 'm', 'Meta+Enter']) await sift.press(key);
+  for (const key of ['d', 's', 'v', 'm', 'Meta+Enter']) await sift.press(key);
   await sift.wait();
   for (const command of ['review', 'draft_review', 'set_viewed', 'merge'])
     expect(await sift.calls(command)).toEqual([]);
@@ -133,7 +138,7 @@ test('nothing can be decided about the whole stack', async ({ sift }) => {
 test('a line leads to its own PR, where you can comment on it', async ({ sift, page }) => {
   await sift.open(tell);
   await read(sift);
-  await sift.diff.getByRole('button', { name: /^#32/ }).click();
+  await sift.diff.locator('.layer', { hasText: '#32' }).click();
   await expect(sift.brief.locator('h1')).toHaveText('Show the dates');
   await sift.diff.locator('.l2.at [data-line="2"][data-side="RIGHT"]').click();
   await sift.type('Why here?');
@@ -177,7 +182,7 @@ test('a line of a layer that is not in the queue leads there at once', async ({ 
     w.slow.one = 60_000;
   });
   await read(sift);
-  await sift.diff.getByRole('button', { name: /^#33/ }).first().click();
+  await sift.diff.locator('.layer', { hasText: '#33' }).first().click();
   await expect(sift.brief.locator('h1')).toHaveText('Sort the dates');
   await expect(sift.diff.locator('.l2.at')).toContainText('second try');
 });

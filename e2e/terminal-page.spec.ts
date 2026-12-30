@@ -361,3 +361,44 @@ test('it follows the look of Sift, and fits its box', async ({ sift, page }) => 
   await expect.poll(cols).toBeLessThan(before);
   await expect(page.locator('html')).toHaveCSS('color-scheme', 'light');
 });
+
+const line = (page: Page, over: object = {}) =>
+  page.evaluate((detail) => void dispatchEvent(new CustomEvent('made-up line', { detail })), {
+    n: 1,
+    own: false,
+    text: 'gh stack rebase',
+    ...over,
+  });
+
+test('a line from Sift is only typed, and you press Enter', async ({ sift, page }) => {
+  await sift.openTerminal();
+  await line(page, { text: 'gh stack rebase\r\n' });
+  await expect(text(page)).toContainText('% gh stack rebase');
+  expect(await typed(sift)).toBe('gh stack rebase ');
+  await expect(text(page)).not.toContainText('made-up answer');
+  await sift.press('Enter');
+  await expect(text(page)).toContainText('made-up answer');
+});
+
+test('it goes into the shell that is there, but never into a program that runs', async ({ sift, page }) => {
+  await started(sift, page);
+  await line(page);
+  await expect(text(page)).toContainText('% gh stack rebase');
+  expect(await sift.calls('terminal_start')).toHaveLength(1);
+  await sift.press('Control+c');
+  await page.keyboard.type('sleep 100');
+  await sift.press('Enter');
+  const before = await typed(sift);
+  await line(page);
+  const ask = page.getByRole('dialog');
+  await expect(ask).toContainText('sleep still runs here');
+  await sift.press('Escape');
+  expect(await typed(sift)).toBe(before);
+});
+
+test('a line for a PR you have left is not typed', async ({ sift, page }) => {
+  await started(sift, page);
+  await line(page, { n: 7 });
+  await page.clock.runFor(500);
+  expect(await typed(sift)).toBe('');
+});
