@@ -97,7 +97,8 @@ function PrBrief({ sift, pr, features }: { sift: Sift; pr: Pr; features: Feature
   const { extras } = remarks;
   const { unread } = claude;
   const { now } = sift.drafting;
-  const coming = review.writes && now && <Coming work={now} own={!!review.draft} onStop={sift.drafting.stopDraft} />;
+  // Also once you decided without waiting for it, or nothing could stop it.
+  const coming = now && <Coming work={now} own={!!review.draft} onStop={sift.drafting.stopDraft} />;
   const linked = extras?.remarks.some((r) => r.id === remarks.linked && (r.bot || r.hidden));
   const red = pr.ci === 'failing' || pr.ci === 'running' || checked.failing.length > 0 || !!checked.error;
   return (

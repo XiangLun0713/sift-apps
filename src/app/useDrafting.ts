@@ -12,7 +12,7 @@ import type { Review } from './useReview';
 import type { Rows } from './useRows';
 
 /** `again` when it checks a draft against new code, and not when it writes one. */
-export type Work = { step: string; again: boolean; since: number };
+export type Work = { step: string; again: boolean; since: number; run: string };
 export type Drafting = ReturnType<typeof useDrafting>;
 /** Reviews that Claude drafts in the background, so you can go on with other PRs. */
 export function useDrafting(
@@ -26,10 +26,10 @@ export function useDrafting(
   /** PRs that Claude is drafting right now, with the step it is on. */
   const [drafting, setDrafting] = useState<Record<string, Work>>({});
   useEffect(() => {
-    const off = listen<{ name: string; step: string }>(
+    const off = listen<{ run: string; name: string; step: string }>(
       'drafting',
       ({ payload: p }) =>
-        p && setDrafting((o) => (o[p.name] ? { ...o, [p.name]: { ...o[p.name]!, step: p.step } } : o)),
+        p && setDrafting((o) => (o[p.name]?.run === p.run ? { ...o, [p.name]: { ...o[p.name]!, step: p.step } } : o)),
     );
     return () => void off.then((f) => f());
   }, []);
@@ -37,13 +37,13 @@ export function useDrafting(
   latest.current = { selected, done, quiet };
   /** The work that counts for each PR. What comes from one that you stopped is let go. */
   const counts = useRef<Record<string, Work>>({});
-  const work = <T>(key: string, again: boolean, ask: () => Promise<T>, take: (said: T) => string) => {
+  const work = <T>(key: string, again: boolean, ask: (run: string) => Promise<T>, take: (said: T) => string) => {
     setProblem('');
-    const mine = { step: 'Starting', again, since: Date.now() };
+    const mine = { step: 'Starting', again, since: Date.now(), run: `${key} ${Date.now()}` };
     counts.current[key] = mine;
     const stands = () => counts.current[key] === mine;
     setDrafting((o) => ({ ...o, [key]: mine }));
-    ask()
+    ask(mine.run)
       .then(
         (said) => {
           if (!stands()) return;
@@ -64,7 +64,7 @@ export function useDrafting(
     const now = pr && drafting[pr.key];
     if (!now) return;
     letGo(pr.key);
-    api.stopDraft(pr.raw).catch(setProblem);
+    api.stopDraft(pr.raw, now.run).catch(setProblem);
     say(now.again ? 'Stopped. Your draft is as it was' : 'Stopped. No comment was drafted');
   };
   const startDraft = () => {
@@ -79,12 +79,13 @@ export function useDrafting(
       return work(
         key,
         true,
-        () =>
+        (run) =>
           Promise.all([
             api.filesAt(raw, draft.commit!),
             asked.length
               ? api.recheck(
                   raw,
+                  run,
                   asked.map((n) => ({ path: n.path!, line: n.line, text: n.text })),
                 )
               : null,
@@ -102,7 +103,7 @@ export function useDrafting(
     work(
       key,
       false,
-      () => api.draftReview(raw),
+      (run) => api.draftReview(raw, run),
       (said) => {
         if (latest.current.done[fileKey(raw)]) return 'drafted, but you have already reviewed it';
         const notes = toNotes(said, now, `note${Date.now().toString(36)}`);

@@ -13,7 +13,7 @@ import type { Part, State, Story } from '../story';
 import { Talking } from '../Talking';
 
 const nothing = () => {};
-const drafts = (step: string) => ({ step, again: false, since: Date.now() - 72_000 });
+const drafts = (step: string) => ({ step, again: false, run: '1', since: Date.now() - 72_000 });
 const few = () => [
   ...items(
     pr(482, 'Refuse old refunds', 'medium'),

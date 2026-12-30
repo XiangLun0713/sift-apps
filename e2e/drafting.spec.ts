@@ -20,7 +20,10 @@ async function ownComment(sift: Sift) {
   await sift.press('Escape');
 }
 const says = (sift: Sift, step: string) =>
-  sift.page.evaluate((s) => window.__fake.fire('drafting', { name: 'acme/web#13', step: s }), step);
+  sift.page.evaluate((s) => {
+    const last = window.__fake.calls.findLast((c) => ['draft_review', 'recheck'].includes(c.command))!;
+    window.__fake.fire('drafting', { run: last.args.run, name: 'acme/web#13', step: s });
+  }, step);
 const review = (sift: Sift) => sift.brief.locator('.review');
 const places = (sift: Sift) => sift.brief.locator('.reads > .place');
 const rows = (sift: Sift) => sift.brief.locator('.reads > button');
@@ -145,9 +148,14 @@ test('a draft says how long it takes, and Stop ends it and lets nothing of it in
   await expect(review(sift)).toHaveCount(0);
   await expect(places(sift)).toHaveCount(0);
   await expect(sift.toast).toContainText('Stopped. No comment was drafted');
-  expect((await sift.calls('stop_draft')).map((a) => (a.pr as { number: number }).number)).toEqual([13]);
+  const [first] = await sift.calls('draft_review');
+  expect((await sift.calls('stop_draft')).map((a) => a.run)).toEqual([first!.run]);
   // One that you start again is not ended by what comes from the first.
   await sift.press('d');
+  await page.evaluate((run) => {
+    window.__fake.fire('drafting', { run, name: 'acme/web#13', step: 'Reading the code' });
+  }, first!.run);
+  await expect(review(sift).getByRole('status')).toHaveText('Starting');
   await page.clock.runFor(50_000);
   await expect(review(sift).locator('.coming')).toBeVisible();
   await page.clock.runFor(12_000);
@@ -182,4 +190,15 @@ test('stopping the second look leaves your draft as it was', async ({ sift, page
   await page.clock.runFor(61_000);
   await expect(rows(sift).filter({ hasText: /this never expires|shorter name/ })).toHaveCount(2);
   await expect(sift.actions.getByRole('button', { name: 'Check it again' })).toBeEnabled();
+});
+
+test('a draft can still be stopped once you approved without it', async ({ sift }) => {
+  await open(sift);
+  await sift.press('d');
+  await sift.look();
+  await sift.hold('a', 3_000);
+  await expect(sift.toast).toContainText('Approving web #13');
+  await sift.press('ArrowUp');
+  await expect(sift.brief.locator('h1')).toContainText('Change sign-in');
+  await expect(review(sift).getByRole('button', { name: 'Stop' })).toBeVisible();
 });

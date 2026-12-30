@@ -9,6 +9,7 @@ use serde_json::Value;
 use std::{
     fs,
     io::{Read, Write},
+    os::unix::process::CommandExt,
     path::{Path, PathBuf},
     process::{Command, Stdio},
     sync::{
@@ -30,6 +31,8 @@ pub fn run(command: &mut Command, text: &str, name: &str) -> Result<Vec<u8>, Str
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())
         .stderr(Stdio::null())
+        // A group of its own, so what the program starts can be ended with it.
+        .process_group(0)
         .spawn()
         .map_err(|e| e.to_string())?;
     let (mut stdin, mut stdout) = (child.stdin.take().unwrap(), child.stdout.take().unwrap());
@@ -41,7 +44,8 @@ pub fn run(command: &mut Command, text: &str, name: &str) -> Result<Vec<u8>, Str
             Err(_) => Some(late),
         };
         if cut.is_some() {
-            let _ = child.kill();
+            // SAFETY: only a signal. The child is not waited for yet, so its number belongs to nobody else.
+            unsafe { libc::killpg(child.id() as libc::pid_t, libc::SIGKILL) };
         }
         let _ = child.wait();
         cut

@@ -36,6 +36,16 @@ fn tone_file(app: &AppHandle) -> Result<std::path::PathBuf, String> {
 /// Runs one step of drafting with everything it needs, and tells the interface how far it is.
 fn at_desk<T>(
     app: &AppHandle,
+    run: &str,
+    pr: &Value,
+    work: impl FnOnce(&draft::Desk, &str, &dyn Fn(&str)) -> Result<T, String>,
+) -> Result<T, String> {
+    // Around everything, because finding the files can already take a while.
+    halt::can_stop(run, || at_desk_now(app, run, pr, work))
+}
+fn at_desk_now<T>(
+    app: &AppHandle,
+    run: &str,
     pr: &Value,
     work: impl FnOnce(&draft::Desk, &str, &dyn Fn(&str)) -> Result<T, String>,
 ) -> Result<T, String> {
@@ -54,13 +64,13 @@ fn at_desk<T>(
     };
     let name = claude::name(pr);
     let tell = |step: &str| {
-        // The next draft of this PR may be under way already, and the steps go by its name.
-        if !halt::is_stopped() {
-            let _ = app.emit("drafting", json!({ "name": name, "step": step }));
-        }
+        let _ = app.emit(
+            "drafting",
+            json!({ "run": run, "name": name, "step": step }),
+        );
     };
     let started = Instant::now();
-    let done = halt::can_stop(&name, || work(&desk, &files, &tell));
+    let done = halt::check().and_then(|()| work(&desk, &files, &tell));
     let how = done.as_ref().map(|_| "done").map_err(String::clone);
     log(
         app,
@@ -73,24 +83,29 @@ fn at_desk<T>(
 }
 
 #[tauri::command(async)]
-fn draft_review(app: AppHandle, pr: Value) -> Result<Value, String> {
-    at_desk(&app, &pr, |desk, files, tell| {
+fn draft_review(app: AppHandle, pr: Value, run: String) -> Result<Value, String> {
+    at_desk(&app, &run, &pr, |desk, files, tell| {
         draft::draft(desk, &pr, files, tell).map(|(d, _)| d)
     })
 }
 
 #[tauri::command(async)]
-fn recheck(app: AppHandle, pr: Value, comments: Vec<draft::Comment>) -> Result<Value, String> {
-    at_desk(&app, &pr, |desk, files, tell| {
+fn recheck(
+    app: AppHandle,
+    pr: Value,
+    run: String,
+    comments: Vec<draft::Comment>,
+) -> Result<Value, String> {
+    at_desk(&app, &run, &pr, |desk, files, tell| {
         draft::again(desk, &pr, files, &comments, tell)
     })
 }
 
 /// Stops a draft, or the second look at one. The interface has let go of it already.
 #[tauri::command(async)]
-fn stop_draft(app: AppHandle, pr: Value) -> Result<(), String> {
+fn stop_draft(app: AppHandle, pr: Value, run: String) -> Result<(), String> {
     ours(&app, &PrRef::of(&pr))?;
-    halt::stop(&claude::name(&pr));
+    halt::stop(&run);
     Ok(())
 }
 

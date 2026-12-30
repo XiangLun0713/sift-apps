@@ -1,7 +1,7 @@
 //! A review drafted by Claude: find, check against the code, then word it. Only when you ask for it.
 
 use crate::{
-    ai::{self, Place, Work},
+    ai::{self, Place, Work, halt},
     claude,
     code::Trees,
     github,
@@ -220,6 +220,7 @@ pub fn draft(
     }
     step("Getting the code");
     let (question, unread) = material(pr, &list_of_files, &github::talk(pr)?);
+    halt::check()?;
     let (kept, dropped, usd) = (desk.trees).with(desk.root, pr, |code| {
         look(desk, &key, &question, code, &step)
     })?;

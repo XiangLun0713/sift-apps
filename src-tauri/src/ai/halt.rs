@@ -1,4 +1,4 @@
-//! Stopping work that you asked an AI for. The program that answers is stopped too, so nothing goes on unseen.
+//! Stopping work that you asked an AI for. The program that answers is stopped too, with all it started.
 
 use std::{
     cell::RefCell,
@@ -39,44 +39,45 @@ thread_local! {
 }
 
 /// Threads are used again, so what one was doing is forgotten also after an early way out.
-struct Doing<'a>(&'a str, Halt);
+struct Doing<'a>(&'a str);
 impl Drop for Doing<'_> {
     fn drop(&mut self) {
         HERE.set(None);
-        let mut all = all();
-        // After a stop, a newer one can stand under the same name.
-        if all
-            .get(self.0)
-            .is_some_and(|h| Arc::ptr_eq(&h.0, &self.1.0))
-        {
-            all.remove(self.0);
-        }
+        all().remove(self.0);
     }
 }
 
-/// Does work that `stop` can end by this name. All of it has to stay on this thread.
-pub fn can_stop<T>(name: &str, work: impl FnOnce() -> T) -> T {
-    let halt = Halt::default();
-    all().insert(name.into(), halt.clone());
-    HERE.set(Some(halt.clone()));
-    let _doing = Doing(name, halt);
+/// Does work that `stop` can end. `run` names this one time, not the PR, so a stop can never end the next one. All of
+/// the work has to stay on this thread.
+pub fn can_stop<T>(run: &str, work: impl FnOnce() -> T) -> T {
+    let halt = all().entry(run.into()).or_default().clone();
+    HERE.set(Some(halt));
+    let _doing = Doing(run);
     work()
 }
 
-/// Ends the program that runs for this work, and lets it start no other.
-pub fn stop(name: &str) {
-    let halt = all().get(name).cloned();
-    if let Some(halt) = halt {
-        let mut state = halt.state();
-        state.stopped = true;
-        if let Some(wait) = state.wait.take() {
-            let _ = wait.send(End::Stopped);
-        }
+/// Ends the program that runs for this work, and lets it start no other. It can come before the work has begun, so it is
+/// kept until then. One that comes after the end stays, which is a few bytes.
+pub fn stop(run: &str) {
+    let halt = all().entry(run.into()).or_default().clone();
+    let mut state = halt.state();
+    state.stopped = true;
+    if let Some(wait) = state.wait.take() {
+        let _ = wait.send(End::Stopped);
     }
 }
 
 pub fn is_stopped() -> bool {
     HERE.with_borrow(|h| h.as_ref().is_some_and(|h| h.state().stopped))
+}
+
+/// For the parts that no program answers, such as getting the code, which run to their own end.
+pub fn check() -> Result<(), String> {
+    if is_stopped() {
+        Err(STOPPED.into())
+    } else {
+        Ok(())
+    }
 }
 
 /// Call it before a program starts. An error means that it may not.
@@ -101,35 +102,34 @@ mod tests {
         time::{Duration, Instant},
     };
 
+    /// As a service that is a script and starts the real program.
     fn sleeps() -> Result<Vec<u8>, String> {
-        run(Command::new("sleep").arg("20"), "", "Claude")
+        run(
+            Command::new("sh").args(["-c", "sleep 20; true"]),
+            "",
+            "Claude",
+        )
     }
 
     #[test]
     fn a_stop_ends_the_program_and_starts_no_other() {
         let began = Instant::now();
-        let work = thread::spawn(|| can_stop("acme/web#1", || (sleeps(), is_stopped(), sleeps())));
+        let work = thread::spawn(|| can_stop("run 1", || (sleeps(), is_stopped(), sleeps())));
         thread::sleep(Duration::from_millis(200));
-        stop("acme/web#2");
+        stop("run 2");
         assert!(!work.is_finished());
-        stop("acme/web#1");
+        stop("run 1");
         let stopped = Err(STOPPED.to_string());
         assert_eq!(work.join().unwrap(), (stopped.clone(), true, stopped));
         assert!(began.elapsed() < Duration::from_secs(10));
     }
 
     #[test]
-    fn a_stop_is_for_this_time_only() {
-        can_stop("acme/web#3", || stop("acme/web#3"));
+    fn a_stop_that_comes_first_counts_and_only_for_its_own_run() {
+        stop("run 3");
+        assert_eq!(can_stop("run 3", check), Err(STOPPED.into()));
+        assert_eq!(can_stop("run 4", check), Ok(()));
         assert!(!is_stopped());
-        assert!(can_stop("acme/web#3", || !is_stopped()));
-        // The one that was stopped can end after the next one began.
-        let old = can_stop("acme/web#4", || HERE.with_borrow(Clone::clone).unwrap());
-        can_stop("acme/web#4", || {
-            all().insert("acme/web#4".into(), Halt::default());
-            drop(Doing("acme/web#4", old));
-            assert!(all().contains_key("acme/web#4"));
-        });
-        all().remove("acme/web#4");
+        assert!(!all().contains_key("run 3"));
     }
 }

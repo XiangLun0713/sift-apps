@@ -36,7 +36,7 @@ export function Waits({ says, shape = 'text', rows = 3, far }: Props) {
       <p className="mid">
         <output>
           {says}
-          {long && !far && '. Still on its way, and you can go on meanwhile'}
+          {long && !far && '. Still on its way'}
         </output>
         {far && (
           <span className="dim" aria-hidden="true">
