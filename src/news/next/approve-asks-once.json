@@ -1,0 +1,5 @@
+{
+  "kind": "better",
+  "what": "Approving with a comment asks only once. The sheet shows what you have not seen and which questions are open.",
+  "key": "confirm"
+}

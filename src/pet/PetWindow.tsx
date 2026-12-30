@@ -10,7 +10,7 @@ const COLUMNS = { list: 'list', brief: 'mid', code: 'code' } as const;
 type Docked = keyof typeof COLUMNS;
 const DOCKED = Object.keys(COLUMNS) as Docked[];
 /** A lower column would have no room left for its own things. */
-const LOWEST = 420;
+const LOWEST = 430;
 /** What a column keeps for its own things, however high the room of the pet is. */
 const KEPT = LOWEST - ROOM;
 /** What the rows of the list keep, also when its head has more lines than usual. */

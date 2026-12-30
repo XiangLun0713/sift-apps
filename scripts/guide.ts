@@ -29,6 +29,15 @@ const NAMED: Record<string, string> = {
 /** Features that nobody needs a card for, and why. */
 const WITHOUT: Record<string, string> = {};
 
+/** What comes first in its group, in the order you meet it. The others follow by name, each after the cards it needs. */
+export const FIRST = [
+  ...['sign-in', 'repositories', 'getting-started', 'claude', 'review-a-pr', 'home', 'search', 'help', 'practice'],
+  ...['approve', 'comment', 'questions', 'undo', 'the-end', 'draft-a-review'],
+  ...['your-prs', 'open-a-pr', 'asked-and-given', 'merge', 'after-the-merge'],
+  ...['everything', 'looks', 'text-size', 'keyboard', 'panels'],
+  ...['links', 'chrome'],
+];
+
 const FIELDS = ['id', 'title', 'group', 'place', 'keys', 'needs', 'words'];
 const words = (text: string) => text.split(/\s+/).filter(Boolean).length;
 const isNames = (x: unknown): x is string[] => Array.isArray(x) && x.every((n) => typeof n === 'string');
@@ -133,13 +142,27 @@ export function read(
     : { card: { ...(fields as Omit<Card, 'when' | 'steps'>), when, steps }, faults: [] };
 }
 
+const rank = ({ id }: Card) => (FIRST.includes(id) ? FIRST.indexOf(id) : FIRST.length);
+function inOrder(all: Card[]): Card[] {
+  const next = all.toSorted(
+    (a, b) => GROUPS.indexOf(a.group) - GROUPS.indexOf(b.group) || rank(a) - rank(b) || (a.id < b.id ? -1 : 1),
+  );
+  const [begun, out] = [new Set<Card>(), [] as Card[]];
+  const put = (c: Card) => {
+    if (begun.has(c)) return;
+    begun.add(c);
+    for (const n of next) if (n.group === c.group && c.needs.includes(n.id)) put(n);
+    out.push(c);
+  };
+  for (const c of next) put(c);
+  return out;
+}
+
 /** The cards in the order of their groups, and all that is wrong. */
 export function cards(files: Source[], without = WITHOUT, named = NAMED): { all: Card[]; wrong: string[] } {
   const { features, ...code } = known(files);
   const found = files.filter((f) => CARD.test(f.path)).map((f) => ({ path: f.path, ...read(f, code) }));
-  const all = found
-    .flatMap(({ card }) => card ?? [])
-    .sort((a, b) => GROUPS.indexOf(a.group) - GROUPS.indexOf(b.group) || (a.id < b.id ? -1 : 1));
+  const all = inOrder(found.flatMap(({ card }) => card ?? []));
   // A card with a fault still counts here, so that one mistake is not told twice.
   const names = found.map((f) => CARD.exec(f.path)![1]!);
   const needs = new Map(all.map((c) => [c.id, c.needs]));

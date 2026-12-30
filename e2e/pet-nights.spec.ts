@@ -13,6 +13,8 @@ async function sleepFrom(sift: Sift, time: string) {
   await sift.page.clock.setSystemTime(new Date(time));
   await sift.open();
   await expect(room(sift)).toBeVisible();
+  // Until a PR is open there is nothing to leave.
+  await expect(sift.brief.locator('h1')).toBeVisible();
   // Beside a PR that waits for you it keeps still, and only counts what is new.
   await sift.press('Escape');
   for (let i = 0; i < 100 && (await does(sift)) !== 'sleep'; i++) await sift.page.clock.runFor(200);

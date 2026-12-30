@@ -6,7 +6,7 @@ import { type Config, rulesOf } from '../config';
 import { ACTIVE, type Item, toItems } from '../groups';
 import type { Scripts } from '../judgement/useScripts';
 import { owned } from '../links/owned';
-import { fileKey, keyOf, link, prOf, type RawPr } from '../model';
+import { type ChangedFile, fileKey, keyOf, link, prOf, type RawPr } from '../model';
 import type { RawBrief } from '../reading';
 import { outOfFastLane } from '../reading-aids/guard';
 import type { Guards } from '../reading-aids/useGuards';
@@ -68,7 +68,8 @@ export function useQueue(config: Config, { say }: Notices, { hits }: Guards, { a
   const me = queue?.queue?.me ?? '';
   const { files, pasts } = useFiles(wanted, me, say);
   const build = useCallback(
-    (raws: RawPr[]) =>
+    /** `more` are files that are known elsewhere, by the version of their PR. */
+    (raws: RawPr[], more: Record<string, ChangedFile[]> = {}) =>
       link(
         raws.map((r) => {
           const { nodes } = r.reviewThreads;
@@ -76,7 +77,7 @@ export function useQueue(config: Config, { say }: Notices, { hits }: Guards, { a
           return prOf(
             nodes.some((t, i) => t !== seen[i]) ? { ...r, reviewThreads: { nodes: seen } } : r,
             me,
-            files[fileKey(r)] ?? null,
+            files[fileKey(r)] ?? more[fileKey(r)] ?? null,
             rules,
             queue?.briefs[keyOf(r)] ?? guestBrief[fileKey(r)] ?? null,
             queue?.checks[keyOf(r)] ?? null,

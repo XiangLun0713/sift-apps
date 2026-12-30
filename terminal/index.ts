@@ -172,6 +172,31 @@ async function move() {
   else if (tab) tab.ended();
 }
 
+/**
+ * A line that Sift was asked to put there. It is only typed: you press ⏎. It goes only to a shell that nobody typed in
+ * yet, because any other can stand in another folder, run a program or have half a command in it.
+ */
+async function put({ n, own, text }: { n: number; own: boolean; text: string }) {
+  const line = clean(text).replaceAll('\n', ' ');
+  const place = own ? here?.own : here?.yours;
+  const holds = () => shows && here?.n === n;
+  if (!holds() || !place || isAsking()) return;
+  if (front !== here!.repo) bring(here!.repo);
+  const tab = tabOf(front);
+  if (tab?.starting) return;
+  if (!tab?.live) return start(own, line);
+  if (!tab.used && tab.started!.folder === place.folder) {
+    tab.type(line);
+    return tab.term.focus();
+  }
+  const question = `You use this shell already. Start a new one in ${place.folder} for this line?`;
+  if (!(await ask(question, line, 'Start', holds))) return;
+  if (!(await end(tab, holds))) return;
+  // You can go to another PR while the shell ends.
+  if (holds()) await start(own, line);
+  else tab.ended();
+}
+
 function key(e: KeyboardEvent) {
   const act = actOf(e, shows);
   if (act === 'pass') {
@@ -236,6 +261,7 @@ new ResizeObserver(() => {
 
 void shell.hear((news) => {
   if (news.kind === 'ended') return tabs.find((t) => t.live && t.started?.id === news.id)?.ended();
+  if (news.kind === 'type') return void put(news);
   const came = news.shows && !shows;
   const other = news.here?.repo !== here?.repo;
   ({ shows, look, here } = news);

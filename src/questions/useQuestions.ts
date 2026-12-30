@@ -150,6 +150,8 @@ export function useQuestions(
     fine[id] ?? [],
   );
   return {
+    /** The version of the PR that they are about. */
+    of: id,
     all,
     stops,
     /** What is stored for this PR has been looked up. Until then the first place to go to can still change. */

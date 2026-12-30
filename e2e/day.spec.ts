@@ -29,6 +29,7 @@ test('sorted by who it unblocks, a PR that yours sits on comes first, and the ke
   await expect(sift.brief.locator('h1')).not.toHaveText('Tidy the docs');
   // After the last PR, Sift goes on with what is still open at the top.
   await row(sift, 'Same number elsewhere').click();
+  await sift.look();
   await sift.hold('a', 750);
   await expect(sift.brief.locator('h1')).toHaveText('Tidy the docs');
   await first.locator('.grp').click();
@@ -46,6 +47,7 @@ test('ten minutes hold what fits, stay the same set while you work, and go away 
   await expect(head(sift)).toContainText('3to review, 7 min');
   await expect(row(sift, 'Add a long table')).toHaveCount(0);
   await sift.pick('Tidy the docs');
+  await sift.look();
   await sift.press('a');
   await expect(sift.brief.locator('h1')).toHaveText('Change sign-in');
   await expect(head(sift)).toContainText('2to review, 6 min');

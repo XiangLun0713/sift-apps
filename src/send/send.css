@@ -84,6 +84,13 @@
 .send label .mid {
   font-size: var(--type-note-size);
 }
+.send .before {
+  flex: none;
+  margin-top: var(--space-3);
+}
+.send .before p {
+  margin: 0;
+}
 .send .go {
   flex: none;
 }

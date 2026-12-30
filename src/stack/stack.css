@@ -36,6 +36,9 @@
   overflow: hidden;
   text-overflow: ellipsis;
 }
+.code[data-only] > .layer {
+  padding-left: calc(var(--space-8) * 2);
+}
 .layer:hover {
   background: var(--hover);
   color: var(--ink);
@@ -43,4 +46,142 @@
 .layer b {
   font-weight: 600;
   color: var(--ink);
+}
+.whole {
+  display: flex;
+}
+.whole > :last-child {
+  flex: 1;
+  min-width: 0;
+}
+.tower {
+  position: sticky;
+  top: 2.9rem;
+  flex: none;
+  align-self: flex-start;
+  display: grid;
+  gap: var(--space-half);
+  width: 6.4rem;
+  max-height: calc(100vh - 8rem);
+  padding: var(--space-2) var(--space-1);
+  overflow: auto;
+  font-size: var(--type-note-size);
+}
+.tower button {
+  display: grid;
+  gap: var(--space-half);
+  padding: var(--space-2);
+  border-radius: var(--radius-medium);
+  color: var(--mid);
+  text-align: left;
+}
+.tower button.low {
+  padding-block: var(--space-half);
+}
+.tower button:hover,
+.tower [aria-current='true'] {
+  background: var(--sel);
+  --dim: var(--mid);
+}
+.tower b {
+  font-weight: 600;
+  color: var(--ink);
+}
+.towerwho {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.towerdots {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-half);
+  align-items: center;
+}
+.towerdots i {
+  width: 0.5rem;
+  height: 0.5rem;
+  border-radius: 50%;
+  background: var(--ink);
+}
+.towerdots i.seam {
+  border-radius: 0;
+}
+.towerdots i.out {
+  background: none;
+  box-shadow: inset 0 0 0 1px var(--mid);
+}
+.towerdots em {
+  font-style: normal;
+}
+.over {
+  display: block;
+  width: 100%;
+  padding: var(--space-1) 0;
+  border-block: 1px dashed var(--line);
+  text-align: left;
+  color: var(--mid);
+}
+button.over {
+  padding: var(--space-1) var(--space-4);
+  font: var(--type-note-size) / 1.5 var(--sans);
+}
+button.over:hover {
+  background: var(--hover);
+  color: var(--ink);
+}
+.over.at {
+  box-shadow: inset 0 0 0 1.5px var(--ink);
+}
+.over > p {
+  padding: 0 var(--space-4);
+  font: var(--type-note-size) / 1.5 var(--sans);
+}
+.over > div {
+  display: flex;
+}
+.over > div > button {
+  flex: none;
+  width: 4em;
+  padding-right: var(--space-2);
+  text-align: right;
+  color: var(--mid);
+}
+.over > div > button:enabled:hover {
+  background: var(--ink);
+  color: var(--win);
+}
+.over > div > span {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  text-decoration: line-through;
+  text-decoration-color: var(--dim);
+}
+.goes > .mid {
+  display: block;
+  padding: var(--space-2) var(--space-4) 0;
+  font: var(--type-note-size) / 1.5 var(--sans);
+}
+.goes > .pin {
+  margin-inline: var(--space-4);
+}
+.undone {
+  padding: var(--space-3) var(--space-4);
+}
+.tie {
+  display: flex;
+  gap: var(--space-2);
+  margin-top: var(--space-3);
+}
+#act .says {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+@container (max-width: 40rem) {
+  .tower {
+    width: 3.6rem;
+  }
+  :is(.towerwho, .towersays) {
+    display: none;
+  }
 }

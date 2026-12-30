@@ -176,6 +176,7 @@ test('a half-written comment stays, and a held key approves nothing across a swi
 
   await page.locator('#toast button').focus();
   await page.evaluate(() => (document.activeElement as HTMLElement).blur());
+  await sift.look();
   await page.keyboard.down('a');
   await page.clock.runFor(900);
   await expect(sift.actions.locator('.filling')).toHaveCount(1);

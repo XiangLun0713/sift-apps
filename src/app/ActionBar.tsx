@@ -6,6 +6,7 @@ import type { Pr } from '../model';
 import type { Arranged } from '../panels/arrange';
 import { goes } from '../send/words';
 import { nameOf, reviewedNow } from '../service/said';
+import { isSame } from '../shell/hold';
 import { HoldButton } from '../shell/HoldButton';
 import type { Features } from './useFeatures';
 import type { Sift } from './useSift';
@@ -31,7 +32,7 @@ export function ActionBar({ sift, features, start }: Props) {
   if (sift.home.on || sift.reading.only) return null;
   return (
     <div id="act" style={style}>
-      {pr && queue.doneNow[pr.key] && <span className="mid">{queue.doneNow[pr.key]}.</span>}
+      {pr && queue.doneNow[pr.key] && <Decided sift={sift} pr={pr} />}
       {pr && own.acted[pr.key] && <span className="mid">{own.acted[pr.key]}.</span>}
       {pr && own.acts && <OwnActions sift={sift} pr={pr} />}
       {own.canReopen && (
@@ -89,6 +90,27 @@ export function ActionBar({ sift, features, start }: Props) {
   );
 }
 
+/** What you decided stays down as long as it can be taken back. Then it is a word, because nobody can press it any more. */
+function Decided({ sift: { queue, notices }, pr }: { sift: Sift; pr: Pr }) {
+  const said = queue.doneNow[pr.key];
+  const at = notices.outbox.down[pr.key];
+  if (!at) return <span className="mid">{said}.</span>;
+  return (
+    <>
+      <button
+        type="button"
+        className="btn down"
+        aria-pressed="true"
+        // The second half of a double click is not a wish to take it back.
+        onClick={() => !isSame(at, Date.now()) && notices.outbox.lift(pr.key)}
+      >
+        {said}
+      </button>
+      <span className="mid">Not sent yet. Press again to take it back.</span>
+    </>
+  );
+}
+
 /** The dark button is always the next step. Merging stands beside it, because GitHub can also merge once the rest is done. */
 function OwnActions({ sift: { own, calm, next, pane }, pr }: { sift: Sift; pr: Pr }) {
   const { does, name } = next.step ?? {};
@@ -135,9 +157,7 @@ function Decide({ sift }: { sift: Sift }) {
           Show the code to approve
         </button>
       ) : (
-        <HoldButton sift={sift}>
-          Approve <Key id="approve" />
-        </HoldButton>
+        <HoldButton sift={sift} />
       )}
       {(claude.ai || drafting.now) && calm.has('draft') && (
         <button

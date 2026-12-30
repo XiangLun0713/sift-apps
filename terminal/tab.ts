@@ -32,6 +32,8 @@ export class Tab {
   starting = false;
   /** Whether you may type. */
   live = false;
+  /** Whether anything was typed in it. Then it can stand in another folder, or have half a command in it. */
+  used = false;
   /** Until it has written something. A letter that is there before the prompt is written twice. */
   private quiet = false;
   private began: string | null = null;
@@ -67,6 +69,7 @@ export class Tab {
 
   /** What you typed or pasted. Before the shell is there it waits, so that no first letter is lost. */
   type(text: string) {
+    this.used = true;
     if (this.starting || (this.live && this.quiet)) this.early += text;
     else if (this.live) {
       this.send(text);
@@ -81,6 +84,7 @@ export class Tab {
     if (this.starting || this.live) return;
     this.starting = true;
     this.quiet = true;
+    this.used = false;
     this.changed();
     try {
       let id = -1;

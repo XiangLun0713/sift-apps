@@ -25,6 +25,7 @@ test('a changed key works at once, on the button, in the sheet and after a resta
   await sift.press('a');
   await sift.wait();
   expect(await sift.calls('review')).toEqual([]);
+  await sift.look();
   await sift.press('e');
   await sift.wait();
   await expect.poll(async () => (await sift.calls('review')).length).toBe(1);
@@ -39,6 +40,7 @@ test('a key set to approve needs the same hold, and never reaches a second PR', 
   await sift.press('j');
   await sift.press('Escape');
   await sift.pick('Change sign-in');
+  await sift.look();
   await sift.hold('j', 900);
   await expect(sift.toast).toContainText('Hold J to approve. The risk is high.');
   await page.keyboard.down('j');

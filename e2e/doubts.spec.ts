@@ -66,6 +66,45 @@ test('Y never means fine: pressed all the way, every warning is in your review',
   ]);
 });
 
+test('Z brings back what X let go, the last one first, with what you had told', async ({ sift }) => {
+  await sift.start(both);
+  await sift.pick('Change sign-in');
+  await expect(place(sift)).toHaveText('1 of 2 places');
+  await sift.press('x');
+  await sift.press('x');
+  await expect(place(sift)).toHaveText('Decide');
+  await sift.press('z');
+  await expect(title(sift)).toHaveText('Is three enough?');
+  await expect(now(sift).getByRole('button', { name: /^Let it go/ })).toBeVisible();
+  await sift.press('z');
+  await expect(title(sift)).toHaveText('Is it fine that tokens never expire?');
+  // Told, then let go: Z brings back the comment too.
+  await sift.press('y');
+  await sift.press('ArrowLeft');
+  await expect(title(sift)).toHaveText('Is it fine that tokens never expire?');
+  await sift.press('x');
+  await expect(review(sift)).toHaveCount(0);
+  await sift.press('z');
+  await expect(review(sift)).toContainText('1 to post');
+});
+
+test('your own words come back with Z too, also after the time to undo', async ({ sift, page }) => {
+  await sift.start(both);
+  await sift.pick('Change sign-in');
+  await expect(place(sift)).toHaveText('1 of 2 places');
+  await sift.press('c');
+  await sift.type('Please make it a day');
+  await sift.press('Escape');
+  await now(sift)
+    .getByRole('button', { name: /^Let it go/ })
+    .click();
+  await expect(boxes(page)).toHaveCount(0);
+  await sift.wait();
+  await expect(sift.toast).not.toContainText('Undo');
+  await sift.press('z');
+  await expect(boxes(page)).toHaveValue('Please make it a day');
+});
+
 test('X lets go of both at once, and the end says what you let go', async ({ sift }) => {
   await draft(sift);
   await sift.press('x');
@@ -121,7 +160,11 @@ test('what you type on a line never goes into a comment of Claude', async ({ sif
   await draft(sift);
   await sift.press('y');
   await expect(boxes(page)).toHaveValue('this never expires');
-  await line(page, 2);
+  // The code may still be on its way to the next place, and a press on a line that moves counts for none.
+  await expect(async () => {
+    await line(page, 2);
+    await expect(boxes(page)).toHaveCount(2, { timeout: 500 });
+  }).toPass();
   await sift.type('And log it');
   await sift.press('Escape');
   await expect(boxes(page)).toHaveCount(2);
@@ -250,6 +293,7 @@ test('a comment from before a push goes out once, and can be let go when its que
   await sift.press('x');
   await expect(sift.toast).toContainText('The author pushed');
   await sift.press('d');
+  await expect(sift.toast).toContainText('still stands');
   await expect(review(sift)).toContainText('1 to post, 1 to check');
   await sift.diff
     .getByRole('button', { name: /^Let it go/ })

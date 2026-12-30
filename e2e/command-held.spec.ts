@@ -90,3 +90,16 @@ for (const text of [10, 18])
       expect(key!).toBeGreaterThanOrEqual(name!);
     }
   });
+
+test('⌘ counts from the moment the window shows', async ({ sift, page }) => {
+  await page.addInitScript(() => {
+    const seen = new MutationObserver(() => {
+      if (!document.querySelector('#bar .lists')) return;
+      seen.disconnect();
+      dispatchEvent(new KeyboardEvent('keydown', { key: 'Meta', metaKey: true }));
+    });
+    seen.observe(document, { childList: true, subtree: true });
+  });
+  await sift.open();
+  await keyed(page, true);
+});
