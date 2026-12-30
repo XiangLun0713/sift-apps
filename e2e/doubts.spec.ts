@@ -88,6 +88,23 @@ test('Z brings back what X let go, the last one first, with what you had told', 
   await expect(review(sift)).toContainText('1 to post');
 });
 
+test('your own words come back with Z too, also after the time to undo', async ({ sift, page }) => {
+  await sift.start(both);
+  await sift.pick('Change sign-in');
+  await expect(place(sift)).toHaveText('1 of 2 places');
+  await sift.press('c');
+  await sift.type('Please make it a day');
+  await sift.press('Escape');
+  await now(sift)
+    .getByRole('button', { name: /^Let it go/ })
+    .click();
+  await expect(boxes(page)).toHaveCount(0);
+  await sift.wait();
+  await expect(sift.toast).not.toContainText('Undo');
+  await sift.press('z');
+  await expect(boxes(page)).toHaveValue('Please make it a day');
+});
+
 test('X lets go of both at once, and the end says what you let go', async ({ sift }) => {
   await draft(sift);
   await sift.press('x');

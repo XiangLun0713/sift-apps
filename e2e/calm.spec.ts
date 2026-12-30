@@ -112,6 +112,17 @@ test('with questions open Approve says so, and approving anyway asks once more',
   await expect.poll(() => sift.calls('review')).toHaveLength(1);
 });
 
+test('a comment takes away the offer to approve anyway, because its own sheet asks', async ({ sift }) => {
+  await sift.start(two);
+  await sift.pick('Change sign-in');
+  await approve(sift).click();
+  const anyway = sift.toast.getByRole('button', { name: 'Approve anyway' });
+  await expect(anyway).toBeVisible();
+  await sift.brief.getByRole('button', { name: /^Tell/ }).click();
+  await expect(sift.actions).toContainText('Finish review');
+  await expect(anyway).toHaveCount(0);
+});
+
 test('the end counts the lines that were on your screen, and Space goes to the next one that was not', async ({
   sift,
 }) => {

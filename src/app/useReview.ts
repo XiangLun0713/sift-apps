@@ -1,4 +1,4 @@
-import { useMemo, useRef } from 'react';
+import { useMemo } from 'react';
 import { api, type Mark, refOf } from '../api';
 import type { Config } from '../config';
 import type { Spot } from '../diff/File';
@@ -154,19 +154,15 @@ export function useReview(
     send(pr, d, what, answers, again);
     advance(pr.key);
   };
-  const approve = () => {
+  /** `again` asks once more after it failed. It says false when you are somewhere else by then. */
+  const approve = (again: () => boolean) => {
     if (!pr || !writes || draft) return;
-    const of = fileKey(pr.raw);
     post({ verdict: 'APPROVE', notes: [] }, 'Approved', () => {
-      const now = latest.current;
-      // Only what you approved: the same PR, with the same code, still in front of you.
-      if (now.of === of && now.free) return now.approve();
+      if (again()) return;
       select(pr.key);
       say('Look at it once more, and then approve.');
     });
   };
-  const latest = useRef({ of: '', free: false, approve });
-  latest.current = { of: pr ? fileKey(pr.raw) : '', free: writes && !draft, approve };
   const postDraft = () => {
     if (stale) return oldCode();
     if (!canPost) return say(canSend ? 'First choose a verdict.' : 'Nothing to post yet. Write your comment first.');

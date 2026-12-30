@@ -255,6 +255,33 @@ test('with the critical code first, a high risk opens what is closed before it c
   await expect.poll(() => sent(sift)).toEqual([13]);
 });
 
+test('a draft that approves is held up once while the code is still on its way', async ({ sift }) => {
+  await sift.start((w) => {
+    w.fails.files = 'GitHub is slow';
+  });
+  await sift.pick('Change sign-in');
+  await sift.press('c');
+  await sift.type('fine by me');
+  await sift.press('Meta+Enter');
+  await sift.press('a');
+  await sift.press('Meta+Enter');
+  await expect(sift.toast).toContainText('It is still on its way.');
+  expect(await sent(sift)).toEqual([]);
+});
+
+test('lines behind a sheet do not count', async ({ sift, page }) => {
+  await sift.start();
+  await page.clock.pauseAt(new Date('2026-01-07T10:00:00Z'));
+  await sift.pick('Tidy the docs');
+  await expect(sift.diff.locator('.l2').first()).toBeVisible();
+  await sift.press('?');
+  await expect(sift.dialog('Help')).toBeVisible();
+  await page.clock.runFor(5_000);
+  await sift.press('Escape');
+  await expect(sift.dialog('Help')).toHaveCount(0);
+  await expect(approve(sift)).toHaveText(/unread$/);
+});
+
 test('from the sheet that sends, the first press brings the code to the front', async ({ sift }) => {
   await sift.open((w) => holds(w, 13, long()));
   await sift.pick('Change sign-in');

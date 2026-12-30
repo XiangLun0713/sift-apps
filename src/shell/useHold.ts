@@ -51,6 +51,8 @@ export function useHold(
   /** The words beside the offer to approve anyway, and what it does. */
   const offered = useRef('');
   const asks = useRef<(always: boolean) => void>(undefined);
+  /** Asks for an approval that failed, as any press does. False when something else is in front of you by now. */
+  const tryAgain = useRef<(of: string) => boolean>(undefined);
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
   /** The key that is down. Empty for the mouse. */
   const by = useRef('');
@@ -61,8 +63,10 @@ export function useHold(
   /** What went out last, and when. */
   const sent = useRef({ pr: '', at: 0 });
   const send = () => {
+    const of = pr ? fileKey(pr.raw) : '';
     if (ready && pr) sent.current = { pr: pr.key, at: Date.now() };
-    (draft ? postDraft : approve)();
+    if (draft) postDraft();
+    else approve(() => tryAgain.current?.(of) ?? false);
   };
   /** The rest of a double press: it was meant for the PR before, which has just made room for this one. */
   const second = () => ready && !!pr && isSecond(sent.current, pr.key, Date.now());
@@ -223,8 +227,8 @@ export function useHold(
       removeEventListener('blur', stop);
     };
   }, [stop, tap]);
-  // An offer to approve is about the PR and the code where it was made.
-  const here = pr ? fileKey(pr.raw) : '';
+  // An offer to approve is about the PR and the code where it was made. A draft has its own sheet.
+  const here = `${pr ? fileKey(pr.raw) : ''} ${!draft}`;
   const withdraw = useCallback(() => takeBack(offered.current), [takeBack]);
   // eslint-disable-next-line react-hooks/exhaustive-effect-dependencies -- it goes because this changed
   useEffect(() => withdraw, [here, withdraw]);
@@ -249,7 +253,7 @@ export function useHold(
     if (stopped()) return setPanel(null);
     pressed.current = now();
     const { unread } = pressed.current ?? NONE;
-    if (looked.current !== version && (unopened || (unread && pr && looksFirst(pr.risk)))) {
+    if (looked.current !== version && (unopened || noCode || (unread && pr && looksFirst(pr.risk)))) {
       setPanel(null);
       if (!unopened) show();
       return explain();
@@ -268,6 +272,11 @@ export function useHold(
     else send();
   }
   asks.current = ask;
+  tryAgain.current = (of) => {
+    if (!pr || of !== fileKey(pr.raw) || !writes || draft) return false;
+    ask();
+    return true;
+  };
   return {
     on: !!held,
     ms: held?.ms ?? ms,

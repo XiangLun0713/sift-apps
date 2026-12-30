@@ -136,6 +136,8 @@ export function useAnswers(
     if (drafted) edit(drafted.id, { keep: false, ...withQuestion(asked) });
     if (asked) setFine(asked.name, true);
     goOn(d, false);
+    if (d.answer !== 'gone')
+      gone.current.push({ of, id: d.id, note: note === drafted ? undefined : note, keep: drafted?.keep });
     if (mine && mine !== drafted)
       outbox.queue({
         label: 'Letting your comment go',
@@ -146,8 +148,6 @@ export function useAnswers(
           if (asked) setFine(asked.name, false);
         },
       });
-    else if (d.answer !== 'gone')
-      gone.current.push({ of, id: d.id, note: note === drafted ? undefined : note, keep: drafted?.keep });
   };
   /** The last one here that you let go and that still is. */
   const lastGone = () => gone.current.findLast((g) => g.of === of && find(g.id)?.answer === 'gone');
@@ -162,6 +162,7 @@ export function useAnswers(
     if (d.asked) setFine(d.asked.name, false);
     if (was.note) putBack(was.note);
     goPlace(d.id);
+    say('Here is what you let go last. You can answer it again.');
   };
   /** Does this where you are. Anywhere else it only goes to the first open doubt, so nothing is answered unseen. */
   const here = (answer: (id: string) => void) => () => {

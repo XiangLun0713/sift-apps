@@ -80,8 +80,8 @@ export function useSeen(pr: Pr, pane: RefObject<HTMLElement | null>, off: boolea
     let done = '';
     const t = setInterval(() => {
       const d = pane.current;
-      // A layout can hide the code, and then nothing of it is on screen.
-      if (!d?.checkVisibility({ visibilityProperty: true })) {
+      // A layout can hide the code, or a sheet can lie over it, and then nobody reads it.
+      if (!d?.checkVisibility({ visibilityProperty: true }) || document.querySelector('dialog[open]')) {
         stays.since.clear();
         done = '';
         return;
