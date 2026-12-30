@@ -49,3 +49,9 @@ export function lightAt(now: Date, zone = Intl.DateTimeFormat().resolvedOptions(
   if (since >= long) return { night: true, along: (since - long) / (DAY - long), low: false };
   return { night: false, along: since / long, low: Math.min(since, long - since) < LOW };
 }
+
+/** Dark, and not in working hours: in a northern winter the sun sets in the middle of the afternoon. */
+export function isBedtime(now: Date, zone?: string) {
+  const hour = now.getHours();
+  return (hour >= 19 || hour < 7) && lightAt(now, zone).night;
+}
