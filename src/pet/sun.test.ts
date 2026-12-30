@@ -1,5 +1,5 @@
-import { expect, test } from 'bun:test';
-import { cityOf, lightAt } from './sun';
+import { afterEach, expect, test } from 'bun:test';
+import { cityOf, isBedtime, lightAt } from './sun';
 
 const KL = 'Asia/Kuala_Lumpur';
 const at = (time: string, zone: string) => lightAt(new Date(time), zone);
@@ -53,4 +53,23 @@ test('every time zone that has a city is known, also by the older names that Web
   expect(cityOf('Asia/Calcutta')).toEqual(cityOf('Asia/Kolkata'));
   expect(cityOf('America/Argentina/Buenos_Aires')).toEqual([-35, -58]);
   expect(cityOf('constructor/x')).toBeNull();
+});
+
+const { TZ } = process.env;
+afterEach(() => {
+  process.env.TZ = TZ;
+});
+test('it is bedtime when it is dark, but never between 7 and 19', () => {
+  const late = (zone: string, month: number, times: number[]) => {
+    process.env.TZ = zone;
+    return times.map((hour) => isBedtime(new Date(2026, month, 21, hour, 30), zone));
+  };
+  // The sun sets at 15:53 and rises at 8:04.
+  expect(late('Europe/London', 11, [3, 6, 7, 12, 16, 18, 19, 23])).toEqual([
+    ...[true, true, false, false],
+    ...[false, false, true, true],
+  ]);
+  // It sets at 21:21 and rises at 4:43.
+  expect(late('Europe/London', 5, [3, 5, 12, 20, 22])).toEqual([true, false, false, false, true]);
+  expect(late('Asia/Kuala_Lumpur', 11, [6, 12, 18, 20])).toEqual([true, false, false, true]);
 });

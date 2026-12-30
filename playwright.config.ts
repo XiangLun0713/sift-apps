@@ -8,7 +8,8 @@ const SLOTS = 4187;
 const BOOK = 4186;
 /** It measures time, so it never runs beside other tests: only when it is asked for by name, as `bun run check` does. */
 const SPEED = /speed\.spec/;
-const safari = { ...devices['Desktop Safari'], viewport: { width: 1512, height: 945 } };
+// A pet sleeps more at night, so the tests have the same time of day on every Mac.
+const safari = { ...devices['Desktop Safari'], viewport: { width: 1512, height: 945 }, timezoneId: 'UTC' };
 // Kept in the environment, because every worker reads this file again without the arguments.
 if (process.argv.slice(2).some((a) => a.includes('speed'))) process.env.SIFT_SPEED = 'yes';
 /** WebKit only, because that is the engine Sift runs on. */
