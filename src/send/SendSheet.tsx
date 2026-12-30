@@ -8,7 +8,7 @@ import { keyed } from '../keyed';
 import type { KeyId } from '../keys';
 import { called, type Pr } from '../model';
 import { inShort } from '../several/span';
-import { Sheet } from '../Sheet';
+import { Leave, Sheet } from '../Sheet';
 import { StillOpen } from '../shell/StillOpen';
 import { type Draft, toReview, undecided, type Verdict, written } from '../talk';
 import { canSay, picked, VERDICTS, whole } from './words';
@@ -83,9 +83,7 @@ export function SendSheet({ sift, onClose }: { sift: Sift; onClose(): void }) {
         </section>
       )}
       <div className="go">
-        <button type="button" className="btn bare" onClick={onClose}>
-          Close <Key id="close" />
-        </button>
+        <Leave onClose={onClose} />
         {now === 'APPROVE' && <ShowMe sift={sift} pr={pr} onClose={onClose} />}
         {/* The second half of a double-click was meant for what opened this, and is no answer. */}
         <button

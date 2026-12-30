@@ -1,6 +1,7 @@
-import { useEffect, useRef } from 'react';
+import { useEffect } from 'react';
 import { Key } from '../../Key';
-import { Sheet } from '../../Sheet';
+import { Leave, Sheet } from '../../Sheet';
+import { useConfirm } from '../../useConfirm';
 import { Choose } from './Choose';
 import { LookOver } from './LookOver';
 import type { Stacking } from './useStacking';
@@ -16,34 +17,26 @@ function walk(by: 1 | -1) {
 export function StackSheet({ own, onClose }: { own: Stacking; onClose(): void }) {
   const looks = own.stage === 'look';
   const next = looks ? own.make : own.look;
-  const keys = useRef({ next, looks });
-  keys.current = { next, looks };
-  // For the whole window, because a press on a button here takes the cursor out of the sheet on a Mac.
+  useConfirm(next);
+  // For the whole window, as `useConfirm` is.
   useEffect(() => {
+    if (looks) return;
     const down = (e: KeyboardEvent) => {
       const on = e.target instanceof HTMLElement ? e.target : document.body;
-      if (e.key === 'Enter' && e.metaKey) {
-        e.preventDefault();
-        e.stopImmediatePropagation();
-        if (!e.repeat) keys.current.next();
-        return;
-      }
-      if (keys.current.looks || e.metaKey || e.altKey || on.matches('input,textarea,select')) return;
+      if (e.metaKey || e.altKey || on.matches('input,textarea,select')) return;
       if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp') return;
       e.preventDefault();
       walk(e.key === 'ArrowDown' ? 1 : -1);
     };
     addEventListener('keydown', down, true);
     return () => removeEventListener('keydown', down, true);
-  }, []);
+  }, [looks]);
   return (
     <Sheet name="Make a stack" className="ask preview edit stacking" onClose={onClose}>
       <h3>Make a stack</h3>
       {looks ? <LookOver own={own} /> : <Choose own={own} />}
       <div className="go">
-        <button type="button" className="btn bare" onClick={onClose}>
-          Close <Key id="close" />
-        </button>
+        <Leave onClose={onClose} />
         {looks && (
           <button type="button" className="btn" onClick={own.back}>
             Back

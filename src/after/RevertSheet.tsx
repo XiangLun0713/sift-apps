@@ -1,8 +1,8 @@
-import { useEffect, useRef } from 'react';
 import type { Sift } from '../app/useSift';
 import { Key } from '../Key';
 import { called } from '../model';
-import { Sheet } from '../Sheet';
+import { Leave, Sheet } from '../Sheet';
+import { useConfirm } from '../useConfirm';
 import type { After } from './useAfter';
 import { keyOfMerged } from './words';
 
@@ -14,19 +14,7 @@ export function RevertSheet({ own, onClose }: Props) {
   const send = () => {
     if (merged && text) own.send(merged, text);
   };
-  const latest = useRef(send);
-  latest.current = send;
-  // For the whole window, because a press on a button here takes the cursor out of the sheet on a Mac.
-  useEffect(() => {
-    const down = (e: KeyboardEvent) => {
-      if (e.key !== 'Enter' || !e.metaKey) return;
-      e.preventDefault();
-      e.stopImmediatePropagation();
-      if (!e.repeat) latest.current();
-    };
-    addEventListener('keydown', down, true);
-    return () => removeEventListener('keydown', down, true);
-  }, []);
+  useConfirm(send);
   if (!merged || !text) return null;
   return (
     <Sheet name="Write a revert" className="ask edit" onClose={onClose}>
@@ -49,9 +37,7 @@ export function RevertSheet({ own, onClose }: Props) {
         <textarea rows={6} value={text.body} onChange={(e) => own.type(merged, { body: e.target.value })} />
       </label>
       <div className="go">
-        <button type="button" className="btn bare" onClick={onClose}>
-          Close <Key id="close" />
-        </button>
+        <Leave onClose={onClose} />
         <button type="button" className="btn main" disabled={!text.title.trim()} onClick={send}>
           Open the revert <Key id="confirm" />
         </button>

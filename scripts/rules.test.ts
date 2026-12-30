@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test';
-import { commands, doubles, guarded, leaks, long, models, pretends, risky, wordy } from './rules';
+import { commands, doubles, guarded, leaks, long, models, pretends, rings, risky, wordy } from './rules';
 
 const file = (text: string, path = 'a.rs') => ({ path, text });
 const rustFn = (name: string, head = '#[tauri::command(async)]\nfn') => `${head} ${name}() {\n}\n`;
@@ -130,4 +130,17 @@ test('what only pretends can never reach Rust, however far away the import is', 
     expect(pretends([board(text), ...rest])).toHaveLength(1);
   expect(pretends([board("import { listen } from '@tauri-apps/api/event';")])).toHaveLength(1);
   expect(pretends(rest)).toHaveLength(1);
+});
+
+test('files that need each other to load are named, and types and late imports are not', () => {
+  const a = (text: string) => file(text, 'src/a.ts');
+  const b = file("import { c } from './c';", 'src/b.tsx');
+  const c = (text: string) => file(text, 'src/c/index.ts');
+  const back = "import {\n  a,\n} from '../a';";
+  expect(rings([a("import { b } from './b';"), b, c(back)])).toEqual([
+    'src/a.ts > src/b.tsx > src/c/index.ts > src/a.ts need each other to load. Move what they share to a file of its own',
+  ]);
+  for (const text of ["import type { A } from '../a';", "const x = import('../a');"])
+    expect(rings([a("export * from './b';"), b, c(text)])).toEqual([]);
+  expect(rings([a('')])).toHaveLength(1);
 });

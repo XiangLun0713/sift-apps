@@ -3,7 +3,7 @@ import { api, type EditNow, type Label, type PrRef, type Reviewer } from './api'
 import { changes, isEmpty, type Wanted } from './edit';
 import { Key } from './Key';
 import { type Image, used } from './mention';
-import { Sheet } from './Sheet';
+import { Leave, Sheet } from './Sheet';
 import { Waits } from './Waits';
 import { Write } from './Write';
 
@@ -216,9 +216,7 @@ export function EditPanel({ pr, name, asking, onSave, onClose, onSay }: Props) {
         </div>
       )}
       <div className="go">
-        <button type="button" className="btn bare" onClick={close}>
-          Close <Key id="close" />
-        </button>
+        <Leave onClose={close} />
         <button type="button" className="btn main" disabled={!dirty || !want?.title.trim()} onClick={save}>
           Save <Key id="confirm" />
         </button>
