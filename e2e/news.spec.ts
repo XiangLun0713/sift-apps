@@ -116,7 +116,9 @@ test('every change of a version is one press away', async ({ sift }) => {
   const changes = sift.brief.locator('details li');
   await expect(changes.first()).toBeHidden();
   await sift.brief.getByText('Every change').click();
-  await expect(changes).toHaveCount(all.find((r) => r.version === 'next')!.entries.length);
+  // Right after a release there is nothing for the next one, so its own are counted too.
+  const own = all.filter((r) => r.version === 'next' || r.version.startsWith(`${newest!.version}.`));
+  await expect(changes).toHaveCount(own.flatMap((r) => r.entries).length);
   await expect(changes.first()).toBeVisible();
 });
 
