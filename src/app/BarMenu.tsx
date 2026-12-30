@@ -10,6 +10,12 @@ export type BarItem = {
   icon?: ReactNode;
   /** One of several, and whether it is the one you have. */
   on?: boolean;
+  /** `on` is a switch of its own, and not one of several. */
+  flips?: boolean;
+  /** In pale words at its end. */
+  says?: string;
+  /** A line over it. */
+  line?: boolean;
   run?(): void;
   /** Choices of its own, which take the place of the menu. */
   menu?: BarItem[];
@@ -99,8 +105,8 @@ export function BarMenu({
           {(into?.menu ?? listed).map((i) => (
             <button
               type="button"
-              className="o"
-              role={i.on === undefined ? 'menuitem' : 'menuitemradio'}
+              className={`o${i.line ? ' lined' : ''}`}
+              role={i.on === undefined ? 'menuitem' : i.flips ? 'menuitemcheckbox' : 'menuitemradio'}
               aria-checked={i.on}
               key={i.name}
               aria-haspopup={i.menu && 'menu'}
@@ -120,6 +126,7 @@ export function BarMenu({
               {i.icon}
               <span className="z">{i.name}</span>
               {i.news && <span className="dim">{i.news}</span>}
+              {i.says && <span className="dim">{i.says}</span>}
               {i.menu ? <Chevron /> : i.id && <Key id={i.id} />}
             </button>
           ))}

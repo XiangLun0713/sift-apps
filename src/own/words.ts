@@ -57,12 +57,15 @@ export const forChat = (p: Pr, text: string) =>
   `${text.trim().replace(/\[([^\]]+)\]\((https:[^)\s]+)\)/g, '$1')}\n${called(p.key)} ${p.title}\n${p.raw.url}`;
 
 const LARGEST = 3;
+/** Your PRs that a reviewer has had for a day or longer. */
+export const slowOnes = (mine: Pr[], now: number) =>
+  mine.filter((p) => p.own && moveOf(p).group === 'reviewer' && late(p.raw, now).length);
+
 /** The PRs of yours that hold up the most: those others sit on first, then the longest wait. */
 export function stuck(mine: Pr[], now: number): Pr[] {
   const above = (p: Pr): number => mine.filter((x) => x.parent === p.key && x !== p).length;
   const since = (p: Pr) => late(p.raw, now)[0]?.since ?? now;
-  return mine
-    .filter((p) => p.own && moveOf(p).group === 'reviewer' && late(p.raw, now).length)
+  return slowOnes(mine, now)
     .sort((a, b) => above(b) - above(a) || since(a) - since(b))
     .slice(0, LARGEST);
 }

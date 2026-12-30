@@ -15,6 +15,12 @@ export class Sift {
   async open(change: (w: World) => void = () => {}) {
     await this.page.addInitScript(() => {
       if (!localStorage.getItem('sift.everything')) localStorage.setItem('sift.everything', 'true');
+      // Drafts are folded at first.
+      if (!localStorage.getItem('sift.open3'))
+        localStorage.setItem(
+          'sift.open3',
+          JSON.stringify(['reply', 'again', 'fast', 'read', 'you', 'ready', 'reviewer', 'wait', 'drafts']),
+        );
       localStorage.removeItem('sift.looked');
     });
     await this.start(change);
@@ -73,6 +79,16 @@ export class Sift {
   }
   async yours() {
     await this.page.keyboard.press('Meta+2');
+  }
+  /** The title over the list, which is a menu. */
+  get title(): Locator {
+    return this.page.getByRole('button', { name: /^Show in the list/ });
+  }
+  /** Takes these from that menu, one inside the other: a group, or `Sort` and then an order. */
+  async show(...names: string[]) {
+    await this.title.click();
+    for (const name of names) await this.page.locator('#lhead .pop .o', { hasText: name }).first().click();
+    await expect(this.page.locator('#lhead .pop')).toHaveCount(0);
   }
   /** Opens a page of the settings, as you would. */
   async settings(page: string) {

@@ -47,11 +47,11 @@ test('a menu holds the tools of its place that can do something now', () => {
     itemsAt(at, [
       { name: 'Open on GitHub', tool: 'github', run },
       { name: 'Snooze, or wake', tool: 'snooze' },
-      { name: 'Sort the list', tool: 'sort', menu: [{ name: 'Risk', on: true, run }] },
+      { name: 'Layout', tool: 'layout', menu: [{ name: 'Risk', on: true, run }] },
     ]).map((i) => i.name);
   expect(names('pr')).toEqual(['Open on GitHub']);
-  expect(names('list')).toEqual(['Sort the list']);
-  expect(TOOL_IDS).toHaveLength(27);
+  expect(names('list')).toEqual(['Layout']);
+  expect(TOOL_IDS).toHaveLength(23);
 });
 
 test('what a code says about the screen is read as data, also from when tools were pinned', () => {

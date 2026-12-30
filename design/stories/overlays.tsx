@@ -1,4 +1,5 @@
 import type { ComponentProps } from 'react';
+import { type BarItem, BarMenu } from '../../src/app/BarMenu';
 import { Notices } from '../../src/app/Notices';
 import { Key } from '../../src/Key';
 import { type Command, Palette } from '../../src/Palette';
@@ -41,7 +42,7 @@ const COMMANDS: Command[] = [
   { name: 'Approve', key: 'approve', often: true, run: nothing },
   { name: 'Snooze', tool: 'snooze', key: 'snooze', often: true, run: nothing },
   {
-    ...{ name: 'Sort the list', note: 'Suggested', tool: 'sort', often: true },
+    ...{ name: 'Sort the list', note: 'Suggested', often: true },
     menu: [{ name: 'Suggested', on: true }, { name: 'Highest risk', note: 'High first' }, { name: 'Smallest' }],
   },
   { name: LONG, note: 'web #482', risk: 'high', group: 'go', often: true },
@@ -49,6 +50,15 @@ const COMMANDS: Command[] = [
 const Search = () => (
   <Palette commands={COMMANDS} prs={[]} onPr={nothing} onAsk={null as never} onClose={nothing} onHelp={nothing} />
 );
+const CHOICES: BarItem[] = [
+  { name: 'Everything', on: true, run: nothing },
+  { name: 'Your move', says: '14', on: false, run: nothing },
+  { name: LONG, says: '3', on: false, run: nothing },
+  { name: 'Sort', says: 'Suggested', line: true, menu: [{ name: 'Suggested', on: true }] },
+  { name: 'In groups', flips: true, on: true, run: nothing },
+];
+const Choices = () => <BarMenu name="Choices" items={CHOICES} />;
+const press = (stage: HTMLElement) => stage.querySelector<HTMLElement>('[aria-haspopup=menu]')?.click();
 const menu = (stage: HTMLElement) =>
   [...stage.querySelectorAll<HTMLElement>('.o')].find((o) => o.textContent.includes('Sort the list'))?.click();
 const over = (stories: Story[], tall: number) => stories.map((s) => ({ ...s, tall }));
@@ -88,6 +98,17 @@ export const OVERLAYS: Part[] = [
       ],
       420,
     ),
+  },
+  {
+    id: 'menu',
+    name: 'Menu',
+    group: 'Over the window',
+    use: 'Choices or actions behind one button, when there is no room to show them all.',
+    not: 'Two or three choices that fit. Then a choice, which shows them at once.',
+    stories: [
+      ...pressed(() => <Choices />),
+      ...over([{ id: 'open', name: 'Open, with very long text', begin: press, show: () => <Choices /> }], 320),
+    ],
   },
   {
     id: 'notice',

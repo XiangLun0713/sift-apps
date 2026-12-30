@@ -16,7 +16,7 @@
 :root[data-world] :is(#bar, #act, #list, .panel:is([data-panel='brief'], [data-panel='list'])) {
   background: none;
 }
-:root[data-world] #list .grp {
+:root[data-world] #list :is(.grp, .grph) {
   position: relative;
   background: none;
 }

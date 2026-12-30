@@ -10,6 +10,7 @@ import type { RemarkState } from '../app/useRemarks';
 import type { Rows } from '../app/useRows';
 import type { Threads } from '../app/useThreads';
 import { sheetOf } from '../feature';
+import { mineGroupOf } from '../groups';
 import { opening } from '../List';
 import { called, type Pr } from '../model';
 import { useSetting } from '../settings';
@@ -85,7 +86,7 @@ export function useNext(
     const [first] = waiting;
     if (!first) return;
     setView('mine');
-    setOpen((o) => opening(o, moveOf(first).group));
+    setOpen((o) => opening(o, mineGroupOf(first)));
     moves.select(first.key);
   };
   return { of, step, take, first: waiting[0], goYours, writing, note, send, nudge: write };
