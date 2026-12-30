@@ -121,6 +121,7 @@ fn main() {
             app.manage(store);
             if let Ok(file) = config_file(app.handle()) {
                 ai::settings_in(file);
+                ai::tidy();
             }
             if let Ok(c) = config(app.handle()) {
                 config::speak_as(&c);

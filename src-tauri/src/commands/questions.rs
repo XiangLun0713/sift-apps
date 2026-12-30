@@ -1,6 +1,7 @@
 //! The questions a review is made of.
 
 use crate::{
+    ai::Job,
     app::{log, may_read, ours},
     claude::{self, Ask},
     commands::judgement::your_taste,
@@ -32,7 +33,7 @@ fn questions(
     if how == Ask::Never {
         ours(&app, &PrRef::of(&pr))?;
     } else {
-        may_read(&app, &pr)?;
+        may_read(&app, &pr, Job::Read)?;
     }
     let files = github::files(&store, &pr)?;
     let taste = your_taste(&app)?;

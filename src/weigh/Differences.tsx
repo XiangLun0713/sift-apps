@@ -1,3 +1,4 @@
+import { by } from '../ai/services';
 import { type PrRef, type Rating, refFrom, type Truer, type Weighed } from '../api';
 import { called } from '../model';
 import { differs, idOf } from './record';
@@ -53,7 +54,7 @@ function Difference({ w, onPr, onDecide }: { w: Weighed; onPr(pr: PrRef): void; 
       </ul>
       <p className="mid">
         {both === w.first.risk
-          ? `Taken together it would stay ${both}, because Claude can never lower a risk.`
+          ? `Taken together it would stay ${both}, because ${by('read')} can never lower a risk.`
           : `Taken together it would be ${both}.`}
       </p>
       <div>

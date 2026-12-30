@@ -57,7 +57,10 @@ pub fn key(pr: &Value, files: &str) -> String {
 
 /// The same for a diff whose hash is known, so a list of PRs needs no diffs.
 pub fn brief_key(pr: &Value, code: &str) -> String {
-    ai::shelf(format!("brief:{VERSION}:#{}:{code}", pr["number"]))
+    ai::shelf(
+        Work::Read,
+        format!("brief:{VERSION}:#{}:{code}", pr["number"]),
+    )
 }
 
 /// A PR you open while the background is reading it waits for that answer, so nothing is paid for twice.
@@ -102,6 +105,7 @@ pub fn read(store: &Store, pr: &Value, files: &str, own: bool) -> Result<(Value,
     let mut brief = ask(
         Work::Read,
         Place::Nowhere,
+        &key,
         &text,
         include_str!("../prompts/pr.txt"),
         include_str!("../prompts/pr.json"),
@@ -112,7 +116,10 @@ pub fn read(store: &Store, pr: &Value, files: &str, own: bool) -> Result<(Value,
 }
 
 pub fn check_key(pr: &Value, code: &str) -> String {
-    ai::shelf(format!("check:{VERSION}:#{}:{code}", pr["number"]))
+    ai::shelf(
+        Work::Check,
+        format!("check:{VERSION}:#{}:{code}", pr["number"]),
+    )
 }
 
 /// A separate look for bugs before a PR may enter the fast lane. It is not told what the first read said.
@@ -135,7 +142,7 @@ pub fn second_read(
         include_str!("../prompts/check.txt"),
         include_str!("../prompts/check.json"),
     );
-    match ask(Work::Check, Place::Nowhere, &text, system, schema) {
+    match ask(Work::Check, Place::Nowhere, &key, &text, system, schema) {
         Ok(said) => store.put(&key, &said.to_string()).map(|()| (said, true)),
         Err(e) => {
             reader.note_failure(key);
@@ -145,7 +152,10 @@ pub fn second_read(
 }
 
 fn left_key(pr: &Value, code: &str) -> String {
-    ai::shelf(format!("left:{VERSION}:#{}:{code}", pr["number"]))
+    ai::shelf(
+        Work::Read,
+        format!("left:{VERSION}:#{}:{code}", pr["number"]),
+    )
 }
 
 /// What Claude thinks is left to do on your own draft. It runs once for each version of the code, and again
@@ -171,6 +181,7 @@ pub fn left(
     let said = ask(
         Work::Read,
         Place::Nowhere,
+        &key,
         &text,
         include_str!("../prompts/left.txt"),
         include_str!("../prompts/left.json"),
@@ -217,7 +228,7 @@ pub fn carry(store: &Store, pr: &Value, was: &str, now: &str, same: &Same) {
 }
 
 fn stack_key(text: &str) -> String {
-    ai::shelf(format!("stack:{VERSION}:{}", hash(&[text])))
+    ai::shelf(Work::Read, format!("stack:{VERSION}:{}", hash(&[text])))
 }
 
 /// A stack is described from what was said about its PRs, and again only when that changes.
@@ -229,6 +240,7 @@ pub fn read_stack(store: &Store, text: &str) -> Result<Value, String> {
     let said = ask(
         Work::Read,
         Place::Nowhere,
+        &key,
         text,
         include_str!("../prompts/stack.txt"),
         include_str!("../prompts/stack.json"),

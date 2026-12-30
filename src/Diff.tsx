@@ -1,4 +1,5 @@
 import { type ReactNode, useCallback, useMemo } from 'react';
+import { by } from './ai/services';
 import { api } from './api';
 import type { Scroll } from './app/useScroll';
 import { Levels } from './critical/Levels';
@@ -217,7 +218,7 @@ export function Diff({
             {since
               ? 'That is all that changed since your review.'
               : only
-                ? 'That is all Claude picked out.'
+                ? `That is all ${by('read')} picked out.`
                 : 'End of the diff'}
           </span>
           {!whole && flip}

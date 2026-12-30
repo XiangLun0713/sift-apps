@@ -87,7 +87,7 @@ for (const density of ['comfortable', 'compact'])
         await expect(page.getByRole('dialog')).toHaveCount(0);
       }
       await sift.press('Meta+,');
-      for (const name of ['Appearance', 'Sync and alerts', 'Extras', 'AI sessions']) {
+      for (const name of ['Appearance', 'Sync and alerts', 'AI services', 'Extras', 'Plugins']) {
         if (narrow) {
           await strip(page).click();
           // The cursor goes there once it is drawn, and the scroll with it would take a press off its row.
@@ -310,11 +310,11 @@ test('a settings page with something beside it has it under a tab', async ({ sif
   await strip(page).click();
   await sift.extras().click();
   await strip(page).click();
-  await list(page).getByRole('button', { name: 'AI sessions', exact: true }).click();
+  await list(page).getByRole('button', { name: 'Updates', exact: true }).click();
   await expect(sift.brief).toBeVisible();
   await tab(page, 'Details').click();
   await expect(sift.diff).toBeVisible();
-  await tab(page, 'AI sessions').click();
+  await tab(page, 'Updates').click();
   await expect(sift.brief).toBeVisible();
 });
 

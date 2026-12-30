@@ -27,7 +27,7 @@ const FIRST: Record<string, string> = {
   'whole-stacks': 'Pick another PR',
   'after-the-merge': 'Pick one of yours first',
   'remind-a-reviewer': 'Pick one of yours first',
-  'fix-in-claude-code': 'Pick one of yours first',
+  'hand-over': 'Pick one of yours first',
   merge: 'Pick one of yours first',
 };
 
@@ -86,10 +86,10 @@ test('what is off is never turned on by the help. It takes you to the switch', a
   });
   await sift.pick('Change sign-in');
   await look(sift, 'draft-a-review');
-  await expect(way(sift)).toHaveText('Turn Claude on first');
+  await expect(way(sift)).toHaveText('Connect an AI first');
   await sift.press('Enter');
-  await expect(page(sift)).toHaveText('Claude');
-  await expect(marked(sift)).toContainText('When Claude reads a pull request');
+  await expect(page(sift)).toHaveText('AI services');
+  await expect(marked(sift)).toContainText('When AI reads a pull request');
   await sift.press('Escape');
   await look(sift, 'remind-a-reviewer');
   await expect(card(sift)).toContainText('Nudge is turned off.');
@@ -155,8 +155,8 @@ test('a tip is something you never used, and never the same twice in a row', asy
   const title = card(sift).locator('h4');
   const tip = help(sift).getByRole('button', { name: "Something I haven't tried" });
   await tip.click();
-  const [one, other] = ['Put a PR away for later', 'Let Claude draft a review'];
-  await expect(title).toHaveText(/^(Put a PR away for later|Let Claude draft a review)$/);
+  const [one, other] = ['Put a PR away for later', 'Let an AI draft a review'];
+  await expect(title).toHaveText(/^(Put a PR away for later|Let an AI draft a review)$/);
   for (let i = 0; i < 4; i++) {
     const next = (await title.textContent()) === one ? other! : one!;
     await tip.click();
@@ -239,7 +239,7 @@ test('for who is new, what is left of the first start stands on top until all of
   await sift.open();
   await sift.press('?');
   const left = help(sift).locator('.leftover');
-  await expect(left.locator('li')).toHaveText(['GitHub', 'Repositories', 'Claude', 'First review']);
+  await expect(left.locator('li')).toHaveText(['GitHub', 'Repositories', 'AI services', 'First review']);
   await expect(left.locator('li[data-ok]')).toHaveText(['GitHub', 'Repositories']);
   await left.getByRole('button', { name: 'See what is left' }).click();
   await expect(page(sift)).toHaveText('Getting started');

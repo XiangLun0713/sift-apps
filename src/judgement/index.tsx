@@ -1,4 +1,5 @@
 import { useEffect } from 'react';
+import { asks, by } from '../ai/services';
 import type { Sift } from '../app/useSift';
 import { Grain } from '../bits';
 import { feature } from '../feature';
@@ -54,7 +55,7 @@ export const judgement = feature({
   betas: ({ config, claude }, { weigh }) => [
     {
       name: 'Try a second judgement of risk',
-      note: `${claude.ai ? '' : 'Claude is off now, so this asks nothing. '}Claude is asked once more for each new version of a PR ${config.reading === 'all' ? 'in your list' : 'you open'}, and that costs. What it says stands only on Your judgement, and changes no rating.`,
+      note: `${claude.ai ? '' : `${by('read')} is off now, so this asks nothing. `}${by('read')} is asked once more for each new version of a PR ${config.reading === 'all' ? 'in your list' : 'you open'}, and that costs. What it says stands only on Your judgement, and changes no rating.`,
       also: 'rating claude reads the code',
       on: weigh.on,
       turn: weigh.setOn,
@@ -95,7 +96,7 @@ export const judgement = feature({
         <>
           <h1>Your judgement</h1>
           <ScorePart score={sift.guess.score} />
-          <Taste ai={sift.config.reading !== 'off'} />
+          <Taste ai={asks(sift.config, 'learn')} />
           {making.weigh.on && <WeighPart weigh={making.weigh} />}
         </>
       ),

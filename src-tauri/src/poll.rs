@@ -1,7 +1,9 @@
 //! The check with GitHub every few minutes, and what follows from it: alerts, and Claude reading what is new.
 
 use crate::{
-    after, alerts, allowed,
+    after,
+    ai::{self, Job},
+    alerts, allowed,
     app::{Shared, config, log, may_read, update},
     changes, clash,
     claude::Reader,
@@ -190,7 +192,7 @@ pub fn poll(app: &AppHandle) {
             find::people(&app.state::<Store>(), &config.owners_by_name());
             look_back(&app, &config);
             clash::follow(&app, &queue);
-            if config.reading == Reading::All && !quiet {
+            if config.reading == Reading::All && !quiet && ai::may(&config, Job::Read).is_ok() {
                 read_all(&app, &queue);
             }
         });
@@ -247,19 +249,16 @@ fn read_all(app: &AppHandle, queue: &Value) {
         &store,
         &prs,
         // A round can last into an hour that is off.
-        |pr| !quiet(app) && may_read(app, pr).is_ok(),
+        |pr| !quiet(app) && may_read(app, pr, Job::Read).is_ok(),
         |name, done| {
-            log(app, &format!("Claude read {name}: {done:?}"));
+            log(app, &format!("AI read {name}: {done:?}"));
             *usd.lock().unwrap() += done.unwrap_or(0.0);
             let _ = app.emit("changed", ());
         },
     );
     let usd = usd.into_inner().unwrap();
     if usd > 0.0 {
-        log(
-            app,
-            &format!("Claude round done, US${usd:.2} at list price"),
-        );
+        log(app, &format!("AI round done, US${usd:.2} at list price"));
     }
     let _ = app.emit("changed", ());
 }

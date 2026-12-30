@@ -30,7 +30,10 @@ fn s(v: &Value) -> &str {
 
 pub fn key(pr: &Value, files: &str) -> String {
     let code = claude::hash(&[files]);
-    ai::shelf(format!("questions:{VERSION}:#{}:{code}", pr["number"]))
+    ai::shelf(
+        Work::Question,
+        format!("questions:{VERSION}:#{}:{code}", pr["number"]),
+    )
 }
 
 /// The lines of the new side that the diff shows, by path and number.
@@ -199,6 +202,7 @@ pub fn questions(
     let answer = ai::ask(
         Work::Question,
         Place::Nowhere,
+        &key,
         &text,
         include_str!("../prompts/questions.txt"),
         include_str!("../prompts/questions.json"),

@@ -1,7 +1,7 @@
 import type { Part } from '../fake';
 
 export const queue: Part = (world, { keyOf }) => ({
-  queue: () => world.queue,
+  queue: () => ({ ...world.queue, by: world.settings.ai ? (world.settings.ai.by.read ?? null) : 'claude' }),
   one: (a) =>
     [...world.queue.queue.asked, ...world.queue.queue.mine, ...world.queue.queue.agents].find(
       (p) => keyOf(p) === keyOf(a.pr),

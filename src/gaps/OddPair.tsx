@@ -29,4 +29,4 @@ export function OddPair({ odd: { near, own, line, missing } }: { odd: Odd }) {
 }
 /** Said wherever such a question stands, because Claude's look the same otherwise. */
 export const BY_RULE = { role: 'note', 'aria-label': 'Fixed rule' } as const;
-export const byRule = 'Found by a fixed rule, not by Claude.';
+export const byRule = 'Found by a fixed rule, not by an AI.';

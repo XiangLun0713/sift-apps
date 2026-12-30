@@ -1,4 +1,5 @@
 import { invoke } from '@tauri-apps/api/core';
+import type { ServiceId } from '../ai/services';
 
 /** What Sift needs, as it is on this Mac. A program that was not found or did not answer has no version. */
 export type Found = {
@@ -6,7 +7,8 @@ export type Found = {
   processor: string;
   gh: string | null;
   git: string | null;
-  claude: string | null;
+  /** The AI services you connected. */
+  ai: { id: ServiceId; version: string | null }[];
   /** Whether what Sift remembers can be read. */
   remembers: boolean;
   /** Free on the disk, in bytes. */

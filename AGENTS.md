@@ -34,7 +34,7 @@ Each has tests. Do not weaken them, and add a test when you touch one.
 8. **Claude is asked once for each version of the code.** Answers are stored by the content of the diff. Raise `VERSION` only when old answers must be replaced, because that makes everyone pay again.
 9. **Risk comes from fixed rules.** Claude can hold a PR back, but never lower its risk.
 10. **A PR is known by owner, repository and number.** Use `keyOf`, never the repository name alone.
-11. **With Claude off, nothing goes to Claude.**
+11. **Only users connect an AI. Off sends nothing.**
 
 ## Never do this while testing
 

@@ -70,7 +70,7 @@ impl World {
             // Where git fails, the tab stays open as a shell. This one ends at once.
             .env("SHELL", "/usr/bin/true")
             .args(["-c", SCRIPT, "sift"])
-            .args(start.args(&pr(), &[ODD.into()], &fake))
+            .args(start.args(&pr(), &[ODD.into()], &fake, "name"))
             .output()
             .unwrap();
         let said = String::from_utf8_lossy(&out.stdout).into_owned();

@@ -36,7 +36,7 @@ test('a new route without the check of its neighbour is a question, and asking t
   await expect(calm(sift).locator('h2')).toHaveText(ASKS);
   // Both lines stand there, so nobody has to look for the other one.
   await expect(calm(sift).locator('.oddpair p')).toHaveText([/^10.*requireRole\('support'\)/, /^14.*\/export/]);
-  await expect(calm(sift)).toContainText('Found by a fixed rule, not by Claude.');
+  await expect(calm(sift)).toContainText('Found by a fixed rule, not by an AI.');
   await sift.press('y');
   await expect(sift.diff.locator('.card')).toContainText('the route at line 10 has');
   await expect(sift.diff.locator('.card')).not.toContainText('Claude');

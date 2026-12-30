@@ -35,7 +35,7 @@ export const Comments = ({ sift }: { sift: Sift }) => {
           <Row wide name="Put in front of a comment" note="Says what kind it is, such as a suggestion or a question">
             <Pick value={config.tags} names={TAGS} onPick={(tags) => save({ ...config, tags })} />
           </Row>
-          <Row name="Your writing style" note="Claude follows this file, and adds what it learns from your edits">
+          <Row name="Your writing style" note="Your AI follows this file, and adds what it learns from your edits">
             <button
               type="button"
               className="btn sm"

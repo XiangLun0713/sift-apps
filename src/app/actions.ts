@@ -1,3 +1,4 @@
+import { asks, by, fixer } from '../ai/services';
 import { partsOf } from '../calm/parts';
 import { TOOLS } from '../calm/tools';
 import { merging, mineGroupOf, SORTS, sortsOf } from '../groups';
@@ -133,9 +134,9 @@ export function commandsOf(s: Sift): Command[] {
       run: s.hold.ask,
     },
     writes &&
-      claude.ai &&
+      asks(s.config, 'review') &&
       (stale || !draft?.claude) && {
-        name: stale ? 'Check the draft against the new code' : 'Draft a review with Claude',
+        name: stale ? 'Check the draft against the new code' : `Draft a review with ${by('review')}`,
         tool: 'draft',
         group: 'act',
         often: true,
@@ -167,7 +168,7 @@ export function commandsOf(s: Sift): Command[] {
         run: own.openOwn,
       },
     acts && {
-      name: 'Fix in Claude Code',
+      name: `Fix in ${fixer()}`,
       tool: 'handOff',
       group: 'act',
       key: 'handOff',
@@ -202,7 +203,7 @@ export function commandsOf(s: Sift): Command[] {
     acts && { name: 'Close without merging', group: 'act', also: 'abandon', run: own.close },
     canReopen && { name: 'Reopen', group: 'act', key: 'merge', run: own.reopen },
     !!(pr?.reading || (stack && claude.stacks[stack.id])) && {
-      name: "Claude's take",
+      name: `${by('read')}'s take`,
       tool: 'take',
       group: 'go',
       key: 'take',

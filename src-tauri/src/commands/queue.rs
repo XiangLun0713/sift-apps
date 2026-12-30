@@ -1,7 +1,7 @@
 //! The lists, and what is known of each PR in them.
 
 use crate::{
-    allowed,
+    ai, allowed,
     app::{config, ours},
     claude,
     config::Config,
@@ -65,6 +65,7 @@ fn known(store: &Store, config: &Config) -> String {
         Some((text, lists))
     });
     let (queue, lists) = stored.unwrap_or_else(|| ("null".into(), Lists::default()));
+    let by = json!(ai::reader());
     let (mut briefs, mut checks) = (Vec::new(), Vec::new());
     for pr in (lists.asked.iter()).chain(&lists.mine).chain(&lists.agents) {
         let pr = json!(pr);
@@ -81,7 +82,7 @@ fn known(store: &Store, config: &Config) -> String {
         checks.extend(entry(claude::check_key(&pr, &code)));
     }
     let (briefs, checks) = (briefs.join(","), checks.join(","));
-    format!(r#"{{"queue":{queue},"briefs":{{{briefs}}},"checks":{{{checks}}}}}"#)
+    format!(r#"{{"queue":{queue},"by":{by},"briefs":{{{briefs}}},"checks":{{{checks}}}}}"#)
 }
 
 #[tauri::command(async)]
@@ -172,7 +173,7 @@ mod tests {
         s.put(&claude::key(&pr(3), "[3]"), "{ broken").unwrap();
         let check = claude::check_key(&pr(3), &claude::hash(&["[3]"]));
         s.put(&check, r#"{"said":3}"#).unwrap();
-        let want = json!({ "queue": queue, "briefs": { "acme/web#1": { "said": 1 } },
+        let want = json!({ "queue": queue, "by": "claude", "briefs": { "acme/web#1": { "said": 1 } },
             "checks": { "acme/web#3": { "said": 3 } } });
         let read = || serde_json::from_str::<Value>(&known(&s, &acme())).unwrap();
         assert_eq!(read(), want);
@@ -207,7 +208,7 @@ mod tests {
     #[test]
     fn without_a_queue_the_answer_is_empty() {
         let s = Store::memory();
-        let empty = r#"{"queue":null,"briefs":{},"checks":{}}"#;
+        let empty = r#"{"queue":null,"by":"claude","briefs":{},"checks":{}}"#;
         assert_eq!(known(&s, &acme()), empty);
         s.put("queue", "{ broken").unwrap();
         assert_eq!(known(&s, &acme()), empty);

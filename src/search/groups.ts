@@ -1,3 +1,4 @@
+import { by } from '../ai/services';
 import type { Command } from '../Palette';
 
 /** The word on a command, and the heading it gives in ⌘K. In the order they stand there. */
@@ -28,7 +29,7 @@ export function inGroups({ recent, first, prs, commands, lines, asks, far }: Fou
     })),
     { title: 'In the code', rows: lines },
     // Below what is here already, so ⏎ never asks Claude in place of opening something.
-    { title: 'With Claude', rows: asks },
+    { title: `With ${by('search')}`, rows: asks },
     { title: 'On GitHub', rows: far },
   ];
   return parts.filter((p) => p.rows.length);

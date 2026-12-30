@@ -185,7 +185,7 @@ test('Sift checks on a schedule, when you come back or not by itself, and your o
   expect(mine).toMatchObject({ by: 'schedule', away: 15 });
   for (const [name, by, words] of [
     ['When I come back', 'back', 'Not within'],
-    ['Off', 'off', 'Until then there are no alerts, and Claude reads nothing new.'],
+    ['Off', 'off', 'Until then there are no alerts, and no AI reads anything new.'],
   ] as const) {
     await kind(sift, name).click();
     await chosen(sift, name);

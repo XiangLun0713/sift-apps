@@ -1,7 +1,8 @@
 import { expect, test } from 'bun:test';
+import { EVERY, SERVICES } from '../ai/services';
 import type { Door, Suggestion } from '../api';
 import { around, toBatches } from './batches';
-import { connect, shown } from './known';
+import { connect, doorOf, others } from './known';
 
 const door = (name: string, over: Partial<Door> = {}): Door => ({
   name,
@@ -39,13 +40,18 @@ test('each AI gets the command it understands, also from a folder with a space',
 });
 
 test('the known AIs are listed before you let them in, and they are off', () => {
-  const all = shown([door('Zed'), door('codex')]);
-  expect(all.map((d) => [d.name, d.owners.length])).toEqual([
+  const all = [door('Zed'), door('codex')];
+  const of = EVERY.map((id) => doorOf(all, SERVICES[id].program));
+  expect(of.map((d) => [d.name, d.owners.length])).toEqual([
     ['Claude Code', 0],
     ['codex', 1],
     ['Gemini CLI', 0],
-    ['Zed', 1],
+    ['Grok', 0],
   ]);
+  expect(others(all).map((d) => d.name)).toEqual(['Zed']);
+  // Each one has a command of its own.
+  for (const d of of)
+    expect(connect('/a/sift', { ...d, key: 'k1' }).text).toMatch(/^\w+ mcp add .*\bsift\b.*--mcp k1$/);
 });
 
 test('comments of one AI on one PR stand together, in the order of the diff', () => {

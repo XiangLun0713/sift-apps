@@ -12,11 +12,11 @@ const fresh = (w: World) => {
   w.settings.owners = [];
   w.settings.repos = null;
 };
-/** The same, and without Claude Code, so there is nothing to choose yet. */
+/** The same, and without any AI, so there is nothing to choose yet. */
 const without = (w: World) => {
   w.settings.owners = [];
   w.settings.repos = null;
-  w.setup_state.claude = 'missing';
+  w.setup_state.ai = [];
 };
 const title = (sift: Sift) => sift.brief.locator('h1');
 const fact = (sift: Sift, name: string) => sift.brief.locator(`[data-fact="${name}"]`);
@@ -55,6 +55,8 @@ test('someone new gets from the first window to the list with the keyboard only'
   await sift.type('acme/web');
   await sift.press('Enter');
   await expect(page.getByLabel('acme/web')).toBeChecked();
+  await tabTo(page.getByRole('checkbox', { name: 'Connect Claude' }));
+  await page.keyboard.press('Space');
   await tabTo(page.getByRole('button', { name: 'Off' }));
   await sift.press('Enter');
   await tabTo(page.getByRole('button', { name: 'Start reviewing' }));
@@ -70,7 +72,7 @@ test('look around first opens the list of what is left, and the way back is your
   await expect(title(sift)).toHaveText('Getting started');
   await isDone(sift, 'GitHub');
   await isDone(sift, 'Repositories');
-  await isDone(sift, 'Claude', false);
+  await isDone(sift, 'AI services', false);
   await isDone(sift, 'First review', false);
   await page.getByRole('button', { name: /^Back to your PRs/ }).click();
   await expect(sift.actions).toBeVisible();
@@ -88,12 +90,12 @@ test('the four facts follow what is true, and the page goes once all are', async
   await fact(sift, 'Repositories').getByRole('button').click();
   await expect(title(sift)).toHaveText('Repositories');
   await sift.settings('Getting started');
-  await fact(sift, 'Claude').getByRole('button').click();
-  await expect(title(sift)).toHaveText('Claude');
+  await fact(sift, 'AI services').getByRole('button').click();
+  await expect(title(sift)).toHaveText('AI services');
   await sift.brief.getByRole('button', { name: 'Off', exact: true }).click();
   await sift.settings('Getting started');
-  await isDone(sift, 'Claude');
-  await expect(fact(sift, 'Claude')).toContainText('You chose “Off”');
+  await isDone(sift, 'AI services');
+  await expect(fact(sift, 'AI services')).toContainText('None is connected.');
 
   // Signed out meanwhile: the tick goes, and comes back.
   await page.evaluate(() => {
@@ -143,8 +145,8 @@ test('a review that GitHub refused is not your first', async ({ sift }) => {
   await expect(sift.page.getByRole('alert')).toContainText('GitHub is down');
   await sift.settings('Getting started');
   await isDone(sift, 'First review', false);
-  // Claude Code was ready, so starting said yes to the choice that stood there.
-  await isDone(sift, 'Claude');
+  // One was found, but only you connect it.
+  await isDone(sift, 'AI services', false);
 });
 
 test('who had Sift before sees no list, and finds it with ⌘K', async ({ sift, page }) => {
@@ -157,7 +159,7 @@ test('who had Sift before sees no list, and finds it with ⌘K', async ({ sift, 
   await sift.press('Enter');
   await expect(title(sift)).toHaveText('Getting started');
   await expect(page.getByRole('button', { name: 'Copy the prompt' })).toBeFocused();
-  await isDone(sift, 'Claude');
+  await isDone(sift, 'AI services');
 });
 
 test('a code shows old and new, changes nothing before you say so, and one undo takes all of it back', async ({
@@ -248,7 +250,7 @@ test('a hostile code sets nothing that only you may choose, and says what it tri
     a: { shown: true, out: true, looks: [] },
   };
   await box(sift).fill(START + btoa(JSON.stringify(bad)));
-  for (const what of ['Repositories', 'Owners', 'Claude', 'The terminal', 'AI sessions', 'Plugins', 'The pet'])
+  for (const what of ['Repositories', 'Owners', 'AI services', 'The terminal', 'Plugins', 'The pet'])
     await expect(sift.brief.locator('.setupcame')).toContainText(what);
   await sift.brief.getByRole('button', { name: 'Use these' }).click();
   await expect(page.locator('html')).toHaveAttribute('data-density', 'compact');

@@ -1,7 +1,8 @@
 import { Fragment, memo, useMemo, useState } from 'react';
+import { spoken } from '../ai/services';
 import type { Pushed, Question } from '../api';
 import type { Sift } from '../app/useSift';
-import { BY_CLAUDE, Chevron, num, Words } from '../bits';
+import { Chevron, num, Words } from '../bits';
 import { Key } from '../Key';
 import type { ChangedFile } from '../model';
 import { type Line, toRows } from '../patch';
@@ -71,7 +72,7 @@ const File = memo(function File({ file: f, index, pins }: { file: ChangedFile; i
                 {pins
                   .filter((p) => p.line === r.right?.new)
                   .map((p) => (
-                    <div {...BY_CLAUDE} className="pin why2" key={p.id} id={p.id} data-stop>
+                    <div {...spoken()} className="pin why2" key={p.id} id={p.id} data-stop>
                       <p>
                         <b>
                           <Words>{p.question}</Words>

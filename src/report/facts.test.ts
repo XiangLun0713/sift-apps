@@ -18,7 +18,7 @@ const found = {
   processor: 'aarch64',
   gh: '2.108.0',
   git: null,
-  claude: '2.1.50',
+  ai: [{ id: 'claude' as const, version: '2.1.50' }],
   remembers: true,
   free: 1,
 };
@@ -59,7 +59,7 @@ test('a fact that does not look like one is not repeated', () => {
 
 test('of your settings only which switches are on', () => {
   const mine = { ...config, about: 'I work at acme', service: 'acme-bot', code: '~/acme', terminal: true };
-  expect(switchesOf(mine, true)).toEqual(['claude-when-opened', 'terminal', 'own-service', 'start-at-login']);
+  expect(switchesOf(mine, true)).toEqual(['ai-when-opened', 'terminal', 'own-service', 'start-at-login']);
 });
 
 test('a report about a crash says where, and leaves the window of now out', () => {

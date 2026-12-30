@@ -3,11 +3,9 @@ import { feature } from '../feature';
 import { keyLabel } from '../keys';
 import { Appearance } from './Appearance';
 import { beside } from './Beside';
-import { Claude } from './Claude';
 import { Comments } from './Comments';
 import { PANELS } from './Panels';
 import { Risk } from './Risk';
-import { Asked } from './shows/Asked';
 import { Day } from './shows/Day';
 import { Posted } from './shows/Posted';
 import { Rated } from './shows/Rated';
@@ -167,24 +165,6 @@ export const pages = feature({
         sift,
         () => <Comments sift={sift} />,
         () => <Posted tags={sift.chosen.tags} />,
-      ),
-    },
-    {
-      id: 'claude',
-      name: 'Claude',
-      group: 'For your reviews',
-      at: 2,
-      finds: [
-        ['When Claude reads a pull request', 'off every ai'],
-        ['About you'],
-        ['Language', 'english'],
-        ['Folder with your checkouts', 'code path'],
-        ['Your own service', 'ai bot account reviews'],
-      ],
-      ...beside(
-        sift,
-        () => <Claude sift={sift} />,
-        () => <Asked config={sift.chosen} />,
       ),
     },
   ],

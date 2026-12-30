@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
+import { aiOf, type ServiceId, SERVICES } from '../ai/services';
 import { api, type Checked } from '../api';
 import type { Sift } from '../app/useSift';
 import type { SetupState } from '../config';
@@ -37,17 +38,21 @@ function statesOf({ found, tools }: Look, reading: boolean, synced: string, fail
       note: 'For your checkouts, clashes and the terminal',
       ...(found.git ? { says: found.git } : { says: 'Not found', help: 'Run xcode-select --install in Terminal' }),
     },
-    {
-      name: 'Claude Code',
-      note: 'For briefs, questions and drafts',
-      ...(!reading
-        ? { says: 'Off in Settings', off: true }
-        : tools.claude === 'out'
-          ? { says: 'Signed out', help: 'Run claude in Terminal and sign in, then look again' }
-          : tools.claude === 'missing' || !found.claude
-            ? { says: 'Not found', help: 'Install Claude Code, or turn Claude off on its page here' }
-            : { says: found.claude }),
-    },
+    ...found.ai.map(({ id, version }): State => {
+      const { name, program, signIn } = SERVICES[id];
+      const is = tools.ai.find((a) => a.id === id)?.state;
+      return {
+        name: program,
+        note: 'An AI service you connected',
+        ...(!reading
+          ? { says: 'Off in Settings', off: true }
+          : is === 'out'
+            ? { says: 'Signed out', help: `Run ${signIn} in Terminal and sign in, then look again` }
+            : is === 'missing' || !version
+              ? { says: 'Not found', help: `Install ${program}, or disconnect ${name} under AI services` }
+              : { says: version }),
+      };
+    }),
     {
       name: 'Last sync',
       note: 'When GitHub last answered',
@@ -74,15 +79,24 @@ function statesOf({ found, tools }: Look, reading: boolean, synced: string, fail
   ];
 }
 /** The same rows while nothing is known, so that nothing moves when it is. */
-const WAITS = statesOf(
-  {
-    found: { macos: null, processor: '', gh: '-', git: '-', claude: '-', remembers: true, free: LITTLE },
-    tools: { gh: 'ready', claude: 'ready', login: '', owners: [], problem: '' },
-  },
-  true,
-  '',
-  false,
-).map(({ name, note }) => ({ name, note }));
+const waitsOf = (ids: ServiceId[]) =>
+  statesOf(
+    {
+      found: {
+        macos: null,
+        processor: '',
+        gh: '-',
+        git: '-',
+        ai: ids.map((id) => ({ id, version: '-' })),
+        remembers: true,
+        free: LITTLE,
+      },
+      tools: { gh: 'ready', ai: [], login: '', owners: [], problem: '' },
+    },
+    true,
+    '',
+    false,
+  ).map(({ name, note }) => ({ name, note }));
 
 const summary = (wrong: number) =>
   wrong ? `${wrong === 1 ? 'One thing needs' : `${wrong} things need`} a look.` : 'Everything Sift needs works.';
@@ -110,7 +124,7 @@ function Rows({ sift, tell }: { sift: Sift } & Pick<Tools, 'tell'>) {
           Look again
         </button>
       </div>
-      {(states ?? WAITS).map((s) => {
+      {(states ?? waitsOf(aiOf(sift.config).connected)).map((s) => {
         const { name, note, says, help, off }: Partial<State> & Pick<State, 'name' | 'note'> = s;
         return (
           <Row key={name} name={name} note={help ? `${help}.` : note}>

@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { by } from '../ai/services';
 import type { Sift } from '../app/useSift';
 import { Chevron, num } from '../bits';
 import { FileList } from '../Contents';
@@ -66,8 +67,8 @@ export function Now({
       {step ? <Asking key={step.id} sift={sift} pr={pr} step={step} there={at >= 0} /> : <Decide sift={sift} pr={pr} />}
       {questions.writing && pr.reading && (
         <p className="mid">
-          <output aria-label="Claude is writing questions">
-            Claude is writing questions. You can start on the code.
+          <output aria-label={`${by('read')} is writing questions`}>
+            {by('read')} is writing questions. You can start on the code.
           </output>
         </p>
       )}

@@ -96,7 +96,7 @@ export function Maker({ sift, draft, tell }: Props) {
       <Row name="Font">
         <Pick value={look.fonts?.text ?? USUAL.text} names={FONTS.text} onPick={(text) => font({ text })} />
       </Row>
-      <Row name="Claude's words" note="Always with a serif, so you can tell them apart">
+      <Row name="The AI's words" note="Always with a serif, so you can tell them apart">
         <Pick value={look.fonts?.claude ?? USUAL.claude} names={FONTS.claude} onPick={(claude) => font({ claude })} />
       </Row>
       <Row name="Font of code">

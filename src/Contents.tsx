@@ -1,4 +1,5 @@
 import { useEffect, useEffectEvent, useState } from 'react';
+import { by } from './ai/services';
 import { api, type Commit, type Left, refOf } from './api';
 import { age, Chevron, num, Words } from './bits';
 import { Ghosts } from './Clamp';
@@ -43,7 +44,7 @@ export function FileList({ pr, viewed, onJump, left }: FilesProps) {
             >
               <span className={kindOf(f.path) === 'code' ? '' : 'mid'}>
                 {f.path.slice(g.folder.length)}
-                {unread.has(f.path) && <span className="unr"> Not read by Claude</span>}
+                {unread.has(f.path) && <span className="unr"> Not read by {by('read')}</span>}
               </span>
               <span className="dim">
                 {left?.(f.path) && <b>{left(f.path)} </b>}
@@ -185,7 +186,7 @@ export function LeftToDo({ pr }: { pr: Pr }) {
   return (
     <div className="left">
       <h2>
-        Left to do, by Claude
+        Left to do, by {by('read')}
         <span>
           {busy
             ? 'Reading'
@@ -211,7 +212,11 @@ export function LeftToDo({ pr }: { pr: Pr }) {
           <Ghosts rows={2} />
         </>
       )}
-      {error && <p className="mid">Claude could not read it. {error}</p>}
+      {error && (
+        <p className="mid">
+          {by('read')} could not read it. {error}
+        </p>
+      )}
     </div>
   );
 }

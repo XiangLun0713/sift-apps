@@ -1,3 +1,4 @@
+import { by } from '../ai/services';
 import type { Work } from '../app/useDrafting';
 import './coming.css';
 
@@ -14,7 +15,7 @@ export function Coming({ work: { step, again }, own }: { work: Work; own: boolea
     <div className="coming">
       {own ? (
         <p>
-          {again ? 'Claude is checking it again' : 'Claude is drafting'}
+          {again ? `${by('review')} is checking it again` : `${by('review')} is drafting`}
           {said}
         </p>
       ) : (

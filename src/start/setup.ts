@@ -22,9 +22,9 @@ const NEVER: [RegExp, string][] = [
   [/^k$|pin|tool/i, 'What is on screen'],
   [/repo/i, 'Repositories'],
   [/owner|^org/i, 'Owners'],
-  [/claude|reading/i, 'Claude'],
+  [/claude|reading|^ai$|codex|gemini|grok|service/i, 'AI services'],
   [/terminal|shell/i, 'The terminal'],
-  [/door|mcp|agent|session/i, 'AI sessions'],
+  [/door|mcp|agent|session/i, 'AI services'],
 ];
 const nameOf = (key: string) => NEVER.find(([find]) => find.test(key))?.[1] ?? 'Something Sift does not know';
 

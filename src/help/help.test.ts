@@ -21,10 +21,10 @@ test('a key finds the cards that use it, and the one it belongs to comes first',
 });
 
 test('a card counts as tried by its place, its action or its first key, and not by a key that leads everywhere', () => {
-  const [snooze, claude] = [cardOf('snooze')!, cardOf('claude')!];
+  const [snooze, claude] = [cardOf('snooze')!, cardOf('ai-services')!];
   expect(isTried(snooze, ['snooze'])).toBe(true);
   expect(isTried(claude, ['settings'])).toBe(false);
-  expect(isTried(claude, ['page:settings/claude'])).toBe(true);
+  expect(isTried(claude, ['page:doors/services'])).toBe(true);
   expect(isTried(cardOf('day')!, ['card:day'])).toBe(true);
   expect(isTried(cardOf('plans')!, ['Ask before the code'])).toBe(true);
 });
@@ -39,18 +39,18 @@ test('a tip is about something you never used, and never the same twice in a row
 });
 
 test('a tip never names what has to be set up first, also not once you have used all the others', () => {
-  const [all, claude] = [['sign-in', 'repositories'], cardOf('claude')!];
+  const [all, claude] = [['sign-in', 'repositories'], cardOf('ai-services')!];
   const tips = (used: string[], setUp: string[]) =>
     new Set(CARDS.map((_, i) => tipFrom(CARDS, used, '', setUp, () => i / CARDS.length).id));
   const unset = CARDS.filter((c) => c.needs.some((n) => !all.includes(n)) && c.place !== 'none').map((c) => c.id);
   expect(unset.length).toBeGreaterThan(9);
   for (const id of unset) expect([...tips([], all)]).not.toContain(id);
-  expect([...tips([], [...all, 'claude'])]).toContain('draft-a-review');
+  expect([...tips([], [...all, 'ai-services'])]).toContain('draft-a-review');
   // With Claude off, using its page of settings does not set it up.
   expect([...tips([claude.place], all)]).not.toContain('draft-a-review');
   expect([...tips(['card:sync-times', 'card:pet'], all)]).toEqual(expect.arrayContaining(['hear-sooner', 'pet-jobs']));
-  const rest = CARDS.filter((c) => !c.needs.includes('claude')).map((c) => `card:${c.id}`);
-  for (const id of tips(rest, all)) expect(cardOf(id)!.needs).not.toContain('claude');
+  const rest = CARDS.filter((c) => !c.needs.includes('ai-services')).map((c) => `card:${c.id}`);
+  for (const id of tips(rest, all)) expect(cardOf(id)!.needs).not.toContain('ai-services');
 });
 
 test('a drawing belongs to a card, uses keys of that card, and stays small', () => {
