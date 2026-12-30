@@ -28,6 +28,8 @@ export type PetNow = {
   theme: 'dark' | 'light';
   /** Whether it stands still, because animation is off in Sift. */
   still?: boolean;
+  /** The weather they stand in, for who turned that on. */
+  sky?: { weather: 'clear' | 'cloudy' | 'rain' | 'snow'; night: boolean; along: number };
   size: number;
   /** On every screen, or else only on the main one. */
   everywhere: boolean;
