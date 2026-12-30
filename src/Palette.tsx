@@ -9,6 +9,7 @@ import { nameOf } from './model';
 import type { Risk } from './risk';
 import { foundFits, holds, toQuery } from './search/filters';
 import { type Group, hopGroup, inGroups, type Part } from './search/groups';
+import { type Named, recentRows, refName, useRecent } from './search/recent';
 import { type Here, look } from './search/results';
 import { useTagged } from './search/tags';
 import { type Ask, useAsk } from './search/useAsk';
@@ -33,6 +34,10 @@ export type Command = {
   tool?: ToolId;
   /** Used in most reviews, so it is listed before you type. The rest is listed once you do. */
   often?: boolean;
+  /** The PR it leads to. */
+  pr?: Named;
+  /** An action that only changes what you see, so it may stand under Recent. */
+  again?: boolean;
   /** The search stays open. */
   stays?: boolean;
   run?(): void;
@@ -42,18 +47,18 @@ type Props = {
   prs: Here[];
   /** What is typed already when it opens. */
   start?: string;
+  /** Whether a PR you had before may still be opened. */
+  opens(pr: PrRef): boolean;
   onPr(pr: PrRef & { spot?: Spot | null }): void;
   onAsk: Ask;
   onClose(): void;
   onHelp(): void;
 };
 
-const refName = (p: PrRef) => `${p.repo} #${p.number}`;
-
 const hits = (c: Command, query: string) => holds(`${c.name} ${c.note ?? ''} ${query ? (c.also ?? '') : ''}`, query);
 
 /** Search for PRs and actions. An action with choices opens its own menu. */
-export function Palette({ commands, prs, start = '', onPr, onAsk, onClose, onHelp }: Props) {
+export function Palette({ commands, prs, start = '', opens, onPr, onAsk, onClose, onHelp }: Props) {
   const [menu, setMenu] = useState<Command | null>(null);
   const [query, setQuery] = useState(start);
   const [at, setAt] = useState(0);
@@ -66,6 +71,8 @@ export function Palette({ commands, prs, start = '', onPr, onAsk, onClose, onHel
     (c) => !asked.narrow && (!!menu || !!q || c.often) && (byKey(c) || hits(c, q)),
   );
   const first = [...actions.filter(byKey), ...actions.filter((c) => !byKey(c) && c.name.toLowerCase() === q)];
+  const { known, use } = useRecent();
+  const recent = !menu && !q ? recentRows(known, { commands, prs, opens, onPr }) : [];
   const linked = pasted(query);
   const tagged = useTagged(prs, asked);
   // eslint-disable-next-line react-hooks/exhaustive-deps -- a plugin can answer while you search
@@ -102,11 +109,13 @@ export function Palette({ commands, prs, start = '', onPr, onAsk, onClose, onHel
       id: `github:${nameOf(p.owner, p.repo, p.number)}`,
       name: p.title,
       note: `${refName(p)} · ${p.author}${p.state === 'open' ? '' : ` · ${p.state}`}`,
+      pr: { owner: p.owner, repo: p.repo, number: p.number, title: p.title, author: p.author },
       run: () => onPr(p),
     }));
   const direct: Command[] = linked.map((p) => ({
     name: `Open ${refName(p)}`,
     note: p.owner,
+    pr: { owner: p.owner, repo: p.repo, number: p.number, title: '', author: '' },
     run: () => onPr(p),
   }));
   const plain = !menu && !linked.length && !isWrapped(q);
@@ -118,9 +127,10 @@ export function Palette({ commands, prs, start = '', onPr, onAsk, onClose, onHel
   const parts: Part[] = menu
     ? [{ title: null, rows: actions }]
     : inGroups({
+        recent,
         first,
         prs: [...direct, ...local.prs],
-        commands: actions.filter((c) => !first.includes(c)),
+        commands: actions.filter((c) => !first.includes(c) && !recent.includes(c)),
         lines: local.lines,
         asks,
         far: others,
@@ -135,6 +145,8 @@ export function Palette({ commands, prs, start = '', onPr, onAsk, onClose, onHel
   const run = (c: Command | undefined) => {
     if (!c) return;
     if (c.menu) return enter(c);
+    // A choice in a menu leads back to its menu.
+    use(menu ?? c);
     if (!c.stays) onClose();
     c.run?.();
   };

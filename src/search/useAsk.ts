@@ -1,4 +1,5 @@
 import { useRef, useState } from 'react';
+import { by } from '../ai/services';
 import type { Command } from '../Palette';
 import { type Answer, type Query, toTyped } from './filters';
 
@@ -22,16 +23,18 @@ export function useAsk(onAsk: Ask, query: string, q: Query, onAnswer: (typed: st
         // What you typed since then counts for more.
         if (latest.current !== query) return;
         const next = toTyped(a);
-        setAnswer(next ? { to: next, missed: a.missed } : { to: query, note: 'Claude found no filter in this.' });
+        setAnswer(
+          next ? { to: next, missed: a.missed } : { to: query, note: `${by('search')} found no filter in this.` },
+        );
         if (next) onAnswer(next);
       },
       (e) => {
-        if (latest.current === query) setAnswer({ to: query, note: `Claude could not answer. ${e}` });
+        if (latest.current === query) setAnswer({ to: query, note: `${by('search')} could not answer. ${e}` });
       },
     );
   };
   const asks = !!onAsk && !q.narrow && QUESTION.test(q.text);
-  const name = said?.busy ? 'Claude is writing the filters' : 'Ask Claude to turn this into filters';
+  const name = said?.busy ? `${by('search')} is writing the filters` : `Ask ${by('search')} to turn this into filters`;
   const rows: Command[] = asks ? [{ id: 'ask', name, stays: true, run }] : [];
   return { said, rows };
 }

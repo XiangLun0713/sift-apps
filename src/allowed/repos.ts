@@ -11,6 +11,12 @@ export const once = (all: string[]) => all.filter((r, i) => all.findIndex((o) =>
 /** The one in `all` that is this repository, also in other letters. */
 export const known = (all: string[], repo: string) => all.find((r) => same(r, repo));
 
+/** Those of `all` that are not in `others`. Quick with thousands. */
+export function without(all: string[], others: string[]) {
+  const there = new Set(others.map((r) => r.toLowerCase()));
+  return all.filter((r) => !there.has(r.toLowerCase()));
+}
+
 /** Whether both name the same ones, in any order. */
 export const sameRepos = (a: string[], b: string[]) => a.length === b.length && a.every((r) => known(b, r));
 

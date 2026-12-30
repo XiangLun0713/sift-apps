@@ -69,6 +69,7 @@ export function ListColumn({ sift, features }: { sift: Sift; features: Features 
       count={view === 'mine' ? mine.length : count}
       note={view === 'mine' ? `open, ${inDraft} in draft` : words}
       short={!calm.all}
+      waits={queue.blank}
       menu={!calm.all && <ListMore sift={sift} features={features} />}
       has={(tool) => works[tool] || calm.has(tool)}
       tools={

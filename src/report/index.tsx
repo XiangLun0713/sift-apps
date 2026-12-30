@@ -19,14 +19,11 @@ export const report = feature<Report>({
     {
       id: 'check',
       name: 'Check Sift',
-      group: 'Extras',
       about: 'Whether everything that Sift needs works',
-      at: 11,
       finds: [
         ['GitHub', 'signed in login works check'],
         ['GitHub CLI', 'gh version check'],
         ['Git', 'version check'],
-        ['Claude Code', 'version signed in check'],
         ['Last sync', 'failed check'],
         ['What Sift remembers', 'database drafts check'],
         ['Disk space', 'room full check'],
@@ -36,9 +33,7 @@ export const report = feature<Report>({
     own.on && {
       id: 'report',
       name: 'Report a problem',
-      group: 'Extras',
       about: 'Tell the makers what went wrong',
-      at: 12,
       brief: () => <ReportPage sift={sift} own={own} />,
     },
   ],

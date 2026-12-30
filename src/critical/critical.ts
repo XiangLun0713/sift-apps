@@ -4,17 +4,19 @@
  *
  * The order must not change:
  * 1. Always shown. It is asked first, and nothing below can undo it: sensitive paths and names, conditions and tests
- *    that change or go away, values, what agents and workflows obey, packages, and all that Sift can't read.
+ *    that change or go away, values, dangers that one line can bring, what the rating of the PR names, what agents and
+ *    workflows obey, packages, and all that Sift can't read.
  * 2. Folded, only when it is surely dull: layout, whole functions that moved unchanged, comments, tests that were
  *    added, styles.
  * 3. The rest gets points against one level. There is no quota and no share of the PR, because an author could fill it.
  *
  * A trick that hides code becomes a case in critical.test.ts before it is mended.
  */
+import { findingsOf } from '../findings';
 import type { ChangedFile } from '../model';
 import type { Line } from '../patch';
-import type { RiskRules } from '../risk';
-import { always, IMPORT, pathSays } from './always';
+import { type RiskRules, ships } from '../risk';
+import { always, type Found, IMPORT, pathSays } from './always';
 import { dull } from './dull';
 import { type Changed, indentOf, isProse, type Run, runsOf } from './lines';
 import { points, strongest } from './points';
@@ -52,6 +54,38 @@ function cut(run: Run, marks: Map<Changed, Mark>, still: Still): Run[] {
     if (apart) out.push([c]);
     else piece.push(c);
   }
+  return out.flatMap((piece) => near(piece, marks));
+}
+
+/** Lines that stay with one that has to be read, on both of its sides. */
+const BESIDE = 2;
+const BLOCK = /(?:=>|\)|\b(?:else|try|finally|do|loop|unsafe))\s*\{$/;
+/** Whether two lines of code belong to one statement, such as a call and all that it hands over. */
+const together = (a: string, b: string) =>
+  /[,([=+\-*|&?<.]$/.test(a) || (a.endsWith('{') && !BLOCK.test(a)) || /^(?:[.)\]?|&:]|\}\s*[),])/.test(b);
+
+/** One line that counts opens its own statement and the lines beside it, and not a whole function. */
+function near(piece: Run, marks: Map<Changed, Mark>): Run[] {
+  const stays = new Set<number>();
+  const must = piece.flatMap((c, i) => (marks.get(c)?.place === 'show' ? [i] : []));
+  for (const i of must) for (let k = i - BESIDE; k <= i + BESIDE; k++) stays.add(k);
+  const counts = new Set(must);
+  for (const gone of [true, false]) {
+    const side = piece.flatMap((c, i) => (c.gone === gone && c.code ? [i] : []));
+    let from = 0;
+    side.forEach((at, n) => {
+      const next = side[n + 1];
+      if (next !== undefined && together(piece[at]!.code, piece[next]!.code)) return;
+      const whole = side.slice(from, n + 1);
+      if (whole.some((i) => counts.has(i))) for (let k = whole[0]!; k <= at; k++) stays.add(k);
+      from = n + 1;
+    });
+  }
+  const out: Run[] = [];
+  piece.forEach((c, i) => {
+    if (i && stays.has(i) === stays.has(i - 1)) out.at(-1)!.push(c);
+    else out.push([c]);
+  });
   return out;
 }
 
@@ -65,8 +99,8 @@ function judged(path: string, piece: Run, marks: Map<Changed, Mark>): Piece {
   return { path, place: 'rest', why: by('rest') ?? 'nothing in it stood out', lines };
 }
 
-function piecesOf(f: ChangedFile, runs: Run[], still: Still, rules: RiskRules): Piece[] {
-  const first = always(f, runs, still, rules);
+function piecesOf(f: ChangedFile, runs: Run[], still: Still, found: Found, rules: RiskRules): Piece[] {
+  const first = always(f, runs, still, found, rules);
   return runs.flatMap((run) => {
     const marks = new Map<Changed, Mark>();
     const { shown, signs } = points(
@@ -102,6 +136,9 @@ function unread(f: ChangedFile, runs: Run[]): string | null {
 export function critical(files: ChangedFile[], rules: RiskRules = {}): Critical {
   const runs = new Map(files.map((f) => [f, runsOf(f)]));
   const still = stillThere(runs);
+  const found = Map.groupBy(findingsOf(files, ships), (x) => x.path);
+  const foundIn = (f: ChangedFile): Found =>
+    new Map(found.get(f.path)?.map((x) => [x.line, `${x.says[0]!.toLowerCase()}${x.says.slice(1)}`]));
   const out: Critical = { pieces: [], counts: { show: 0, fold: 0, rest: 0 }, files: [] };
   for (const f of files) {
     const mine = runs.get(f)!;
@@ -110,7 +147,7 @@ export function critical(files: ChangedFile[], rules: RiskRules = {}): Critical 
     const pieces: Piece[] = missing
       ? [{ path: f.path, place: 'show', why: missing, lines: mine.flat().map((c) => c.line) }]
       : mine.length
-        ? piecesOf(f, mine, still, rules)
+        ? piecesOf(f, mine, still, foundIn(f), rules)
         : [{ path: f.path, place: path ? 'show' : 'rest', why: path ?? 'only has another name', lines: [] }];
     const counts: Counts = { show: 0, fold: 0, rest: 0 };
     for (const p of pieces) counts[p.place] += p.lines.length;

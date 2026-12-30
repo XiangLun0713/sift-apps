@@ -3,7 +3,7 @@ import { api, refOf } from '../api';
 import type { Sift } from '../app/useSift';
 import { keyOf } from '../model';
 import { pageOf } from '../shell/slots';
-import { openTerminal } from '../terminal/open';
+import { NOT_NOW, openTerminal } from '../terminal/open';
 import type { StackState } from './useStack';
 
 /** Rebasing the stack onto the newest code. Sift only types the command in its terminal, and you press ⏎. */
@@ -27,6 +27,8 @@ export function useRebase({ config, rows, moves, queue, notices }: Sift, { layer
     on: config.terminal,
     go: () => {
       if (!config.terminal) return moves.openPage(pageOf('terminal', 'terminal'), 'Terminal');
+      // It would be typed where you cannot see it.
+      if (rows.running) return notices.say(NOT_NOW());
       const top = keyOf(layers.at(-1)!.pr);
       setTo(top);
       goLayer(top);

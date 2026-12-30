@@ -86,9 +86,7 @@ test('no two features have the same name', () => {
 
 test('each page has one place in the list, and one that nobody placed comes last', () => {
   const pages = live.pages;
-  expect(roomsOf([...pages, { id: 'page:new/one', name: 'One', group: 'Extras', brief: () => '' }]).at(-1)?.name).toBe(
-    'One',
-  );
+  expect(roomsOf([...pages, { id: 'page:new/one', name: 'One', brief: () => '' }]).at(-1)?.name).toBe('One');
   const all = ROOMS.flatMap((r) => r.pages);
   expect(new Set(all).size).toBe(all.length);
 });

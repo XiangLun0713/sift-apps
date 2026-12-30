@@ -186,7 +186,7 @@ export function PetMaker({ own }: { own: Pets }) {
           {builtIn ? (
             <>
               <h2>{pet.name}</h2>
-              <p className="mid">This one comes with Sift and stays as it is. Make a copy to change it.</p>
+              <p className="mid">This one comes with Sift. Choose its style here, or make a copy to change more.</p>
             </>
           ) : (
             <Name pet={pet} copied={copied} onChange={change} />
@@ -217,13 +217,20 @@ export function PetMaker({ own }: { own: Pets }) {
           </div>
         </div>
       </div>
+      <section aria-label="Style">
+        <h2>Style</h2>
+        <p className="mid">
+          Only for {pet.name}, so your pets can all look different. Another style keeps everything else about it.
+        </p>
+        <StylePick look={pet} value={style} onPick={(to) => own.setStyle(pet.id, to)} />
+        {pet.style && (
+          <button type="button" className="btn sm" onClick={() => own.setStyle(pet.id, undefined)}>
+            Same as the rest
+          </button>
+        )}
+      </section>
       {!builtIn && (
         <>
-          <section aria-label="Style">
-            <h2>Style</h2>
-            <p className="mid">Another style keeps everything else about {pet.name}.</p>
-            <StylePick look={pet} value={style} onPick={(to) => change({ ...pet, style: to })} />
-          </section>
           <h2>How it is made</h2>
           <Pick
             value={pet.kind}

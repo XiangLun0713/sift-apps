@@ -1,6 +1,7 @@
 import { ORDER } from '../mechanical';
 import type { ChangedFile } from '../model';
 import { fits, LOCK, type RiskRules, RULES } from '../risk';
+import { danger, silenced } from './dangers';
 import { type Changed, indentOf, indentsCount, isProse, isTest, type Run } from './lines';
 import type { Still } from './still';
 
@@ -42,7 +43,11 @@ const TEST_LINE =
 const SKIPS =
   /\b(?:test|it|describe|suite|context)(?:\.\w+)*\.(?:skip|only|todo|fixme|fails|failing)\w*\b|\b(?:xit|xtest|xdescribe|fit|fdescribe)\s*\(|\bt\.Skip|#\[ignore|#\[should_panic|@(?:pytest\.mark\.)?(?:skip|xfail|ignore|disabled)|unittest\.skip|\bassertions\(\s*0/i;
 /** Letters that no eye sees, that turn text around, or that stand for others. */
-const UNSEEN = /\u034f|[\u00ad\u061c\u115f\u1160\u180e\u200b-\u200f\u202a-\u202e\u2060-\u2069\u3164\ufeff\uffa0]/;
+const UNSEEN =
+  /\u034f|[\u00ad\u061c\u115f\u1160\u180e\u200b-\u200f\u202a-\u202e\u2060-\u2069\u3164\ufeff\uffa0]|\p{Variation_Selector}|[\u{e0000}-\u{e007f}]/u;
+/** An emoji in colour, a number in a box, and the flag of a part of a country need such letters. */
+const EMOJI =
+  /(?<=\p{Extended_Pictographic})[\ufe0e\ufe0f]|(?<=[\d#*])\ufe0f(?=\u20e3)|(?<=\u{1f3f4})[\u{e0030}-\u{e0039}\u{e0061}-\u{e007a}]{3,6}\u{e007f}/gu;
 const MIXED = /[a-z][\p{Script=Cyrillic}\p{Script=Greek}]|[\p{Script=Cyrillic}\p{Script=Greek}][a-z]|[\uff01-\uff5e]/iu;
 const OTHER = /[\p{Script=Cyrillic}\p{Script=Greek}]/u;
 
@@ -88,6 +93,9 @@ function unmatched(lines: Changed[], others: Changed[], key: (c: Changed) => str
 
 type Say = (lines: Changed[], why: string) => void;
 
+/** `@cached` or `#[pin]`. Those left out only help whoever writes the code. */
+const MARK = /^(?:@(?!overload|typing)\w|#\[(?!derive|cfg|inline|doc|must_use|deprecated|track_caller))/;
+
 /** What the old and the new lines of one run say together. */
 function compared(path: string, run: Run, still: Still, say: Say) {
   const test = isTest(path);
@@ -103,6 +111,17 @@ function compared(path: string, run: Run, still: Still, say: Say) {
   );
   if (quoted.length) say([...quoted, ...gone], 'code became a comment');
 
+  // A mark that goes away with what stands below it says nothing by itself.
+  const lines = run.filter((c) => c.gone && c.code);
+  const taken = new Set(gone);
+  const went = is!.length ? new Set<Changed>() : taken;
+  const marks = lines.filter((c, i) => {
+    if (!MARK.test(c.code) || !taken.has(c)) return false;
+    let next = i + 1;
+    while (next < lines.length && MARK.test(lines[next]!.code)) next++;
+    return !went.has(lines[next]!);
+  });
+  if (marks.length && !test) say(marks, 'a mark on it was taken out');
   if (test) {
     const lost = gone.filter((c) => TEST_LINE.test(c.bare));
     if (lost.length)
@@ -179,7 +198,7 @@ function byItself(path: string, c: Changed): string | null {
   const { text } = c.line;
   if (text.length > TOO_LONG && !isProse(path)) return 'a line too long to read';
   if (!c.gone) {
-    if (UNSEEN.test(text)) return 'holds letters that nobody sees';
+    if (UNSEEN.test(text) && UNSEEN.test(text.replace(EMOJI, ''))) return 'holds letters that nobody sees';
     if (MIXED.test(text) || (c.code && !/["'`]/.test(c.bare.replace(/""/g, '')) && OTHER.test(c.bare)))
       return isProse(path) ? null : 'holds letters that look like others';
   }
@@ -194,12 +213,24 @@ function byItself(path: string, c: Changed): string | null {
     if (/^import\s*["'](?!.*\.(?:css|scss|less)["'])/.test(c.code)) return 'runs as soon as it is loaded';
   }
   if (c.code && LOOKS_DULL.test(c.code) && !ORDER.test(c.code)) return 'may only look like a comment';
-  if (!isTest(path) && c.code && !IMPORT.test(c.code) && NAMES.test(c.bare)) return 'names a permission or a secret';
+  if (!isTest(path) && c.code && !IMPORT.test(c.code)) {
+    if (NAMES.test(c.bare)) return 'names a permission or a secret';
+    return danger(c);
+  }
   return null;
 }
 
+/** The lines that the rating of the PR names, by their new number, with what it says of them. */
+export type Found = ReadonlyMap<number, string>;
+
 /** Lines a person always gets to see, each with its reason. The first reason found is the one that stays. */
-export function always(f: ChangedFile, runs: Run[], still: Still, rules: RiskRules): Map<Changed, string> {
+export function always(
+  f: ChangedFile,
+  runs: Run[],
+  still: Still,
+  found: Found,
+  rules: RiskRules,
+): Map<Changed, string> {
   const out = new Map<Changed, string>();
   const say: Say = (lines, why) => {
     for (const c of lines) if (!out.has(c)) out.set(c, why);
@@ -209,6 +240,11 @@ export function always(f: ChangedFile, runs: Run[], still: Still, rules: RiskRul
   if (path) {
     say(all, path);
     return out;
+  }
+  // What makes the rating higher has to be open, or nobody can check it.
+  for (const c of all) {
+    const why = c.gone ? undefined : found.get(c.line.new);
+    if (why) say([c], why);
   }
   for (const c of all) {
     const why = byItself(f.path, c);
@@ -225,6 +261,7 @@ export function always(f: ChangedFile, runs: Run[], still: Still, rules: RiskRul
       if (was && was.at !== at) say([was.c, c], 'comes from another place');
     }
   for (const run of runs) compared(f.path, run, still, say);
+  for (const run of runs) for (const c of silenced(run)) say([c], 'hides that something failed');
 
   // A call that is gone here and back elsewhere in the file runs at another time.
   const calls = all.filter((c) => /\w\(.*\);?$/.test(c.bare) && !still.has(c) && !IMPORT.test(c.code));

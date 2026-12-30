@@ -14,20 +14,20 @@ beforeAll(async () => {
   await Promise.all([build(book), buildSift(sift)]);
 });
 afterAll(() => rmSync(out, { recursive: true, force: true }));
-const textIn = async (folder: string) => {
-  const paths = [...new Bun.Glob('**/*.{html,js,css}').scanSync(folder)];
+const textIn = async (folder: string, not = '\0') => {
+  const paths = [...new Bun.Glob('**/*.{html,js,css}').scanSync(folder)].filter((p) => !p.startsWith(not));
   const texts = await Promise.all(paths.map((p) => Bun.file(join(folder, p)).text()));
   return paths.join('\n') + texts.join('\n');
 };
 
-test('nothing of the book is in the app', async () => {
+test('the book in Sift stays in its own folder, so the app loads nothing of it', async () => {
   // A Mac that scans new files opens a large one slowly the first time, and 5 seconds were too few.
   const words = ['Sift design book', 'data-is', 'Refuse old refunds', 'ninety days', 'frame.html'];
-  const [made, app] = await Promise.all([textIn(book), textIn(sift)]);
+  const [made, inside, app] = await Promise.all([textIn(book), textIn(join(sift, 'design')), textIn(sift, 'design/')]);
   // The words are looked for in the book too, or a new wording would make this test see nothing.
   for (const w of words) {
-    expect(made).toContain(w);
-    expect(app).not.toContain(w);
+    // Not the text itself: a failure would print all of Sift.
+    expect([w, made.includes(w), inside.includes(w), app.includes(w)]).toEqual([w, true, true, false]);
   }
 }, 30_000);
 test('each page of the book opens without a server, because it asks for no other file', async () => {

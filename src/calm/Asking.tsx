@@ -1,3 +1,4 @@
+import { by } from '../ai/services';
 import type { Sift } from '../app/useSift';
 import { Words } from '../bits';
 import { byRule, OddPair } from '../gaps/OddPair';
@@ -18,7 +19,7 @@ export function Asking({ sift, pr, step, there }: Props) {
   return (
     <>
       <h2 tabIndex={-1} className={stop && !doubt?.odd ? 'claudes' : undefined}>
-        {stop ? <Words>{stop.why}</Words> : `Claude has not read ${name}`}
+        {stop ? <Words>{stop.why}</Words> : `${by('read')} has not read ${name}`}
       </h2>
       {doubt?.odd && <OddPair odd={doubt.odd} />}
       {doubt?.odd && (

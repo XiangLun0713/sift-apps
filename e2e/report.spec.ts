@@ -44,9 +44,9 @@ test('Check Sift says that everything works, and opens nothing', async ({ sift }
 test('Check Sift says what to do for each thing that is wrong, and looks again', async ({ sift, page }) => {
   await sift.open((w) => {
     w.setup_state.gh = 'out';
-    w.setup_state.claude = 'missing';
+    w.setup_state.ai = [];
     w.status.problem = 'gh: Something went wrong in acme/web (HTTP 502)';
-    Object.assign(w.found, { git: null, claude: null, remembers: false, free: 3e8 });
+    Object.assign(w.found, { git: null, ai: [{ id: 'claude', version: null }], remembers: false, free: 3e8 });
   });
   await sift.settings('Check Sift');
   await expect(summary(sift)).toHaveText('6 things need a look.');
@@ -59,8 +59,13 @@ test('Check Sift says what to do for each thing that is wrong, and looks again',
   await expect(sift.brief).not.toContainText('acme');
   await page.evaluate(() => {
     const { world } = window.__fake;
-    Object.assign(world.setup_state, { gh: 'ready', claude: 'ready' });
-    Object.assign(world.found, { git: '2.50.1', claude: '2.1.50', remembers: true, free: 5e9 });
+    Object.assign(world.setup_state, { gh: 'ready', ai: [{ id: 'claude', state: 'ready' }] });
+    Object.assign(world.found, {
+      git: '2.50.1',
+      ai: [{ id: 'claude', version: '2.1.50' }],
+      remembers: true,
+      free: 5e9,
+    });
     world.status.problem = null;
     window.__fake.fire('changed');
   });
@@ -71,8 +76,8 @@ test('Check Sift says what to do for each thing that is wrong, and looks again',
 test('with Claude off, Check Sift does not ask for Claude Code', async ({ sift }) => {
   await sift.open((w) => {
     w.settings.reading = 'off';
-    w.setup_state.claude = 'missing';
-    w.found.claude = null;
+    w.setup_state.ai = [];
+    w.found.ai = [{ id: 'claude', version: null }];
   });
   await sift.settings('Check Sift');
   await expect(row(sift, 'Claude Code')).toContainText('Off in Settings');

@@ -1,4 +1,5 @@
 import type { Sift } from '../app/useSift';
+import { repoIn } from '../shell/lists';
 import type { Section } from '../shell/slots';
 import { panelId } from './follow';
 import { CORE } from './layouts';
@@ -9,16 +10,17 @@ import { useDrag } from './useDrag';
 const BY: Record<string, 1 | -1> = { ArrowUp: -1, ArrowLeft: -1, ArrowDown: 1, ArrowRight: 1 };
 
 /** Drops a panel or a section where you let it go. `sections` are those of the PR you are on. */
-export function useDrop({ shell, layout }: Sift, sections: Section[], nameOf: (id: string) => string) {
+export function useDrop({ shell, rows, layout }: Sift, sections: Section[], nameOf: (id: string) => string) {
   return useDrag(shell.setOver, layout.now.way, (id, { to, near }) => {
     if (to !== 'brief') return layout.move(id, nameOf(id), to, near);
     layout.toBrief(id);
     if (!near) return;
+    const list = shell.parts.at(repoIn(rows));
     const all = lineUp(
       sections.map((s) => s.id),
-      shell.order,
+      list.order,
     );
-    shell.setOrder(moveBeside(all, id, near.id, near.after));
+    list.sort(moveBeside(all, id, near.id, near.after));
   });
 }
 

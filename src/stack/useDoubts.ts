@@ -1,4 +1,5 @@
 import { useMemo } from 'react';
+import { aiOf, whoDoes } from '../ai/services';
 import type { Review } from '../app/useReview';
 import type { Rows } from '../app/useRows';
 import type { Sift } from '../app/useSift';
@@ -9,9 +10,9 @@ import { type QuestionState, useQuestions } from '../questions/useQuestions';
 import { type Laid, rowKey } from './rows';
 
 const NO_ONE: Pick<Rows, 'ids' | 'shown'> = { ids: [], shown: [] };
-/** What Claude or a rule asked before about the PR you decide about now. Nothing is asked of Claude here. */
-export const useAsked = ({ queue, rows, drafts, scroll }: Sift, pr: Pr | undefined) =>
-  useQuestions(false, queue, { ...rows, ...NO_ONE, pr }, drafts, scroll);
+/** What Claude or a rule asked before about the PR you decide about now. Nothing is asked of an AI here. */
+export const useAsked = ({ config, queue, rows, drafts, scroll }: Sift, pr: Pr | undefined) =>
+  useQuestions(false, whoDoes(aiOf(config), 'read') ?? '', queue, { ...rows, ...NO_ONE, pr }, drafts, scroll);
 
 /** Those questions on their lines in the whole, and your answers to them. */
 export function useDoubts(

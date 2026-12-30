@@ -6,6 +6,7 @@
 .quicktimes > span,
 .hourset,
 .hourset > span,
+.synctimes > .fresh,
 .synctimes.away > span {
   display: flex;
   flex-wrap: wrap;

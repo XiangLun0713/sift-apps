@@ -41,6 +41,7 @@ export const own = feature({
       name: 'Write a digest of what waits for review',
       tool: 'digest',
       group: 'act',
+      again: true,
       also: 'nudge remind reviewers standup copy',
       run: () => sift.sheet.setPanel(sheetOf('own')),
     },
@@ -49,9 +50,7 @@ export const own = feature({
     {
       id: 'given',
       name: 'Asked and given',
-      group: 'Extras',
       about: 'The reviews you wait for, and those you gave',
-      at: 2,
       ...beside(
         sift,
         () => <Given />,

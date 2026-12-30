@@ -7,4 +7,8 @@ printf '%s\0' "$@" >"$here/args.$n"
 pwd -P >"$here/folder.$n"
 ls -A >"$here/seen.$n"
 cat >"$here/question.$n"
+{
+  env | grep '^G[A-Z]*_'
+  for a in "$@" "$GEMINI_CLI_SYSTEM_SETTINGS_PATH"; do [ ! -f "$a" ] || cat "$a"; done
+} >"$here/more.$n"
 cat "$here/answer"

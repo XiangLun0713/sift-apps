@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { by, why } from '../ai/services';
 import { Row } from '../settingParts';
 import { cost, namedIn, summary } from './record';
 import type { WeighState } from './useWeigh';
@@ -19,13 +20,14 @@ export function WeighPart({ weigh }: { weigh: WeighState }) {
     <section className="weigh">
       <h2>A second judgement of risk</h2>
       <p className="mid">
-        Claude answers five questions about what a change can do, each with the line that proves it, and fixed rules
-        weigh the answers. You see it only on this page. It changes no rating, no order and no approval.
+        {by('read')} answers five questions about what a change can do, each with the line that proves it, and fixed
+        rules weigh the answers. You see it only on this page. It changes no rating, no order and no approval.
       </p>
       <p className="mid">
-        Claude is asked once more for each new version of a PR {every ? 'in your list' : 'you open'}. {cost(all ?? [])}
+        {by('read')} is asked once more for each new version of a PR {every ? 'in your list' : 'you open'}.{' '}
+        {cost(all ?? [])}
       </p>
-      {!ai && <p className="mid">Claude is off in Settings, so nothing here goes to it.</p>}
+      {!ai && <p className="mid">{why('read')}. Nothing here goes to an AI.</p>}
       {live && all && <p className="tally">{summary(all)}</p>}
       {live && <TryOn weigh={weigh} />}
       {live && problem && (
@@ -45,7 +47,7 @@ function TryOn({ weigh: { trial, tryOn, stop } }: { weigh: WeighState }) {
     <>
       <Row
         name="Try it on past PRs"
-        note="Paste links to PRs, or write acme/web#12. Each one is a question to Claude."
+        note={`Paste links to PRs, or write acme/web#12. Each one is a question to ${by('read')}.`}
         wide
       >
         <textarea
@@ -63,7 +65,7 @@ function TryOn({ weigh: { trial, tryOn, stop } }: { weigh: WeighState }) {
           disabled={!prs.length || trial?.running}
           onClick={() => void tryOn(prs)}
         >
-          {prs.length ? `Ask Claude about ${many}` : 'Ask Claude about them'}
+          {prs.length ? `Ask ${by('read')} about ${many}` : `Ask ${by('read')} about them`}
         </button>
         {trial?.running && (
           <button type="button" className="btn sm bare" onClick={stop}>

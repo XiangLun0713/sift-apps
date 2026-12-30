@@ -1,6 +1,7 @@
 import { after } from './after';
 import { allowed } from './allowed';
 import { betas } from './betas';
+import { book } from './book';
 import { clash } from './clash';
 import { criticalCode } from './critical';
 import { day } from './day/TimeChoice';
@@ -79,6 +80,7 @@ export const FEATURES: Feature[] = [
   pretend,
   lit,
   report,
+  book,
   update,
   criticalCode,
   codeMap,

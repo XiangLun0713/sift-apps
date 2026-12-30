@@ -18,6 +18,7 @@ import { Key } from './Key';
 import { called, type Pr } from './model';
 import { sameVersion } from './plugins/asked';
 import { RowWords } from './plugins/RowWords';
+import { Waits } from './Waits';
 
 export type View = 'queue' | 'mine';
 export type Section = { id: string; name: string | null; items: Item[] };
@@ -85,6 +86,8 @@ type Props = {
   flat: boolean;
   count: number;
   note: string;
+  /** Set until the first list is there, because no number is true before that. */
+  waits: 'waits' | 'stuck' | null;
   done: Record<string, string>;
   drafts: Record<string, string>;
   titles: Record<string, string>;
@@ -236,8 +239,9 @@ export function List(p: Props) {
     <nav id="list">
       <div id="lhead">
         <div className="tot">
-          <b>{p.count}</b>
-          <span>{p.note}</span>
+          {/* Its height is there from the start. */}
+          <b>{p.waits ? '\u200b' : p.count}</b>
+          <span>{p.waits === 'waits' ? 'Reading your list' : p.waits ? 'No list yet' : p.note}</span>
           <span className="sp" />
           <span className="step kj">
             <button type="button" title="Previous PR" onClick={() => p.onStep(-1)}>
@@ -270,6 +274,7 @@ export function List(p: Props) {
         {p.tools}
       </div>
       <div id="rows" className="scroll">
+        {p.waits === 'waits' && <Waits says="Asking GitHub for your PRs" shape="rows" rows={6} />}
         {p.list.map((s) => (
           <section key={s.id}>
             {s.name && (

@@ -31,7 +31,7 @@ const WITHOUT: Record<string, string> = {};
 
 /** What comes first in its group, in the order you meet it. The others follow by name, each after the cards it needs. */
 export const FIRST = [
-  ...['sign-in', 'repositories', 'getting-started', 'claude', 'review-a-pr', 'home', 'search', 'help', 'practice'],
+  ...['sign-in', 'repositories', 'getting-started', 'ai-services', 'review-a-pr', 'home', 'search', 'help', 'practice'],
   ...['approve', 'comment', 'questions', 'undo', 'the-end', 'draft-a-review'],
   ...['your-prs', 'open-a-pr', 'asked-and-given', 'merge', 'after-the-merge'],
   ...['everything', 'looks', 'text-size', 'keyboard', 'panels'],

@@ -17,6 +17,16 @@ export async function on(page: Page, plugins: Record<string, Made>) {
     localStorage.setItem('sift.plugins', JSON.stringify(made.map((p) => p.name)));
   }, all);
 }
+/** Two that you added before, both off: one that counts the files of a PR, and one that says nothing. */
+export const added = (page: Page) =>
+  page.addInitScript(() => {
+    if (sessionStorage.getItem('fake.plugins')) return;
+    const all = [
+      { name: 'Count files', code: '(pr) => [{ big: pr.files.length }]' },
+      { name: 'Stay quiet', code: '() => []' },
+    ];
+    sessionStorage.setItem('fake.plugins', JSON.stringify(all.map((p) => ({ ...p, source: p.code }))));
+  });
 export const row = (sift: Sift, title: string) => sift.page.locator('#rows .row', { hasText: title });
 export const words = (sift: Sift, title: string) => row(sift, title).locator('.pwords small');
 export const mark = (sift: Sift) => sift.diff.locator('.pmark');

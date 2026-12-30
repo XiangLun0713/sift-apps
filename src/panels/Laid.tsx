@@ -33,8 +33,8 @@ export function Laid({ sift: { layout, sheet } }: { sift: Sift }) {
   useEffect(() => {
     if (!over) return;
     onceDrawn(() => {
-      // You may be in the list already, with its menu open.
-      if (document.activeElement?.closest('#list')) return;
+      // You may be in the list already, with its menu open, or in ⌘K by now. The cursor stays where you are.
+      if (document.activeElement?.closest('#list, .sheet')) return;
       document.querySelector<HTMLElement>('#rows [aria-current=true]')?.focus();
     });
     const key = (e: KeyboardEvent) => {

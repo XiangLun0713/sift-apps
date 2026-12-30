@@ -54,3 +54,9 @@
 .setpage > .said {
   overflow-wrap: anywhere;
 }
+.ownpanels {
+  margin-top: var(--space-6);
+}
+.ownpanels > p {
+  margin: 0 0 var(--space-2);
+}

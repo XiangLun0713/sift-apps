@@ -1,3 +1,4 @@
+import { by } from './ai/services';
 import { type Focus, minutes, plan } from './focus';
 import type { Item, Known } from './groups';
 import { Key } from './Key';
@@ -27,7 +28,7 @@ export const FocusStart = ({ items, known, done, onStart, onClose }: StartProps)
       <p className="mid">
         Sift fills the time, starting with PRs you have seen before and the fast lane.
         <br />
-        It leaves out what Claude would hold and what waits on the author.
+        It leaves out what {by('read')} would hold and what waits on the author.
       </p>
       <div className="times">
         {[10, 20, 30, 45].map((m) => {

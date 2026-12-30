@@ -1,5 +1,6 @@
 import { listen } from '@tauri-apps/api/event';
 import { useEffect, useRef, useState } from 'react';
+import { by, why } from '../ai/services';
 import { api } from '../api';
 import { keyLabel, lettersOn } from '../keys';
 import { called, fileKey } from '../model';
@@ -52,7 +53,7 @@ export function useDrafting(
     if (!pr?.files || !writes || drafting[pr.key]) return;
     // Your own comments only move to the new code, which needs no Claude.
     const moves = !!draft && stale && !toAsk(draft).length;
-    if (!ai && !moves) return say('Claude is off in Settings');
+    if (!ai && !moves) return say(why('review'));
     const { key, raw, files: now } = pr;
     const commit = raw.headRefOid;
     if (draft && stale) {
@@ -91,7 +92,7 @@ export function useDrafting(
       );
       return notes.length
         ? `${notes.length} ${notes.length === 1 ? 'comment' : 'comments'} drafted. ${lettersOn() ? `At each place, ${keyLabel('keep')} tells the author and ${keyLabel('drop')} lets it go.` : 'They stand in the code.'}`
-        : 'Claude found nothing to raise';
+        : `${by('review')} found nothing to raise`;
     });
   };
   return { drafting, now: pr && drafting[pr.key], startDraft };

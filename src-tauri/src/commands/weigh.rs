@@ -1,6 +1,7 @@
 //! The second judgement of risk, for the page of your own record and nothing else.
 
 use crate::{
+    ai::Job,
     app::{config, log, may_read, ours},
     claude, feature, github, poll,
     pr::PrRef,
@@ -22,7 +23,7 @@ fn weigh(
     first: First,
     alone: bool,
 ) -> Result<bool, String> {
-    may_read(&app, &pr)?;
+    may_read(&app, &pr, Job::Read)?;
     if alone && poll::quiet(&app) {
         return Ok(false);
     }

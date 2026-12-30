@@ -5,14 +5,13 @@ const names = (sift: Sift) => sift.page.locator('#rows .row');
 const title = (sift: Sift) => sift.brief.locator('h1');
 const setting = (sift: Sift, name: string) => sift.brief.locator(`[data-setting="${name}"]`);
 const PAGES = {
-  Reviews: ['Repositories', 'Sync and alerts', 'Risk', 'Comments', 'AI', 'You as a reviewer'],
+  Reviews: ['Repositories', 'Sync and alerts', 'Risk', 'Comments', 'AI services', 'You as a reviewer'],
   Sift: ['Appearance', 'Keyboard', 'Links', 'Terminal'],
   'Add-ons': ['Marketplace', 'Plugins', 'Pet'],
-  About: ["What's new", 'Updates and beta', 'Check Sift'],
+  About: ["What's new", 'Updates and beta', 'Design system', 'Check Sift'],
 };
 /** The lines that hold more than one page, each behind a tab. */
 const TABS: Record<string, string[]> = {
-  AI: ['Claude', 'AI sessions'],
   'You as a reviewer': ['Your judgement', 'Asked and given', 'Find the fault'],
   'Updates and beta': ['Updates', 'Beta features'],
 };
@@ -34,16 +33,16 @@ test('every page is on one short list or behind a tab, and ⌘, comes back to th
     await expect(tabs).toHaveText(TABS[name] ?? []);
     await sift.press('ArrowDown');
   }
-  await sift.room('AI').click();
-  await sift.brief.getByRole('button', { name: 'AI sessions', exact: true }).click();
-  await expect(title(sift)).toHaveText('AI sessions');
-  await expect(sift.room('AI')).toHaveAttribute('aria-current', 'true');
+  await sift.room('You as a reviewer').click();
+  await sift.brief.getByRole('button', { name: 'Asked and given', exact: true }).click();
+  await expect(title(sift)).toHaveText('Asked and given');
+  await expect(sift.room('You as a reviewer')).toHaveAttribute('aria-current', 'true');
   await page.getByRole('button', { name: /^Back to your PRs/ }).click();
   await expect(title(sift)).toHaveText('Tidy the docs');
   await page.reload();
   await expect(names(sift).first()).toBeVisible();
   await sift.press('Meta+,');
-  await expect(title(sift)).toHaveText('AI sessions');
+  await expect(title(sift)).toHaveText('Asked and given');
   await sift.press('Escape');
   await expect(sift.actions).toBeVisible();
 });
@@ -128,6 +127,44 @@ test('everything that is still being tried is on one page, off at first, and sta
   await expect(sift.brief.getByLabel('Try the new page')).not.toBeChecked();
 });
 
+test('beside each beta is what it does, before you turn it on', async ({ sift, page }) => {
+  await sift.open();
+  await sift.settings('Beta features');
+  const beside = page.locator('#diff .shows');
+  const names = [
+    'Try a second judgement of risk',
+    'Try the new page',
+    'Put the code first',
+    'Show critical code first',
+  ];
+  await expect(sift.brief.getByRole('checkbox')).toHaveCount(names.length);
+  for (const name of names) {
+    const more = sift.brief.locator('.beta', { hasText: name }).getByRole('button', { name: 'What it does' });
+    await more.click();
+    await expect(more).toHaveAttribute('aria-pressed', 'true');
+    await expect(beside.locator('h2')).toHaveText(name);
+    await expect(beside.locator('figure').first()).toBeVisible();
+    expect(await beside.locator('.known li').count()).toBeGreaterThan(1);
+    await expect(sift.brief.getByLabel(name, { exact: true })).not.toBeChecked();
+  }
+});
+
+test('in one column what a beta does opens under it, and closes again', async ({ sift, page }) => {
+  await page.setViewportSize({ width: 640, height: 800 });
+  await sift.open();
+  await sift.press('Meta+k');
+  await sift.type('beta features');
+  await sift.press('Enter');
+  const more = sift.brief
+    .locator('.beta', { hasText: 'Put the code first' })
+    .getByRole('button', { name: 'What it does' });
+  await expect(sift.brief.locator('.shows')).toHaveCount(0);
+  await more.click();
+  await expect(sift.brief.locator('.shows h2')).toHaveText('Put the code first');
+  await more.click();
+  await expect(sift.brief.locator('.shows')).toHaveCount(0);
+});
+
 /** What you type, and the setting it finds, by page. */
 const FINDS = {
   Appearance: [
@@ -157,8 +194,10 @@ const FINDS = {
     ['writing style', 'Your writing style'],
     ['learn from', 'Learn from your past comments'],
   ],
-  Claude: [
-    ['when claude reads', 'When Claude reads a pull request'],
+  'AI services': [
+    ['when ai reads', 'When AI reads a pull request'],
+    ['openai', 'Codex'],
+    ['draft a review default', 'Draft a review'],
     ['about you', 'About you'],
     ['language', 'Language'],
     ['checkouts', 'Folder with your checkouts'],
@@ -195,7 +234,7 @@ test('one setting of each old section does what it did, and is there after a res
   await sift.open();
   await sift.settings('Appearance');
   await sift.brief.getByRole('button', { name: 'Light', exact: true }).click();
-  await sift.settings('Claude');
+  await sift.settings('AI services');
   await sift.brief.getByRole('button', { name: 'When I open it' }).click();
   await sift.settings('Comments');
   await sift.brief.getByRole('button', { name: '[S]' }).click();
@@ -217,7 +256,7 @@ test('one setting of each old section does what it did, and is there after a res
   await expect(names(sift).first()).toBeVisible();
   await sift.settings('Appearance');
   await expect(sift.brief.getByRole('button', { name: 'Light', exact: true })).toHaveAttribute('aria-pressed', 'true');
-  await sift.settings('Claude');
+  await sift.settings('AI services');
   await expect(sift.brief.getByRole('button', { name: 'When I open it' })).toHaveAttribute('aria-pressed', 'true');
   await sift.settings('Comments');
   await expect(sift.brief.getByRole('button', { name: '[S]' })).toHaveAttribute('aria-pressed', 'true');
@@ -225,7 +264,8 @@ test('one setting of each old section does what it did, and is there after a res
   await expect(sift.brief.getByLabel('Remove Database changes')).toBeVisible();
   await expect(sift.brief.getByLabel('Remove Payments')).toHaveCount(0);
   await sift.settings('Repositories');
-  await expect(sift.brief.getByRole('checkbox', { name: 'globex/web' })).not.toBeChecked();
+  await expect(sift.brief.getByRole('checkbox', { name: 'acme/web' })).toBeChecked();
+  await expect(sift.brief.getByRole('checkbox', { name: 'globex/web' })).toHaveCount(0);
 });
 
 test('what you typed is saved however you leave the page', async ({ sift }) => {
@@ -235,12 +275,12 @@ test('what you typed is saved however you leave the page', async ({ sift }) => {
   const saved = async () => (await sift.calls('save_settings')).map((c) => (c.next as { about: string }).about);
   const ways = ['Escape', 'Meta+,', 'Meta+1', 'Enter'];
   for (const [i, way] of ways.entries()) {
-    await sift.settings('Claude');
+    await sift.settings('AI services');
     await about.fill(`Way ${i}`);
     await about.press(way);
     await expect.poll(saved).toEqual(ways.slice(0, i + 1).map((_, n) => `Way ${n}`));
     // The next one starts from what was saved.
-    await sift.settings('Claude');
+    await sift.settings('AI services');
     await expect(about).toHaveValue(`Way ${i}`);
   }
 });
@@ -278,7 +318,7 @@ test('an error is said on the page, or in the window once you have left', async 
   await sift.settings('Comments');
   await sift.brief.getByRole('button', { name: '[S]' }).click();
   await expect(said).toHaveText('The disk is full');
-  await sift.settings('Claude');
+  await sift.settings('AI services');
   await sift.brief.getByLabel('About you').fill('Someone');
   await sift.press('Escape');
   await expect(sift.toast).toContainText('The disk is full');

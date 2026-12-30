@@ -14,7 +14,7 @@ The tests use a made-up GitHub and a made-up Claude. Try what changed since the 
 
 - **Coming in.** Sign in, also on a Mac without `gh`. Links by ⌘V, from Chrome, and from Outlook.
 - **Reviewing.** Holding a key to approve, on a real keyboard. One real review, with a picture. A pull request that comes back after a push.
-- **Claude.** Questions, a drafted review, and one question typed in ⌘K.
+- **AI services.** For each one you use: connect it. Questions, a drafted review, and one question typed in ⌘K.
 - **After a merge.** Its alert, a revert, and two pull requests that clash.
 - **A stack.** Merging one was never tried on the real GitHub when it was built. #47 has five steps for it.
 - **Others.** An AI that hands in comments and asks to be allowed something. A plugin in the signed app.

@@ -19,18 +19,31 @@ test('the first start asks which repositories to show with none ticked, saves th
   await expect(page.getByLabel('acme/web')).not.toBeChecked();
   await expect(start).toBeDisabled();
   await page.getByLabel('acme/web').check();
+  // Found is not connected: none is chosen for you.
+  const claude = page.getByRole('checkbox', { name: 'Connect Claude' });
+  await expect(claude).not.toBeChecked();
+  await expect(page.getByRole('button', { name: 'Every PR' })).toHaveCount(0);
+  await claude.check();
+  await expect(page.locator('.setup')).toContainText('Anthropic gets the text, comments and changed code');
   await page.getByRole('button', { name: 'Every PR' }).click();
   await start.click();
   await expect(page.locator('#rows .row').first()).toBeVisible();
   expect(await sift.calls('save_settings')).toEqual([
-    { next: expect.objectContaining({ owners: ['acme'], repos: ['acme/web'], reading: 'all' }) },
+    {
+      next: expect.objectContaining({
+        owners: ['acme'],
+        repos: ['acme/web'],
+        reading: 'all',
+        ai: expect.objectContaining({ connected: ['claude'] }),
+      }),
+    },
   ]);
 });
 
 test('without gh it says how to get it, and Start stays off', async ({ sift, page }) => {
   await sift.open((w) => {
     fresh(w);
-    w.setup_state = { gh: 'missing', claude: 'missing', login: '', owners: [], problem: '' };
+    w.setup_state = { gh: 'missing', ai: [], login: '', owners: [], problem: '' };
   });
   await expect(page.locator('.setup')).toContainText('brew install gh');
   await expect(page.getByRole('button', { name: 'Start' })).toBeDisabled();
@@ -38,7 +51,7 @@ test('without gh it says how to get it, and Start stays off', async ({ sift, pag
 
 const signedOut = (w: World) => {
   fresh(w);
-  w.setup_state = { gh: 'out', claude: 'missing', login: '', owners: [], problem: '' };
+  w.setup_state = { gh: 'out', ai: [], login: '', owners: [], problem: '' };
 };
 
 test('signing in shows the code, then your repositories, and goes on to the list', async ({ sift, page }) => {
@@ -56,7 +69,7 @@ test('signing in shows the code, then your repositories, and goes on to the list
   await page.evaluate(() => {
     window.__fake.world.setup_state = {
       gh: 'ready',
-      claude: 'missing',
+      ai: [],
       login: 'robin',
       owners: ['acme', 'robin'],
       problem: '',
@@ -90,14 +103,21 @@ test('a sign-in that fails says why, and can be tried again or cancelled', async
   expect(await sift.calls('stop_sign_in')).not.toEqual([]);
 });
 
-test('without Claude Code, Sift starts with Claude off', async ({ sift, page }) => {
+test('without an AI connected Sift starts, and asks none', async ({ sift, page }) => {
   await sift.open((w) => {
     fresh(w);
-    w.setup_state.claude = 'missing';
+    w.queue.briefs = {};
   });
   await page.getByLabel('acme/web').check();
   await page.getByRole('button', { name: 'Start' }).click();
-  await expect.poll(() => sift.calls('save_settings')).toMatchObject([{ next: { reading: 'off' } }]);
+  await expect.poll(() => sift.calls('save_settings')).toMatchObject([{ next: { ai: { connected: [], by: {} } } }]);
+  await sift.pick('Change sign-in');
+  await sift.wait();
+  await expect(sift.actions).not.toContainText('Claude');
+  await sift.press('d');
+  await expect(sift.toast).toContainText('No AI service does this yet');
+  for (const command of ['brief', 'questions', 'second_read', 'stack_brief', 'draft_review'])
+    expect((await sift.calls(command)).filter((c) => (c as { how?: string }).how !== 'never')).toEqual([]);
 });
 
 test('with Claude off nothing is sent to it, and reviewing still works', async ({ sift }) => {
@@ -132,7 +152,9 @@ test('the repositories you have are on top, and no row moves when you tick', asy
   await sift.settings('Repositories');
   const list = sift.brief;
   const rows = list.locator('label');
-  const order = ['web', 'api', 'web', 'api', 'a', 'b'];
+  await expect(rows).toHaveText(['web', 'web']);
+  await list.getByLabel('Find or add a repository').click();
+  const order = ['web', 'web', 'a', 'api', 'b', 'api'];
   await expect(rows).toHaveText(order);
   const boxes = await rows.evaluateAll((all) => all.map((e) => e.getBoundingClientRect().toJSON()));
   expect(new Set(boxes.map((b) => b.x)).size).toBe(1);

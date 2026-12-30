@@ -277,6 +277,30 @@ test('what comes from the terminal opens search or the setting for the folder, a
   await expect(sift.dialog('Search')).toHaveCount(1);
   await sift.press('Escape');
   await fire('settings');
-  await expect(sift.brief.locator('h1')).toHaveText('Claude');
+  await expect(sift.brief.locator('h1')).toHaveText('AI services');
   expect(await sift.calls('approve')).toEqual([]);
 });
+
+for (const beta of [true, false])
+  test(`focus mode puts the terminal away, and leaving it brings it back (${beta ? 'new page' : 'old page'})`, async ({
+    sift,
+    page,
+  }) => {
+    if (beta) await sift.newPage();
+    await opened(sift, page);
+    await page.evaluate(() => window.__fake.fire('terminal', 'gone'));
+    await page.clock.runFor(2000);
+    await sift.press('f');
+    if (!beta) await page.getByRole('button', { name: /45 min/ }).click();
+    await expect(page.locator('.focusing')).toBeVisible();
+    await expect(box(page)).toHaveCount(0);
+    await expect.poll(async () => (await stood(sift))?.at).toBeNull();
+    // Its key says why, and keeps the keyboard in Sift.
+    const before = await asked(sift);
+    await sift.press('Control+`');
+    await expect(sift.toast).toContainText('The terminal waits until you leave focus mode');
+    expect(await asked(sift)).toEqual(before);
+    await sift.press('Escape');
+    await expect(box(page)).toBeVisible();
+    await shows(sift, true);
+  });

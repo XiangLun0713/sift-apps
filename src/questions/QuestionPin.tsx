@@ -1,5 +1,6 @@
 import { createContext, useContext } from 'react';
-import { BY_CLAUDE, Words } from '../bits';
+import { spoken } from '../ai/services';
+import { Words } from '../bits';
 import { BY_RULE, byRule, OddPair } from '../gaps/OddPair';
 import { Key } from '../Key';
 import type { Stop } from '../reading';
@@ -42,13 +43,13 @@ export function QuestionPin({ stop }: { stop: Stop }) {
   const d = all.find((x) => x.id === stop.id);
   if (!d)
     return (
-      <div {...BY_CLAUDE} className="pin why2" id={stop.id} data-stop>
+      <div {...spoken()} className="pin why2" id={stop.id} data-stop>
         <Words>{stop.why}</Words>
       </div>
     );
   return (
     <div
-      {...(d.odd ? BY_RULE : BY_CLAUDE)}
+      {...(d.odd ? BY_RULE : spoken())}
       className={`pin why2 qa${d.odd ? ' nor' : ''}`}
       id={d.id}
       data-stop

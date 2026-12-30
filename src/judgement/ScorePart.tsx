@@ -14,7 +14,7 @@ export function ScorePart({ score }: { score: Score | undefined }) {
     <>
       <p className="mid">
         Before you open a PR, Sift guesses whether you will approve it or comment. The guess opens once your review is
-        sent. It is made on this Mac, from the PR and your earlier reviews, and Claude is not asked.
+        sent. It is made on this Mac, from the PR and your earlier reviews, and no AI is asked.
       </p>
       {last.length > 0 && (
         <>

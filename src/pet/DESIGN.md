@@ -12,7 +12,7 @@ Read this before you change how a pet looks or moves. `AGENTS.md` holds the rule
 | `clay`    | Clay      | The same shapes with the brush `clay`                  | The same                              |
 | `pixels`  | Pixels    | `PixelArt.tsx`, from the rows of letters in `sprites.ts` | `pixels.css`, on top of the other two |
 
-- A pet of your own keeps its style as `style`. One without it, and every built-in pet, has the style chosen on the page of the pet. That is Classic until you choose another.
+- Each pet can have a style of its own. One of yours keeps it as `style`, and a built-in one in the setting `pet.styles`, which goes along when you share a workspace. One without it has the style chosen on the page of the pet. That is Classic until you choose another.
 - The classic pets stay as they are. People chose them. `design.test.ts` fails when their drawing or movement changes.
 - A pet is data: a name, a style, two colours and a choice for each part, or a drawing in cells. The same data works in every style, so another style never loses anything. Never rename or remove a part.
 - A code starts with `pet1-` when an older Sift can read it, so for Classic, Flat and no style. The others start with `pet2-`, which an older Sift refuses.
@@ -110,5 +110,5 @@ A pet drawn in cells moves as a whole, with its legs apart. It cannot shut its e
 - **A new choice for a part:** add it to `PARTS` in `look.ts`, and draw it in `PetParts.tsx`, `ClassicArt.tsx` and `sprites.ts`. An older Sift refuses a code that uses it.
 - **A new thing to do:** add it to `DOES` in `walk.ts`, with when it starts and what comes after. Give it a pose in `pose.css`, then movement in `moves.css`. Add it to `SHOWS` in `PetMaker.tsx` when people should be able to try it.
 - **A new style:** add it to `STYLES` in `design.ts`. When the shapes of Flat will do, it is one more brush in `brush.tsx`. Raise the start of its codes in `code.ts`.
-- **How many go out:** the number is in `most.json`, and both the interface and Rust read it there.
+- **How many go out:** there is no most. From more than `MANY` in `company.ts` on, the page says what they cost, and each pet rests longer between two small moves, so that together they move no more often than a few do. One walks at a time, however many there are.
 - **A built-in pet:** change `STARTERS` in `look.ts`. Leave `old.ts` alone. It holds what Sift 1.0 came with, and tells an untouched old pet from one of your own.

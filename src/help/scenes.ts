@@ -113,7 +113,7 @@ export const SCENES: Record<string, Scene> = {
     ],
     steps: [
       { says: 'You want a second pair of eyes.' },
-      { says: 'Claude drafts comments on their lines.', press: 'draft' },
+      { says: 'Your AI drafts comments on their lines.', press: 'draft' },
       { says: 'Tell the author one.', press: 'keep' },
       { says: 'Let the other go.', press: 'drop' },
       { says: 'Only what you chose is posted.', press: 'confirm' },
@@ -128,7 +128,7 @@ export const SCENES: Record<string, Scene> = {
     ],
     steps: [
       { says: 'Some changes need a person to decide.' },
-      { says: 'Claude puts a question on its line.', press: 'questions' },
+      { says: 'Your AI puts a question on its line.', press: 'questions' },
       { says: 'You answer. This approves nothing.', press: 'drop' },
     ],
   },

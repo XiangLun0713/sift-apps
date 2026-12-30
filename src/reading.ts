@@ -1,3 +1,4 @@
+import { by } from './ai/services';
 import type { ChangedFile, Pr } from './model';
 import { kindOf, riskInQuestion } from './risk';
 
@@ -79,8 +80,8 @@ export function toReading(raw: RawBrief, files: ChangedFile[], check: RawCheck |
 
 /** Why Claude keeps a low-risk PR out of the fast lane, or null when it does not. */
 export function heldBack(p: Pr): string | null {
-  if (!p.reading) return 'Claude has not read it yet.';
-  if (p.reading.unread.some((u) => u.code)) return 'Claude has not read all of its code.';
+  if (!p.reading) return `${by('read')} has not read it yet.`;
+  if (p.reading.unread.some((u) => u.code)) return `${by('read')} has not read all of its code.`;
   if (p.reading.hold) return p.reading.hold;
   return p.reading.checked ? null : 'It is waiting for its second read, which looks for bugs.';
 }

@@ -1,5 +1,6 @@
 import { listen } from '@tauri-apps/api/event';
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { aiOf, whoDoes } from '../ai/services';
 import { onlyAllowed } from '../allowed/repos';
 import { api, type Queue, refOf, type Status } from '../api';
 import { type Config, rulesOf } from '../config';
@@ -17,6 +18,9 @@ import { keepQueue } from './keepQueue';
 import { useFiles } from './useFiles';
 import type { Notices } from './useNotices';
 
+/** One version of a PR, as one AI read it. */
+export const readKey = (r: RawPr, reader: string) => `${fileKey(r)} ${reader}`;
+
 export type QueueState = ReturnType<typeof useQueue>;
 /** Everything GitHub and Claude have said about your PRs, as the items of the list. */
 export function useQueue(config: Config, { say }: Notices, { hits }: Guards, { all: scripts }: Scripts) {
@@ -29,7 +33,10 @@ export function useQueue(config: Config, { say }: Notices, { hits }: Guards, { a
   /** A PR you opened that is not in the queue. */
   const [opened, setGuest] = useState<RawPr>();
   const guest = opened && owned(config, refOf(opened)) ? opened : undefined;
+  /** By version and by who read it, so after a swap nobody's words stand under the name of another. */
   const [guestBrief, setGuestBrief] = useState<Record<string, RawBrief>>({});
+  const reader = whoDoes(aiOf(config), 'read') ?? '';
+  const words = queue && (queue.by ?? '') === reader ? queue : undefined;
   /** What you did to each PR, by version. */
   const [done, setDone] = useState<Record<string, string>>({});
   /** Threads you resolved, until GitHub shows it. */
@@ -50,7 +57,8 @@ export function useQueue(config: Config, { say }: Notices, { hits }: Guards, { a
     return () => {
       for (const off of offs) void off.then((f) => f());
     };
-  }, [say]);
+    // eslint-disable-next-line react-hooks/exhaustive-effect-dependencies -- another reader means other words, and those are in the list
+  }, [say, reader]);
   useEffect(() => {
     const t = setInterval(() => setNow(Date.now()), 60_000);
     return () => clearInterval(t);
@@ -66,7 +74,7 @@ export function useQueue(config: Config, { say }: Notices, { hits }: Guards, { a
     [queue, yours, guest],
   );
   const me = queue?.queue?.me ?? '';
-  const { files, pasts } = useFiles(wanted, me, say);
+  const { files, failed, goFirst, pasts } = useFiles(wanted, checked, me, say);
   const build = useCallback(
     /** `more` are files that are known elsewhere, by the version of their PR. */
     (raws: RawPr[], more: Record<string, ChangedFile[]> = {}) =>
@@ -79,13 +87,13 @@ export function useQueue(config: Config, { say }: Notices, { hits }: Guards, { a
             me,
             files[fileKey(r)] ?? more[fileKey(r)] ?? null,
             rules,
-            queue?.briefs[keyOf(r)] ?? guestBrief[fileKey(r)] ?? null,
-            queue?.checks[keyOf(r)] ?? null,
+            words?.briefs[keyOf(r)] ?? guestBrief[readKey(r, reader)] ?? null,
+            words?.checks[keyOf(r)] ?? null,
             scripts,
           );
         }),
       ),
-    [me, files, queue, resolved, guestBrief, rules, scripts],
+    [me, files, words, resolved, guestBrief, reader, rules, scripts],
   );
   // A PR you reviewed stays done until its author pushes again.
   const doneNow = useMemo(
@@ -101,7 +109,14 @@ export function useQueue(config: Config, { say }: Notices, { hits }: Guards, { a
     [build, yours],
   );
   const count = items.filter((i) => ACTIVE.includes(i.group) && i.prs.some((p) => !doneNow[p.key])).length;
-  const ready = !!queue?.queue && queue.queue.asked.every((r) => files[fileKey(r)]);
+  const ready = !!queue?.queue && queue.queue.asked.every((r) => files[fileKey(r)] ?? failed[fileKey(r)]);
+  /** Before the first list: it is on its way, or something keeps it. */
+  const none = !queue?.queue && config.repos?.length !== 0;
+  const blank: 'waits' | 'stuck' | null = !none
+    ? null
+    : !queue || status?.syncing || !(status?.problem || status?.later)
+      ? 'waits'
+      : 'stuck';
   useEffect(() => {
     if (ready) api.setWaiting(count).catch(say);
   }, [ready, count, say]);
@@ -133,5 +148,8 @@ export function useQueue(config: Config, { say }: Notices, { hits }: Guards, { a
     mine,
     count,
     ready,
+    blank,
+    failed,
+    goFirst,
   };
 }

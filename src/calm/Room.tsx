@@ -1,7 +1,8 @@
+import { spoken } from '../ai/services';
 import './room.css';
 import { type ReactNode, useEffect, useMemo } from 'react';
 import type { Sift } from '../app/useSift';
-import { age, BY_CLAUDE, Words } from '../bits';
+import { age, Words } from '../bits';
 import { Key } from '../Key';
 import type { Pr } from '../model';
 import { factWords } from './facts';
@@ -44,7 +45,7 @@ export function Room({ sift, pr, step, now, children }: Props) {
         </p>
         <h1>{pr.title}</h1>
         {pr.reading && (
-          <p className="say" {...BY_CLAUDE}>
+          <p className="say" {...spoken()}>
             <Words>{pr.reading.summary}</Words>
           </p>
         )}

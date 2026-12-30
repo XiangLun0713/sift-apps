@@ -123,3 +123,42 @@ test('the back button of a menu stands in the middle of its row, and not at the 
   expect(Math.abs(back.y + back.height / 2 - (field.y + field.height / 2))).toBeLessThanOrEqual(1);
   expect(back.x - sheet.x).toBeGreaterThanOrEqual(10);
 });
+
+test('⌘K starts with what you used last, but never with what you did to a PR', async ({ sift, page }) => {
+  await sift.open((w) => {
+    w.answers.find_prs = [
+      { owner: 'acme', repo: 'web', number: 77, title: 'Load photos sooner', author: 'lee', state: 'merged' },
+    ];
+  });
+  await sift.pick('Tidy the docs');
+  const sheet = sift.dialog('Search');
+  const recent = sheet.getByRole('region', { name: 'Recent' }).locator('.o');
+  await sift.press('Meta+k');
+  await expect(recent).toHaveCount(0);
+  await expect(sheet.locator('.o').first()).toContainText('Approve');
+  await sift.type('Change sign-in');
+  await sift.press('Enter');
+  await expect(sift.brief.locator('h1')).toHaveText('Change sign-in');
+  await search(sift, 'Sort the list');
+  await sift.press('Enter');
+  await sheet.locator('.o', { hasText: 'Newest' }).first().click();
+  await search(sift, 'photos');
+  await page.clock.runFor(400);
+  await sheet.locator('.o', { hasText: 'Load photos sooner' }).click();
+  await search(sift, 'Comment on the whole PR');
+  await sift.press('Escape');
+
+  await page.reload();
+  await expect(page.locator('#rows .row').first()).toBeVisible();
+  await sift.press('Meta+k');
+  await expect(recent).toHaveText([/Load photos sooner/, /Sort the list/, /Change sign-in/]);
+  // Each stands once, also when it is one of the few that are always listed.
+  await expect(sheet.locator('.o', { hasText: 'Change sign-in' })).toHaveCount(1);
+  await sift.type('settings');
+  await expect(recent).toHaveCount(0);
+  await sheet.getByRole('textbox').fill('');
+  await sift.press('ArrowDown');
+  await sift.press('ArrowDown');
+  await sift.press('Enter');
+  await expect(sift.brief.locator('h1')).toHaveText('Change sign-in');
+});

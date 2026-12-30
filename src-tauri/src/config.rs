@@ -1,6 +1,7 @@
 //! What you choose in the first-run setup and in Settings, kept in `config.json`.
 
 use crate::{
+    ai,
     hear::Hear,
     poll::Times,
     pr::{is_name, is_repository},
@@ -43,6 +44,10 @@ pub struct Config {
     #[serde(deserialize_with = "listed")]
     pub repos: Option<Vec<String>>,
     pub reading: Reading,
+    /// Which AI services you connected, and which does what. Null means that you were not asked yet, and then it is
+    /// Claude, as it was before there was a choice.
+    #[serde(deserialize_with = "ai::listed")]
+    pub ai: Option<ai::Chosen>,
     pub tags: Tags,
     /// Who Claude writes for, such as "a mobile engineer who likes small changes".
     pub about: String,
@@ -71,6 +76,7 @@ impl Default for Config {
             owners: Vec::new(),
             repos: None,
             reading: Reading::default(),
+            ai: None,
             tags: Tags::default(),
             about: String::new(),
             language: "English".into(),
@@ -130,6 +136,9 @@ impl Config {
         }
         if !self.service.is_empty() && !is_account(&self.service) {
             return Err(format!("“{}” is not a GitHub name", self.service));
+        }
+        if let Some(wrong) = self.ai.as_ref().and_then(ai::Chosen::wrong) {
+            return Err(wrong);
         }
         let text = serde_json::to_string_pretty(self).map_err(|e| e.to_string())?;
         // A crash halfway must not leave half a file.
@@ -199,6 +208,8 @@ impl Config {
     /// their owners would be open again.
     pub fn after(mut self, before: &Self) -> Self {
         self.repos = self.repos.or_else(|| before.repos.clone());
+        // Nor the one about AI services, or Claude would be connected again.
+        self.ai = self.ai.or_else(|| before.ai.clone());
         if let Some(repos) = &mut self.repos {
             let mut seen = std::collections::HashSet::new();
             repos.retain(|r| seen.insert(r.to_ascii_lowercase()));
@@ -217,6 +228,7 @@ struct Voice {
 static VOICE: RwLock<Option<Voice>> = RwLock::new(None);
 
 pub fn speak_as(c: &Config) {
+    ai::choose(c.ai.as_ref());
     let voice = Voice {
         about: c.about.clone(),
         language: c.language.clone(),

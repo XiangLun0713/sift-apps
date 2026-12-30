@@ -5,6 +5,7 @@ import { Clamp, Ghosts } from '../../src/Clamp';
 import { type Item, type Sort, SORTS } from '../../src/groups';
 import { List, sections } from '../../src/List';
 import { BotRemarks } from '../../src/Remarks';
+import { Waits } from '../../src/Waits';
 import { items, LONG, pr, remark, stack } from '../made-up';
 import type { Part, State, Story } from '../story';
 import { Talking } from '../Talking';
@@ -29,6 +30,7 @@ function Rows({ all, done = [], drafts = [] }: Shown) {
       {...{
         view: 'queue',
         short: false,
+        waits: null,
         sort: 'suggested',
         flat: false,
         note: 'to review',
@@ -136,5 +138,19 @@ export const LISTS: Part[] = [
     use: 'Holds the room of something slow, so nothing moves when it arrives.',
     not: 'When it is not known how many rows will come.',
     stories: [{ id: 'three', name: 'Three rows', show: () => <Ghosts rows={3} /> }],
+  },
+  {
+    id: 'waits',
+    name: 'On its way',
+    group: 'Lists and sections',
+    use: 'In place of anything slow, in about its shape. Show what Sift knows already above it. The words come once the wait is long enough to notice.',
+    not: 'For work of Claude, which says how far it is. For something that failed, which says so.',
+    stories: [
+      { id: 'text', name: 'Text', show: () => <Waits says="Getting the comments" /> },
+      { id: 'rows', name: 'Rows', show: () => <Waits says="Getting the commits" shape="rows" /> },
+      { id: 'code', name: 'Code', show: () => <Waits says="Reading the files" shape="code" rows={8} /> },
+      { id: 'brief', name: 'A PR', show: () => <Waits says="Reading your queue" shape="brief" rows={6} /> },
+      { id: 'long', name: 'Very long text', show: () => <Waits says={LONG} /> },
+    ],
   },
 ];

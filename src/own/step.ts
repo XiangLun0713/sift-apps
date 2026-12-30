@@ -1,3 +1,4 @@
+import { fixer } from '../ai/services';
 import type { Pr } from '../model';
 import { DAY, daysOf, type Does, isLookedAt, late, moveOf, names } from './move';
 
@@ -7,11 +8,11 @@ export type Nudged = Record<string, number>;
 export type Step = { says: string; name?: string; does?: Does; to?: string };
 
 const NAMES: Partial<Record<Does, string>> = {
-  fix: 'Fix in Claude Code',
   log: 'Open the log',
   changes: 'Go to the comments',
   ask: 'Ask a reviewer',
 };
+const nameOf = (does: Does) => (does === 'fix' ? `Fix in ${fixer()}` : NAMES[does]);
 const number = (key: string) => `#${key.split('#')[1]}`;
 
 /** Your PRs under this one, from the nearest down. Branches that point at each other do not hang. */
@@ -37,7 +38,7 @@ export function stepOf(p: Pr, mine: Pr[], now: number, nudged: Nudged): Step {
     if (does === 'below') return { says: step, does, to: p.parent!, name: `Go to ${number(p.parent!)}` };
     if (does === 'reply') return { says: step, does, name: step };
     // The names of these two depend on what it is now, a draft or in a queue.
-    return { says: step, ...(does && { does }), ...(does && NAMES[does] && { name: NAMES[does] }) };
+    return { says: step, ...(does && { does }), ...(does && nameOf(does) && { name: nameOf(does) }) };
   }
   const slow = late(p.raw, now);
   const [first] = slow;

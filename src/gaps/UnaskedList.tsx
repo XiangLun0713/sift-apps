@@ -1,3 +1,4 @@
+import { asks, by } from '../ai/services';
 import './gaps.css';
 import { useState } from 'react';
 import type { Sift } from '../app/useSift';
@@ -15,9 +16,9 @@ export function UnaskedList({ sift, pr }: { sift: Sift; pr: Pr }) {
   const found = useUnasked(sift, pr);
   const { left } = useProgress(sift, pr);
   const [all, setAll] = useState(false);
-  const { claude, drafting, review } = sift;
+  const { drafting, review } = sift;
   // The second read looks for bugs too, and only then has somebody.
-  const canDraft = claude.ai && review.writes && !review.draft?.claude && !drafting.now;
+  const canDraft = asks(sift.config, 'review') && review.writes && !review.draft?.claude && !drafting.now;
   const looks = canDraft && !!pr.reading && !pr.reading.checked;
   if (!found) return null;
   const { pieces, lines, of } = found;
@@ -49,9 +50,9 @@ export function UnaskedList({ sift, pr }: { sift: Sift; pr: Pr }) {
       )}
       {looks && (
         <div className="look">
-          <p className="mid">Claude said where to look. It has not looked for faults.</p>
+          <p className="mid">{by('read')} said where to look. It has not looked for faults.</p>
           <button type="button" className="btn sm" onClick={drafting.startDraft}>
-            Have Claude look <Key id="draft" />
+            Have {by('review')} look <Key id="draft" />
           </button>
         </div>
       )}

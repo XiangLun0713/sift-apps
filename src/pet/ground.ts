@@ -76,6 +76,15 @@ export function freeOn(ledge: Ledge, x: number, taken: readonly Spot[]): number 
   return free.sort((a, b) => Math.abs(a - x) - Math.abs(b - x))[0] ?? null;
 }
 
+/** Where the nearest other pet is as far away as it can be, for a ledge that is full. */
+export function widest(ledge: Ledge, taken: readonly Spot[]): number {
+  const there = taken.filter((t) => Math.abs(t.y - ledge.y) < PET.height).map((t) => clamp(t.x, ledge.from, ledge.to));
+  const row = [...new Set(there)].sort((a, b) => a - b);
+  const far = (x: number) => Math.min(Infinity, ...row.map((r) => Math.abs(r - x)));
+  const all = [ledge.from, ledge.to, ...row.slice(1).map((x, i) => (x + row[i]!) / 2)];
+  return all.reduce((best, x) => (far(x) > far(best) ? x : best));
+}
+
 /** Jumps from as near as it can get, or nothing when that is too high or too far. A fall is never too deep. */
 function hopTo(a: Ledge, x: number, b: Ledge): Hop | null {
   if (a.y - b.y > JUMP) return null;

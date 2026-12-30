@@ -1,7 +1,13 @@
-//! Opens Claude Code on one of your PRs, in your own checkout of the repository: in a Rex tab when Rex is
+//! Opens the AI you chose for this on one of your PRs, in your own checkout of the repository: in a Rex tab when Rex is
 //! installed, otherwise in a Terminal window.
 
-use crate::{about::about, ai, pr::PrRef, repos, store::Store};
+use crate::{
+    about::about,
+    ai::{self, Id},
+    pr::PrRef,
+    repos,
+    store::Store,
+};
 use serde_json::Value;
 use start::{SCRIPT, Start};
 use std::{
@@ -141,13 +147,20 @@ pub fn open(
     folder: &Path,
     pr: &PrRef,
     blockers: &[String],
+    id: Id,
 ) -> Result<String, String> {
-    let claude = ai::claude::program()?;
+    let program = ai::services::program(id)?;
+    // How each takes its first words: Claude Code also takes a name for the session.
+    let how = match id {
+        Id::Claude => "name",
+        Id::Gemini => "-i",
+        Id::Codex | Id::Grok => "",
+    };
     let repo = checkout(store, folder, pr)?;
     let start = Start::of(&repo, pr, &about(store, pr))?;
     let label = repo.file_name().unwrap_or_default().to_string_lossy();
     let tab = format!("#{}", pr.number);
-    let args = start.args(pr, blockers, &claude);
+    let args = start.args(pr, blockers, &program, how);
     let repo = repo.to_string_lossy();
     let work: Vec<&str> = (["--", "/bin/sh", "-c", SCRIPT, "sift"].into_iter())
         .chain(args.iter().map(String::as_str))
@@ -169,7 +182,7 @@ pub fn open(
         tab_called(&serde_json::from_str(&tabs).ok()?, &tab)
     });
     match (session, open_tab) {
-        // Claude Code is still at work there. The tab closes when it ends.
+        // It is still at work there. The tab closes when it ends.
         (Some(id), Some(tab)) => run(&rex, &["window", "focus", "-s", id, &tab])?,
         (Some(id), None) => run(
             &rex,

@@ -2,6 +2,7 @@ import type { Sift } from '../app/useSift';
 import type { Pr } from '../model';
 import { names } from '../own/move';
 import { Shows } from '../pages/Beside';
+import { Waits } from '../Waits';
 import { byOwner, known, missingWords } from './repos';
 
 const repoOf = (p: Pr) => p.key.split('#')[0]!;
@@ -31,7 +32,7 @@ export function Brings({ sift: { queue, config }, chosen, missing }: Props) {
   if (!queue.queue?.queue)
     return (
       <Shows name="What they bring">
-        <p className="mid">Reading your lists from GitHub</p>
+        <Waits says="Reading your lists from GitHub" rows={4} />
       </Shows>
     );
   return (

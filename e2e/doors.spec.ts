@@ -19,9 +19,9 @@ const two = (w: World) => {
 };
 const row = (sift: Sift) => sift.page.locator('#rows .row', { hasText: 'Codex' });
 const group = (sift: Sift) => sift.page.getByRole('button', { name: /^Waiting for your yes/ });
-const ai = (sift: Sift, name: string) => sift.brief.getByRole('region', { name, exact: true });
+const ai = (sift: Sift, name: string) => sift.brief.getByRole('region', { name: `Let ${name} look into Sift` });
 const page = async (sift: Sift) => {
-  await sift.settings('AI sessions');
+  await sift.settings('AI services');
 };
 
 test('what another AI suggests waits in the list, and only what you keep is posted', async ({ sift }) => {
@@ -135,23 +135,30 @@ test('an AI that asks for a yes gets your answer, and Sift does nothing else wit
 test('every AI is off until you let it in, by name and organisation', async ({ sift, page: p }) => {
   await sift.open();
   await page(sift);
-  await expect(sift.brief).toContainText('Ask what changed since it last looked');
-  for (const name of ['Claude Code', 'Codex', 'Gemini CLI']) {
+  for (const name of ['Claude', 'Codex', 'Gemini', 'Grok'])
+    await sift.brief.locator('details.ai > summary', { hasText: name }).click();
+  for (const name of ['Claude Code', 'Codex', 'Gemini CLI', 'Grok']) {
+    await sift.brief.getByText(`Let ${name} look into Sift`).click();
     await expect(ai(sift, name)).toContainText('Off');
     await expect(ai(sift, name).getByRole('checkbox', { checked: true })).toHaveCount(0);
   }
-  await expect(sift.brief.locator('aside')).toContainText('Turn an AI on');
+  await expect(ai(sift, 'Codex')).toContainText('ask what changed since it last looked');
+  await expect(sift.brief).not.toContainText('mcp add');
   await ai(sift, 'Codex').getByRole('checkbox', { name: 'Codex may read acme' }).click();
-  await expect(sift.brief.locator('aside')).toContainText(
+  await expect(ai(sift, 'Codex')).toContainText(
     'codex mcp add sift -- /Applications/Sift.app/Contents/MacOS/sift --mcp key-of-Codex',
   );
-  await expect(sift.brief.locator('aside')).not.toContainText('claude mcp add');
+  await expect(sift.brief).not.toContainText('claude mcp add');
   await expect(ai(sift, 'Codex')).toContainText('OpenAI');
   await expect(ai(sift, 'Codex').getByRole('checkbox', { name: 'Codex gets the code too' })).not.toBeChecked();
   expect(await sift.calls('save_door')).toEqual([{ name: 'Codex', owners: ['acme'], code: false }]);
+  // To let it look in is not to connect it, so Sift still asks it nothing.
+  expect(await sift.calls('save_settings')).toEqual([]);
   await p.getByRole('textbox', { name: 'Name of another AI' }).fill('Zed');
   await sift.press('Enter');
-  await expect(ai(sift, 'Zed')).toContainText('Off');
-  await ai(sift, 'Zed').getByRole('button', { name: 'Remove Zed' }).click();
-  await expect(ai(sift, 'Zed')).toHaveCount(0);
+  const zed = sift.brief.getByRole('region', { name: 'Zed', exact: true });
+  await expect(zed).toContainText('Off');
+  await zed.locator('summary').click();
+  await zed.getByRole('button', { name: 'Remove Zed' }).click();
+  await expect(zed).toHaveCount(0);
 });

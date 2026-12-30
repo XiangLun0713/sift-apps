@@ -2,6 +2,7 @@ import type { Sift } from '../../app/useSift';
 import { ACTIVE } from '../../groups';
 import { called, type Pr } from '../../model';
 import { daysOf, names, waits } from '../../own/move';
+import { Waits } from '../../Waits';
 import { Shows } from '../Beside';
 
 const MOST = 6;
@@ -57,7 +58,7 @@ export function Owed({ sift: { queue } }: { sift: Sift }) {
           <Lines name="You wait for them" none="You wait for nobody." all={theirs.sort(longest)} now={now} />
         </>
       ) : (
-        <p className="mid">Reading your lists from GitHub</p>
+        <Waits says="Reading your lists from GitHub" rows={4} />
       )}
     </Shows>
   );

@@ -8,12 +8,14 @@ import { PLACES } from '../panels/layouts';
 import { PanelMenu } from '../panels/PanelMenu';
 import { useDrop } from '../panels/PanelName';
 import { inBrief, lineUp, LOG, moveBeside } from '../panels/places';
+import { repoIn } from './lists';
 import type { Section } from './slots';
 
 /** The folded parts of the brief that features add, in your order. Those with a place of their own stand there instead. With `fixed`, only those that can't be moved, or only the rest. */
 export function Sections({ sift, features, fixed }: { sift: Sift; features: Features; fixed?: boolean }) {
-  const { shell, layout, notices, pane, calm, checked, remarks } = sift;
+  const { shell, rows, layout, notices, pane, calm, checked, remarks } = sift;
   const { now } = layout;
+  const list = shell.parts.at(repoIn(rows));
   const nameOf = (id: string) => {
     const s = features.sections.find((x) => x.id === id);
     return s?.name ?? s?.title ?? id;
@@ -22,11 +24,11 @@ export function Sections({ sift, features, fixed }: { sift: Sift; features: Feat
   /** What says nothing on this PR stays out of the way. One that you gave a place in the order stays, and so does bad news. */
   const speaks = ({ id, state, keep }: Section) => {
     const tool = SECTION_TOOLS[id];
-    if (!tool || calm.has(tool) || keep || shell.order.includes(id) || state === 'failed') return true;
+    if (!tool || calm.has(tool) || keep || list.order.includes(id) || state === 'failed') return true;
     if (id === LOG) return !!checked.failing.length;
     return !state || !!remarks.linked || !!remarks.said.length;
   };
-  const brief = inBrief(features.sections, shell.order, elsewhere).filter(
+  const brief = inBrief(features.sections, list.order, elsewhere).filter(
     (s) => speaks(s) && (fixed === undefined || fixed === !!s.fixed),
   );
   const drag = useDrop(sift, features.sections, nameOf);
@@ -35,9 +37,9 @@ export function Sections({ sift, features, fixed }: { sift: Sift; features: Feat
     if (!next) return;
     const all = lineUp(
       features.sections.map((x) => x.id),
-      shell.order,
+      list.order,
     );
-    shell.setOrder(moveBeside(all, s.id, next.id, by > 0));
+    list.sort(moveBeside(all, s.id, next.id, by > 0));
     onceDrawn(() => document.getElementById(sectionId(s.id))?.focus());
     notices.say(`${s.title} is now ${i + by + 1} of ${brief.length}`);
   };

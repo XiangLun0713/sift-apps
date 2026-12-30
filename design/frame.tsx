@@ -1,3 +1,4 @@
+import './apart';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import '../src/tokens/tokens.css';

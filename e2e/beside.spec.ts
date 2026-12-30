@@ -10,7 +10,7 @@ const PAGES = {
   Risk: 'How a change is rated',
   Comments: 'As others read it on GitHub',
   'Asked and given': 'Still open',
-  Claude: 'What goes to Claude',
+  'AI services': 'What goes where',
   Terminal: 'What it would open',
 };
 const ALL = Object.entries(PAGES);
@@ -78,7 +78,7 @@ test('looking at the pages asks nothing of GitHub or Claude', async ({ sift, pag
   for (const [name] of ALL) await sift.settings(name);
   await expect(beside(sift)).toBeVisible();
   // The settings themselves have always asked for these. The last one stays in Rust.
-  const known = ['your_repos', 'asked_and_given', 'guesses', 'setup_state', 'who_does_what'];
+  const known = ['asked_and_given', 'guesses', 'setup_state', 'who_does_what'];
   expect((await commands(page)).slice(before).filter((c) => !known.includes(c))).toEqual([]);
 });
 
@@ -126,6 +126,7 @@ test('a repository shows what it brings, also before you save', async ({ sift })
   const acme = beside(sift).getByRole('region', { name: 'acme' });
   await expect(acme.getByRole('listitem')).toHaveCount(1);
   await expect(acme).toContainText(/web\d+ by others/);
+  await sift.brief.getByLabel('Find or add a repository').click();
   await tick(sift, 'acme/secret').click();
   await expect(acme.getByRole('listitem').filter({ hasText: 'secret' })).toContainText('Known once you save');
   await tick(sift, 'acme/web').click();
@@ -204,16 +205,17 @@ test('the open reviews name who waits for whom', async ({ sift }) => {
   await expect(beside(sift).getByRole('listitem').first()).toBeVisible();
 });
 
-test('with Claude off the list says that nothing goes to it', async ({ sift }) => {
+test('with reading off the list says that only a fix you start goes to an AI', async ({ sift }) => {
   await sift.open();
-  await sift.settings('Claude');
+  await sift.settings('AI services');
   const rows = beside(sift).getByRole('listitem');
   await expect(rows.first()).toContainText('Sonnet');
   const before = await rows.first().boundingBox();
   await button(sift, 'Off').click();
-  await expect(beside(sift)).toContainText('Nothing goes to Claude.');
+  await expect(beside(sift)).toContainText('only a fix you start yourself goes to an AI.');
   await expect(rows.first()).toContainText('Off');
   await expect(beside(sift)).not.toContainText(/Sonnet|Opus/);
+  await expect(rows.last()).toContainText('Fixes a PR of yours with you');
   // Turning it off moves nothing.
   expect(await rows.first().boundingBox()).toEqual(before);
 });

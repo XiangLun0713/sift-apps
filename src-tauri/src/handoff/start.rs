@@ -1,4 +1,4 @@
-//! Where Claude Code starts, and what it is told. The code there is that of the PR, or it does not start.
+//! Where the AI you chose starts, and what it is told. The code there is that of the PR, or it does not start.
 
 use super::{branch, git, has_branch};
 use crate::{about::About, pr::PrRef};
@@ -9,8 +9,8 @@ use std::path::{Path, PathBuf};
 /// `$pull` is empty for a branch of this repository. Otherwise it is the number of the PR, whose code GitHub keeps here
 /// under that number also when the branch is in a fork.
 pub const SCRIPT: &str = r#"
-stay() { printf '\nClaude Code was not started, because the branch could not be set up.\n'; exec "${SHELL:-/bin/zsh}" -l; }
-where=$1 branch=$2 pull=$3 name=$4 ask=$5 claude=$6
+stay() { printf '\nThe AI session was not started, because the branch could not be set up.\n'; exec "${SHELL:-/bin/zsh}" -l; }
+where=$1 branch=$2 pull=$3 name=$4 ask=$5 program=$6 how=$7
 if [ ! -d "$where" ]; then
   if [ -n "$pull" ]; then
     git fetch origin "refs/pull/$pull/head" || stay
@@ -38,9 +38,15 @@ if [ ! -d "$where" ]; then
 fi
 cd "$where" || stay
 commit=$(git rev-parse HEAD) || stay
-exec "$claude" --name "$name" "$ask
+ask="$ask
 
 The checkout is on $(git branch --show-current) at commit $commit."
+# Some of them are scripts that look for node, and this shell has read none of your settings.
+PATH="$(dirname "$program"):/opt/homebrew/bin:/usr/local/bin:$PATH"
+case $how in
+  name) exec "$program" --name "$name" "$ask" ;;
+  *) exec "$program" ${how:+"$how"} "$ask" ;;
+esac
 "#;
 
 pub struct Start {
@@ -96,7 +102,7 @@ impl Start {
     }
 
     /// For the script, in its order.
-    pub fn args(&self, pr: &PrRef, blockers: &[String], claude: &Path) -> [String; 6] {
+    pub fn args(&self, pr: &PrRef, blockers: &[String], program: &Path, how: &str) -> [String; 7] {
         let number = pr.number.to_string();
         [
             self.place.to_string_lossy().into(),
@@ -108,11 +114,12 @@ impl Start {
             },
             format!("#{number} {}", self.head).trim_end().into(),
             self.ask(pr, blockers),
-            claude.to_string_lossy().into(),
+            program.to_string_lossy().into(),
+            how.into(),
         ]
     }
 
-    /// Facts only. What people wrote on the PR is left for Claude to read there, so it cannot act as an order.
+    /// Facts only. What people wrote on the PR is left for the AI to read there, so it cannot act as an order.
     fn ask(&self, pr: &PrRef, blockers: &[String]) -> String {
         let list: String = blockers.iter().map(|b| format!("- {b}\n")).collect();
         let state = if list.is_empty() {

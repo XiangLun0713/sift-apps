@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import type { Notices } from '../app/useNotices';
 import type { Rows } from '../app/useRows';
 import { read, useSetting } from '../settings';
+import { repoIn } from '../shell/lists';
 import { isPage } from '../shell/slots';
 import {
   fromOld,
@@ -21,12 +22,16 @@ import {
   forget,
   hasOwn,
   isInside,
+  keptAs,
   layoutFor,
   leave,
   type Left,
   type Memory,
   sameLine,
   seenFrom,
+  type Stand,
+  standIn,
+  standsAt,
   startWith,
   toMemory,
   withoutPlace,
@@ -34,12 +39,6 @@ import {
 
 const old = () =>
   fromOld({ layout: read('layout', 'today'), under: read('under', null), widths: read<unknown>('widths', null) });
-
-/** The layout with this id as it stands now, and you in it. */
-const keptAs = (kept: Kept, at: string, l: Layout): Kept =>
-  isLayout(at)
-    ? { ...kept, at, own: { ...kept.own, [at]: toLine(l) } }
-    : { ...kept, at, saved: kept.saved.map((s) => (s.id === at ? { ...s, line: toLine(l) } : s)) };
 
 /** What the layout on screen depends on. */
 type Now = {
@@ -58,7 +57,6 @@ const standing = ({ kept, memory, who, brought }: Pick<Now, 'kept' | 'memory' | 
   const base = layoutFor(kept, memory, who);
   return { base, mine: brought?.who === who ? brought.ids.reduce((l, id) => bring(l, id, draw), base) : base };
 };
-const repoIn = (key: string | undefined) => key?.slice(0, key.indexOf('#')) ?? null;
 
 /**
  * The layouts you keep: your usual one, and how you left each repository. A repository gets its own back once you are in
@@ -74,7 +72,7 @@ export function useKept({ selected, pr, stack, running }: Rows, { suggest }: Not
   const page = isPage(selected);
   // Another PR starts outside again. A page of the settings only stands in front of the PR.
   if (entered && entered !== selected && !page) setEntered(null);
-  const repo = repoIn(pr?.key ?? stack?.prs[0]?.key);
+  const repo = repoIn({ pr, stack });
   const inside = !!repo && isInside({ selected, entered, running });
   const who = !memory.on ? null : inside ? repo : memory.at;
   const base = useMemo(() => layoutFor(kept, memory, who), [kept, memory, who]);
@@ -209,6 +207,11 @@ export function useKept({ selected, pr, stack, running }: Rows, { suggest }: Not
     },
     open,
     letGo,
+    standsIn: (id: string, repo: string | null) => standsAt(layoutFor(kept, memory, memory.on ? repo : null), id),
+    stand: (id: string, to: Stand, repo: string | null, not: string[] = []) => {
+      const { kept: k, memory: m } = latest.current;
+      change({ ...standIn(k, m, id, to, m.on ? repo : null, not), brought: null });
+    },
     /** What the sheet of layouts says and changes about the repositories. */
     byRepo: {
       /** Whether each repository keeps the layout you left in it. */

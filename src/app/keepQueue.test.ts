@@ -22,6 +22,7 @@ const raw = (number: number, headRefName = `b${number}`, baseRefName = 'main') =
   }) as unknown as RawPr;
 const queueOf = (asked: RawPr[], mine: RawPr[] = []): Queue => ({
   queue: { me: 'robin', asked, mine, agents: [], failed: [] },
+  by: 'claude',
   briefs: {},
   checks: {},
 });
@@ -53,8 +54,9 @@ test('a PR that left, a failure and what Claude said are all news', () => {
   const now = keepQueue(old, said);
   expect(now).toEqual(said);
   expect(now.queue).toBe(old.queue);
+  expect(keepQueue(old, { ...old, by: 'codex' }).by).toBe('codex');
   expect(keepQueue(said, old).briefs).toEqual({});
-  expect(keepQueue(old, { queue: null, briefs: {}, checks: {} }).queue).toBeNull();
+  expect(keepQueue(old, { queue: null, by: null, briefs: {}, checks: {} }).queue).toBeNull();
 });
 
 test('a PR is made again only when something it is made of changed', () => {

@@ -5,6 +5,7 @@ import { Group } from '../shell/Frame';
 import { animate, macWantsLess, useAnimation, useStill } from '../still';
 import { Looks } from '../themes/Looks';
 import { draftNow, useLooks } from '../themes/store';
+import { Panels } from './Panels';
 import { SettingPage } from './SettingPage';
 
 /** How Sift looks on this Mac. */
@@ -19,7 +20,6 @@ export const Appearance = ({ sift }: { sift: Sift }) => {
       {({ tell }) => (
         <>
           <Group name="Colour">
-            {' '}
             {/* While you make a look, Sift is as light or dark as that. */}
             {!draftNow() && (
               <Row name="Theme">
@@ -33,7 +33,6 @@ export const Appearance = ({ sift }: { sift: Sift }) => {
             <Looks sift={sift} tell={tell} />
           </Group>
           <Group name="Size and space">
-            {' '}
             <Row name="Text size" note={`${keyLabel('larger')} and ${keyLabel('smaller')} change both sizes`}>
               <Size name="Text size" value={look.text} min={10} onSize={look.setText} />
             </Row>
@@ -49,7 +48,6 @@ export const Appearance = ({ sift }: { sift: Sift }) => {
             </Row>
           </Group>
           <Group name="Movement and reading">
-            {' '}
             <Row
               name="Animation"
               note={
@@ -63,7 +61,8 @@ export const Appearance = ({ sift }: { sift: Sift }) => {
             <Row name="Keep descriptions open" note={`${keyLabel('description')} opens and folds them`}>
               <Switch name="Keep descriptions open" on={look.description} onChange={look.setDescription} />
             </Row>
-          </Group>{' '}
+          </Group>
+          <Panels parts={sift.shell.parts} />
         </>
       )}
     </SettingPage>

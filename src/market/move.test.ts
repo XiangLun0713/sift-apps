@@ -23,7 +23,6 @@ beforeEach(() => {
   }) as unknown as Storage;
   api.plugins = async () => ({
     yours: files,
-    examples: [plugin('Tagging')],
     moved: MOVED.map((name) => plugin(name)),
   });
   api.savePlugin = async (name, source) => {
@@ -54,10 +53,10 @@ const everywhere = () => {
   set('space.space-1.only', { 'sift/Missing tests': ['acme/web'] });
   set('space.space-1.panels', { at: 'own-1', own: { 'own-1': at(MISSING, 'bottom') } });
 };
-const USED = ['Missing tests', 'Clock watch', 'Where the lines are', 'Left behind', 'Largest file'];
+const USED = ['Missing tests', 'Clock watch', 'Where the lines are', 'Left behind', 'Largest file', 'Tagging'];
 
 test('someone who uses none of them gets nothing, and nobody is asked', async () => {
-  set('plugins', ['Mine', 'sift/Tagging']);
+  set('plugins', ['Mine']);
   set('sections', ['plugins/sift/Worth asking']);
   const before = all();
   api.plugins = () => Promise.reject(new Error('asked'));
@@ -69,10 +68,8 @@ test('each one that is on or named somewhere becomes yours, and stands where it 
   everywhere();
   await moveExamples();
   expect(names()).toEqual(USED);
-  expect(get('plugins')).toEqual(['Mine', 'Missing tests', 'sift/Tagging']);
-  expect(get('order')).toEqual([
-    ...['panels/log', 'plugins/Clock watch', 'plugins/Missing tests', 'plugins/sift/Tagging'],
-  ]);
+  expect(get('plugins')).toEqual(['Mine', 'Missing tests', 'Tagging']);
+  expect(get('order')).toEqual([...['panels/log', 'plugins/Clock watch', 'plugins/Missing tests', 'plugins/Tagging']]);
   expect(get('only')).toEqual({ 'Left behind': ['acme/web'], Mine: ['globex/web'] });
   expect(get('off')).toEqual(['panels/comments']);
   const { own, names: called, saved } = get('panels');

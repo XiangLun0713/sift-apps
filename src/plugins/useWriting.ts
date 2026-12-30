@@ -10,11 +10,10 @@ export const TEMPLATE = `(pr) => {
   const files = pr.files.length;
   return [{ big: files, label: files === 1 ? 'file changed' : 'files changed' }];
 }`;
-/** A new one of your own. To write in one that comes with Sift is to write a copy of it. */
-const startOf = (name: string, source: string, all: Plugin[]): Writing => ({
-  ...{ source, was: null },
+const startNew = (all: Plugin[]): Writing => ({
+  ...{ source: TEMPLATE, was: null },
   name: freeName(
-    name,
+    'My plugin',
     all.map((p) => p.name),
     40,
   ),
@@ -22,7 +21,7 @@ const startOf = (name: string, source: string, all: Plugin[]): Writing => ({
 
 /** What stands in the box. `was` is the source in its file, or null when it has none yet. */
 export type Writing = { name: string; source: string; was: string | null };
-/** One of yours, or a copy of one that comes with Sift. Both can have the same name. Without a name it is a new one. */
+/** One of yours, or a new one. Behind `new ` can be the name of one that came with Sift, when you began a copy of it. */
 export type Which = `mine ${string}` | `new ${string}`;
 export const NEW: Which = 'new ';
 type Kept = { at: Which | null; drafts: Record<string, Writing> };
@@ -41,16 +40,14 @@ export function readKept(kept: unknown): Kept {
 }
 
 /** The plugin in the box. What you wrote and did not save stays, for each plugin, also after a restart. */
-export function useWriting(yours: Plugin[], examples: Plugin[]) {
+export function useWriting(yours: Plugin[]) {
   const [raw, setRaw] = useSetting<unknown>('writing', null);
   const { at: kept, drafts } = readKept(raw);
   const set = useCallback((next: (old: Kept) => Kept) => setRaw((old: unknown) => next(readKept(old))), [setRaw]);
   const savedOf = (which: Which): Writing | null => {
-    const [kind, name] = [which.slice(0, which.indexOf(' ')), which.slice(which.indexOf(' ') + 1)];
-    if (which === NEW) return startOf('My plugin', TEMPLATE, yours);
-    const p = (kind === 'mine' ? yours : examples).find((x) => x.name === name && !x.problem);
-    if (!p) return null;
-    return kind === 'mine' ? { name, source: p.source, was: p.source } : startOf(`${name} copy`, p.source, yours);
+    if (which === NEW) return startNew(yours);
+    const p = yours.find((x) => which === `mine ${x.name}` && !x.problem);
+    return p ? { name: p.name, source: p.source, was: p.source } : null;
   };
   /** Null while no code is open. */
   const at = kept && (drafts[kept] || savedOf(kept)) ? kept : null;

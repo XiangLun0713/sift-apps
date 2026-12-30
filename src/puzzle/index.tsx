@@ -11,6 +11,7 @@ export const puzzle = feature({
   actions: (sift) => [
     {
       name: 'Find the fault in old code',
+      again: true,
       also: 'puzzle game play fun break bug practice',
       run: () => sift.moves.openPage(pageOf('puzzle', 'find')),
     },
@@ -19,9 +20,7 @@ export const puzzle = feature({
     {
       id: 'find',
       name: 'Find the fault',
-      group: 'Extras',
       about: 'Old fixes from your own repositories, as puzzles',
-      at: 8,
       brief: () => <About sift={sift} own={own} />,
       code: () => <Board own={own} />,
     },

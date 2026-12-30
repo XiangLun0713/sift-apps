@@ -16,10 +16,10 @@ export function left(items: Item[], done: Record<string, string>, fitted: boolea
 }
 
 /** Beside the sort: how long you have. The list then holds only what fits. */
-export const TimeChoice = ({ sift: { rows } }: { sift: Sift }) => (
+export const TimeChoice = ({ sift: { rows, queue } }: { sift: Sift }) => (
   <label className="sortb">
     Time:{' '}
-    <select value={rows.fitted?.time ?? 0} onChange={(e) => rows.fit(Number(e.target.value))}>
+    <select value={rows.fitted?.time ?? 0} disabled={!!queue.blank} onChange={(e) => rows.fit(Number(e.target.value))}>
       {[0, ...TIMES].map((t) => (
         <option key={t} value={t}>
           {t ? `${t} min` : 'All'}
@@ -39,6 +39,7 @@ export const day = feature({
         name: 'Fit the list into your time',
         tool: 'time',
         group: 'act',
+        again: true,
         also: 'minutes 10 20 day',
         note: rows.fitted ? `${rows.fitted.time} min` : 'all',
         menu: [0, ...TIMES].map((t) => ({

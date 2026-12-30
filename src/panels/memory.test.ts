@@ -8,6 +8,7 @@ import {
   leave,
   type Memory,
   MOST,
+  standIn,
   startWith,
   toMemory,
   withList,
@@ -109,4 +110,15 @@ test('a panel is brought to the front with the code above it, and a hidden one g
   expect(bring({ ...deep, folded: ['right'] }, COMMENTS, close).folded).toEqual([]);
   // The strip of the list is no place you folded.
   expect(bring(deep, 'list', (x) => drawn(x, 'one'))).toBe(deep);
+});
+
+test('a panel placed for all repositories also moves where a layout is remembered, but not in one with its own list', () => {
+  const m = left('acme/api', preset('today'), left('acme/web', preset('today')));
+  const all = standIn(usual, m, COMMENTS, 'right', null, ['Acme/Web']);
+  const at = (repo: string | null) => layoutFor(all.kept, all.memory, repo).right;
+  expect([at(null), at('acme/api'), at('acme/web')]).toEqual([[COMMENTS], [COMMENTS], []]);
+  const one = standIn(usual, m, COMMENTS, 'right', 'acme/web', []);
+  expect(one.kept).toBe(usual);
+  expect(layoutFor(one.kept, one.memory, 'acme/web').right).toEqual([COMMENTS]);
+  expect(layoutFor(one.kept, one.memory, 'acme/api').right).toEqual([]);
 });

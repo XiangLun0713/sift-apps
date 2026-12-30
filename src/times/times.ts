@@ -21,9 +21,13 @@ export type Times = {
   week: Week;
   /** The fewest minutes while the window is out of sight. Null means the same as in sight, and 0 no checks. */
   away: number | null;
+  /** The fewest minutes from the last check to one because you came back. */
+  fresh: number;
 };
 
 export const MOST = 720;
+/** What `fresh` is until you choose. */
+export const FRESH = 5;
 export const DAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 export const HOURS = Array.from({ length: 24 }, (_, h) => h);
 export const START: Quick = { on: true, days: 'all', from: 0, to: 24, every: 5, rest: 0 };
@@ -61,13 +65,20 @@ export function quickOf({ quick, week }: Pick<Times, 'quick' | 'week'>): Quick {
 }
 /** Times from somewhere else. Null when they are not times that Sift can go by. */
 export function toTimes(raw: unknown): Times | null {
-  const { by, quick, week, away } = (raw && typeof raw === 'object' ? raw : {}) as Record<string, unknown>;
+  const { by, quick, week, away, fresh } = (raw && typeof raw === 'object' ? raw : {}) as Record<string, unknown>;
   const lines = (all: unknown, n: number): all is unknown[] => Array.isArray(all) && all.length === n;
   if (!lines(week, 7) || !week.every((d) => lines(d, 24) && d.every((m) => whole(m, 0, MOST)))) return null;
   if (away !== null && !whole(away, 0, MOST)) return null;
   // Sift 1.1 did not have `by`, and always went by the week.
   const known = by === 'back' || by === 'off' ? by : 'schedule';
-  return { by: known, quick: toQuick(quick), week: week as Week, away: away as number | null };
+  return {
+    by: known,
+    quick: toQuick(quick),
+    week: week as Week,
+    away: away as number | null,
+    // Sift 1.3 did not have it.
+    fresh: whole(fresh, 1, MOST) ? (fresh as number) : FRESH,
+  };
 }
 /** What Sift goes by. A week with every hour off is off, however it came about. */
 export const byOf = ({ by, week }: Times): By => (by === 'schedule' && !shortest(week) ? 'off' : by);
@@ -77,11 +88,14 @@ export function goneBy(times: Times, by: By): Times {
   const quick = { ...quickOf(times), on: true };
   return { ...times, by, quick, week: weekOf(quick) };
 }
+/** How old the last check has to be when you come back. */
+export const agoWords = (fresh: number) =>
+  `if the last check is more than ${fresh === 1 ? 'a minute' : `${fresh} minutes`} old`;
 /** When GitHub is checked, in a few words. */
 export function timesWords(times: Times): string {
   const by = byOf(times);
   if (by === 'off') return 'GitHub is checked only when you ask';
-  if (by === 'back') return 'GitHub is checked when you come back to Sift';
+  if (by === 'back') return `GitHub is checked when you come back to Sift, ${agoWords(times.fresh)}`;
   const { on, days, from, to, every } = quickOf(times);
   const often = on ? every : shortest(times.week);
   const words = `GitHub is checked every ${often === 1 ? 'minute' : `${often} minutes`}`;

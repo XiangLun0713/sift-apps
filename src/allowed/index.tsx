@@ -49,8 +49,6 @@ export const allowed = feature({
     {
       id: 'repositories',
       name: 'Repositories',
-      group: 'For your reviews',
-      at: 1,
       ...beside(
         sift,
         () => <ReposPage sift={sift} own={own} />,

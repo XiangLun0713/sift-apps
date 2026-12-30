@@ -68,6 +68,8 @@ test('under a sheet, where ⌘1 and ⌘2 do nothing, no key shows', async ({ sif
 test('a list with a key of its own still shows the one with ⌘, and its name stays the same', async ({ sift, page }) => {
   await page.addInitScript(() => localStorage.setItem('sift.keys', '{"queue":"j"}'));
   await sift.open();
+  // The number comes with the list.
+  await expect(review(page)).toContainText('4');
   const name = await review(page).ariaSnapshot();
   await page.keyboard.down('Meta');
   await keyed(page, true);

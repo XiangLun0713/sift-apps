@@ -1,3 +1,4 @@
+import { asks, by, fixer } from '../ai/services';
 import { ApproveLast } from '../calm/ApproveLast';
 import { NextUp } from '../calm/NextUp';
 import { merging } from '../groups';
@@ -128,10 +129,10 @@ function OwnActions({ sift: { own, calm, next, pane }, pr }: { sift: Sift; pr: P
         <button
           type="button"
           className="btn"
-          title="Open Claude Code on this PR, in your own checkout"
+          title={`Open ${fixer()} on this PR, in your own checkout`}
           onClick={own.handOff}
         >
-          Fix in Claude Code <Key id="handOff" />
+          Fix in {fixer()} <Key id="handOff" />
         </button>
       )}
     </>
@@ -139,11 +140,12 @@ function OwnActions({ sift: { own, calm, next, pane }, pr }: { sift: Sift; pr: P
 }
 
 function Decide({ sift }: { sift: Sift }) {
-  const { claude, config, review, answers, drafting, layout, rows, calm } = sift;
+  const { config, review, answers, drafting, layout, rows, calm } = sift;
   const open = answers.left.length;
+  const drafts = asks(config, 'review');
   return (
     <>
-      {claude.ai && rows.pr && reviewedNow(rows.pr.raw, config.service) && (
+      {drafts && rows.pr && reviewedNow(rows.pr.raw, config.service) && (
         <span className="mid already">{nameOf(config.service)} already reviewed this version.</span>
       )}
       {open && calm.all ? (
@@ -159,16 +161,21 @@ function Decide({ sift }: { sift: Sift }) {
       ) : (
         <HoldButton sift={sift} />
       )}
-      {(claude.ai || drafting.now) && calm.has('draft') && (
+      {(drafts || drafting.now) && calm.has('draft') && (
         <button
           type="button"
           className="btn drafts"
-          title={drafting.now?.step ?? 'Claude reads the code and drafts comments. You decide which ones to post.'}
+          title={
+            drafting.now?.step ?? `${by('review')} reads the code and drafts comments. You decide which ones to post.`
+          }
           aria-disabled={drafting.now ? true : undefined}
           onClick={drafting.startDraft}
         >
-          <span>Draft{!open && <span className="roomy"> review</span>} with Claude</span> <Key id="draft" />
-          {drafting.now && <span className="on">Drafting with Claude</span>}
+          <span>
+            Draft{!open && <span className="roomy"> review</span>} with {by('review')}
+          </span>{' '}
+          <Key id="draft" />
+          {drafting.now && <span className="on">Drafting with {by('review')}</span>}
         </button>
       )}
       <button type="button" className="btn" onClick={() => review.add(null, 0, 'RIGHT')}>

@@ -1,13 +1,15 @@
 import { listen } from '@tauri-apps/api/event';
 import { type ReactNode, useCallback, useEffect, useState } from 'react';
+import { type Ai, connect, disconnect, NONE, reader, type ServiceId, SERVICES } from './ai/services';
 import { RepoPicker } from './allowed/RepoPicker';
 import { countOf, withRepos } from './allowed/repos';
 import { api } from './api';
 import { type Config, READING, type Reading, type SetupState } from './config';
 import { Practice } from './practice/Practice';
-import { claudeDecided } from './start/kept';
+import { Row, Switch } from './settingParts';
+import { aiDecided } from './start/kept';
 
-const Command = ({ children }: { children: string }) => <code className="cmd">{children}</code>;
+export const Command = ({ children }: { children: string }) => <code className="cmd">{children}</code>;
 const Link = ({ to, children }: { to: string; children: string }) => (
   <button type="button" className="lnk" onClick={() => void api.browse(to)}>
     {children}
@@ -100,26 +102,54 @@ export const Gh = ({ s, onSignedIn }: { s: SetupState; onSignedIn(): void }) =>
     <p className="mid">Signed in as {s.login}.</p>
   );
 
-const ClaudeState = ({ s }: { s: SetupState }) =>
-  s.claude === 'missing' ? (
-    <p>
-      Claude Code was not found. <Link to="https://claude.com/claude-code">Install it</Link>, or go on without it.
-    </p>
-  ) : s.claude === 'out' ? (
-    <p>
-      Claude Code is installed, but not signed in. Run <Command>claude auth login</Command> in Terminal, or go on
-      without it.
-    </p>
-  ) : (
-    <p className="mid">Claude Code is ready.</p>
+/** Nothing was sent yet, and there is no list of jobs here, so those that stay on share them as if this one never was. */
+const without = (ai: Ai, id: ServiceId) => disconnect(ai, id).connected.reduce(connect, NONE);
+/** The services on this Mac, none of them chosen for you. */
+function Found({ state, ai, onChange }: { state: SetupState; ai: Ai; onChange(next: Ai): void }) {
+  const here = state.ai.filter((a) => a.state !== 'missing');
+  return (
+    <>
+      <p className="mid">
+        {here.length
+          ? 'Sift works without one too. Nothing goes to a service until you connect it. Check first that you may share your code with it.'
+          : 'None was found on this Mac. Sift works without one, and you can connect one later in Settings.'}
+      </p>
+      {here.map(({ id, state: is }) => {
+        const { name, company, signIn, code } = SERVICES[id];
+        const on = ai.connected.includes(id);
+        return (
+          <Row
+            key={id}
+            name={name}
+            note={`${company} gets the text, comments and changed code of pull requests, your searches and your reviews${code ? ', and for a drafted review any code of that repository' : ''}`}
+          >
+            {is === 'out' ? (
+              <span className="mid">
+                Signed out. Run <Command>{signIn}</Command>
+              </span>
+            ) : (
+              <Switch
+                name={`Connect ${name}`}
+                on={on}
+                onChange={() => onChange(on ? without(ai, id) : connect(ai, id))}
+              />
+            )}
+          </Row>
+        );
+      })}
+    </>
   );
+}
 
 export function ReadingChoice({
   value,
   ready,
+  to,
   onChange,
 }: {
   value: Reading;
+  /** Who reads, and so gets it. */
+  to: string;
   ready: boolean;
   onChange(r: Reading): void;
 }) {
@@ -133,7 +163,7 @@ export function ReadingChoice({
             aria-pressed={value === r}
             disabled={!ready && r !== 'off'}
             onClick={() => {
-              claudeDecided();
+              aiDecided();
               onChange(r);
             }}
           >
@@ -145,7 +175,7 @@ export function ReadingChoice({
         {READING[value].note}
         {value === 'off'
           ? ''
-          : ' The code and text of the PR go to Claude through your own Claude Code account, and count towards its limits.'}
+          : ` The code and text of the PR go to ${to} through your own account, and count towards its limits.`}
       </p>
     </div>
   );
@@ -167,13 +197,12 @@ export function Setup({ config, onDone }: { config: Config; onDone(next: Config,
   useEffect(look, [look]);
   const signedIn = state?.gh === 'ready' && !state.problem;
   const chosen = next.repos ?? [];
-  const claude = state?.claude === 'ready';
   const ready = signedIn && chosen.length > 0;
-  const reading: Reading = claude ? next.reading : 'off';
+  const ai = next.ai ?? NONE;
   const start = (look: boolean) => {
-    // The choice stood here with its note. Without Claude Code there was none to make.
-    if (claude) claudeDecided();
-    onDone({ ...next, reading }, look).catch((e) => setError(String(e)));
+    // What you left alone here can still be chosen later. An empty list is an answer too: nothing is connected.
+    if (ai.connected.length) aiDecided();
+    onDone({ ...next, ai }, look).catch((e) => setError(String(e)));
   };
   return (
     <main className="setup scroll">
@@ -191,7 +220,7 @@ export function Setup({ config, onDone }: { config: Config; onDone(next: Config,
         </p>
         {!state && !error && (
           <p className="mid">
-            <output>Looking for your GitHub login and Claude Code</output>
+            <output>Looking for your GitHub login and your AI services</output>
           </p>
         )}
         {state && (
@@ -203,9 +232,16 @@ export function Setup({ config, onDone }: { config: Config; onDone(next: Config,
               <p className="mid">Sift never touches any other. {countOf(chosen.length)} chosen.</p>
               <RepoPicker ready={signedIn} chosen={chosen} onChange={(repos) => setNext((o) => withRepos(o, repos))} />
             </Step>
-            <Step done={claude} title="Claude">
-              <ClaudeState s={state} />
-              <ReadingChoice value={reading} ready={claude} onChange={(r) => setNext({ ...next, reading: r })} />
+            <Step done={ai.connected.length > 0} title="An AI that reads with you">
+              <Found state={state} ai={ai} onChange={(ai) => setNext((o) => ({ ...o, ai }))} />
+              {ai.connected.length > 0 && (
+                <ReadingChoice
+                  value={next.reading}
+                  ready
+                  to={reader(ai)}
+                  onChange={(reading) => setNext((o) => ({ ...o, reading }))}
+                />
+              )}
             </Step>
           </>
         )}
@@ -221,7 +257,7 @@ export function Setup({ config, onDone }: { config: Config; onDone(next: Config,
           <button type="button" className="btn" disabled={!ready} onClick={() => start(true)}>
             Look around first
           </button>
-          {!(signedIn && claude) && (
+          {!(signedIn && state?.ai.some((a) => a.state === 'ready')) && (
             <button
               type="button"
               className="btn bare"

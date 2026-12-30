@@ -94,20 +94,17 @@ fn sift(findings: &[Value], verdicts: &Value) -> (Vec<Value>, Vec<Value>) {
     (kept, dropped)
 }
 
+fn shelf(what: &str, pr: &Value, of: &[&str]) -> String {
+    let key = format!("{what}:{VERSION}:#{}:{}", pr["number"], claude::hash(of));
+    ai::shelf(Work::Draft, key)
+}
+
 fn key(pr: &Value, files: &str) -> String {
-    ai::shelf(format!(
-        "review:{VERSION}:#{}:{}",
-        pr["number"],
-        claude::hash(&[files])
-    ))
+    shelf("review", pr, &[files])
 }
 
 fn again_key(pr: &Value, files: &str, asked: &str) -> String {
-    ai::shelf(format!(
-        "again:{VERSION}:#{}:{}",
-        pr["number"],
-        claude::hash(&[files, asked])
-    ))
+    shelf("again", pr, &[files, asked])
 }
 
 /// The PR with what others already said on it, and the files that are not in it.
@@ -128,6 +125,7 @@ fn cost(answer: &Value) -> f64 {
 /// Looks for problems with the code at hand, then checks each one. Gives what held, what did not, and the cost.
 fn look(
     desk: &Desk,
+    key: &str,
     question: &str,
     code: &Path,
     step: &impl Fn(&str),
@@ -136,6 +134,7 @@ fn look(
     let found = ai::ask(
         Work::Draft,
         Place::Code(code),
+        key,
         &format!(
             "{question}\n\n{}\n\n{}",
             tone(desk),
@@ -152,6 +151,7 @@ fn look(
     let checked = ai::ask(
         Work::Verify,
         Place::Code(code),
+        key,
         &format!(
             "{question}\n\n<findings>\n{}\n</findings>",
             numbered(&findings)
@@ -164,7 +164,12 @@ fn look(
 }
 
 /// Puts what held in your words. Gives the comments and the cost.
-fn word(desk: &Desk, kept: &[Value], step: &impl Fn(&str)) -> Result<(Vec<Value>, f64), String> {
+fn word(
+    desk: &Desk,
+    key: &str,
+    kept: &[Value],
+    step: &impl Fn(&str),
+) -> Result<(Vec<Value>, f64), String> {
     if kept.is_empty() {
         return Ok((Vec::new(), 0.0));
     }
@@ -172,6 +177,7 @@ fn word(desk: &Desk, kept: &[Value], step: &impl Fn(&str)) -> Result<(Vec<Value>
     let worded = ai::ask(
         Work::Word,
         Place::Nowhere,
+        key,
         &format!(
             "{}\n\n<findings>\n{}\n</findings>",
             tone(desk),
@@ -214,9 +220,10 @@ pub fn draft(
     }
     step("Getting the code");
     let (question, unread) = material(pr, &list_of_files, &github::talk(pr)?);
-    let (kept, dropped, usd) =
-        (desk.trees).with(desk.root, pr, |code| look(desk, &question, code, &step))?;
-    let (comments, more) = word(desk, &kept, &step)?;
+    let (kept, dropped, usd) = (desk.trees).with(desk.root, pr, |code| {
+        look(desk, &key, &question, code, &step)
+    })?;
+    let (comments, more) = word(desk, &key, &kept, &step)?;
     let done =
         json!({ "comments": comments, "dropped": dropped, "unread": unread, "usd": usd + more });
     desk.store.put(&key, &done.to_string())?;
@@ -224,10 +231,11 @@ pub fn draft(
 }
 
 /// Whether each drafted comment still holds in the new code.
-fn still(question: &str, asked: &str, code: &Path) -> Result<Value, String> {
+fn still(key: &str, question: &str, asked: &str, code: &Path) -> Result<Value, String> {
     ai::ask(
         Work::Verify,
         Place::Code(code),
+        key,
         &format!("{question}\n\n<comments>\n{asked}\n</comments>"),
         include_str!("../prompts/again.txt"),
         include_str!("../prompts/again.json"),
@@ -259,7 +267,7 @@ pub fn again(
     let (question, _) = material(pr, &list_of_files, &github::talk(pr)?);
     let answer = desk.trees.with(desk.root, pr, |code| {
         step("Checking your draft again");
-        still(&question, &asked, code)
+        still(&key, &question, &asked, code)
     })?;
     // Without a verdict a comment stays, because only you may throw it away.
     let verdicts: Vec<Value> = (1..=comments.len())
@@ -291,14 +299,14 @@ mod tests {
                 tone: "Short.",
                 taste: &["Tests".to_string()],
             };
-            let (kept, dropped, usd) = look(desk, &question, code, &|_| {}).unwrap();
-            let (comments, more) = word(desk, &kept, &|_| {}).unwrap();
+            let (kept, dropped, usd) = look(desk, "", &question, code, &|_| {}).unwrap();
+            let (comments, more) = word(desk, "", &kept, &|_| {}).unwrap();
             (key(&pr, &files), json!([comments, dropped, usd, more]))
         });
         testing::unchanged("again", |_, code| {
             (
                 again_key(&pr, &files, "[]"),
-                still(&question, "[]", code).unwrap(),
+                still("", &question, "[]", code).unwrap(),
             )
         });
     }

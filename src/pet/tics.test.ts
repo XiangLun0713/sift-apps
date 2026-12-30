@@ -23,3 +23,9 @@ test('it is still for longer than it moves', () => {
   }
   expect(rests).toBeGreaterThan(moves * 4);
 });
+
+test('many pets together move no more often than a few do, and a few not less than one', () => {
+  const each = (pets: number) => pets / pause(dice(0.5), pets);
+  for (const pets of [5, 12, 40]) expect(each(pets)).toBeCloseTo(each(4), 9);
+  for (const pets of [2, 3, 4]) expect(pause(dice(0.5), pets)).toBe(pause(dice(0.5)));
+});

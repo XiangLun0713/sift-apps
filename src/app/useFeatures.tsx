@@ -58,6 +58,8 @@ export function useFeatures(sift: Sift, all = FEATURES) {
         group: 'go' as const,
         also: 'section',
         tool: SECTION_TOOLS[s.id],
+        // One with a way of its own may do something to the PR, as Nudge does.
+        ...(s.go && { again: false }),
         run: () => goSection(s),
       })),
       ...pages.map((p) => ({

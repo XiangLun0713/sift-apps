@@ -87,7 +87,7 @@ for (const density of ['comfortable', 'compact'])
         await expect(page.getByRole('dialog')).toHaveCount(0);
       }
       await sift.press('Meta+,');
-      for (const name of ['Appearance', 'Sync and alerts', 'Links', 'Pet']) {
+      for (const name of ['Appearance', 'Sync and alerts', 'AI services', 'Plugins', 'Pet']) {
         if (narrow) {
           await strip(page).click();
           // The cursor goes there once it is drawn, and the scroll with it would take a press off its row.

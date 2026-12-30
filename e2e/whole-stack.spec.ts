@@ -228,7 +228,8 @@ test('your own PR in a stack takes no approval and no comment from you', async (
     w.queue.queue.asked = w.queue.queue.asked.filter((p) => p.number !== 31);
     w.queue.queue.mine.push(layers[0]!.pr);
   });
-  await sift.page.locator('#rows .row', { hasText: 'Show the dates' }).first().click();
+  // By this, because the row is called after its first PR only until the name of the stack is there.
+  await sift.page.locator('#rows .row', { hasText: 'Stack of 2' }).click();
   await sift.press('Meta+k');
   await sift.type('whole stack');
   await sift.press('Enter');

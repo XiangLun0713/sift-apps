@@ -1,6 +1,7 @@
 //! Your own PRs: editing, updating, merging and handing them over.
 
 use crate::{
+    ai,
     app::{checkouts, config, log, ours, sent},
     edit, feature, github, given, handoff, own,
     pr::PrRef,
@@ -110,7 +111,8 @@ fn hand_off(
     ours(&app, &pr)?;
     let folder =
         checkouts(&app)?.ok_or("Choose the folder with your checkouts in Settings first")?;
-    let done = handoff::open(&store, &folder, &pr, &blockers);
+    let id = ai::fixer(&config(&app)?)?;
+    let done = handoff::open(&store, &folder, &pr, &blockers, id);
     log(&app, &format!("hand-off of {pr}: {done:?}"));
     done
 }

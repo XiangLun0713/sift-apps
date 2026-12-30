@@ -2,22 +2,27 @@ import { useEffect, useState } from 'react';
 import type { Sift } from '../app/useSift';
 import { ToMarket } from '../market/open';
 import { called, type Pr } from '../model';
-import { canTurnOff, PARTS } from '../panels/parts';
-import { PartLine, PluginLine } from './Lines';
+import { repoIn } from '../shell/lists';
+import { PluginLine } from './Lines';
+import { ListOf } from './ListOf';
 import { Tried } from './Tried';
-import type { Listed, Plugins } from './usePlugins';
+import type { Plugins } from './usePlugins';
+import { useSort } from './useSort';
 import './plugins.css';
 
 type Props = { plugins: Plugins; sift: Sift };
 const allOf = ({ queue }: Sift): Pr[] => [...queue.items, ...queue.mine].flatMap((i) => i.prs);
 
-/** What you installed, what comes with Sift and can be off, and what the one whose code is open would show. */
+/** What you installed, for all repositories or for one, and what the one whose code is open would show. */
 export function PluginList({ plugins, sift }: Props) {
-  const { installed, shipped, box, write, triedOn, tryOn, forget } = plugins;
+  const { installed, repo, box, write, triedOn, tryOn, forget } = plugins;
   const prs = allOf(sift);
-  const pr = prs.find((p) => p.key === triedOn) ?? prs[0];
+  const pr = prs.find((p) => p.key === triedOn) ?? prs.find((p) => repoIn({ pr: p }) === repo) ?? prs[0];
+  const sort = useSort(
+    installed.map((p) => p.id),
+    plugins.moveTo,
+  );
   useEffect(() => forget, [forget]);
-  const line = (p: Listed) => <PluginLine key={p.id} plugin={p} plugins={plugins} sift={sift} prs={prs} />;
   return (
     <>
       <h1>Plugins</h1>
@@ -27,11 +32,20 @@ export function PluginList({ plugins, sift }: Props) {
       </p>
       <h2>Installed</h2>
       {installed.length > 0 ? (
-        <ul className="plugs" aria-label="Installed">
-          {installed.map(line)}
-        </ul>
+        <>
+          <ListOf plugins={plugins} />
+          <ul className="plugs" aria-label="Installed" ref={sort.list}>
+            {sort.ids
+              .flatMap((id) => installed.filter((p) => p.id === id))
+              .map((p) => (
+                <PluginLine key={p.id} plugin={p} plugins={plugins} sift={sift} prs={prs} sort={sort} />
+              ))}
+          </ul>
+        </>
       ) : (
-        <p className="mid">Nothing is installed yet. Get one that others made, or write your own.</p>
+        <p className="mid">
+          Nothing is installed. Sift works without any. Get one that others made, or write your own.
+        </p>
       )}
       <div className="plugmore">
         <ToMarket sift={sift} kind="plugins">
@@ -46,15 +60,6 @@ export function PluginList({ plugins, sift }: Props) {
           </button>
         ))}
       </div>
-      <h2>Comes with Sift</h2>
-      <ul className="plugs" aria-label="Comes with Sift">
-        {shipped.map(line)}
-        {Object.keys(PARTS)
-          .filter(canTurnOff)
-          .map((id) => (
-            <PartLine key={id} id={id} parts={sift.shell.parts} />
-          ))}
-      </ul>
       {box.at && <h2>What you would see</h2>}
       {box.at && !pr && <p className="mid">There is no PR to try it on.</p>}
       {box.at && pr && (

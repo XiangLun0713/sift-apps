@@ -1,7 +1,7 @@
 //! "Check Sift", which looks at what Sift needs, and the few facts that a report of a problem can hold.
 //! Nothing here reads `sift.log` or passes on an error: both can name a repository.
 
-use crate::{ai, feature, github, store::Store};
+use crate::{ai, app::config, feature, github, store::Store};
 use serde::Serialize;
 use std::{ffi::CString, os::unix::ffi::OsStrExt, path::Path, process::Command, thread};
 use tauri::{AppHandle, Manager, State};
@@ -21,13 +21,20 @@ pub fn start(app: &AppHandle) {
 }
 
 #[derive(Serialize)]
+struct Version {
+    id: ai::Id,
+    version: Option<String>,
+}
+
+#[derive(Serialize)]
 struct Found {
     macos: Option<String>,
     processor: &'static str,
     /// The versions of the programs. Nothing for one that was not found or did not answer.
     gh: Option<String>,
     git: Option<String>,
-    claude: Option<String>,
+    /// Each AI service you connected, with its version.
+    ai: Vec<Version>,
     /// Whether what Sift remembers can be read.
     remembers: bool,
     /// Free on the disk that holds it, in bytes.
@@ -82,9 +89,13 @@ fn remembers(store: &Store) -> bool {
 /// What Sift needs, looked at on this Mac. It asks nobody else and sends nothing.
 #[tauri::command(async)]
 fn check_sift(app: AppHandle, store: State<'_, Store>) -> Found {
-    // Each starts another program, and Claude Code alone takes a second.
+    // Each starts another program, and an AI service alone can take a second.
     let gh = thread::spawn(|| version_of(github::program().ok()?, "--version"));
-    let claude = thread::spawn(|| version_of(ai::claude::program().ok()?, "--version"));
+    let connected = config(&app).map(|c| ai::connected(&c)).unwrap_or_default();
+    let ai = connected
+        .into_iter()
+        .map(|id| (id, thread::spawn(move || ai::services::version(id))));
+    let ai: Vec<_> = ai.collect();
     Found {
         macos: version_of("/usr/bin/sw_vers", "-productVersion"),
         processor: std::env::consts::ARCH,
@@ -92,7 +103,12 @@ fn check_sift(app: AppHandle, store: State<'_, Store>) -> Found {
         remembers: remembers(&store),
         free: (app.path().app_data_dir().ok()).and_then(|dir| free(&dir)),
         gh: gh.join().ok().flatten(),
-        claude: claude.join().ok().flatten(),
+        ai: (ai.into_iter())
+            .map(|(id, version)| Version {
+                id,
+                version: version.join().ok().flatten().and_then(|v| version_in(&v)),
+            })
+            .collect(),
     }
 }
 

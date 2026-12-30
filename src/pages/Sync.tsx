@@ -19,7 +19,6 @@ export const Sync = ({ sift }: { sift: Sift }) => {
       {({ config, save, tell }) => (
         <>
           <Group name="Checking GitHub">
-            {' '}
             <Row name="Sync with GitHub" note={`${last}${next || ''}`}>
               <button type="button" className="btn sm" disabled={status?.syncing} onClick={sync}>
                 {status?.syncing ? 'Syncing' : 'Sync now'}
@@ -28,7 +27,6 @@ export const Sync = ({ sift }: { sift: Sift }) => {
             <TimesRows times={config.sync} onTimes={(sync) => save({ ...config, sync })} tell={tell} />
           </Group>
           <Group name="Alerts">
-            {' '}
             <HearRows
               config={config}
               deaf={status?.deaf ?? false}
@@ -56,7 +54,6 @@ export const Sync = ({ sift }: { sift: Sift }) => {
             </Row>
           </Group>
           <Group name="This Mac">
-            {' '}
             <Row name="Start at login">
               <Switch
                 name="Start at login"
@@ -70,7 +67,7 @@ export const Sync = ({ sift }: { sift: Sift }) => {
                 }}
               />
             </Row>
-          </Group>{' '}
+          </Group>
         </>
       )}
     </SettingPage>

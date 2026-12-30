@@ -1,3 +1,4 @@
+import { by } from '../ai/services';
 import './send.css';
 import type { Sift } from '../app/useSift';
 import { Words } from '../bits';
@@ -49,7 +50,7 @@ export function SendSheet({ sift, onClose }: { sift: Sift; onClose(): void }) {
             ))}
           </section>
         )}
-        {drafting.now && <p className="mid">Claude is still drafting. What it finds is not in here yet.</p>}
+        {drafting.now && <p className="mid">{by('review')} is still drafting. What it finds is not in here yet.</p>}
       </div>
       <fieldset className="says">
         <legend>Your verdict</legend>

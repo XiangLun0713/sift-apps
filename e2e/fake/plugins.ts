@@ -65,14 +65,6 @@ export const plugins: Part = (world, { keyOf }) => {
         fills: p.code ? fillsOf(p.code) : [],
         problem: null,
       })),
-      examples: ['Count files', 'Stay quiet'].map((name, i): Plugin => ({
-        name,
-        source: i ? '() => []' : '(pr) => [{ big: pr.files.length }]',
-        code: i ? '() => []' : '(pr) => [{ big: pr.files.length }]',
-        state: 'checked',
-        fills: ['panel'],
-        problem: null,
-      })),
       moved: ['Missing tests', 'Clock watch'].map((name): Plugin => ({
         ...{ name, source: '(pr) => [{ big: pr.files.length }]', code: '(pr) => [{ big: pr.files.length }]' },
         ...{ state: 'checked', fills: ['panel'], problem: null },

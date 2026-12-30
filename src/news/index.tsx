@@ -22,8 +22,6 @@ export const news = feature({
     {
       id: 'news',
       name: "What's new",
-      group: 'Extras',
-      at: 9,
       about: 'What each version brought',
       ...newsPage(sift),
     },

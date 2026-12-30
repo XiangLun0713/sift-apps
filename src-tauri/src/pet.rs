@@ -158,8 +158,8 @@ fn pet_takes(window: WebviewWindow, takes: bool) -> Result<(), String> {
 /// Passes on what you asked, and which of the pets, by its place in the row. The main window answers, and shows itself
 /// when there is a PR to see.
 #[tauri::command(async)]
-fn ask_pet(app: AppHandle, ask: Ask, who: usize) -> Result<(), String> {
-    if who >= others::most() {
+fn ask_pet(app: AppHandle, now: State<'_, Now>, ask: Ask, who: usize) -> Result<(), String> {
+    if now.told().is_none_or(|pet| who >= others::count(&pet)) {
         return Err("There is no such pet".into());
     }
     if matches!(ask, Ask::Open | Ask::Home) {

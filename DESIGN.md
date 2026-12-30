@@ -1,11 +1,11 @@
 # How Sift looks
 
-`bun run design` shows every part of Sift on one page, in light and dark, at every text size and in any width. `bun run design build` puts the same page in `dist-design/`, which opens without a server. The page shows the real parts and never a copy, and nothing of it is in the app.
+`bun run design` shows every part of Sift on one page, in light and dark, at every text size and in any width. `bun run design build` puts the same page in `dist-design/`, which opens without a server. The page shows the real parts and never a copy. Sift has the same page under Settings, Extras, **Design system**. It is a page of its own there, so nothing of it loads before you open it, and what a story keeps never reaches your settings (`design/apart.ts`).
 
 ## How it should feel
 
 - One hand does a review: `↑` `↓` go through the PRs, `←` `→` through what to read, `A` approves. New keys are the first letter of what they do, and appear in `src/keys.ts`.
-- Colour means risk or status, nothing else. Serif text means Claude wrote it.
+- Colour means risk or status, nothing else. Serif text means an AI wrote it.
 - Nothing on screen moves when something slow arrives. Keep its place from the start.
 - While you review, Sift only answers a press, offers Undo or says what failed. The rest [waits](docs/why/quiet-while-you-review.md).
 - Words are plain and short, in sentence case, in British English. No em dashes, exclamation marks or emoji. An error says what happened and what to do.
@@ -36,7 +36,7 @@ A look is a short list of values for the names in `src/tokens/`, and a backdrop.
 
 ## Type
 
-- Sans for Sift, mono for code. Serif means that Claude wrote it.
+- Sans for Sift, mono for code. Serif means that an AI wrote it.
 - Sizes are in rem, so all of them follow the text size that the user picked, from 10 to 18. A height is a least height, so a part grows with its text.
 
 ## Which part to take

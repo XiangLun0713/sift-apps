@@ -15,8 +15,6 @@ export const start = feature({
     own.listed && {
       id: 'start',
       name: 'Getting started',
-      group: 'For your reviews',
-      at: 0,
       finds: [
         ['Getting started', ALSO],
         [OWN_AI, ALSO_AI],
