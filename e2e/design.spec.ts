@@ -46,31 +46,39 @@ const WAYS = [
   'look=kopi&room=75&text=10',
   'look=pasar-malam&room=125&text=18',
 ];
+/** WebKit goes to no more than 200 places in ten seconds within one page, and says nothing. */
+const A_PAGE = 150;
 for (const way of WAYS)
-  test(`every story opens with ${way}, and nothing is cut off`, async ({ page }) => {
-    const wrong = hear(page);
-    await page.goto('/frame.html');
+  test(`every story opens with ${way}, and nothing is cut off`, async ({ page: first, context }) => {
+    await first.goto('/frame.html');
     // The page can be loaded a moment before its links are drawn.
-    await expect(page.locator('#every a').first()).toBeVisible();
-    const all = await page
+    await expect(first.locator('#every a').first()).toBeVisible();
+    const all = await first
       .locator('#every a')
       .evaluateAll((links) =>
         links.map((a) => ({ at: a.getAttribute('href')!, tall: Number((a as HTMLElement).dataset.tall ?? 640) })),
       );
     expect(all.length).toBeGreaterThan(80);
     const found: Record<string, string[]> = {};
-    let high = 640;
-    for (const { at, tall } of all) {
-      if (tall !== high) await page.setViewportSize({ width: 720, height: tall });
-      high = tall;
-      await page.evaluate((hash) => location.replace(hash), `${at}&${way}`);
-      // Else only the time of the whole test runs out, and nobody knows at which story.
-      const opens = (shown: string) => document.body.dataset.shown === shown;
-      await page.waitForFunction(opens, at.slice(1), { timeout: 5_000 }).catch(() => {
-        throw new Error(`${at} did not open`);
-      });
-      const faults = [...wrong.splice(0), ...(await cut(page))];
-      if (faults.length) found[at] = faults;
+    for (let from = 0; from < all.length; from += A_PAGE) {
+      const page = await context.newPage();
+      const wrong = hear(page);
+      await page.goto('/frame.html');
+      await expect(page.locator('#every a').first()).toBeVisible();
+      let high = 640;
+      for (const { at, tall } of all.slice(from, from + A_PAGE)) {
+        if (tall !== high) await page.setViewportSize({ width: 720, height: tall });
+        high = tall;
+        await page.evaluate((hash) => location.replace(hash), `${at}&${way}`);
+        // Else only the time of the whole test runs out, and nobody knows at which story.
+        const opens = (shown: string) => document.body.dataset.shown === shown;
+        await page.waitForFunction(opens, at.slice(1), { timeout: 5_000 }).catch(() => {
+          throw new Error(`${at} did not open`);
+        });
+        const faults = [...wrong.splice(0), ...(await cut(page))];
+        if (faults.length) found[at] = faults;
+      }
+      await page.close();
     }
     expect(found).toEqual({});
   });
