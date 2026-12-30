@@ -79,15 +79,18 @@ export class Sift {
     // After a restart, keys pressed before this would reach nobody.
     await expect(this.page.locator('#app')).toBeVisible();
     await this.press('Meta+,');
-    const name = this.page.locator('#rows').getByRole('button', { name: page, exact: true });
-    await expect(this.page.locator('#rows [aria-current=true]')).toBeVisible();
-    await expect(name.or(this.extras()).first()).toBeVisible();
-    if (!(await name.isVisible())) await this.extras().click();
-    await name.click();
-    await expect(name).toHaveAttribute('aria-current', 'true');
+    const box = this.page.getByRole('textbox', { name: 'Find a setting' });
+    await box.fill(page);
+    await this.page
+      .locator('#rows')
+      .getByRole('button', { name: `${page} Page`, exact: true })
+      .click();
+    await box.fill('');
+    // As it is when you came by the list.
+    await this.page.locator('#rows [aria-current=true]').focus();
   }
-  /** The door in front of the settings that a review can do without. */
-  extras = () => this.page.locator('#rows').getByRole('button', { name: 'Extras', exact: true });
+  /** A line in the list of settings. */
+  room = (name: string) => this.page.locator('#rows').getByRole('button', { name, exact: true });
   /** Opens the list of all keys, the second part of the help. */
   async keys() {
     await this.press('?');

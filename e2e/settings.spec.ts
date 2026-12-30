@@ -5,62 +5,63 @@ const names = (sift: Sift) => sift.page.locator('#rows .row');
 const title = (sift: Sift) => sift.brief.locator('h1');
 const setting = (sift: Sift, name: string) => sift.brief.locator(`[data-setting="${name}"]`);
 const PAGES = {
-  'For your reviews': [
-    'Repositories',
-    'Claude',
-    'Sync and alerts',
-    'Risk',
-    'Comments',
-    'Keyboard',
-    'Appearance',
-    'Beta features',
-  ],
-  Extras: [
-    'Extras',
-    'Your judgement',
-    'Asked and given',
-    'Terminal',
-    'Links',
-    'AI sessions',
-    'Plugins',
-    'Marketplace',
-    'Pet',
-    'Find the fault',
-    "What's new",
-    'Updates',
-    'Check Sift',
-  ],
+  Reviews: ['Repositories', 'Sync and alerts', 'Risk', 'Comments', 'AI', 'You as a reviewer'],
+  Sift: ['Appearance', 'Keyboard', 'Links', 'Terminal'],
+  'Add-ons': ['Marketplace', 'Plugins', 'Pet'],
+  About: ["What's new", 'Updates and beta', 'Check Sift'],
 };
+/** The lines that hold more than one page, each behind a tab. */
+const TABS: Record<string, string[]> = {
+  AI: ['Claude', 'AI sessions'],
+  'You as a reviewer': ['Your judgement', 'Asked and given', 'Find the fault'],
+  'Updates and beta': ['Updates', 'Beta features'],
+};
+const ALL = Object.values(PAGES).flat();
+const EACH = ALL.flatMap((name) => TABS[name] ?? [name]);
 
-test('settings open on what a review needs, every extra is behind one door, and ⌘, comes back to the last one', async ({
-  sift,
-  page,
-}) => {
+test('every page is on one short list or behind a tab, and ⌘, comes back to the last one', async ({ sift, page }) => {
   await sift.open();
   await sift.pick('Tidy the docs');
   await sift.press('Meta+,');
   await expect(title(sift)).toHaveText('Repositories');
-  const group = (name: string) => page.getByRole('region', { name, exact: true }).getByRole('button');
-  await expect(group('For your reviews')).toHaveText(PAGES['For your reviews']);
-  await expect(group('Extras')).toHaveText(['Extras']);
+  for (const [group, all] of Object.entries(PAGES))
+    await expect(page.getByRole('region', { name: group, exact: true }).getByRole('button')).toHaveText(all);
   await expect(page.locator('#rows .version')).toContainText(/^Sift \d/);
-  for (const name of Object.values(PAGES).flat()) {
-    await expect(title(sift)).toHaveText(name);
-    await expect(names(sift).and(page.locator(':focus'))).toHaveText(name);
+  for (const name of ALL) {
+    await expect(title(sift)).toHaveText(TABS[name]?.[0] ?? name);
+    await expect(sift.room(name)).toBeFocused();
+    const tabs = sift.brief.getByRole('navigation', { name: 'Pages here' }).getByRole('button');
+    await expect(tabs).toHaveText(TABS[name] ?? []);
     await sift.press('ArrowDown');
   }
-  await expect(group('Extras')).toHaveText(PAGES.Extras);
+  await sift.room('AI').click();
+  await sift.brief.getByRole('button', { name: 'AI sessions', exact: true }).click();
+  await expect(title(sift)).toHaveText('AI sessions');
+  await expect(sift.room('AI')).toHaveAttribute('aria-current', 'true');
   await page.getByRole('button', { name: /^Back to your PRs/ }).click();
   await expect(title(sift)).toHaveText('Tidy the docs');
   await page.reload();
   await expect(names(sift).first()).toBeVisible();
   await sift.press('Meta+,');
-  await expect(title(sift)).toHaveText('Check Sift');
-  // Once more changes nothing, and Esc still knows the way back.
-  await sift.press('Meta+,');
-  await expect(title(sift)).toHaveText('Check Sift');
+  await expect(title(sift)).toHaveText('AI sessions');
   await sift.press('Escape');
   await expect(sift.actions).toBeVisible();
+});
+
+test('the box above the list finds a setting by its words and puts the cursor on it', async ({ sift, page }) => {
+  await sift.open();
+  await sift.press('Meta+,');
+  const box = page.getByRole('textbox', { name: 'Find a setting' });
+  await box.fill('larger');
+  await expect(page.locator('#rows').getByRole('button')).toHaveText([/^Text size/, /^Code size/]);
+  await box.press('ArrowDown');
+  await sift.press('Enter');
+  await expect(page.getByRole('slider', { name: 'Text size' })).toBeFocused();
+  await box.fill('nothing like this');
+  await expect(page.locator('#rows')).toContainText('No setting is called');
+  await box.press('Escape');
+  await expect(sift.room('Appearance')).toBeVisible();
+  await expect(title(sift)).toHaveText('Appearance');
 });
 
 test('the ring around the first page is not covered by the heading above it', async ({ sift, page }) => {
@@ -80,21 +81,6 @@ test('the ring around the first page is not covered by the heading above it', as
     ];
   });
   expect(top).toBeGreaterThanOrEqual(under - 0.5);
-});
-
-test('the door says what each extra is for, and leads to it', async ({ sift, page }) => {
-  await sift.open();
-  await sift.press('Meta+,');
-  await sift.extras().click();
-  const all = sift.brief.locator('.extras button');
-  await expect(all.locator('b')).toHaveText(PAGES.Extras.slice(1));
-  for (const says of await all.locator('span').allTextContents()) expect(says).not.toBe('');
-  await all.filter({ hasText: 'Terminal' }).click();
-  await expect(title(sift)).toHaveText('Terminal');
-  await names(sift).filter({ hasText: 'Risk' }).click();
-  await expect(names(sift).filter({ hasText: 'Terminal' })).toHaveCount(0);
-  await expect(sift.extras()).toHaveAttribute('aria-expanded', 'false');
-  expect(await page.locator('#rows').evaluate((e) => e.scrollWidth - e.clientWidth)).toBe(0);
 });
 
 test('the menu of macOS opens settings, also over a sheet', async ({ sift, page }) => {
@@ -379,9 +365,9 @@ for (const size of [10, 13, 18])
       w.repos.repos = ['acme/a-repository-with-quite-a-long-name-in-it', ...w.repos.repos];
     });
     await expect(names(sift).first()).toBeVisible();
-    for (const name of Object.values(PAGES).flat()) {
+    for (const name of EACH) {
       await sift.settings(name);
-      for (const column of ['#rows', '#brief', '#diff'])
+      for (const column of ['#rows', '#brief'])
         expect(
           await page.locator(column).evaluate((e) => e.scrollWidth - e.clientWidth),
           `${name} in ${column}`,

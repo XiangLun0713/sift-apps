@@ -100,12 +100,12 @@ test('guesses that do not beat it say so, and leave the list alone', async ({ si
   await expect(sift.brief).toContainText('12 of 20 guessed right');
   await expect(sift.brief).toContainText('Always guessing “approve” would have been right for 15 of 20.');
   await expect(sift.brief).toContainText('worse than that, so Sift does not order your list by them');
-  await expect(sift.diff.getByRole('row')).toHaveCount(21);
+  await expect(sift.brief.locator('aside').getByRole('row')).toHaveCount(21);
 });
 
 test('before your first review the page says it is too early', async ({ sift }) => {
   await sift.open();
   await openPage(sift);
   await expect(sift.brief).toContainText('That takes 20 reviews, and you have 0.');
-  await expect(sift.diff).toContainText('None yet');
+  await expect(sift.brief.locator('aside')).toContainText('None yet');
 });

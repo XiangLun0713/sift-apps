@@ -56,6 +56,8 @@ export type Page = {
   finds?: [name: string, also?: string][];
   brief(): ReactNode;
   code?(): ReactNode;
+  /** Nothing is chosen on it yet, so its right side has nothing to show. */
+  empty?: boolean;
 };
 /** In the order they stand in the list. */
 export const inOrder = <P extends Pick<Page, 'group' | 'at'>>(pages: P[]) =>

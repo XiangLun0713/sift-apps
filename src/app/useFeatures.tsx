@@ -5,7 +5,7 @@ import { FEATURES } from '../features';
 import { follow } from '../panels/follow';
 import { placeOf } from '../panels/layouts';
 import { LOG } from '../panels/places';
-import { withDoor } from '../shell/Extras';
+import { framed } from '../shell/Frame';
 import { pageOf, rowOf, type Section } from '../shell/slots';
 import type { Sift } from './useSift';
 
@@ -32,7 +32,7 @@ export function useFeatures(sift: Sift, all = FEATURES) {
       .filter((s) => s.keep || !sift.shell.parts.isOff(s.id)),
   );
   const betas = live.flatMap((f) => f.betas?.(sift, f.own) ?? []);
-  const pages = withDoor(
+  const pages = framed(
     live.flatMap((f) =>
       (f.pages?.(sift, f.own, betas) ?? []).filter((p) => !!p).map((p) => ({ ...p, id: pageOf(f.id, p.id) })),
     ),

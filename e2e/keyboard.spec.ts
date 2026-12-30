@@ -1,8 +1,8 @@
 import { expect, type Sift, test } from './sift';
 
 const action = (sift: Sift, name: string) => sift.brief.locator('.keyacts button', { hasText: name });
-const board = (sift: Sift, name: string) => sift.diff.getByRole('button', { name, exact: true });
-const said = (sift: Sift) => sift.diff.getByRole('status');
+const board = (sift: Sift, name: string) => sift.brief.locator('aside').getByRole('button', { name, exact: true });
+const said = (sift: Sift) => sift.brief.locator('aside').getByRole('status');
 async function openKeys(sift: Sift) {
   await sift.settings('Keyboard');
 }
@@ -12,7 +12,7 @@ test('a changed key works at once, on the button, in the sheet and after a resta
   await sift.pick('Tidy the docs');
   await openKeys(sift);
   await action(sift, 'Approve').click();
-  await expect(sift.diff.locator('h2').first()).toHaveText('Press the new key for “Approve”');
+  await expect(sift.brief.locator('aside').locator('h2').first()).toHaveText('Press the new key for “Approve”');
   await sift.press('e');
   await expect(said(sift)).toHaveText('Approve: now E. Edit a drafted comment, or your own PR: now A.');
   await sift.press('Escape');
@@ -83,7 +83,7 @@ test('the page works by mouse and by keyboard, and a change can be taken back', 
   await board(sift, ';, free').click();
   await expect(board(sift, ';, Snooze, or wake')).toBeVisible();
   await expect(board(sift, 'S, free')).toBeVisible();
-  await sift.diff.getByRole('button', { name: 'Put the old keys back' }).click();
+  await sift.brief.locator('aside').getByRole('button', { name: 'Put the old keys back' }).click();
   await expect(board(sift, 'S, Snooze, or wake')).toBeVisible();
   await action(sift, 'Focus mode').focus();
   await sift.press('Enter');
@@ -95,7 +95,7 @@ test('the page works by mouse and by keyboard, and a change can be taken back', 
   await action(sift, 'Next PR').click();
   await sift.press('j');
   await action(sift, 'Next PR').click();
-  await sift.diff.getByRole('button', { name: 'Use only ↓' }).click();
+  await sift.brief.locator('aside').getByRole('button', { name: 'Use only ↓' }).click();
   await expect(board(sift, 'J, free')).toBeVisible();
 });
 
@@ -113,7 +113,7 @@ test('a sheet over the page gets the keys, and leaving the page stops the wait',
   await sift.press('Escape');
   await sift.pick('Tidy the docs');
   await openKeys(sift);
-  await expect(sift.diff.locator('h2').first()).toHaveText('Your keys');
+  await expect(sift.brief.locator('aside').locator('h2').first()).toHaveText('Your keys');
 });
 
 test('nothing on the page is cut off or moves, at every text size', async ({ sift, page }) => {
@@ -125,14 +125,14 @@ test('nothing on the page is cut off or moves, at every text size', async ({ sif
     await openKeys(sift);
     const wide = (e: Element) => e.scrollWidth - e.clientWidth;
     expect(await sift.brief.evaluate(wide)).toBe(0);
-    expect(await sift.diff.evaluate(wide)).toBe(0);
-    const at = async () => (await sift.diff.locator('.holdtimes').boundingBox())!.y;
+    expect(await sift.brief.locator('aside').evaluate(wide)).toBe(0);
+    const at = async () => (await sift.brief.locator('aside').locator('.holdtimes').boundingBox())!.y;
     const was = await at();
     await action(sift, 'Approve').click();
     expect(await at()).toBe(was);
     await sift.press('q');
     await expect(said(sift)).toContainText('Approve: now Q');
     expect(await at()).toBe(was);
-    await sift.diff.getByRole('button', { name: 'Put the old keys back' }).click();
+    await sift.brief.locator('aside').getByRole('button', { name: 'Put the old keys back' }).click();
   }
 });

@@ -32,6 +32,7 @@ export const plugins = feature({
       group: 'Extras',
       about: 'Parts of Sift to turn on, off or write yourself',
       at: 6,
+      empty: !own.box.at,
       brief: () => createElement(PluginList, { plugins: own, sift }),
       code: () => createElement(PluginCode, { plugins: own }),
     },

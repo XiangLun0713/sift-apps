@@ -291,7 +291,8 @@ test('the type checker starts with the first code you open and is gone when you 
 }) => {
   await sift.open();
   await sift.settings('Plugins');
-  await expect(sift.diff).toContainText('Press a plugin to see its code, or write your own.');
+  // Nothing is chosen, so there is no empty column beside the list.
+  await expect(sift.page.locator('#code')).toBeHidden();
   expect(page.workers()).toHaveLength(0);
   await sift.brief.getByRole('button', { name: 'Write your own' }).click();
   await expect(status(sift)).toHaveText('No errors');

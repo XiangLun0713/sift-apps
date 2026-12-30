@@ -88,7 +88,7 @@ test('what is off is never turned on by the help. It takes you to the switch', a
   await look(sift, 'draft-a-review');
   await expect(way(sift)).toHaveText('Turn Claude on first');
   await sift.press('Enter');
-  await expect(page(sift)).toHaveText('Claude');
+  await expect(sift.brief.locator('h1')).toHaveText('Claude');
   await expect(marked(sift)).toContainText('When Claude reads a pull request');
   await sift.press('Escape');
   await look(sift, 'remind-a-reviewer');

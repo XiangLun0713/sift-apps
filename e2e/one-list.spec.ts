@@ -44,7 +44,8 @@ test('what you installed stands first, and then only what comes with Sift and ca
   await expect(group(sift, 'Comes with Sift').locator('.switch')).toHaveCount(7);
   // Where it works, its place and its code are behind its name.
   await expect(line(sift, 'Check log').getByRole('button')).toHaveCount(1);
-  await expect(sift.diff).toContainText('Press a plugin to see its code, or write your own.');
+  // Nothing is chosen, so there is no empty column beside the list.
+  await expect(sift.page.locator('#code')).toBeHidden();
   await line(sift, 'Check log').getByRole('button').click();
   await expect(line(sift, 'Check log').getByRole('button', { name: 'Only some' })).toBeVisible();
   await expect(sift.diff.getByLabel('Code of the plugin')).toHaveValue('pr => [{ big: 1 }] // Check log');

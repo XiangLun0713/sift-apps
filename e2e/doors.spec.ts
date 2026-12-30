@@ -140,12 +140,12 @@ test('every AI is off until you let it in, by name and organisation', async ({ s
     await expect(ai(sift, name)).toContainText('Off');
     await expect(ai(sift, name).getByRole('checkbox', { checked: true })).toHaveCount(0);
   }
-  await expect(sift.diff).toContainText('Turn an AI on');
+  await expect(sift.brief.locator('aside')).toContainText('Turn an AI on');
   await ai(sift, 'Codex').getByRole('checkbox', { name: 'Codex may read acme' }).click();
-  await expect(sift.diff).toContainText(
+  await expect(sift.brief.locator('aside')).toContainText(
     'codex mcp add sift -- /Applications/Sift.app/Contents/MacOS/sift --mcp key-of-Codex',
   );
-  await expect(sift.diff).not.toContainText('claude mcp add');
+  await expect(sift.brief.locator('aside')).not.toContainText('claude mcp add');
   await expect(ai(sift, 'Codex')).toContainText('OpenAI');
   await expect(ai(sift, 'Codex').getByRole('checkbox', { name: 'Codex gets the code too' })).not.toBeChecked();
   expect(await sift.calls('save_door')).toEqual([{ name: 'Codex', owners: ['acme'], code: false }]);

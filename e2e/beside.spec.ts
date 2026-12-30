@@ -14,7 +14,7 @@ const PAGES = {
   Terminal: 'What it would open',
 };
 const ALL = Object.entries(PAGES);
-const beside = (sift: Sift) => sift.diff.locator('.shows');
+const beside = (sift: Sift) => sift.brief.locator('.shows');
 const button = (sift: Sift, name: string) => sift.brief.getByRole('button', { name, exact: true });
 const tick = (sift: Sift, name: string) => sift.brief.getByRole('checkbox', { name, exact: true });
 const style = (sift: Sift, at: string, name: string) =>
@@ -33,7 +33,6 @@ for (const wide of [1100, 1512, 2200])
     for (const [name, title] of ALL) {
       await sift.settings(name);
       await expect(beside(sift).getByRole('heading', { level: 2 })).toHaveText(title);
-      await expect(sift.brief.locator('.shows')).toHaveCount(0);
       expect(await faults(page), name).toEqual([]);
     }
   });
@@ -44,12 +43,8 @@ test('in a narrow window it stands below the settings, and there is no second ta
   await sift.press('Meta+,');
   for (const [name, title] of ALL) {
     await page.locator('.rail[data-place=left]').click();
-    const row = page.locator('#list').getByRole('button', { name, exact: true });
-    await expect(page.locator('#rows [aria-current=true]')).toBeVisible();
-    if (!(await row.isVisible())) {
-      await sift.extras().click();
-      await page.locator('.rail[data-place=left]').click();
-    }
+    const row = page.locator('#list').getByRole('button', { name: `${name} Page`, exact: true });
+    await page.getByRole('textbox', { name: 'Find a setting' }).fill(name);
     await row.click();
     await expect(sift.brief.locator('h1')).toHaveText(name);
     await expect(sift.brief.locator('.shows > h2')).toHaveText(title);
@@ -237,14 +232,15 @@ test('the settings have a width of their own, and a PR keeps its own', async ({ 
   await sift.open();
   await sift.pick('Tidy the docs');
   const pr = await width(page, '#mid');
-  await sift.settings('Risk');
+  await sift.settings('Pet');
   const was = await width(page, '#mid');
   const edge = page.getByRole('separator').last();
   await edge.focus();
   await sift.press('ArrowRight');
   await expect.poll(() => width(page, '#mid')).toBeGreaterThan(was);
   const now = await width(page, '#mid');
-  await sift.settings('Claude');
+  await sift.settings('Risk');
+  await sift.settings('Pet');
   expect(await width(page, '#mid')).toBe(now);
   await sift.press('Escape');
   await expect(sift.actions).toBeVisible();

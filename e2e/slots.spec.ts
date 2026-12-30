@@ -51,7 +51,7 @@ test('nothing can be decided about the PR you left for a row or a page', async (
   await decide();
   await sift.pick('Tidy the docs');
   await sift.settings('Keyboard');
-  await expect(sift.brief).toHaveText('Every key');
+  await expect(sift.brief).toContainText('Every key');
   await decide();
 });
 
@@ -95,7 +95,10 @@ test('a long section under the code scrolls by itself, and the way through the c
   await expect.poll(async () => (await place.boundingBox())!.y).toBeLessThan(below.y);
 });
 
-test('settings pages use the columns, and closing them brings back the PR you were on', async ({ sift, page }) => {
+test('a settings page is one page with its right side in it, and closing them brings back the PR you were on', async ({
+  sift,
+  page,
+}) => {
   await sift.open();
   await sift.pick('Change sign-in');
   // The pages need the list, also when you hide it.
@@ -105,8 +108,7 @@ test('settings pages use the columns, and closing them brings back the PR you we
   await sift.type('Change the keys');
   await sift.press('Enter');
   await expect(row(sift, 'Keyboard')).toHaveAttribute('aria-current', 'true');
-  await expect(sift.brief).toHaveText('Every key');
-  await expect(code(sift)).toHaveText('A drawn keyboard');
+  await expect(sift.brief).toHaveText('Every keyA drawn keyboard');
   await sift.press('ArrowDown');
   await expect(sift.brief).toHaveText('Links open here');
   await sift.press('Escape');

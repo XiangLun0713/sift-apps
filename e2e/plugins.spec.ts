@@ -203,7 +203,8 @@ test('changing one that comes with Sift makes a copy, which is changed, switched
   await openPlugins(sift);
   await sift.brief.getByRole('button', { name: 'Remove Stay quiet copy' }).click();
   await expect(shown).toHaveCount(0);
-  await expect(sift.diff).toContainText('Press a plugin to see its code');
+  // Nothing is chosen, so there is no empty column beside the list.
+  await expect(sift.page.locator('#code')).toBeHidden();
   await sift.brief.getByRole('button', { name: 'Undo, Stay quiet copy' }).click();
   await expect(shown).not.toBeChecked();
   // A second copy gets a name of its own, and a name that is taken is refused.
