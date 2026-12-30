@@ -61,12 +61,14 @@
 }
 .conn > summary b {
   font-weight: 500;
+  overflow-wrap: anywhere;
 }
 .conn > summary small {
   grid-area: 2 / 2;
   color: var(--mid);
   font-size: var(--type-note-size);
   font-weight: 400;
+  overflow-wrap: anywhere;
 }
 .conn > summary .checked {
   grid-area: 1 / 3 / 3;
