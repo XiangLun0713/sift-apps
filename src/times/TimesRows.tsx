@@ -79,10 +79,9 @@ function QuickTimes({ quick, onQuick, tell }: { quick: Quick; onQuick(next: Part
 
 const KINDS: Record<By, string> = { schedule: 'On a schedule', back: 'When I come back', off: 'Off' };
 const NOTES: Record<By, string> = {
-  schedule:
-    'An hour that is off is quiet: no check, no alert, and Claude reads nothing by itself. Sync now always works.',
+  schedule: 'An hour that is off is quiet: no check, no alert, and nothing is read by itself. Sync now always works.',
   back: 'Checks once when you come back to Sift, if the last check is more than 5 minutes old. No alerts while you are away.',
-  off: 'Sift checks only when you sync. Until then there are no alerts, and Claude reads nothing new.',
+  off: 'Sift checks only when you sync. Until then there are no alerts, and no AI reads anything new.',
 };
 
 type Props = { times: Times; onTimes(next: Times): void; tell: Tell };

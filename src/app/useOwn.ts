@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { fixer } from '../ai/services';
 import { api, type Behind, type Plan, refOf } from '../api';
 import { blockers } from '../groups';
 import { keyLabel } from '../keys';
@@ -140,7 +141,7 @@ export function useOwn(
     if (!canUpdate)
       return say(
         behind.commits
-          ? `GitHub cannot update it, because the changes conflict. ${keyLabel('handOff')} opens Claude Code.`
+          ? `GitHub cannot update it, because the changes conflict. ${keyLabel('handOff')} opens ${fixer()}.`
           : `It already has everything from ${behind.base}`,
       );
     act(mineOpen, `Merging ${behind.base} into`, `Updated from ${behind.base}`, () =>
@@ -151,7 +152,7 @@ export function useOwn(
   const handOff = () => {
     if (!pr || !acts || handing.current) return;
     handing.current = true;
-    say('Opening Claude Code');
+    say(`Opening ${fixer()}`);
     api
       .handOff(
         refOf(pr.raw),
@@ -161,7 +162,7 @@ export function useOwn(
       )
       .then(
         (where) => say(`Opened in ${where}`),
-        (e) => setProblem(`Claude Code did not open. ${e}`),
+        (e) => setProblem(`${fixer()} did not open. ${e}`),
       )
       .finally(() =>
         setTimeout(() => {

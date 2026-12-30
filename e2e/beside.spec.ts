@@ -10,7 +10,7 @@ const PAGES = {
   Risk: 'How a change is rated',
   Comments: 'As others read it on GitHub',
   'Asked and given': 'Still open',
-  Claude: 'What goes to Claude',
+  'AI services': 'What goes where',
   Terminal: 'What it would open',
 };
 const ALL = Object.entries(PAGES);
@@ -209,14 +209,14 @@ test('the open reviews name who waits for whom', async ({ sift }) => {
   await expect(beside(sift).getByRole('listitem').first()).toBeVisible();
 });
 
-test('with Claude off the list says that nothing goes to it', async ({ sift }) => {
+test('with reading off the list says that nothing goes to an AI', async ({ sift }) => {
   await sift.open();
-  await sift.settings('Claude');
+  await sift.settings('AI services');
   const rows = beside(sift).getByRole('listitem');
   await expect(rows.first()).toContainText('Sonnet');
   const before = await rows.first().boundingBox();
   await button(sift, 'Off').click();
-  await expect(beside(sift)).toContainText('Nothing goes to Claude.');
+  await expect(beside(sift)).toContainText('Nothing goes to an AI.');
   await expect(rows.first()).toContainText('Off');
   await expect(beside(sift)).not.toContainText(/Sonnet|Opus/);
   // Turning it off moves nothing.
@@ -244,7 +244,7 @@ test('the settings have a width of their own, and a PR keeps its own', async ({ 
   await sift.press('ArrowRight');
   await expect.poll(() => width(page, '#mid')).toBeGreaterThan(was);
   const now = await width(page, '#mid');
-  await sift.settings('Claude');
+  await sift.settings('AI services');
   expect(await width(page, '#mid')).toBe(now);
   await sift.press('Escape');
   await expect(sift.actions).toBeVisible();

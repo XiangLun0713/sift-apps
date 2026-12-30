@@ -32,6 +32,8 @@ pub struct Start {
     /// The names of all that lies in that folder.
     pub seen: String,
     pub question: String,
+    /// What lies in the files that its arguments name, and what it is told besides the arguments.
+    pub more: String,
 }
 
 /// A program in a folder of its own that writes down each start and always gives the same answer.
@@ -74,6 +76,7 @@ impl StandIn {
                     folder: read("folder", n).unwrap().trim_end().into(),
                     seen: read("seen", n).unwrap(),
                     question: read("question", n).unwrap(),
+                    more: read("more", n).unwrap(),
                 })
             })
             .collect()
@@ -127,6 +130,7 @@ pub fn answering<T>(said: &Value, work: impl FnOnce() -> T) -> (T, Vec<Start>) {
     let program = StandIn::saying(&answer.to_string());
     HERE.set(Some(Claude {
         program: Some(program.program()),
+        ..Claude::default()
     }));
     let done = work();
     HERE.set(None);
@@ -141,6 +145,7 @@ pub fn unchanged(name: &str, work: impl FnOnce(&Store, &Path) -> (String, Value)
     let store = Store::memory();
     HERE.set(Some(Claude {
         program: Some(program.program()),
+        ..Claude::default()
     }));
     let (key, gives) = work(&store, &program.code());
     HERE.set(None);

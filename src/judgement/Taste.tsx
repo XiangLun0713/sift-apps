@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { by, why } from '../ai/services';
 import { useKept } from '../settingParts';
 import { useTaste } from './useTaste';
 
@@ -42,8 +43,8 @@ export function Taste({ ai }: { ai: boolean }) {
     <section className="taste">
       <h2>What you care about</h2>
       <p className="mid">
-        Claude reads this before it writes questions or drafts a review. A change counts from the next PR it reads. It
-        never changes the risk of a PR.
+        {by('learn')} reads this before it writes questions or drafts a review. A change counts from the next PR it
+        reads. It never changes the risk of a PR.
       </p>
       {page && (
         <>
@@ -67,14 +68,14 @@ export function Taste({ ai }: { ai: boolean }) {
             </li>
           </ul>
           <button type="button" className="btn sm" disabled={!ai || asking || short > 0} onClick={taste.suggest}>
-            {asking ? 'Claude is reading your decisions' : 'Suggest lines from my reviews'}
+            {asking ? `${by('learn')} is reading your decisions` : 'Suggest lines from my reviews'}
           </button>
           <p className="mid">
             {!ai
-              ? 'Claude is off in Settings, so nothing here goes to it.'
+              ? `${why('learn')}. Nothing here goes to an AI.`
               : short > 0
-                ? `This works once you have kept, changed or dropped ${page.enough} of Claude’s comments. So far: ${page.decided}.`
-                : `Claude looks at the comments you kept, changed or dropped. So far: ${page.decided}.`}
+                ? `This works once you have kept, changed or dropped ${page.enough} of ${by('learn')}’s comments. So far: ${page.decided}.`
+                : `${by('learn')} looks at the comments you kept, changed or dropped. So far: ${page.decided}.`}
           </p>
           {suggested && !suggested.length && <p className="mid">Nothing new to suggest.</p>}
           {suggested?.map((s) => (

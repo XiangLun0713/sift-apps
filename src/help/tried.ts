@@ -1,3 +1,4 @@
+import { readsNow } from '../ai/services';
 import type { Config } from '../config';
 import type { KeyId } from '../keys';
 import { read } from '../settings';
@@ -34,11 +35,11 @@ function signsOf({ id, place, keys }: Card): string[] {
 }
 export const isTried = (card: Card, used: string[]) => signsOf(card).some((s) => used.includes(s));
 
-/** What the cards of the first setup and of Claude stand for is seen from the settings, and not from what you have used. */
-const SEEN = ['sign-in', 'repositories', 'claude'];
+/** What the cards of the first setup and of the AI services stand for is seen from the settings, and not from what you have used. */
+const SEEN = ['sign-in', 'repositories', 'ai-services'];
 /** A list is only there once you are signed in and have allowed a repository. */
-export const setUp = (config: Pick<Config, 'reading'>) =>
-  SEEN.filter((c) => c !== 'claude' || config.reading !== 'off');
+export const setUp = (config: Pick<Config, 'ai' | 'reading'>) =>
+  SEEN.filter((c) => c !== 'ai-services' || readsNow(config));
 
 /**
  * A card about something you never used, and that you can do now. Never the one of last time, and any other once you
@@ -52,7 +53,7 @@ export function tipFrom(cards: Card[], used: string[], last: string, ready: stri
   const from = [able.filter((c) => !isTried(c, used)), able, others].find((all) => all.length)!;
   return from[Math.floor(random() * from.length)]!;
 }
-export function nextTip(cards: Card[], config: Pick<Config, 'reading'>): Card {
+export function nextTip(cards: Card[], config: Pick<Config, 'ai' | 'reading'>): Card {
   const tip = tipFrom(cards, tried(), read('tip', ''), setUp(config));
   store('tip', tip.id);
   return tip;

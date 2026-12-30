@@ -1,9 +1,10 @@
 //! What every command builds on: the log, your settings, the window, and who may be asked about what.
 
 use crate::{
+    ai::{self, Job},
     browser,
     closing::Closing,
-    config::{Config, Reading},
+    config::Config,
     links::{self, Link, Spot},
     notify,
     pr::PrRef,
@@ -155,12 +156,10 @@ pub fn ours(app: &AppHandle, pr: &PrRef) -> Result<(), String> {
         .ok_or_else(|| NOT_ALLOWED.into())
 }
 
-/// Nothing goes to Claude for other repositories, or when you turned Claude off.
-pub fn may_read(app: &AppHandle, pr: &Value) -> Result<(), String> {
+/// Nothing goes to an AI service for other repositories, when you turned that off, or when none has this job.
+pub fn may_read(app: &AppHandle, pr: &Value, job: Job) -> Result<(), String> {
     let c = config(app)?;
-    if c.reading == Reading::Off {
-        return Err("Claude is off in Settings".into());
-    }
+    ai::may(&c, job)?;
     let pr = PrRef::of(pr);
     (c.has(&pr.owner, &pr.repo))
         .then_some(())

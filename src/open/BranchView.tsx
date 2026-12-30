@@ -1,3 +1,4 @@
+import { by } from '../ai/services';
 import type { Pushed } from '../api';
 import { ago, num, Words } from '../bits';
 import { Key } from '../Key';
@@ -42,15 +43,17 @@ function Check({ own, branch, onGo }: CheckProps) {
           Check it privately first
         </button>
         {check ? (
-          <p className="minus">Claude could not check it. {check.error}</p>
+          <p className="minus">
+            {by('read')} could not check it. {check.error}
+          </p>
         ) : (
-          <p className="mid">Claude asks what a reviewer would ask. Only you see it.</p>
+          <p className="mid">{by('read')} asks what a reviewer would ask. Only you see it.</p>
         )}
       </>
     );
-  if ('busy' in check) return <p className="mid">Claude is reading it. This can take a minute.</p>;
+  if ('busy' in check) return <p className="mid">{by('read')} is reading it. This can take a minute.</p>;
   const { questions } = check.said;
-  if (!questions.length) return <p className="mid">Claude has nothing to ask about it. Only you see this.</p>;
+  if (!questions.length) return <p className="mid">{by('read')} has nothing to ask about it. Only you see this.</p>;
   return (
     <>
       <p className="mid">

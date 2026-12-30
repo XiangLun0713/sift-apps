@@ -64,7 +64,7 @@ test('without a folder it leads to where you choose one', async ({ sift }) => {
   await sift.open();
   await sift.settings('Find the fault');
   await sift.brief.getByRole('button', { name: 'Choose the folder' }).click();
-  await expect(sift.brief.locator('h1')).toHaveText('Claude');
+  await expect(sift.brief.locator('h1')).toHaveText('AI services');
 });
 
 test('it fits in a narrow window', async ({ sift, page }) => {

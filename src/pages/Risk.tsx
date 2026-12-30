@@ -10,7 +10,7 @@ export const Risk = ({ sift }: { sift: Sift }) => (
       <Row
         wide
         name="What makes a change high risk"
-        note="Large changes, native code and release workflows are always high. Lockfiles and what AI agents obey are never low. Claude can never lower a rating."
+        note="Large changes, native code and release workflows are always high. Lockfiles and what AI agents obey are never low. An AI can never lower a rating."
       >
         <RiskRules config={config} onSave={save} onLost={sift.notices.say} />
       </Row>

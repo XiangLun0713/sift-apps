@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { by } from './ai/services';
 import { Chevron, Words } from './bits';
 import { keyed } from './keyed';
 import { inShort } from './several/span';
@@ -35,7 +36,7 @@ export function ReviewList({ draft, stop, open, answers, coming, onNote, onDisca
           </button>
         </span>
       </h2>
-      {claude && !draft.notes.length && <p className="mid">Claude read the code and found nothing to raise.</p>}
+      {claude && !draft.notes.length && <p className="mid">{by('review')} read the code and found nothing to raise.</p>}
       {draft.notes
         .filter((n) => !n.path && (answers || isIn(n)))
         .map((n) => (
@@ -57,8 +58,8 @@ export function ReviewList({ draft, stop, open, answers, coming, onNote, onDisca
       {coming}
       {claude && claude.unread > 0 && (
         <p className="mid">
-          Claude was not shown the changes in {claude.unread} {claude.unread === 1 ? 'file' : 'files'}, because GitHub
-          gives no text or the PR is too long.
+          {by('review')} was not shown the changes in {claude.unread} {claude.unread === 1 ? 'file' : 'files'}, because
+          GitHub gives no text or the PR is too long.
         </p>
       )}
       {claude && claude.dropped.length > 0 && (

@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react';
+import { by } from '../ai/services';
 import type { Pushed } from '../api';
 import type { Sift } from '../app/useSift';
 import { Key } from '../Key';
@@ -39,11 +40,11 @@ function Words({ sift, own, onClose, branch }: Props & { branch: Pushed }) {
     return () => removeEventListener('keydown', down, true);
   }, []);
   const said = text.waits
-    ? 'Claude is writing the words.'
+    ? `${by('write')} is writing the words.`
     : text.error
-      ? `Claude could not write it. ${text.error}`
+      ? `${by('write')} could not write it. ${text.error}`
       : text.claudes
-        ? 'Claude wrote these words. Read them before you send them.'
+        ? `${by('write')} wrote these words. Read them before you send them.`
         : 'These are your words.';
   return (
     <Sheet name="Open a PR" className="ask preview edit" onClose={onClose}>

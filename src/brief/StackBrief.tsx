@@ -1,4 +1,5 @@
-import { BY_CLAUDE, num, Words } from '../bits';
+import { by, spoken } from '../ai/services';
+import { num, Words } from '../bits';
 import type { Item } from '../groups';
 import type { StackSaid } from '../reading';
 import { Take } from './Take';
@@ -25,7 +26,7 @@ export function StackBrief({ item, said, take, onTake, onSelect }: StackProps) {
       </div>
       <h1>{said?.title ?? item.prs[0]!.title}</h1>
       {said ? (
-        <p className="say" {...BY_CLAUDE}>
+        <p className="say" {...spoken()}>
           <Words>{said.summary}</Words>
         </p>
       ) : (
@@ -82,7 +83,7 @@ export function StackMap({ item, onSelect }: { item: Item; onSelect(id: string):
                 {p.ci === 'failing' ? (
                   <span className="minus">CI failing</span>
                 ) : p.reading?.hold ? (
-                  <span className="unr">Claude holds</span>
+                  <span className="unr">{by('read')} holds</span>
                 ) : (
                   `${num(p.lines)} lines`
                 )}

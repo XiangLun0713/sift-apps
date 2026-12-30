@@ -1,29 +1,38 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { api } from '../api';
 import { isStack } from '../List';
-import { fileKey, type RawPr } from '../model';
+import type { RawPr } from '../model';
 import { needsSecondRead, stackQuestion, type StackSaid } from '../reading';
-import type { QueueState } from './useQueue';
+import { type QueueState, readKey } from './useQueue';
 import type { Rows } from './useRows';
 
+const NONE: Record<string, StackSaid> = {};
+
 export type ClaudeReads = ReturnType<typeof useClaude>;
-/** What Claude reads while you work: stacks, a second look at the fast lane, and PRs you open unread. */
-export function useClaude(ai: boolean, { items, me, setQueue, setGuestBrief }: QueueState, { pr }: Rows) {
-  const [stacks, setStacks] = useState<Record<string, StackSaid>>({});
+/** What your AI reads while you work: stacks, a second look at the fast lane, and PRs you open unread. */
+export function useClaude(
+  ai: boolean,
+  reader: string,
+  { items, me, setQueue, setGuestBrief }: QueueState,
+  { pr }: Rows,
+) {
+  const [all, setAll] = useState<Record<string, Record<string, StackSaid>>>({});
+  const stacks = all[reader] ?? NONE;
   // A stack is described once all of its PRs are read. The answer is stored, so asking again costs nothing.
   const asked = useRef(new Set<string>());
   useEffect(() => {
     if (!ai) return;
     for (const i of items.filter((x) => isStack(x) && x.prs.every((p) => p.reading))) {
       const text = stackQuestion(i.prs);
-      if (asked.current.has(text)) continue;
-      asked.current.add(text);
+      const once = `${reader} ${text}`;
+      if (asked.current.has(once)) continue;
+      asked.current.add(once);
       api.stackBrief(text).then(
-        (b) => setStacks((o) => ({ ...o, [i.id]: b.said })),
+        (b) => setAll((o) => ({ ...o, [reader]: { ...o[reader], [i.id]: b.said } })),
         () => {},
       );
     }
-  }, [items, ai]);
+  }, [items, ai, reader]);
   // One at a time, and only for a PR that would otherwise enter the fast lane. Each answer is stored for good.
   const checking = useRef(false);
   useEffect(() => {
@@ -44,7 +53,7 @@ export function useClaude(ai: boolean, { items, me, setQueue, setGuestBrief }: Q
   /** PRs you opened before Claude had read them, by version. */
   const [analyses, setAnalyses] = useState<Record<string, { since: number; error: string }>>({});
   const analyse = (raw: RawPr) => {
-    const id = fileKey(raw);
+    const id = readKey(raw, reader);
     setAnalyses((o) => ({ ...o, [id]: { since: Date.now(), error: '' } }));
     api.brief(raw, raw.author?.login === me).then(
       (b) => {
@@ -55,9 +64,9 @@ export function useClaude(ai: boolean, { items, me, setQueue, setGuestBrief }: Q
     );
   };
   const unread = ai && pr && !pr.reading && pr.raw.state === 'OPEN' && pr.files?.length ? pr.raw : undefined;
-  const unreadId = unread && fileKey(unread);
+  const unreadId = unread && readKey(unread, reader);
   useEffect(() => {
-    if (!unread || !me || analyses[fileKey(unread)]) return;
+    if (!unread || !me || analyses[readKey(unread, reader)]) return;
     // Moving quickly through the list should not start a read on every PR you pass.
     // eslint-disable-next-line react-hooks/exhaustive-effect-dependencies -- one read for each version, so news about the same code must not start it again
     const t = setTimeout(() => analyse(unread), 500);

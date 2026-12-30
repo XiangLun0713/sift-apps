@@ -28,7 +28,10 @@ fn s(v: &Value) -> &str {
 }
 
 fn key(pr: &Value, code: &str) -> String {
-    ai::shelf(format!("weigh:{VERSION}:#{}:{code}", pr["number"]))
+    ai::shelf(
+        Work::Weigh,
+        format!("weigh:{VERSION}:#{}:{code}", pr["number"]),
+    )
 }
 
 /// The author can write anything in a comment, so it proves nothing. In some languages one of these starts code. The
@@ -112,6 +115,7 @@ pub fn answers(store: &Store, pr: &Value, files: &str) -> Result<(Value, bool), 
     let answer = ai::ask(
         Work::Weigh,
         Place::Nowhere,
+        &key,
         &text,
         include_str!("../prompts/weigh.txt"),
         include_str!("../prompts/weigh.json"),

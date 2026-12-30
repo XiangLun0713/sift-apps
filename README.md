@@ -10,16 +10,16 @@
   <a href="LICENSE"><img src="https://img.shields.io/badge/licence-MIT-1b1b1d" alt="MIT licence"></a>
 </p>
 
-Sift is a Mac app for clearing your GitHub pull request queue. It lists what needs you, says how risky each change is and what to read first, and lets Claude draft review comments that you check before anything is posted.
+Sift is a Mac app for clearing your GitHub pull request queue. It lists what needs you, says how risky each change is and what to read first, and lets an AI of your choice draft review comments that you check before anything is posted.
 
 - **One list** of what waits for you, and one of your own pull requests, by whose move it is.
 - **Risk by fixed rules**, with the reasons, and the few places worth reading. `←` and `→` take you through them.
-- **Drafts by Claude, if you want them.** You keep, drop or edit each comment. Nothing is posted before you do.
+- **An AI you already use, if you want one.** Connect Claude, Codex, Gemini or Grok, and choose which does what. Claude can draft whole reviews. You keep, drop or edit each comment. Nothing is posted before you do.
 - **Your way of working:** panels, keys, looks, plugins, and a pet if you like.
 
 ## Install
 
-You need a Mac with macOS 14 or later and a GitHub account. [Claude Code](https://claude.com/claude-code) is optional.
+You need a Mac with macOS 14 or later and a GitHub account. An AI is optional: [Claude Code](https://claude.com/claude-code), [Codex](https://developers.openai.com/codex/cli), [Gemini CLI](https://geminicli.com) or [Grok](https://docs.x.ai/build/overview).
 
 ```sh
 curl -fsSL https://raw.githubusercontent.com/XiangLun0713/sift-apps/main/install.sh | sh
@@ -40,11 +40,11 @@ bun install && bun run app
 
 Press **Sign in with GitHub**, and type the code Sift shows on the page that opens. Sift brings GitHub's own command line tool, [`gh`](https://cli.github.com), for this. If you already use `gh` and are signed in, Sift uses that and skips this step.
 
-Then it asks which repositories to show, and when Claude may read them. You can change both in Settings (`⌘,`).
+Then it asks which repositories to show, and which AI may read them, if any. You can change both in Settings (`⌘,`).
 
 ## What it sends, and where
 
-Sift works through your own GitHub login, and only in the repositories you choose. With Claude off, nothing goes to Claude. There are no analytics. [What it sends, and where](docs/what-it-sends.md) has all of it.
+Sift works through your own GitHub login, and only in the repositories you choose. Nothing goes to an AI you did not connect. There are no analytics. [What it sends, and where](docs/what-it-sends.md) has all of it.
 
 ## Where to go next
 

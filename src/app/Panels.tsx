@@ -1,3 +1,4 @@
+import { asks } from '../ai/services';
 import { api, refOf } from '../api';
 import { EditPanel } from '../EditPanel';
 import { FocusEnd, FocusStart } from '../FocusBar';
@@ -32,7 +33,7 @@ export function Panels({ sift, features }: Props) {
             moves.openRef(p, p.spot);
           }}
           onAsk={
-            config.reading === 'off' || focused ? null : (question) => api.findFilters(question).then((a) => a.said)
+            !asks(config, 'search') || focused ? null : (question) => api.findFilters(question).then((a) => a.said)
           }
           onClose={close}
           onHelp={() => setPanel('help')}

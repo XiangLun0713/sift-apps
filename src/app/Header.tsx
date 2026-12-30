@@ -1,3 +1,4 @@
+import { by } from '../ai/services';
 import { PlacesBar } from '../calm/PlacesBar';
 import { Shelf } from '../calm/Shelf';
 import { FocusBar } from '../FocusBar';
@@ -140,7 +141,7 @@ export function Header({ sift, synced }: { sift: Sift; synced: string }) {
           {failed
             ? `${failed} PRs could not be read`
             : status?.reading
-              ? `Claude is reading ${status.reading} ${status.reading === 1 ? 'PR' : 'PRs'}`
+              ? `${by('read')} is reading ${status.reading} ${status.reading === 1 ? 'PR' : 'PRs'}`
               : ''}
         </span>
         <Ready updates={updates} />

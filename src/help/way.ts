@@ -1,3 +1,5 @@
+import { AI_PAGE, WHEN } from '../ai/page';
+import { readsNow } from '../ai/services';
 import { commandsOf } from '../app/actions';
 import type { Features } from '../app/useFeatures';
 import { onceDrawn } from '../app/useScroll';
@@ -26,8 +28,6 @@ function mark(find: () => Element | null) {
   });
 }
 const sectionOf = (id: string) => document.querySelector(`[data-sec="${CSS.escape(id)}"]`) ?? panelOf(id);
-
-const CLAUDE = pageOf('settings', 'claude');
 
 /** Where a card leads. When the place is not there now, the way to what has to come first. It never turns anything on. */
 export function wayTo(sift: Sift, features: Features, { id, place, keys, needs, group }: Card): Way | null {
@@ -74,8 +74,8 @@ export function wayTo(sift: Sift, features: Features, { id, place, keys, needs, 
     const all: Command[] = [...commandsOf(sift), ...features.actions()];
     const found = all.find((c) => c.key === what || c.name === what);
     if (found) return go(() => sheet.search(found.name));
-    if (needs.includes('claude') && config.reading === 'off')
-      return { name: 'Turn Claude on first', run: () => page(CLAUDE, 'When Claude reads a pull request') };
+    if (needs.includes('ai-services') && !readsNow(config))
+      return { name: 'Connect an AI first', run: () => page(AI_PAGE, config.reading === 'off' ? WHEN : '') };
     return onPage ? back : pick();
   }
   if (onPage) return back;

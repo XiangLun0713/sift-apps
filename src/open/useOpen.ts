@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { aiOf, asks, type JobId, whoDoes } from '../ai/services';
 import { api, type BranchLook, type Pushed, type Questions, type Reviewer } from '../api';
 import type { Sift } from '../app/useSift';
 import { rulesOf } from '../config';
@@ -23,7 +24,6 @@ export type Open = ReturnType<typeof useOpen>;
 export function useOpen({ config, queue, rows, moves, sheet, notices, pane }: Sift) {
   const { me, checked, mine } = queue;
   const { say, setProblem, outbox } = notices;
-  const ai = config.reading !== 'off';
   const [branches, setBranches] = useState<Pushed[]>([]);
   const [hidden, setHidden] = useSetting<string[]>('hidden-branches', []);
   const [bases, setBases] = useState<By<string>>({});
@@ -97,16 +97,19 @@ export function useOpen({ config, queue, rows, moves, sheet, notices, pane }: Si
     const look = lookOf(b);
     return look?.files ? toPr(rawOf(b, baseOf(b), look, me), me, look.files, rulesOf(config)) : undefined;
   };
-  /** Asks Claude once for each version. A refusal can be tried again. */
-  const askClaude = <T>(
+  /** Under who said it, so words never stand under the name of another. */
+  const saidOf = (job: JobId, b: Pushed) => `${idOf(b)} ${whoDoes(aiOf(config), job) ?? ''}`;
+  /** Asks your AI once for each version. A refusal can be tried again. */
+  const askAi = <T>(
+    job: JobId,
     b: Pushed,
     known: By<Said<T>>,
     put: (id: string, s: Said<T>) => void,
     ask: () => Promise<T>,
   ) => {
-    const id = idOf(b);
+    const id = saidOf(job, b);
     const before = known[id];
-    if (!ai || !lookOf(b)?.files?.length || (before && !('error' in before))) return;
+    if (!asks(config, job) || !lookOf(b)?.files?.length || (before && !('error' in before))) return;
     put(id, { busy: true });
     ask().then(
       (said) => put(id, { said }),
@@ -118,7 +121,7 @@ export function useOpen({ config, queue, rows, moves, sheet, notices, pane }: Si
   /** The words in the sheet. Empty and `waits` while Claude writes, unless you began yourself. */
   const textOf = (b: Pushed) => {
     const { title, body, images = [] } = yours[keyOfBranch(b.at)] ?? {};
-    const by = words[idOf(b)];
+    const by = words[saidOf('write', b)];
     const waits = !!by && 'busy' in by && title === undefined;
     const claudes = by && 'said' in by ? by.said : undefined;
     const look = lookOf(b);
@@ -136,7 +139,8 @@ export function useOpen({ config, queue, rows, moves, sheet, notices, pane }: Si
   const askedOf = (b: Pushed) => yours[keyOfBranch(b.at)]?.asked ?? [];
   const canSend = (b: Pushed) => !isSent(b) && !!lookOf(b)?.commits.length && !!textOf(b).title.trim();
   return {
-    ai,
+    /** Whether it can be checked by the AI that reads. */
+    ai: asks(config, 'read'),
     all,
     at,
     error: typeof known === 'string' ? known : '',
@@ -177,20 +181,22 @@ export function useOpen({ config, queue, rows, moves, sheet, notices, pane }: Si
       if (yours[keyOfBranch(b.at)]?.title !== undefined) return;
       const raw = rawOf(b, baseOf(b), look, me);
       const commits = look.commits.map((c) => c.text);
-      askClaude(
+      askAi(
+        'write',
         b,
         words,
         (id, s) => setWords((o) => ({ ...o, [id]: s })),
         () => api.writeWords(raw, commits, look.template),
       );
     },
-    checkOf: (b: Pushed) => checks[idOf(b)],
+    checkOf: (b: Pushed) => checks[saidOf('read', b)],
     /** The questions a reviewer would get, before there is one. */
     check: (b: Pushed) => {
       const look = lookOf(b);
       if (!look) return;
       const raw = rawOf(b, baseOf(b), look, me);
-      askClaude(
+      askAi(
+        'read',
         b,
         checks,
         (id, s) => setChecks((o) => ({ ...o, [id]: s })),

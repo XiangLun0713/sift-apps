@@ -62,9 +62,9 @@ fn status(app: AppHandle, shell: State<'_, Shared>, store: State<'_, Store>) -> 
     }
 }
 
-#[tauri::command]
-fn who_does_what() -> Vec<ai::Does> {
-    ai::who_does_what()
+#[tauri::command(async)]
+fn who_does_what(app: AppHandle) -> Result<Vec<ai::Does>, String> {
+    Ok(ai::who_does_what(config(&app)?.ai.as_ref()))
 }
 
 #[tauri::command(async)]
@@ -87,7 +87,7 @@ fn save_settings(app: AppHandle, next: Config) -> Result<(), String> {
     if !next.terminal {
         terminal::shut(&app)?;
     }
-    if other_list || before.reading != next.reading {
+    if other_list || before.reading != next.reading || before.ai != next.ai {
         thread::spawn(move || poll(&app));
     }
     poll::look();

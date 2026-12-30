@@ -1,4 +1,5 @@
 import { Fragment } from 'react';
+import { Swap } from '../ai/Swap';
 import { Brief } from '../Brief';
 import { Analysing } from '../brief/Analysing';
 import { Coming } from '../brief/Coming';
@@ -123,6 +124,7 @@ function PrBrief({ sift, pr, features }: { sift: Sift; pr: Pr; features: Feature
           />
         )
       }
+      swap={!sift.calm.focused && <Swap sift={sift} job="read" says="Read by" />}
       contents={
         <Fragment key={`contents ${pr.key}`}>
           {(pane.commitsOpen || calm.has('commits')) && (

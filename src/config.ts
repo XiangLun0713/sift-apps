@@ -1,3 +1,4 @@
+import type { Ai, ServiceId } from './ai/services';
 import type { Hear } from './hear/hear';
 import { type RiskRules, RULES } from './risk';
 import type { Times } from './times/times';
@@ -11,6 +12,8 @@ export type Config = {
   /** The repositories Sift may touch, as `owner/name`. Null until you were asked, and then all of `owners` count. */
   repos: string[] | null;
   reading: Reading;
+  /** The AI services you connected, and which of them does what. Null until you were asked. */
+  ai: Ai | null;
   tags: TagStyle;
   about: string;
   language: string;
@@ -31,18 +34,24 @@ export type Config = {
 };
 export type Tool = 'ready' | 'missing' | 'out';
 /** `owners` holds your organisations first, then your own account. */
-export type SetupState = { gh: Tool; claude: Tool; login: string; owners: string[]; problem: string };
+export type SetupState = {
+  gh: Tool;
+  ai: { id: ServiceId; state: Tool }[];
+  login: string;
+  owners: string[];
+  problem: string;
+};
 
 export const READING: Record<Reading, { name: string; note: string }> = {
   all: {
     name: 'Every PR',
-    note: 'Claude reads each PR in your lists once, and again after a push. Questions about a riskier PR follow when you open it.',
+    note: 'Each PR in your lists is read once, and again after a push. Questions about a riskier PR follow when you open it.',
   },
   opened: {
     name: 'When I open it',
-    note: 'Claude reads a PR when you open it, in about 20 seconds. For a riskier one it then writes questions.',
+    note: 'A PR is read when you open it, in about 20 seconds. Questions follow for a riskier one.',
   },
-  off: { name: 'Off', note: 'Nothing is sent to Claude. Lists, diffs, reviews, checks and merging still work.' },
+  off: { name: 'Off', note: 'Nothing is sent to an AI. Lists, diffs, reviews, checks and merging still work.' },
 };
 export const rulesOf = (c: Config): RiskRules => c.risk ?? RULES;
 

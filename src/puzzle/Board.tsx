@@ -1,9 +1,9 @@
 import { Fragment, useEffect, useRef } from 'react';
+import { AI_PAGE } from '../ai/page';
 import type { Puzzle } from '../api';
 import type { Sift } from '../app/useSift';
 import { SettingPage } from '../pages/SettingPage';
 import { Code } from '../reading-aids/CodeRow';
-import { pageOf } from '../shell/slots';
 import { supply } from './play';
 import type { Playing } from './usePuzzle';
 
@@ -35,7 +35,7 @@ export function About({ sift, own }: { sift: Sift; own: Playing }) {
             <button
               type="button"
               className="btn"
-              onClick={() => sift.moves.openPage(pageOf('settings', 'claude'), 'Folder with your checkouts')}
+              onClick={() => sift.moves.openPage(AI_PAGE, 'Folder with your checkouts')}
             >
               Choose the folder
             </button>

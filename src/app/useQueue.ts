@@ -1,5 +1,6 @@
 import { listen } from '@tauri-apps/api/event';
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { aiOf, whoDoes } from '../ai/services';
 import { onlyAllowed } from '../allowed/repos';
 import { api, type Queue, refOf, type Status } from '../api';
 import { type Config, rulesOf } from '../config';
@@ -17,6 +18,9 @@ import { keepQueue } from './keepQueue';
 import { useFiles } from './useFiles';
 import type { Notices } from './useNotices';
 
+/** One version of a PR, as one AI read it. */
+export const readKey = (r: RawPr, reader: string) => `${fileKey(r)} ${reader}`;
+
 export type QueueState = ReturnType<typeof useQueue>;
 /** Everything GitHub and Claude have said about your PRs, as the items of the list. */
 export function useQueue(config: Config, { say }: Notices, { hits }: Guards, { all: scripts }: Scripts) {
@@ -29,7 +33,9 @@ export function useQueue(config: Config, { say }: Notices, { hits }: Guards, { a
   /** A PR you opened that is not in the queue. */
   const [opened, setGuest] = useState<RawPr>();
   const guest = opened && owned(config, refOf(opened)) ? opened : undefined;
+  /** By version and by who read it, so after a swap nobody's words stand under the name of another. */
   const [guestBrief, setGuestBrief] = useState<Record<string, RawBrief>>({});
+  const reader = whoDoes(aiOf(config), 'read') ?? '';
   /** What you did to each PR, by version. */
   const [done, setDone] = useState<Record<string, string>>({});
   /** Threads you resolved, until GitHub shows it. */
@@ -79,13 +85,13 @@ export function useQueue(config: Config, { say }: Notices, { hits }: Guards, { a
             me,
             files[fileKey(r)] ?? more[fileKey(r)] ?? null,
             rules,
-            queue?.briefs[keyOf(r)] ?? guestBrief[fileKey(r)] ?? null,
+            queue?.briefs[keyOf(r)] ?? guestBrief[readKey(r, reader)] ?? null,
             queue?.checks[keyOf(r)] ?? null,
             scripts,
           );
         }),
       ),
-    [me, files, queue, resolved, guestBrief, rules, scripts],
+    [me, files, queue, resolved, guestBrief, reader, rules, scripts],
   );
   // A PR you reviewed stays done until its author pushes again.
   const doneNow = useMemo(

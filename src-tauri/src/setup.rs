@@ -1,4 +1,4 @@
-//! What the first-run setup needs to know: whether `gh` and Claude Code are there, and whose PRs you can see.
+//! What the first-run setup needs to know: whether `gh` and the AI services are there, and whose PRs you can see.
 //! It also signs in to GitHub, through `gh`, so Sift itself never holds the token.
 
 use crate::{ai, browser, feature, github};
@@ -25,7 +25,8 @@ pub enum Tool {
 #[derive(Serialize)]
 pub struct State {
     gh: Tool,
-    claude: Tool,
+    /// Every AI service Sift knows.
+    ai: Vec<ai::state::State>,
     login: String,
     /// Your organisations first, then your own account.
     owners: Vec<String>,
@@ -45,30 +46,10 @@ fn owners(v: &Value) -> (String, Vec<String>) {
     (me, all)
 }
 
-/// `claude auth status` answers in JSON, also when you are signed out.
-fn signed_in(answer: &[u8]) -> Tool {
-    let v: Value = serde_json::from_slice(answer).unwrap_or_default();
-    match v["loggedIn"].as_bool() {
-        Some(false) => Tool::Out,
-        // An older version without this command can still work, and a real problem shows on first use.
-        _ => Tool::Ready,
-    }
-}
-
-fn claude() -> Tool {
-    let Ok(program) = ai::claude::program() else {
-        return Tool::Missing;
-    };
-    match Command::new(program).args(["auth", "status"]).output() {
-        Ok(out) => signed_in(&out.stdout),
-        Err(_) => Tool::Missing,
-    }
-}
-
 pub fn look() -> State {
     let mut state = State {
         gh: Tool::Missing,
-        claude: claude(),
+        ai: ai::state::all(),
         login: String::new(),
         owners: Vec::new(),
         problem: String::new(),
@@ -225,13 +206,6 @@ mod tests {
                 vec!["acme".into(), "Zoo".into(), "lee".into()]
             )
         );
-    }
-
-    #[test]
-    fn only_a_clear_no_counts_as_signed_out() {
-        assert_eq!(signed_in(br#"{"loggedIn":false}"#), Tool::Out);
-        assert_eq!(signed_in(br#"{"loggedIn":true}"#), Tool::Ready);
-        assert_eq!(signed_in(b"unknown command"), Tool::Ready);
     }
 
     #[test]

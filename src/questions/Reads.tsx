@@ -1,4 +1,5 @@
 import { Fragment, type ReactNode, useState } from 'react';
+import { by } from '../ai/services';
 import type { Sift } from '../app/useSift';
 import { num, Words } from '../bits';
 import { Key } from '../Key';
@@ -18,8 +19,10 @@ export function Missing({ unread, total, onJump }: { unread: Unread[]; total: nu
   return (
     <div className="miss">
       <p>
-        <b>Claude has not read {one ? '1 file' : `${unread.length} files`} in this PR</b> (
-        {num(unread.reduce((n, u) => n + u.lines, 0))} of {num(total)} changed lines), so nothing below covers {it}.{' '}
+        <b>
+          {by('read')} has not read {one ? '1 file' : `${unread.length} files`} in this PR
+        </b>{' '}
+        ({num(unread.reduce((n, u) => n + u.lines, 0))} of {num(total)} changed lines), so nothing below covers {it}.{' '}
         {reasons.filter(Boolean).join(' ')}{' '}
         {code ? (
           <b>
@@ -59,7 +62,7 @@ export const NoQuestions = ({ sift: { claude, questions } }: { sift: Sift }) =>
     <div className="analysing bad">
       <p>
         <output>
-          <b>Claude could not write questions.</b> {questions.error}
+          <b>{by('read')} could not write questions.</b> {questions.error}
         </output>
       </p>
       <button type="button" className="btn sm" onClick={questions.retry}>
@@ -133,8 +136,8 @@ export function ReadsMore({ sift, pr }: { sift: Sift; pr: Pr }) {
           {reading.unread.length
             ? ''
             : reading.places.length || all.length
-              ? 'Claude read the whole diff. '
-              : 'Claude read the whole diff and nothing stands out. '}
+              ? `${by('read')} read the whole diff. `
+              : `${by('read')} read the whole diff and nothing stands out. `}
           {reading.skim && (
             <>
               {reading.unread.length ? 'Of what it read, safe to skim: ' : 'Safe to skim: '}
@@ -151,7 +154,7 @@ export function ReadsMore({ sift, pr }: { sift: Sift; pr: Pr }) {
       )}
       {questions.canAsk && !questions.writing && !questions.error && open && (
         <button type="button" className="btn sm" onClick={questions.ask}>
-          Have Claude write questions <Key id="questions" />
+          Have {by('read')} write questions <Key id="questions" />
         </button>
       )}
     </>

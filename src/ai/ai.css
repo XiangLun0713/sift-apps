@@ -1,0 +1,61 @@
+/* the services, folded, each with its own settings in it */
+.ais {
+  margin-top: var(--space-3);
+  border-bottom: 1px solid var(--line);
+}
+.setpage .ais details.ai {
+  margin-top: 0;
+}
+.ai > summary {
+  display: flex;
+  gap: var(--space-2);
+  align-items: baseline;
+  padding: var(--space-3) 0;
+}
+.ai > summary .checked {
+  margin-left: auto;
+}
+.ai > summary .mid {
+  margin-left: 0;
+}
+/* A second door in it, for the other way round. */
+.setpage details.door {
+  margin-top: var(--space-4);
+}
+.door > summary {
+  display: flex;
+  gap: var(--space-3);
+  align-items: baseline;
+  padding: var(--space-2) 0;
+}
+.door .connect {
+  padding: var(--space-2) 0 var(--space-4);
+}
+.ai[open] {
+  padding-bottom: var(--space-4);
+}
+.ai > :is(p, .btn, .acts) {
+  margin: 0 0 var(--space-3);
+}
+.ai .acts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin-top: var(--space-3);
+}
+.pickai select {
+  padding: var(--space-1) var(--space-2);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-medium);
+  background: var(--raise);
+  color: var(--ink);
+  font: inherit;
+}
+.swap {
+  margin: var(--space-1) 0 0;
+}
+/* In line with the summary above it. */
+.swap .sortb {
+  margin-left: 0;
+  padding-left: 0;
+}

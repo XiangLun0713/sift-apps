@@ -1,0 +1,14 @@
+---
+id: hand-over
+title: Hand a PR over to your AI
+group: Your PRs
+place: find:handOff
+keys: [handOff, settings]
+needs: [ai-services]
+words: [edit code, agent, open in editor, claude code, codex, grok]
+---
+When a pull request of yours needs work.
+
+1. Press [settings], open **AI services** and fill in **Folder with your checkouts**. You do this once.
+2. Under **Who does what**, **Fix it with you** says which one opens.
+3. Go to your pull request and press [handOff]. It opens in your own checkout, on that branch.

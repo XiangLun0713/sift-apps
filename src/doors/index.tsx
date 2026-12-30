@@ -1,10 +1,14 @@
+import { Asked } from '../ai/Asked';
+import { swaps } from '../ai/commands';
+import { WHEN } from '../ai/page';
+import { EACH, EVERY, JOBS, SERVICES } from '../ai/services';
+import { ServicesPage } from '../ai/ServicesPage';
 import type { Permission } from '../api';
 import { feature } from '../feature';
 import { called } from '../model';
+import { beside } from '../pages/Beside';
 import { rowOf } from '../shell/slots';
 import { AskActions, AskBrief } from './Asking';
-import { Connect } from './Connect';
-import { DoorsPage } from './DoorsPage';
 import { type Doors, useDoors } from './useDoors';
 import { WaitingActions, WaitingBrief, WaitingCode } from './Waiting';
 
@@ -44,15 +48,30 @@ export const doors = feature<Doors>({
     const batch = own.batches.find((b) => rowOf(ID, b.id) === rows.selected);
     return batch ? { keep: () => own.decide(batch, true), drop: () => own.decide(batch, false) } : {};
   },
-  pages: ({ config }, own) => [
+  actions: (sift) => swaps(sift),
+  pages: (sift, own) => [
     {
-      id: 'sessions',
-      name: 'AI sessions',
-      group: 'Extras',
-      about: 'Let another AI read your queue and suggest comments',
-      at: 5,
-      brief: () => <DoorsPage own={own} owners={config.owners} />,
-      code: () => <Connect own={own} />,
+      id: 'services',
+      name: 'AI services',
+      group: 'For your reviews',
+      at: 2,
+      finds: [
+        ...EVERY.map((id): [string, string] => {
+          const { name, program, company } = SERVICES[id];
+          return [name, `${program} ${company} ai service connect connector session mcp model`];
+        }),
+        ...EACH.map((job): [string, string] => [JOBS[job].name, 'ai who does what default swap']),
+        [WHEN, 'off every opened'],
+        ['About you'],
+        ['Language', 'english'],
+        ['Folder with your checkouts', 'code path'],
+        ['Your own service', 'ai bot account reviews'],
+      ],
+      ...beside(
+        sift,
+        () => <ServicesPage sift={sift} own={own} />,
+        () => <Asked config={sift.chosen} />,
+      ),
     },
   ],
 });

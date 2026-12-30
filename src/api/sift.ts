@@ -1,4 +1,5 @@
 import { invoke } from '@tauri-apps/api/core';
+import type { ServiceId } from '../ai/services';
 import type { Config, SetupState } from '../config';
 import type { Address, Spot } from '../links/address';
 import type { Later } from '../when';
@@ -27,8 +28,8 @@ export type Status = {
   missing: number | null;
 };
 
-/** A kind of question, by its name in Rust, and the model that answers it. */
-export type Does = { work: string; model: string };
+/** A kind of question, by its name in Rust, and who answers it with which model. Nobody is null. */
+export type Does = { work: string; by: ServiceId | null; model: string };
 
 /** Sift itself. */
 export const sift = {

@@ -1,5 +1,6 @@
 import { listen } from '@tauri-apps/api/event';
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { nowAt } from '../ai/page';
 import { api, type PrRef } from '../api';
 import type { CalmState } from '../calm/useCalm';
 import { prefetchChecks } from '../ChecksList';
@@ -203,7 +204,7 @@ export function useMoves(
   };
   const openSettings = () => {
     if (focused) return say(ONLY_THIS());
-    openPage(isPage(selected) ? selected! : last);
+    openPage(isPage(selected) ? selected! : nowAt(last));
   };
   const leavePage = () => {
     const was = before.current;

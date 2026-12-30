@@ -7,7 +7,7 @@ const setting = (sift: Sift, name: string) => sift.brief.locator(`[data-setting=
 const PAGES = {
   'For your reviews': [
     'Repositories',
-    'Claude',
+    'AI services',
     'Sync and alerts',
     'Risk',
     'Comments',
@@ -21,7 +21,6 @@ const PAGES = {
     'Asked and given',
     'Terminal',
     'Links',
-    'AI sessions',
     'Plugins',
     'Marketplace',
     'Pet',
@@ -171,8 +170,10 @@ const FINDS = {
     ['writing style', 'Your writing style'],
     ['learn from', 'Learn from your past comments'],
   ],
-  Claude: [
-    ['when claude reads', 'When Claude reads a pull request'],
+  'AI services': [
+    ['when ai reads', 'When AI reads a pull request'],
+    ['openai', 'Codex'],
+    ['draft a review default', 'Draft a review'],
     ['about you', 'About you'],
     ['language', 'Language'],
     ['checkouts', 'Folder with your checkouts'],
@@ -209,7 +210,7 @@ test('one setting of each old section does what it did, and is there after a res
   await sift.open();
   await sift.settings('Appearance');
   await sift.brief.getByRole('button', { name: 'Light', exact: true }).click();
-  await sift.settings('Claude');
+  await sift.settings('AI services');
   await sift.brief.getByRole('button', { name: 'When I open it' }).click();
   await sift.settings('Comments');
   await sift.brief.getByRole('button', { name: '[S]' }).click();
@@ -231,7 +232,7 @@ test('one setting of each old section does what it did, and is there after a res
   await expect(names(sift).first()).toBeVisible();
   await sift.settings('Appearance');
   await expect(sift.brief.getByRole('button', { name: 'Light', exact: true })).toHaveAttribute('aria-pressed', 'true');
-  await sift.settings('Claude');
+  await sift.settings('AI services');
   await expect(sift.brief.getByRole('button', { name: 'When I open it' })).toHaveAttribute('aria-pressed', 'true');
   await sift.settings('Comments');
   await expect(sift.brief.getByRole('button', { name: '[S]' })).toHaveAttribute('aria-pressed', 'true');
@@ -249,12 +250,12 @@ test('what you typed is saved however you leave the page', async ({ sift }) => {
   const saved = async () => (await sift.calls('save_settings')).map((c) => (c.next as { about: string }).about);
   const ways = ['Escape', 'Meta+,', 'Meta+1', 'Enter'];
   for (const [i, way] of ways.entries()) {
-    await sift.settings('Claude');
+    await sift.settings('AI services');
     await about.fill(`Way ${i}`);
     await about.press(way);
     await expect.poll(saved).toEqual(ways.slice(0, i + 1).map((_, n) => `Way ${n}`));
     // The next one starts from what was saved.
-    await sift.settings('Claude');
+    await sift.settings('AI services');
     await expect(about).toHaveValue(`Way ${i}`);
   }
 });
@@ -292,7 +293,7 @@ test('an error is said on the page, or in the window once you have left', async 
   await sift.settings('Comments');
   await sift.brief.getByRole('button', { name: '[S]' }).click();
   await expect(said).toHaveText('The disk is full');
-  await sift.settings('Claude');
+  await sift.settings('AI services');
   await sift.brief.getByLabel('About you').fill('Someone');
   await sift.press('Escape');
   await expect(sift.toast).toContainText('The disk is full');

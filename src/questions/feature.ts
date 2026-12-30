@@ -1,3 +1,4 @@
+import { by, why } from '../ai/services';
 import type { Sift } from '../app/useSift';
 import { feature } from '../feature';
 import './questions.css';
@@ -7,9 +8,9 @@ function go({ rows, own, claude, questions, answers, review, notices: { say } }:
   if (questions.canAsk) return questions.ask();
   if (!rows.pr) return;
   if (own.own) return say('Questions are about the PRs you review');
-  if (questions.writing) return say('Claude is writing the questions');
+  if (questions.writing) return say(`${by('read')} is writing the questions`);
   if (questions.all.length && review.writes) return say('Every question is answered');
-  say(claude.ai || questions.told ? 'There are no questions about this PR' : 'Claude is off in Settings');
+  say(claude.ai || questions.told ? 'There are no questions about this PR' : why('read'));
 }
 
 /** What to check, as questions on their lines. The state is in `useQuestions`, because the diff and approving need it. */
@@ -26,7 +27,7 @@ export const questions = feature({
       run: () => go(sift),
     },
     sift.questions.canAsk && {
-      name: 'Have Claude write questions',
+      name: `Have ${by('read')} write questions`,
       group: 'act',
       key: 'questions',
       also: 'ask check',

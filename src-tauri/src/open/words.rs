@@ -25,10 +25,13 @@ fn material(pr: &Value, files: &[Value], commits: &[String], template: &str) -> 
 }
 
 fn key(files: &str, commits: &[String], template: &str) -> String {
-    ai::shelf(format!(
-        "words:{VERSION}:{}",
-        claude::hash(&[files, &json!(commits).to_string(), template])
-    ))
+    ai::shelf(
+        Work::Describe,
+        format!(
+            "words:{VERSION}:{}",
+            claude::hash(&[files, &json!(commits).to_string(), template])
+        ),
+    )
 }
 
 pub fn write(
@@ -50,6 +53,7 @@ pub fn write(
     let said = ai::ask(
         Work::Describe,
         Place::Nowhere,
+        &key,
         &material(pr, &list, commits, template),
         include_str!("../../prompts/words.txt"),
         include_str!("../../prompts/words.json"),

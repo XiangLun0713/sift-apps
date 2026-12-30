@@ -10,7 +10,7 @@ const lit = (sift: Sift) => board(sift).locator('[data-lit]');
 const signedOut = (w: World) => {
   w.settings.owners = [];
   w.settings.repos = null;
-  w.setup_state = { gh: 'out', claude: 'missing', login: '', owners: [], problem: '' };
+  w.setup_state = { gh: 'out', ai: [], login: '', owners: [], problem: '' };
 };
 const calls = (page: Page) => page.evaluate(() => window.__fake.calls.map((c) => c.command));
 const before = async (sift: Sift) => {

@@ -11,5 +11,5 @@ When you want quiet evenings, or news sooner.
 
 1. Press [settings] and open **Sync and alerts**.
 2. Choose **On a schedule**, **When I come back** or **Off**. A schedule has days, hours and minutes between checks.
-3. In a quiet hour, and with **Off**, there is no check and no alert, and Claude reads nothing by itself.
+3. In a quiet hour, and with **Off**, there is no check and no alert, and no AI reads anything by itself.
 4. [sync] checks now, at any time.

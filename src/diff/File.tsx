@@ -1,4 +1,5 @@
 import { Fragment, memo, useCallback, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { by } from '../ai/services';
 import { Chevron, num } from '../bits';
 import { type Plan, sayClosed } from '../critical/plan';
 import { fillGaps, oldLine, opens, type Range } from '../expand';
@@ -195,7 +196,7 @@ export const File = memo(function File({
           </span>
         </button>
         <span className="k">
-          {unread && <span className="unr">Not read by Claude</span>}
+          {unread && <span className="unr">Not read by {by('read')}</span>}
           {f.patch && !steps && kindOf(f.path) === 'code' && <Mechanical file={f} />}
           {(shut || !f.patch) && !viewed && (
             <span>{f.patch ? LABEL[kindOf(f.path)] : f.add + f.del ? 'No text from GitHub' : 'No changed lines'}</span>
@@ -221,7 +222,7 @@ export const File = memo(function File({
         <Code path={f.path} aids={aids} side={one ? 'each' : side}>
           {unread && kindOf(f.path) === 'code' && (
             <div className="pin why2 nor" id={`unread${index}`} data-stop>
-              Claude has not read this file. Check it yourself.
+              {by('read')} has not read this file. Check it yourself.
             </div>
           )}
           {reading === 'failed' && <div className="hr minus">GitHub did not give this file. Try again.</div>}

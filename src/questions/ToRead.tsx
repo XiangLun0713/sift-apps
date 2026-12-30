@@ -1,3 +1,4 @@
+import { by } from '../ai/services';
 import type { Sift } from '../app/useSift';
 import { num } from '../bits';
 import { ComingPlaces } from '../brief/Coming';
@@ -35,8 +36,8 @@ export function ToRead({ sift, pr }: { sift: Sift; pr: Pr }) {
           {questions.writing && reading && (
             <>
               <p className="mid">
-                <output aria-label="Claude is writing questions">
-                  Claude is writing questions. You can start on the diff now.
+                <output aria-label={`${by('read')} is writing questions`}>
+                  {by('read')} is writing questions. You can start on the diff now.
                 </output>
               </p>
               <Ghosts rows={3} />

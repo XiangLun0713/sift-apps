@@ -5,7 +5,7 @@ use serde_json::Value;
 use std::{collections::HashSet, fs, path::Path};
 
 const YOURS: &str = "## Your own comments\n";
-pub const START: &str = "# How you write review comments\n\nClaude reads this file each time it drafts a review. Change it as you like.\n\n## Your own comments\n\n## What Claude learnt from your edits\n";
+pub const START: &str = "# How you write review comments\n\nYour AI reads this file each time it drafts a review. Change it as you like.\n\n## Your own comments\n\n## What Claude learnt from your edits\n";
 const MOST: usize = 40;
 
 /// Short comments in your own words. A long one, or one with headings or bold openings, was likely not typed by hand.

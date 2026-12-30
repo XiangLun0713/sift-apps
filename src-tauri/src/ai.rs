@@ -1,7 +1,8 @@
-//! The one door to an AI service. A caller says what kind of work it has, never which model does it. Claude is the only
-//! service so far, and all that is its own is in `claude.rs`.
+//! The one door to an AI service. A caller says what kind of work it has, never who does it or with which model. You
+//! choose that in Settings, and all that is a service's own is in its file.
 
 use crate::config::{Config, Reading, voiced};
+pub use chosen::{Chosen, Id, Job, choose, listed, shelf};
 use serde::Serialize;
 use serde_json::Value;
 use std::{
@@ -9,9 +10,17 @@ use std::{
     sync::OnceLock,
 };
 
-pub mod claude;
+mod chosen;
+mod claude;
+mod codex;
+mod form;
+mod gemini;
+mod grok;
 #[cfg(test)]
 mod locks;
+mod run;
+pub mod services;
+pub mod state;
 #[cfg(test)]
 pub mod testing;
 
@@ -85,36 +94,28 @@ struct Can {
 trait Service {
     fn name(&self) -> &'static str;
     fn can(&self) -> Can;
-    /// What it calls the model that does this.
-    fn model(&self, work: Work) -> &'static str;
+    /// What it calls the model that does this. Empty when it picks one itself.
+    fn model(&self, work: Work) -> String;
     /// Gives `{ said, usd }`: the answer in its form, and the cost where it is known.
     fn answer(&self, question: &Question) -> Result<Value, String>;
-    /// What its stored answers start with, so that no service is taken for another.
-    fn shelf(&self) -> String {
-        format!("{}:", self.name().to_lowercase())
-    }
-}
-
-fn service() -> impl Service {
-    claude::Claude::default()
-}
-
-/// The key under which an answer of the service in use is stored.
-pub fn shelf(key: String) -> String {
-    format!("{}{key}", service().shelf())
 }
 
 #[derive(Serialize)]
 pub struct Does {
     work: Work,
-    model: &'static str,
+    by: Option<Id>,
+    model: String,
 }
-/// Which model of the service in use does what. Nothing is asked for this.
-pub fn who_does_what() -> Vec<Does> {
-    let service = service();
-    ALL.map(|work| Does {
-        work,
-        model: service.model(work),
+/// Which service does what, and with which model. Nothing is asked for this.
+pub fn who_does_what(chosen: Option<&Chosen>) -> Vec<Does> {
+    ALL.map(|work| {
+        let by = chosen::who(chosen, work.job());
+        let model = |id| services::of(id, chosen::model(chosen, id)).model(work);
+        Does {
+            work,
+            by,
+            model: by.map(model).unwrap_or_default(),
+        }
     })
     .into()
 }
@@ -126,15 +127,45 @@ pub fn settings_in(file: PathBuf) {
     let _ = SETTINGS.set(file);
 }
 
-/// Read again for each question, because a draft takes minutes and you can turn Claude off meanwhile.
-fn reading(file: Option<&PathBuf>) -> Result<Reading, String> {
-    let file = file.ok_or("Sift has not found its settings yet")?;
-    Config::load(file).map(|c| c.reading)
+/// Read again for each question, because a draft takes minutes and you can turn a service off meanwhile.
+fn settings(file: Option<&PathBuf>) -> Result<Config, String> {
+    Config::load(file.ok_or("Sift has not found its settings yet")?)
 }
 
+/// Whether this may be asked at all. Callers look before they get anything ready, and the door looks again.
+pub fn may(config: &Config, job: Job) -> Result<Id, String> {
+    let who = chosen::who(config.ai.as_ref(), job);
+    if config.reading == Reading::Off {
+        return Err(off(who));
+    }
+    who.ok_or_else(|| NOBODY.into())
+}
+
+/// Which one opens in your own checkout. You start that yourself and talk to it there, so it also works while nothing is
+/// read by itself.
+pub fn fixer(config: &Config) -> Result<Id, String> {
+    chosen::who(config.ai.as_ref(), Job::Fix).ok_or_else(|| NOBODY.into())
+}
+
+/// The services you connected.
+pub fn connected(config: &Config) -> Vec<Id> {
+    let all = chosen::EVERY.into_iter();
+    all.filter(|id| chosen::is_connected(config.ai.as_ref(), *id))
+        .collect()
+}
+
+const NOBODY: &str = "No AI service does this yet. Choose one in Settings";
+
+fn off(who: Option<Id>) -> String {
+    format!("{} is off in Settings", who.map_or("AI", services::name))
+}
+
+/// `key` is where the answer is stored, made with `shelf`. It says who is asked, so that an answer always lies with the
+/// one who gave it, whatever you choose meanwhile.
 pub fn ask(
     work: Work,
     place: Place,
+    key: &str,
     text: &str,
     system: &str,
     form: &str,
@@ -148,17 +179,27 @@ pub fn ask(
     };
     #[cfg(test)]
     if let Some(stand_in) = testing::here() {
-        return through(&stand_in, Reading::Opened, &question);
+        return through(&stand_in, &question);
     }
-    through(&service(), reading(SETTINGS.get())?, &question)
+    let config = settings(SETTINGS.get())?;
+    let id = chosen::whose(key).ok_or(NOBODY)?;
+    let_in(&config, id)?;
+    let model = chosen::model(config.ai.as_ref(), id);
+    through(&*services::of(id, model), &question)
 }
 
-/// Callers look at your settings too, before they get anything ready. This is the second lock.
-fn through(service: &impl Service, reading: Reading, question: &Question) -> Result<Value, String> {
-    let name = service.name();
-    if reading == Reading::Off {
-        return Err(format!("{name} is off in Settings"));
+fn let_in(config: &Config, id: Id) -> Result<(), String> {
+    if config.reading == Reading::Off {
+        return Err(off(Some(id)));
     }
+    if !chosen::is_connected(config.ai.as_ref(), id) {
+        return Err(format!("{} is not connected", services::name(id)));
+    }
+    Ok(())
+}
+
+fn through(service: &dyn Service, question: &Question) -> Result<Value, String> {
+    let name = service.name();
     let can = service.can();
     let lacks = [
         (can.locked, "work without commands and network"),
@@ -190,8 +231,8 @@ mod tests {
         fn can(&self) -> Can {
             Can { ..self.0 }
         }
-        fn model(&self, _: Work) -> &'static str {
-            "Another"
+        fn model(&self, _: Work) -> String {
+            "Another".into()
         }
         fn answer(&self, _: &Question) -> Result<Value, String> {
             self.1.set(self.1.get() + 1);
@@ -201,11 +242,12 @@ mod tests {
 
     #[test]
     fn the_settings_name_a_model_for_every_kind() {
-        let all = json!(who_does_what());
+        let all = json!(who_does_what(None));
         assert_eq!(all.as_array().unwrap().len(), ALL.len());
         assert_eq!(all[0]["work"], "Read");
         for does in all.as_array().unwrap() {
             assert_ne!(does["model"], "", "{does}");
+            assert_eq!(does["by"], "claude", "{does}");
         }
     }
 
@@ -228,24 +270,44 @@ mod tests {
         }
     }
 
+    fn read(text: &str) -> Config {
+        serde_json::from_str(text).unwrap()
+    }
+
     #[test]
-    fn nothing_is_asked_while_it_is_off() {
-        let all = other(true, true, true);
-        let question = at(Place::Nowhere);
+    fn only_a_connected_service_is_let_in_and_none_while_it_is_off() {
+        let off = read(r#"{"reading":"off"}"#);
         assert_eq!(
-            through(&all, Reading::Off, &question),
-            Err("Other is off in Settings".into())
+            let_in(&off, Id::Claude),
+            Err("Claude is off in Settings".into())
         );
-        assert_eq!(all.1.get(), 0);
-        for on in [Reading::All, Reading::Opened] {
-            assert!(through(&all, on, &question).is_ok());
+        assert!(may(&off, Job::Read).is_err());
+        let old = read(r#"{"reading":"all"}"#);
+        assert!(let_in(&old, Id::Claude).is_ok());
+        assert_eq!(
+            let_in(&old, Id::Codex),
+            Err("Codex is not connected".into())
+        );
+        let new = read(r#"{"ai":{"connected":["codex"],"by":{"read":"codex"}}}"#);
+        assert!(let_in(&new, Id::Codex).is_ok());
+        assert!(let_in(&new, Id::Claude).is_err());
+        assert_eq!(may(&new, Job::Read), Ok(Id::Codex));
+        assert_eq!(may(&new, Job::Review), Err(NOBODY.into()));
+        // Unreadable is not a yes.
+        assert!(may(&read(r#"{"ai":7}"#), Job::Read).is_err());
+    }
+
+    #[test]
+    fn every_service_can_be_shut_in() {
+        for id in chosen::EVERY {
+            let can = services::of(id, None).can();
+            assert!(can.form && can.locked, "{id:?}");
         }
-        assert_eq!(all.1.get(), 2);
     }
 
     #[test]
     fn the_door_is_shut_until_it_knows_your_settings() {
-        let asked = ask(Work::Read, Place::Nowhere, "q", "s", "{}");
+        let asked = ask(Work::Read, Place::Nowhere, "k", "q", "s", "{}");
         assert_eq!(asked, Err("Sift has not found its settings yet".into()));
     }
 
@@ -255,7 +317,7 @@ mod tests {
         let file = std::env::temp_dir().join(name);
         let says = |text: &str| {
             std::fs::write(&file, text).unwrap();
-            reading(Some(&file))
+            settings(Some(&file)).map(|c| c.reading)
         };
         assert_eq!(says(r#"{"reading":"all"}"#), Ok(Reading::All));
         assert_eq!(says(r#"{"reading":"off"}"#), Ok(Reading::Off));
@@ -272,17 +334,11 @@ mod tests {
             (other(true, true, false), Place::Nowhere, "commands"),
             (other(true, false, true), code, "read code"),
         ] {
-            let done = through(&service, Reading::All, &at(place)).unwrap_err();
+            let done = through(&service, &at(place)).unwrap_err();
             assert!(done.contains(missing), "{done}");
             assert_eq!(service.1.get(), 0);
         }
         // It does not have to read a folder when there is none.
-        assert!(through(&other(true, false, true), Reading::All, &at(Place::Nowhere)).is_ok());
-    }
-
-    #[test]
-    fn another_service_never_gets_claudes_answers() {
-        assert_eq!(shelf("brief:1:#7:abc".into()), "brief:1:#7:abc");
-        assert_eq!(other(true, true, true).shelf(), "other:");
+        assert!(through(&other(true, false, true), &at(Place::Nowhere)).is_ok());
     }
 }

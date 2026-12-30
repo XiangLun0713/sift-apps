@@ -1,6 +1,7 @@
 //! Reviews that Claude drafts, and the tone it drafts them in.
 
 use crate::{
+    ai::Job,
     app::{code_folder, config, log, may_read},
     claude, code,
     commands::judgement::your_taste,
@@ -30,7 +31,7 @@ fn at_desk<T>(
     pr: &Value,
     work: impl FnOnce(&draft::Desk, &str, &dyn Fn(&str)) -> Result<T, String>,
 ) -> Result<T, String> {
-    may_read(app, pr)?;
+    may_read(app, pr, Job::Review)?;
     let store = app.state::<Store>();
     let files = github::files(&store, pr)?;
     let tone = std::fs::read_to_string(tone_file(app)?).map_err(|e| e.to_string())?;

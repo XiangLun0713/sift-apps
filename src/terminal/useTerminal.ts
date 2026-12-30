@@ -1,12 +1,13 @@
 import { listen } from '@tauri-apps/api/event';
 import { useCallback, useEffect, useLayoutEffect, useRef } from 'react';
+import { AI_PAGE } from '../ai/page';
 import { api, refOf } from '../api';
 import type { Box } from '../api/terminal';
 import type { Sift } from '../app/useSift';
 import { pressed } from '../keys';
 import { TYPES } from '../panels/follow';
 import { placeOf } from '../panels/layouts';
-import { isPage, pageOf } from '../shell/slots';
+import { isPage } from '../shell/slots';
 import { isCovered } from './over';
 import { TERMINAL } from './place';
 import { useHandover } from './useHandover';
@@ -139,7 +140,7 @@ export function useTerminal(sift: Sift) {
     }
     left.current = performance.now();
     if (what === 'search') sheet.setPanel('search');
-    if (what === 'settings') moves.openPage(pageOf('settings', 'claude'), 'Folder with your checkouts');
+    if (what === 'settings') moves.openPage(AI_PAGE, 'Folder with your checkouts');
   };
   const hears = useRef(heard);
   hears.current = heard;

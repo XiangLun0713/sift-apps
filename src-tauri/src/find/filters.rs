@@ -2,9 +2,9 @@
 
 use super::{People, Person};
 use crate::{
-    ai::{self, Place, Work},
+    ai::{self, Job, Place, Work},
     claude,
-    config::{Config, Reading},
+    config::Config,
     pr::PrRef,
     store::Store,
 };
@@ -58,14 +58,15 @@ fn asked(question: &str, authors: &BTreeMap<String, String>) -> String {
 }
 
 fn key(text: &str) -> String {
-    ai::shelf(format!("filters:{VERSION}:{}", claude::hash(&[text])))
+    ai::shelf(
+        Work::Find,
+        format!("filters:{VERSION}:{}", claude::hash(&[text])),
+    )
 }
 
 /// Says whether Claude was asked. The same question about the same people is only paid for once.
 pub fn filters(store: &Store, config: &Config, question: &str) -> Result<(Value, bool), String> {
-    if config.reading == Reading::Off {
-        return Err("Claude is off in Settings".into());
-    }
+    ai::may(config, Job::Search)?;
     let text = asked(question, &authors(store, config));
     let key = key(&text);
     if let Some(known) = store.get(&key).and_then(|k| serde_json::from_str(&k).ok()) {
@@ -74,6 +75,7 @@ pub fn filters(store: &Store, config: &Config, question: &str) -> Result<(Value,
     let said = ai::ask(
         Work::Find,
         Place::Nowhere,
+        &key,
         &text,
         include_str!("../../prompts/filters.txt"),
         include_str!("../../prompts/filters.json"),
@@ -85,7 +87,7 @@ pub fn filters(store: &Store, config: &Config, question: &str) -> Result<(Value,
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::ai::testing;
+    use crate::{ai::testing, config::Reading};
     use serde_json::json;
 
     fn story() -> (Store, Config) {

@@ -19,7 +19,12 @@ export const sift: Part = (world) => {
     can_hear: () => null,
     test_alert: () => null,
     set_at_login: () => null,
-    who_does_what: () => world.does.map(([work, model]) => ({ work, model })),
+    who_does_what: () =>
+      world.does.map(([work, job, model]) => {
+        const { ai } = world.settings;
+        const by = ai ? ai.connected.find((id) => id === ai.by[job]) : 'claude';
+        return { work, by: by ?? null, model: by === 'claude' ? model : '' };
+      }),
     set_waiting: () => null,
     set_reviewing: () => null,
     close_window: () => null,

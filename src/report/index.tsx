@@ -26,7 +26,6 @@ export const report = feature<Report>({
         ['GitHub', 'signed in login works check'],
         ['GitHub CLI', 'gh version check'],
         ['Git', 'version check'],
-        ['Claude Code', 'version signed in check'],
         ['Last sync', 'failed check'],
         ['What Sift remembers', 'database drafts check'],
         ['Disk space', 'room full check'],

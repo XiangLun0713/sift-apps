@@ -15,8 +15,6 @@ export const Chevron = () => (
     />
   </svg>
 );
-/** On words by Claude, which look different, for whoever hears them. */
-export const BY_CLAUDE = { role: 'note', 'aria-label': 'Claude' } as const;
 /** How risky a PR is, as a sign and in words. */
 export const Grain = ({ risk }: { risk: Risk | null }) => (
   <span

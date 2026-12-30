@@ -73,7 +73,7 @@ export function Uses({ sift }: { sift: Sift }) {
         <>
           <p>The code of this repository is not on this Mac, so Sift cannot tell who else uses {name}.</p>
           <p>{get}</p>
-          <p className="dim">The first time can take a minute. It comes from GitHub, and Claude does not see it.</p>
+          <p className="dim">The first time can take a minute. It comes from GitHub, and no AI sees it.</p>
         </>
       )}
       {found && (
