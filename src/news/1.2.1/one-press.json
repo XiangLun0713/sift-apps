@@ -1,0 +1,5 @@
+{
+  "kind": "fixed",
+  "what": "A double-click on Approve, or its key pressed twice, no longer approves the next PR too.",
+  "key": "approve"
+}

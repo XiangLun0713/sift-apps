@@ -189,3 +189,48 @@ test('the question goes away when the author pushes or another PR opens', async 
   await sift.press('Meta+Enter');
   expect(await sent(sift)).toEqual([]);
 });
+
+/** Two PRs in the list, which both need only a tap. */
+async function twoSmall(sift: Sift) {
+  await sift.open((w) => {
+    const [one] = w.queue.queue.asked.filter((p) => p.number === 11);
+    const two = { ...structuredClone(one!), number: 21, title: 'Tidy more docs', url: `${one!.url}1` };
+    w.queue.queue.asked = [one!, two];
+    const files = Object.entries(w.files).find(([k]) => k.includes('#11@'))!;
+    w.files[files[0].replace('#11@', '#21@')] = files[1];
+    const brief = Object.entries(w.queue.briefs).find(([k]) => k.endsWith('#11'));
+    if (brief) w.queue.briefs[brief[0].replace('#11', '#21')] = brief[1];
+  });
+  await sift.pick('Tidy the docs');
+}
+const twice: [string, (sift: Sift) => Promise<void>][] = [
+  ['a double-click', (sift) => approve(sift).dblclick()],
+  [
+    'A pressed twice',
+    async (sift) => {
+      await sift.press('a');
+      await expect(sift.brief.locator('h1')).toHaveText('Tidy more docs');
+      await sift.press('a');
+    },
+  ],
+  [
+    'Enter pressed twice on the button',
+    async (sift) => {
+      await approve(sift).focus();
+      await sift.press('Enter');
+      await expect(sift.brief.locator('h1')).toHaveText('Tidy more docs');
+      await approve(sift).focus();
+      await sift.press('Enter');
+    },
+  ],
+];
+for (const [name, press] of twice)
+  test(`${name} approves one PR, and the next one takes a press of its own`, async ({ sift }) => {
+    await twoSmall(sift);
+    await press(sift);
+    await expect(sift.toast).toContainText('Approving web #11');
+    await expect(sift.brief.locator('h1')).toHaveText('Tidy more docs');
+    await expect.poll(() => sent(sift)).toEqual([11]);
+    await approve(sift).click();
+    await expect.poll(() => sent(sift)).toEqual([11, 21]);
+  });

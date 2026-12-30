@@ -75,7 +75,7 @@ test('with the keyboard alone, the cursor never gets lost', async ({ sift }) => 
   await more(sift).getByRole('button', { name: 'Bring another' }).focus();
   for (let n = 0; n < 3; n++) {
     await sift.press('Enter');
-    await sift.press('Tab');
+    await sift.tab();
     await sift.press('Enter');
     await expect(more(sift).locator('.along li')).toHaveCount(n + 1);
     const next = n < 2 ? 'Bring another' : 'Send Kopi home';

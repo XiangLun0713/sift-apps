@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from 'react';
 import { api } from '../api';
 import { keyLabel } from '../keys';
 import { called, fileKey } from '../model';
-import { restand, suggested, toAsk, toNotes } from '../review';
+import { restand, toAsk, toNotes } from '../review';
 import type { Drafts } from './useDrafts';
 import type { Notices } from './useNotices';
 import type { QueueState } from './useQueue';
@@ -78,7 +78,6 @@ export function useDrafting(
         (d) => ({
           ...d,
           commit,
-          verdict: d.notes.length && !notes.length ? d.verdict : suggested(notes),
           notes: [...d.notes, ...notes],
           claude: { dropped: said.dropped, unread: said.unread.length },
         }),

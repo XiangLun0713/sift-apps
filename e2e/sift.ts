@@ -1,8 +1,13 @@
+import { spawnSync } from 'node:child_process';
 import { appendFileSync } from 'node:fs';
 import { basename } from 'node:path';
 import { type BrowserContext, expect, type Locator, type Page, test as base } from '@playwright/test';
 import { type Call, fakeScript } from './fake';
 import { type World, world as start } from './world';
+
+/** WebKit on a Mac goes past buttons with Tab, unless Keyboard navigation is on in its settings. Option turns that round for one press. */
+const setting = () => Number(spawnSync('defaults', ['read', '-g', 'AppleKeyboardUIMode']).stdout);
+const NEXT = process.platform !== 'darwin' || setting() & 2 ? 'Tab' : 'Alt+Tab';
 
 export class Sift {
   constructor(readonly page: Page) {}
@@ -69,6 +74,8 @@ export class Sift {
     await expect(this.dialog('Keys')).toBeVisible();
   }
   press = (key: string) => this.page.keyboard.press(key);
+  /** To the next control, buttons too, on every machine. `press('Tab')` is the key itself. */
+  tab = () => this.press(NEXT);
   /** Holds a key for this long. */
   async hold(key: string, ms: number) {
     await this.page.keyboard.down(key);

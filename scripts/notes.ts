@@ -23,8 +23,8 @@ const table = (version: string, cards: Card[]) => {
   return `<table>\n${rows.map((r) => `<tr>\n${r.map((c) => cell(version, c)).join('\n')}\n</tr>`).join('\n')}\n</table>`;
 };
 
-/** The first download with what is in the note 1.0 is 1.1.0, so that release tells both. */
-const WITH: Record<string, string[]> = { '1.1.0': ['1.1', '1.0'] };
+/** The first download with what is in the note 1.0 is 1.1.0, so that release tells both. 1.2.0 never came out, so 1.2.1 has its note. */
+const WITH: Record<string, string[]> = { '1.1.0': ['1.1', '1.0'], '1.2.1': ['1.2'] };
 
 /** In the note 1.0, but in the download of 1.0.0 already, so it is not new in a later one. */
 const KNOWN = ['draft', 'Works with Claude off'];

@@ -25,21 +25,21 @@
   width: 44%;
 }
 /* In the space under the line above, so it takes none of its own. */
-.far {
+.coming > .far {
   display: flex;
   gap: var(--space-1);
   height: 0;
 }
-.far > i {
+.coming > .far > i {
   flex: 1;
   height: 3px;
   border-radius: var(--radius-round);
   background: var(--line);
   translate: 0 calc(-50% - var(--space-2) / 2);
 }
-.far > [data-step] {
+.coming > .far > [data-step] {
   background: var(--ink);
 }
-.far > [data-step='at'] {
+.coming > .far > [data-step='at'] {
   animation: pulse2 1.6s ease-in-out infinite;
 }

@@ -1,6 +1,6 @@
 import { expect, test } from 'bun:test';
 import type { ChangedFile } from './model';
-import { lessons, plain, type RawDraft, restand, suggested, toAsk, toNotes } from './review';
+import { lessons, plain, type RawDraft, restand, toAsk, toNotes } from './review';
 import { type Draft, type Note, toReview, undecided } from './talk';
 
 const file = (path: string, patch: string): ChangedFile => ({ path, status: 'modified', add: 1, del: 0, patch });
@@ -34,8 +34,6 @@ test('comments are in screen order, and one outside the diff goes to the whole P
     ['src/a.ts', 3, 'two breaks this.'],
     ['src/b.ts', 2, 'is `y` needed?'],
   ]);
-  expect(suggested(notes)).toBe('REQUEST_CHANGES');
-  expect(suggested([])).toBe('APPROVE');
 });
 test('nothing Claude drafted is posted until you keep it, and then only your comments are', () => {
   const d: Draft = { verdict: 'COMMENT', notes: toNotes(raw, before, 'id') };
