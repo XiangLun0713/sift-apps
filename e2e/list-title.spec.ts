@@ -3,15 +3,18 @@ import { HEAD, type World } from './world';
 
 const rows = (sift: Sift) => sift.page.locator('#rows .row');
 const whole = (sift: Sift) => sift.page.getByRole('button', { name: 'Show the whole list' });
-/** Two PRs in the fast lane, and two that need a proper read. */
+/** Once their files are read, one PR is in the fast lane, and three need a proper read. */
 const FAST = 'Fast lane';
 const READ = 'Needs a proper read';
 const count = async (sift: Sift, group: string) =>
   Number(await sift.page.locator('#rows .grp', { hasText: group }).locator('em').textContent());
+/** Until its files are read every PR needs a proper read, so no number is steady before that. */
+const read = (sift: Sift) => expect.poll(() => count(sift, FAST)).toBe(1);
 
 test('the title shows one group, says its name and size, and brings the rest back', async ({ sift, page }) => {
   await sift.open();
   await expect(sift.title).toHaveText('Everything');
+  await read(sift);
   const n = await count(sift, READ);
   expect(n).toBeGreaterThan(0);
   expect(n).toBeLessThan(4);
@@ -56,7 +59,7 @@ test('a PR outside the group that you go to is always in the list', async ({ sif
 test('after the last one of a group, Sift goes on with the others', async ({ sift }) => {
   await sift.open();
   await sift.pick('Tidy the docs');
-  await expect.poll(() => count(sift, FAST)).toBe(1);
+  await read(sift);
   await sift.show(FAST);
   await expect(rows(sift)).toHaveCount(1);
   await sift.allSeen();
@@ -148,6 +151,7 @@ test('a link shows its PR also when the other list holds one group', async ({ si
 
 test('the menu counts whole groups, also while the list holds only what fits your time', async ({ sift, page }) => {
   await sift.open();
+  await read(sift);
   const n = await count(sift, READ);
   await sift.show('What fits in 10 min');
   await expect(rows(sift)).toHaveCount(3);
