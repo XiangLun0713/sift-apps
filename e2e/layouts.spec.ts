@@ -158,6 +158,7 @@ test('in Small corner nothing is approved while the code is out of sight', async
   await sift.wait();
   expect(await sift.calls('review')).toEqual([]);
   await expect(sift.diff).toBeVisible();
+  await sift.look();
   await sift.press('a');
   await sift.wait();
   await expect.poll(() => sift.calls('review')).toHaveLength(1);
