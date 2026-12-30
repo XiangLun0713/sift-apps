@@ -410,7 +410,7 @@ test('a pet that you removed does not make way for a new one in another workspac
   const more = sift.brief.getByRole('region', { name: 'More pets' });
   await more.getByRole('button', { name: 'Bring another' }).click();
   await more.getByRole('button', { name: 'Bring Kopi copy' }).click();
-  await expect(more.getByRole('button', { name: 'Bring another' })).toBeFocused();
+  await expect(more.locator('.along li')).toHaveCount(1);
   await save(sift, 'Night');
   await sift.settings('Pet');
   await page.getByRole('button', { name: 'Remove Kopi copy' }).click();

@@ -89,6 +89,9 @@
 .drawgrid:focus-visible .drawat {
   opacity: 1;
 }
+.styles + .btn {
+  margin-top: var(--space-3);
+}
 .petsaid {
   min-height: 1.45em;
   margin-top: var(--space-2);

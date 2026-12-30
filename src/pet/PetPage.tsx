@@ -59,7 +59,7 @@ export function PetPage({ sift, own }: { sift: Sift; own: PetState }) {
         >
           <Switch name="Show weather" on={own.weather} onChange={own.setWeather} />
         </Row>
-        <Row name="Style" note="For the pets that come with Sift, and any of yours without a style of its own" wide>
+        <Row name="Style" note="For every pet without a style of its own. You can give each one its own below" wide>
           <StylePick look={STARTERS[0]!} value={own.pets.design} onPick={own.pets.setDesign} />
         </Row>
         <Row name="Movement" wide>

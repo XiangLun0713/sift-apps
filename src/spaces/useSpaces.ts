@@ -25,7 +25,8 @@ import { SHIPPED } from '../panels/places';
 import { toCode as fromPet } from '../pet/code';
 import { cleanAlong } from '../pet/company';
 import { cleanKept, type Look, STARTERS } from '../pet/look';
-import { readAgain } from '../settings';
+import { styledStarters } from '../pet/old';
+import { read, readAgain } from '../settings';
 import { BUILT } from '../themes/built';
 import { toCode as fromTheme } from '../themes/code';
 import { LONGEST_NAME as LONGEST_LOOK, type Look as Theme, plainLook } from '../themes/look';
@@ -155,7 +156,7 @@ export function useSpaces({ config, chosen, onConfig }: Choices, { suggest, setP
     }
     if (holds('pets')) {
       const { own, id: pet } = cleanKept(get('pets.kept'));
-      const all = [...STARTERS, ...own];
+      const all = [...styledStarters(read('pet.styles', {})), ...own];
       const looks = [pet, ...cleanAlong(get('pets.along'), all)].flatMap((n) => all.find((p) => p.id === n) ?? []);
       shared.pets = { shown: get('pet') === true, out: get('pet.out') === true, looks };
     }
@@ -180,7 +181,7 @@ export function useSpaces({ config, chosen, onConfig }: Choices, { suggest, setP
     const taken = [...shelf.taken];
     const has = new Map([
       ...shelf.yours.map((m) => [m.text, Number(m.id)] as const),
-      ...STARTERS.map((s) => [fromPet(s), s.id] as const),
+      ...[...STARTERS, ...styledStarters(read('pet.styles', {}))].map((s) => [fromPet(s), s.id] as const),
     ]);
     const ids: number[] = [];
     for (const look of looks) {

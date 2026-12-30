@@ -2,7 +2,7 @@ import type { PetNow } from '../src/api';
 import { fromCode } from '../src/pet/code';
 import { STYLE_IDS, STYLES } from '../src/pet/design';
 import { type Look, STARTERS } from '../src/pet/look';
-import { toCode as spaceCode } from '../src/spaces/code';
+import { fromCode as fromSpace, toCode as spaceCode } from '../src/spaces/code';
 import { expect, type Sift, test } from './sift';
 
 const maker = (sift: Sift) => sift.diff;
@@ -159,4 +159,68 @@ test('a pet of a workspace that you add comes in its own style', async ({ sift, 
     .poll(async () => ((await sift.calls('set_pet')).at(-1)?.pet as PetNow | undefined)?.look)
     .toMatchObject({ name: 'Momo', style: 'pixels' });
   expect(await page.evaluate(() => localStorage.getItem('sift.pets.kept'))).toContain('pixels');
+});
+
+test('a workspace that you share has the styles you gave to the pets of Sift', async ({ sift, page }) => {
+  await page.addInitScript(() => {
+    const kept = { pet: true, 'pets.along': [2, 4], 'pet.styles': { 1: 'pixels', 2: 'future', 4: 'clay' } };
+    for (const [key, value] of Object.entries(kept)) localStorage.setItem(`sift.${key}`, JSON.stringify(value));
+  });
+  await sift.open();
+  await sift.press('Meta+k');
+  await sift.type('save as a work');
+  await sift.press('Enter');
+  const sheet = sift.dialog('Workspaces');
+  await sheet.getByRole('button', { name: 'Copy its code' }).click();
+  const code = await sheet.getByLabel('Code of this workspace').inputValue();
+  const { pets } = fromSpace(code)!;
+  expect(pets?.looks.map((p) => [p.name, p.style])).toEqual([
+    ['Kopi', 'pixels'],
+    ['Mochi', undefined],
+    ['Bebek', 'clay'],
+  ]);
+  // Added here again, they are the same pets and not copies.
+  await sheet.getByRole('button', { name: 'Add one from a code' }).click();
+  await sheet.getByLabel('Code of a workspace').fill(code);
+  await sheet.getByRole('button', { name: 'Add', exact: true }).click();
+  await expect(sheet.locator('.spacelist button')).toHaveCount(2);
+  expect(await page.evaluate(() => JSON.parse(localStorage.getItem('sift.pets.kept')!).own)).toEqual([]);
+});
+
+test('a shared workspace with many pets says how many it brings, also when they are hidden', async ({ sift }) => {
+  await sift.open();
+  const looks = Array.from({ length: 30 }, () => STARTERS[0]! as Look);
+  await sift.press('Meta+k');
+  await sift.type('save as a work');
+  await sift.press('Enter');
+  const sheet = sift.dialog('Workspaces');
+  await sheet.getByRole('button', { name: 'Add one from a code' }).click();
+  await sheet
+    .getByLabel('Code of a workspace')
+    .fill(spaceCode({ name: 'Zoo', pets: { shown: false, out: true, looks } }));
+  await expect(sheet).toContainText('It brings 30 pets.');
+});
+
+test('a crowd on the desktop rests longer between two small moves', async ({ sift, page }) => {
+  await page.addInitScript(() => {
+    Math.random = () => 0.5;
+  });
+  const tics = async (count: number) => {
+    const now = { ...NOW, others: Array.from({ length: count - 1 }, () => STARTERS[0]!) };
+    await page.evaluate((told) => window.__fake.fire('pet', told), now);
+    await expect(pets(sift)).toHaveCount(count);
+    let seen = 0;
+    for (let s = 0; s < 60; s++) {
+      await page.clock.runFor(200);
+      seen += await pets(sift, '[data-tic]').count();
+    }
+    return seen;
+  };
+  await sift.openPet((w) => {
+    w.pet.now = NOW;
+  });
+  await expect(pets(sift)).toHaveCount(4);
+  expect(await tics(4)).toBeGreaterThan(0);
+  // With these dice a pet of twelve waits 18 seconds, and one of four waits 6.
+  expect(await tics(12)).toBe(0);
 });

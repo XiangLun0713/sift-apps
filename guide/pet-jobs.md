@@ -12,4 +12,4 @@ When you want to see at a glance what waits, without opening Sift.
 1. Press [settings] and open **Pet**.
 2. Under **What each pet tells**, choose **Reviews**, **Your PRs**, **Clashes** or **Nothing**.
 3. A pet with one job holds up how many wait. Press it to hear more.
-4. **Bring another** and turn on **On the desktop** for more jobs at once. Only one speaks at a time.
+4. **Bring another** and turn on **On the desktop** for more jobs at once. There is no most, and only one speaks at a time.

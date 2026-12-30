@@ -126,6 +126,26 @@
 .along .petname {
   flex: 1;
 }
+.along .setrow {
+  flex-wrap: wrap;
+}
+.along .ctl {
+  flex-wrap: wrap;
+}
+.along select {
+  width: auto;
+  field-sizing: content;
+}
+.bring {
+  margin-top: var(--space-2);
+}
+.petmany {
+  margin-top: var(--space-4);
+}
+.petmany .btn {
+  display: block;
+  margin-top: var(--space-2);
+}
 .bring + .pets {
   margin-top: var(--space-2);
 }
