@@ -13,8 +13,8 @@ export const ROOMS: Room[] = [
   room('Reviews', 'sync', 'Sync and alerts', 'page:settings/sync'),
   room('Reviews', 'risk', 'Risk', 'page:settings/risk'),
   room('Reviews', 'comments', 'Comments', 'page:settings/comments'),
-  room('Reviews', 'ai', 'AI services', 'page:doors/services'),
   room('Reviews', 'you', 'You as a reviewer', 'page:judgement/judge', 'page:own/given', 'page:puzzle/find'),
+  room('Sift', 'connect', 'Connections', 'page:doors/services', 'page:doors/work'),
   room('Sift', 'look', 'Appearance', 'page:settings/appearance'),
   room('Sift', 'keys', 'Keyboard', 'page:keyboard/keys'),
   room('Sift', 'links', 'Links', 'page:links/page'),
@@ -25,7 +25,7 @@ export const ROOMS: Room[] = [
   room('About', 'news', "What's new", 'page:news/news'),
   room('About', 'app', 'Updates and beta', 'page:update/updates', 'page:betas/all'),
   room('About', 'book', 'Design system', 'page:book/design'),
-  room('About', 'check', 'Check Sift', 'page:report/check', 'page:report/report'),
+  room('About', 'report', 'Report a problem', 'page:report/report'),
 ];
 /** Those that need the room, or whose right side is chosen on the left. All others are one centred page. */
 const ASIDES: Record<string, Aside> = {

@@ -1,4 +1,5 @@
 import { type KeyboardEvent, type ReactNode, useEffect, useRef, useState } from 'react';
+import { CONNECTIONS } from '../ai/page';
 import type { Features } from '../app/useFeatures';
 import type { Sift } from '../app/useSift';
 import { Chevron } from '../bits';
@@ -7,7 +8,6 @@ import { Key } from '../Key';
 import { syncedWords } from '../when';
 import { RoomIcon } from './RoomIcon';
 import { findSettings, type Found, roomsOf } from './rooms';
-import { pageOf } from './slots';
 import './settings.css';
 
 const row = () => document.querySelector<HTMLElement>('#rows [aria-current=true]');
@@ -17,6 +17,7 @@ const settingAt = (setting: string) =>
 function toAim(setting: string) {
   const at = settingAt(setting);
   if (!at) return row()?.focus();
+  for (let d = at.closest('details'); d; d = d.parentElement?.closest('details') ?? null) d.open = true;
   at.scrollIntoView({ block: 'center' });
   // Lit for a moment, because a page has many settings that look alike.
   at.classList.remove('aimed');
@@ -70,7 +71,6 @@ export const PageList = ({ sift: { rows, moves, queue }, features, foot }: Props
   const groups = [...new Set(rooms.map((r) => r.group))];
   const found = findSettings(features.pages, typed);
   const open = (f: Found) => moves.openPage(f.page.id, f.setting);
-  const check = pageOf('report', 'check');
   // ↑ and ↓ went to another page, and what had the cursor may be gone with the last one.
   // eslint-disable-next-line react-hooks/exhaustive-effect-dependencies -- the row to go to is the one just selected
   useEffect(() => toAim(''), [selected]);
@@ -140,7 +140,7 @@ export const PageList = ({ sift: { rows, moves, queue }, features, foot }: Props
         ) : (
           <>
             {queue.me && (
-              <button type="button" className="mecard" onClick={() => moves.openPage(check)}>
+              <button type="button" className="mecard" onClick={() => moves.openPage(CONNECTIONS, 'GitHub')}>
                 <span className="face" aria-hidden="true">
                   {queue.me[0]!.toUpperCase()}
                 </span>

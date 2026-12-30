@@ -74,7 +74,6 @@ export function OtherDoors({ own, owners }: { own: Doors; owners: string[] }) {
   };
   return (
     <>
-      <h2>Another AI</h2>
       <p className="mid">Sift asks it nothing, but you can let it look into Sift from its own window.</p>
       {others(own.doors).map((d) => (
         <One key={d.name} door={d} title={d.name} owners={owners} own={own} onRemove={() => own.remove(d.name)} />

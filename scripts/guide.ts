@@ -21,6 +21,7 @@ const NAMED: Record<string, string> = {
   worlds: 'moving-themes',
   nudge: 'remind-a-reviewer',
   open: 'open-a-pr',
+  report: 'check-sift',
   spaces: 'workspaces',
   themes: 'looks',
   why: 'links',

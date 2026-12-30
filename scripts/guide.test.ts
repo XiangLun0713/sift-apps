@@ -49,7 +49,7 @@ test('a card can only go to a place, and name a key, that the code has', () => {
   expect(wrong(text({ place: 'page:settings/sync' }))).toEqual([]);
   expect(wrong(text({ place: 'none' }))).toEqual([]);
   expect(wrong(text({ place: 'find:snooze' }))).toEqual([]);
-  expect(wrong(text({ place: 'find:Times' }))).toEqual([]);
+  expect(wrong(text({ place: 'find:Bed' }))).toEqual([]);
   expect(wrong(text({ place: 'find:Attic' }))[0]).toContain('names the place find:Attic');
   expect(wrong(text({ place: 'nap/attic' }))[0]).toContain('names the place nap/attic');
   expect(wrong(text({ keys: '[snooze, doze]' }))[0]).toContain('names the key doze');

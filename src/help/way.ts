@@ -1,4 +1,4 @@
-import { AI_PAGE, WHEN } from '../ai/page';
+import { CONNECTIONS, WHEN, WORK } from '../ai/page';
 import { readsNow } from '../ai/services';
 import { commandsOf } from '../app/actions';
 import type { Features } from '../app/useFeatures';
@@ -75,7 +75,10 @@ export function wayTo(sift: Sift, features: Features, { id, place, keys, needs, 
     const found = all.find((c) => c.key === what || c.name === what);
     if (found) return go(() => sheet.search(found.name));
     if (needs.includes('ai-services') && !readsNow(config))
-      return { name: 'Connect an AI first', run: () => page(AI_PAGE, config.reading === 'off' ? WHEN : '') };
+      return {
+        name: 'Connect an AI first',
+        run: () => (config.reading === 'off' ? page(WORK, WHEN) : page(CONNECTIONS)),
+      };
     return onPage ? back : pick();
   }
   if (onPage) return back;

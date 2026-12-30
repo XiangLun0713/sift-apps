@@ -5,14 +5,15 @@ const names = (sift: Sift) => sift.page.locator('#rows .row');
 const title = (sift: Sift) => sift.brief.locator('h1');
 const setting = (sift: Sift, name: string) => sift.brief.locator(`[data-setting="${name}"]`);
 const PAGES = {
-  Reviews: ['Repositories', 'Sync and alerts', 'Risk', 'Comments', 'AI services', 'You as a reviewer'],
-  Sift: ['Appearance', 'Keyboard', 'Links', 'Terminal'],
+  Reviews: ['Repositories', 'Sync and alerts', 'Risk', 'Comments', 'You as a reviewer'],
+  Sift: ['Connections', 'Appearance', 'Keyboard', 'Links', 'Terminal'],
   'Add-ons': ['Marketplace', 'Plugins', 'Pet'],
-  About: ["What's new", 'Updates and beta', 'Design system', 'Check Sift'],
+  About: ["What's new", 'Updates and beta', 'Design system'],
 };
 /** The lines that hold more than one page, each behind a tab. */
 const TABS: Record<string, string[]> = {
   Repositories: ['Repositories', 'Your projects'],
+  Connections: ['Connections', 'What your AI does'],
   'You as a reviewer': ['Your judgement', 'Asked and given', 'Find the fault'],
   'Updates and beta': ['Updates', 'Beta features'],
 };
@@ -181,7 +182,6 @@ const FINDS = {
     ['background', 'Out of sight'],
     ['notifications', 'Alerts for your own PRs'],
     ['hear sooner', 'Hear sooner from GitHub'],
-    ['mailbox', 'Outlook rule'],
   ],
   'Beta features': [
     ['one page', 'Try the new page'],
@@ -196,13 +196,20 @@ const FINDS = {
     ['learn from', 'Learn from your past comments'],
   ],
   'Your projects': [['checkouts', 'Where your projects are']],
-  'AI services': [
-    ['when ai reads', 'When AI reads a pull request'],
+  Connections: [
+    ['check sift', 'Check all'],
     ['openai', 'Codex'],
+    ['signed in login', 'GitHub'],
+    ['gh version', 'GitHub CLI'],
+    ['own service', 'Your own service'],
+    ['mail rule', 'Outlook'],
+    ['room full', 'Disk space'],
+  ],
+  'What your AI does': [
+    ['when ai reads', 'When AI reads a pull request'],
     ['draft a review default', 'Draft a review'],
     ['about you', 'About you'],
     ['language', 'Language'],
-    ['own service', 'Your own service'],
   ],
   Pet: [
     ['on the desktop', 'On the desktop'],
@@ -235,7 +242,7 @@ test('one setting of each old section does what it did, and is there after a res
   await sift.open();
   await sift.settings('Appearance');
   await sift.brief.getByRole('button', { name: 'Light', exact: true }).click();
-  await sift.settings('AI services');
+  await sift.settings('What your AI does');
   await sift.brief.getByRole('button', { name: 'When I open it' }).click();
   await sift.settings('Comments');
   await sift.brief.getByRole('button', { name: '[S]' }).click();
@@ -257,7 +264,7 @@ test('one setting of each old section does what it did, and is there after a res
   await expect(names(sift).first()).toBeVisible();
   await sift.settings('Appearance');
   await expect(sift.brief.getByRole('button', { name: 'Light', exact: true })).toHaveAttribute('aria-pressed', 'true');
-  await sift.settings('AI services');
+  await sift.settings('What your AI does');
   await expect(sift.brief.getByRole('button', { name: 'When I open it' })).toHaveAttribute('aria-pressed', 'true');
   await sift.settings('Comments');
   await expect(sift.brief.getByRole('button', { name: '[S]' })).toHaveAttribute('aria-pressed', 'true');
@@ -276,12 +283,12 @@ test('what you typed is saved however you leave the page', async ({ sift }) => {
   const saved = async () => (await sift.calls('save_settings')).map((c) => (c.next as { about: string }).about);
   const ways = ['Escape', 'Meta+,', 'Meta+1', 'Enter'];
   for (const [i, way] of ways.entries()) {
-    await sift.settings('AI services');
+    await sift.settings('What your AI does');
     await about.fill(`Way ${i}`);
     await about.press(way);
     await expect.poll(saved).toEqual(ways.slice(0, i + 1).map((_, n) => `Way ${n}`));
     // The next one starts from what was saved.
-    await sift.settings('AI services');
+    await sift.settings('What your AI does');
     await expect(about).toHaveValue(`Way ${i}`);
   }
 });
@@ -319,7 +326,7 @@ test('an error is said on the page, or in the window once you have left', async 
   await sift.settings('Comments');
   await sift.brief.getByRole('button', { name: '[S]' }).click();
   await expect(said).toHaveText('The disk is full');
-  await sift.settings('AI services');
+  await sift.settings('What your AI does');
   await sift.brief.getByLabel('About you').fill('Someone');
   await sift.press('Escape');
   await expect(sift.toast).toContainText('The disk is full');

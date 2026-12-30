@@ -10,7 +10,7 @@ const PAGES = {
   Risk: 'How a change is rated',
   Comments: 'As others read it on GitHub',
   'Asked and given': 'Still open',
-  'AI services': 'What goes where',
+  'What your AI does': 'What goes where',
   Terminal: 'What it would open',
 };
 const ALL = Object.entries(PAGES);
@@ -207,7 +207,7 @@ test('the open reviews name who waits for whom', async ({ sift }) => {
 
 test('with reading off the list says that only a fix you start goes to an AI', async ({ sift }) => {
   await sift.open();
-  await sift.settings('AI services');
+  await sift.settings('What your AI does');
   const rows = beside(sift).getByRole('listitem');
   await expect(rows.first()).toContainText('Sonnet');
   const before = await rows.first().boundingBox();

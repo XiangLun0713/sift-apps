@@ -1,5 +1,5 @@
 import { type ReactNode, useCallback, useEffect, useState } from 'react';
-import { AI_PAGE } from '../ai/page';
+import { CONNECTIONS } from '../ai/page';
 import { aiOf, everyone } from '../ai/services';
 import { ID as ALLOWED } from '../allowed/useAllowed';
 import { api } from '../api';
@@ -78,10 +78,10 @@ export function StartPage({ sift, start }: { sift: Sift; start: StartState }) {
                 : `Everything of ${config.owners.join(', ')}.`}
           </p>
         </Fact>
-        <Fact name="AI services" ok={facts.ai} go="Choose your AI" onGo={() => moves.openPage(AI_PAGE)}>
+        <Fact name="AI services" ok={facts.ai} go="Choose your AI" onGo={() => moves.openPage(CONNECTIONS)}>
           <p className="mid">
             {!facts.ai
-              ? 'Connect one you use, or choose Off. That is an answer too.'
+              ? 'Connect one you use, or go without. That is an answer too.'
               : who
                 ? `${who} ${ai.connected.length === 1 ? 'is' : 'are'} connected. You chose “${READING[config.reading].name}”.`
                 : 'None is connected. Sift works without one.'}

@@ -22,11 +22,11 @@ const PAGES = [
   'judgement/judge',
   'own/given',
   'doors/services',
+  'doors/work',
   'plugins/plugins',
   'market/market',
   'terminal/terminal',
   'links/page',
-  'report/check',
 ];
 const SCREENS = ['pull-request', 'stack', 'row', 'other-page', 'nothing', ...PAGES];
 /** The name of a screen in the code, and never which PR or stack it shows. */

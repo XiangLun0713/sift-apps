@@ -31,32 +31,36 @@ const report = async (sift: Sift) => {
   await expect(sift.brief.locator('h1')).toHaveText('Report a problem');
 };
 
-test('Check Sift says that everything works, and opens nothing', async ({ sift }) => {
+test('one check says that everything works, and opens nothing', async ({ sift }) => {
   await sift.open();
-  await sift.settings('Check Sift');
+  await sift.settings('Connections');
   await expect(summary(sift)).toHaveText('Everything Sift needs works.');
+  await expect(row(sift, 'GitHub').locator('> summary')).toContainText('Signed in');
+  await row(sift, 'GitHub').locator('> summary').click();
   await expect(row(sift, 'GitHub CLI')).toContainText('2.108.0');
   await expect(row(sift, 'Disk space')).toContainText('120 GB free');
   await expect(sift.brief).toContainText('Sift 1.0.0, macOS 26.1, aarch64');
   expect(await sift.calls('browse')).toEqual([]);
 });
 
-test('Check Sift says what to do for each thing that is wrong, and looks again', async ({ sift, page }) => {
+test('Connections says what to do for each thing that is wrong, and looks again', async ({ sift, page }) => {
   await sift.open((w) => {
     w.setup_state.gh = 'out';
     w.setup_state.ai = [];
     w.status.problem = 'gh: Something went wrong in acme/web (HTTP 502)';
     Object.assign(w.found, { git: null, ai: [{ id: 'claude', version: null }], remembers: false, free: 3e8 });
   });
-  await sift.settings('Check Sift');
-  await expect(summary(sift)).toHaveText('6 things need a look.');
-  await expect(row(sift, 'GitHub')).toContainText('Run gh auth login in Terminal');
+  await sift.settings('Connections');
+  await expect(summary(sift)).toHaveText('5 things need a look.');
+  await expect(row(sift, 'GitHub')).toContainText('Open this to sign in');
+  await row(sift, 'GitHub').locator('> summary').click();
+  await expect(row(sift, 'GitHub').getByRole('button', { name: 'Sign in with GitHub' })).toBeVisible();
   await expect(row(sift, 'Git')).toContainText('xcode-select --install');
-  await expect(row(sift, 'Claude Code')).toContainText('Not found');
-  await expect(row(sift, 'Last sync')).toContainText('Failed');
+  await expect(row(sift, 'Claude')).toContainText('Not found');
   await expect(row(sift, 'What Sift remembers')).toContainText('Quit Sift and open it again');
   await expect(row(sift, 'Disk space')).toContainText('0.3 GB free');
-  await expect(sift.brief).not.toContainText('acme');
+  // What GitHub answered can name your work, so only that it failed is said.
+  await expect(sift.brief).not.toContainText('acme/web');
   await page.evaluate(() => {
     const { world } = window.__fake;
     Object.assign(world.setup_state, { gh: 'ready', ai: [{ id: 'claude', state: 'ready' }] });
@@ -66,30 +70,41 @@ test('Check Sift says what to do for each thing that is wrong, and looks again',
       remembers: true,
       free: 5e9,
     });
-    world.status.problem = null;
     window.__fake.fire('changed');
   });
-  await sift.brief.getByRole('button', { name: 'Look again' }).click();
+  const again = sift.brief.getByRole('button', { name: 'Check all' });
+  await again.click();
+  // Signed in now, but what the last sync said still stands.
+  await expect(row(sift, 'GitHub').locator('> summary')).toContainText('Last sync failed');
+  await expect(summary(sift)).toHaveText('One thing needs a look.');
+  await page.evaluate(() => {
+    window.__fake.world.status.problem = null;
+    window.__fake.fire('changed');
+  });
+  await again.click();
   await expect(summary(sift)).toHaveText('Everything Sift needs works.');
 });
 
-test('with Claude off, Check Sift does not ask for Claude Code', async ({ sift }) => {
+test('with reading off, a program that is gone is no fault', async ({ sift }) => {
   await sift.open((w) => {
     w.settings.reading = 'off';
     w.setup_state.ai = [];
     w.found.ai = [{ id: 'claude', version: null }];
   });
-  await sift.settings('Check Sift');
-  await expect(row(sift, 'Claude Code')).toContainText('Off in Settings');
+  await sift.settings('Connections');
+  await expect(row(sift, 'Claude')).toContainText('Reading is off');
   await expect(summary(sift)).toHaveText('Everything Sift needs works.');
 });
 
-test('nothing moves on Check Sift when the answers arrive', async ({ sift, page }) => {
+test('nothing moves on Connections when the answers arrive', async ({ sift, page }) => {
   await sift.open((w) => {
     w.slow.check_sift = 2_000;
   });
-  await sift.settings('Check Sift');
-  const tops = () => sift.brief.locator('.setrow').evaluateAll((e) => e.map((x) => x.getBoundingClientRect().top));
+  await sift.settings('Connections');
+  const tops = () =>
+    sift.brief
+      .locator('.conn, .setrow')
+      .evaluateAll((e) => e.filter((x) => x.checkVisibility()).map((x) => x.getBoundingClientRect().top));
   await expect(row(sift, 'GitHub')).toContainText('Looking');
   const before = await tops();
   await page.clock.runFor(2_100);
@@ -107,7 +122,7 @@ test('while reports are off there is no page, no action, and nothing is kept', a
   await expect(sift.dialog('Search')).not.toContainText('Report a problem');
   await sift.press('Escape');
   await sift.press('Meta+,');
-  await expect(page.locator('#rows').getByRole('button', { name: 'Check Sift' })).toBeVisible();
+  await expect(page.locator('#rows').getByRole('button', { name: 'Connections' })).toBeVisible();
   await expect(page.locator('#rows').getByRole('button', { name: 'Report a problem' })).toHaveCount(0);
   for (const command of ['stands_at', 'page_crashed', 'crashes_told']) expect(await sift.calls(command)).toEqual([]);
 });
@@ -244,13 +259,13 @@ for (const theme of ['light', 'dark'] as const)
         Object.assign(w.found, { git: null, free: null });
       });
       await page.evaluate((c) => window.__fake.world.crashes!.push(c), CRASH);
-      for (const name of ['Check Sift', 'Report a problem']) {
+      for (const name of ['Connections', 'Report a problem']) {
         await sift.press('Meta+k');
         await sift.type(name);
         await sift.press('Enter');
         await expect(sift.brief.locator('h1')).toHaveText(name);
         await expect(sift.brief).toContainText(
-          name === 'Check Sift' ? 'One thing needs' : 'Sift stopped at src/poll.rs',
+          name === 'Connections' ? 'One thing needs' : 'Sift stopped at src/poll.rs',
         );
         expect(await faults(page)).toEqual([]);
         expect(await small(page, '#brief')).toEqual([]);

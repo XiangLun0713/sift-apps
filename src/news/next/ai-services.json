@@ -1,6 +1,6 @@
 {
   "kind": "new",
   "what": "Connect Codex, Gemini or Grok beside Claude, and choose which one does what. Nothing goes to a service before you connect it.",
-  "where": "Settings, AI services",
+  "where": "Settings, Connections",
   "key": "settings"
 }
