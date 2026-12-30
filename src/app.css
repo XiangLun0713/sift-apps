@@ -33,7 +33,7 @@ kbd{font:500 var(--type-small-size)/1.35 var(--sans);min-width:1.3em;padding:0 .
 
 /* list */
 .tot{padding:14px var(--space-2) 0 var(--space-3);display:flex;flex-wrap:wrap;align-items:baseline;gap:0 .6em}.tot b{font-size:var(--type-large-size);line-height:1;font-weight:600;letter-spacing:-.03em;font-variant-numeric:tabular-nums}.tot span{color:var(--mid)}
-.kj{gap:1px}.sortb{margin:var(--space-half) 0 var(--space-half) 6px;padding:.2em .5em;border-radius:6px;color:var(--mid);font-size:var(--type-note-size)}.sortb:hover{background:var(--hover);color:var(--ink)}
+.kj{gap:1px}.sortb{margin:var(--space-half) 0 var(--space-half) 6px;padding:0 .5em;border-radius:6px;color:var(--mid);font-size:var(--type-note-size)}.sortb:hover{background:var(--hover);color:var(--ink)}
 .step.kj span{min-width:0}
 .none{padding:var(--space-3) var(--space-3);color:var(--mid)}
 .grp{position:sticky;top:0;z-index:2;width:100%;display:flex;gap:.55em;align-items:center;padding:var(--space-3) var(--space-3) var(--space-1);background:var(--side);font-weight:600;font-size:var(--type-note-size);color:var(--mid)}.grp em{font-style:normal;font-weight:500;color:var(--dim)}
@@ -74,8 +74,10 @@ details{border-top:1px solid var(--line);margin-top:var(--space-5)}details+detai
 #act .seg button{padding:.25em .65em}#act{container-type:inline-size;border-top:1px solid var(--line);padding:var(--space-2) var(--space-3);display:flex;gap:6px;align-items:center;background:var(--win);flex-wrap:wrap}
 
 /* diff: always side by side */
-.dh{position:sticky;top:0;z-index:4;display:flex;gap:var(--space-2);align-items:center;padding:0 14px;height:2.9rem;background:var(--src);border-bottom:1px solid var(--line);color:var(--mid);white-space:nowrap}.dh>b{color:var(--ink);font-weight:600;overflow:hidden;text-overflow:ellipsis}.dh>:is(.step,b+span){flex:none}.dh>button{flex:0 1 auto;min-width:0;display:block;overflow:hidden;text-overflow:ellipsis}
+.dh{position:sticky;top:0;z-index:4;display:flex;gap:var(--space-2);align-items:center;padding:0 14px;height:2.9rem;background:var(--src);border-bottom:1px solid var(--line);color:var(--mid);white-space:nowrap}.dh>b{color:var(--ink);font-weight:600}.dh>:is(b,span:not(.step)){flex-shrink:999;min-width:0;overflow:hidden;text-overflow:ellipsis}.dh>:is(.step,b+span){flex:none}.dh>button{flex:0 1 auto;min-width:0;display:block;overflow:hidden;text-overflow:ellipsis}
 /* A narrow column keeps what can be pressed, and the arrows always whole. */
+/* Folding all files is in the search and has a key, so it gives its room to the whole diff. */
+@container (max-width:42rem){.dh:has(.flip) .foldall{display:none}}
 @container (max-width:30rem){.dh{gap:6px;padding:0 10px}.dh>b+span,.dh .pos,.dh>.btn kbd{display:none}}
 
 .step{display:flex;align-items:center;gap:var(--space-half)}.step button{padding:.2em .4em;border-radius:6px}.step button:hover{background:var(--hover);color:var(--ink)}.step .pos{min-width:4.6em;text-align:center;font-variant-numeric:tabular-nums}

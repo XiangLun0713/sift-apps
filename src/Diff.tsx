@@ -132,7 +132,7 @@ export function Diff({
     });
   const files = (n: number) => `${n} ${n === 1 ? 'file' : 'files'}`;
   const flip = onWhole && (
-    <button type="button" className="btn sm" onClick={onWhole}>
+    <button type="button" className="btn sm flip" onClick={onWhole}>
       {whole ? 'Show less' : 'Show the whole diff'} {!first.plans && <Key id="whole" />}
     </button>
   );
