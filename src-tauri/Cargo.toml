@@ -30,6 +30,8 @@ tokio = { version = "1", features = ["rt-multi-thread"] }
 
 [target.'cfg(target_os = "macos")'.dependencies]
 block2 = "0.6"
+# Its menu can also be given to the Dock. It was here already, below Tauri.
+muda = { version = "0.22", default-features = false }
 objc2 = "0.6"
 objc2-app-kit = { version = "0.3", default-features = false, features = [
   "std",

@@ -2,6 +2,7 @@ import { Fragment } from 'react';
 import { SECTION_TOOLS, STRIP_TOOLS } from '../calm/tools';
 import { sheetOf } from '../feature';
 import { FEATURES } from '../features';
+import type { Command } from '../Palette';
 import { follow } from '../panels/follow';
 import { placeOf } from '../panels/layouts';
 import { LOG } from '../panels/places';
@@ -46,38 +47,39 @@ export function useFeatures(sift: Sift, all = FEATURES) {
     else layout.show(id);
     follow(id);
   };
+  const actions = (): Command[] => [
+    ...live.flatMap((f) => f.actions?.(sift, f.own) ?? []).filter((c) => !!c),
+    ...sections.map((s) => ({
+      name: `Go to ${s.title}`,
+      group: 'go' as const,
+      also: 'section',
+      tool: SECTION_TOOLS[s.id],
+      // One with a way of its own may do something to the PR, as Nudge does.
+      ...(s.go && { again: false }),
+      run: () => goSection(s),
+    })),
+    ...pages.map((p) => ({
+      name: `Settings: ${p.name}`,
+      group: 'setting' as const,
+      run: () => sift.moves.openPage(p.id),
+    })),
+    ...pages.flatMap((p) =>
+      (p.finds ?? []).map(([name, also]) => ({
+        id: `${p.id} ${name}`,
+        name,
+        note: p.name,
+        also: `${also ?? ''} settings`,
+        group: 'setting' as const,
+        run: () => sift.moves.openPage(p.id, name),
+      })),
+    ),
+  ];
   return {
     keys: () =>
       Object.assign({}, ...live.map((f) => f.keys?.(sift, f.own))) as ReturnType<
         NonNullable<(typeof all)[number]['keys']>
       >,
-    actions: () => [
-      ...live.flatMap((f) => f.actions?.(sift, f.own) ?? []).filter((c) => !!c),
-      ...sections.map((s) => ({
-        name: `Go to ${s.title}`,
-        group: 'go' as const,
-        also: 'section',
-        tool: SECTION_TOOLS[s.id],
-        // One with a way of its own may do something to the PR, as Nudge does.
-        ...(s.go && { again: false }),
-        run: () => goSection(s),
-      })),
-      ...pages.map((p) => ({
-        name: `Settings: ${p.name}`,
-        group: 'setting' as const,
-        run: () => sift.moves.openPage(p.id),
-      })),
-      ...pages.flatMap((p) =>
-        (p.finds ?? []).map(([name, also]) => ({
-          id: `${p.id} ${name}`,
-          name,
-          note: p.name,
-          also: `${also ?? ''} settings`,
-          group: 'setting' as const,
-          run: () => sift.moves.openPage(p.id, name),
-        })),
-      ),
-    ],
+    actions,
     /** The row or page that is selected, when it is one of theirs. */
     at: (selected: string | null) => [...groups.flatMap((g) => g.rows), ...pages].find((x) => x.id === selected),
     groups,
@@ -90,7 +92,7 @@ export function useFeatures(sift: Sift, all = FEATURES) {
       const own = (!tool || sift.calm.has(tool)) && f.strip?.(sift, f.own);
       return own ? [<Fragment key={f.id}>{own}</Fragment>] : [];
     }),
-    over: live.map((f) => f.over && <Fragment key={f.id}>{f.over(sift, f.own)}</Fragment>),
+    over: live.map((f) => f.over && <Fragment key={f.id}>{f.over(sift, f.own, { actions, sections })}</Fragment>),
     sheets: live.map(
       ({ id, Sheet, own }) =>
         Sheet && panel === sheetOf(id) && <Sheet key={id} sift={sift} own={own} onClose={() => setPanel(null)} />,
