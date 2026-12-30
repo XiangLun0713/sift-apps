@@ -121,7 +121,11 @@ test('what you type on a line never goes into a comment of Claude', async ({ sif
   await draft(sift);
   await sift.press('y');
   await expect(boxes(page)).toHaveValue('this never expires');
-  await line(page, 2);
+  // The code may still be on its way to the next place, and a press on a line that moves counts for none.
+  await expect(async () => {
+    await line(page, 2);
+    await expect(boxes(page)).toHaveCount(2, { timeout: 500 });
+  }).toPass();
   await sift.type('And log it');
   await sift.press('Escape');
   await expect(boxes(page)).toHaveCount(2);
