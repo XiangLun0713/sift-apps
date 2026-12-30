@@ -63,7 +63,7 @@ test('G opens GitHub at once, until you ask it to count what for', async ({ sift
   await sift.press('Meta+k');
   await sift.type('Links');
   await sift.press('Enter');
-  await expect(page.locator('#diff')).toContainText('Nothing counted yet.');
+  await expect(sift.brief).toContainText('Nothing counted yet.');
   await page.getByRole('checkbox', { name: 'Ask what for before opening GitHub' }).click();
   await sift.press('Escape');
 
@@ -79,7 +79,7 @@ test('G opens GitHub at once, until you ask it to count what for', async ({ sift
   await sift.press('Meta+k');
   await sift.type('Links');
   await sift.press('Enter');
-  await expect(page.locator('#diff dl')).toHaveText('Look at a stack1');
+  await expect(page.locator('#brief dl')).toHaveText('Look at a stack1');
 });
 
 test('Sift takes links from other apps only once you turn it on, and says when macOS did not agree', async ({

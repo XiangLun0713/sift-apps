@@ -248,6 +248,10 @@
 .asks[data-off] {
   color: var(--dim);
 }
+/* Off says less, and the rows stay where they are. */
+.asks small {
+  min-height: 2lh;
+}
 
 /* where a terminal stands */
 .opens .mini {

@@ -12,6 +12,7 @@ const PAGES = {
 };
 /** The lines that hold more than one page, each behind a tab. */
 const TABS: Record<string, string[]> = {
+  Repositories: ['Repositories', 'Your projects'],
   'You as a reviewer': ['Your judgement', 'Asked and given', 'Find the fault'],
   'Updates and beta': ['Updates', 'Beta features'],
 };
@@ -118,19 +119,19 @@ test('everything that is still being tried is on one page, off at first, and sta
   const all = sift.brief.getByRole('checkbox');
   await expect(all).toHaveCount(4);
   for (const one of await all.all()) await expect(one).not.toBeChecked();
-  await sift.brief.getByLabel('Try a second judgement of risk').click();
+  await sift.brief.getByRole('checkbox', { name: 'Try a second judgement of risk' }).click();
   await sift.settings('Your judgement');
   await expect(sift.brief).toContainText('What that costs is not known yet.');
   await page.reload();
   await sift.settings('Beta features');
-  await expect(sift.brief.getByLabel('Try a second judgement of risk')).toBeChecked();
+  await expect(sift.brief.getByRole('checkbox', { name: 'Try a second judgement of risk' })).toBeChecked();
   await expect(sift.brief.getByLabel('Try the new page')).not.toBeChecked();
 });
 
 test('beside each beta is what it does, before you turn it on', async ({ sift, page }) => {
   await sift.open();
   await sift.settings('Beta features');
-  const beside = page.locator('#diff .shows');
+  const beside = page.locator('#brief aside .shows');
   const names = [
     'Try a second judgement of risk',
     'Try the new page',
@@ -145,7 +146,7 @@ test('beside each beta is what it does, before you turn it on', async ({ sift, p
     await expect(beside.locator('h2')).toHaveText(name);
     await expect(beside.locator('figure').first()).toBeVisible();
     expect(await beside.locator('.known li').count()).toBeGreaterThan(1);
-    await expect(sift.brief.getByLabel(name, { exact: true })).not.toBeChecked();
+    await expect(sift.brief.getByRole('checkbox', { name, exact: true })).not.toBeChecked();
   }
 });
 
@@ -194,13 +195,13 @@ const FINDS = {
     ['writing style', 'Your writing style'],
     ['learn from', 'Learn from your past comments'],
   ],
+  'Your projects': [['checkouts', 'Where your projects are']],
   'AI services': [
     ['when ai reads', 'When AI reads a pull request'],
     ['openai', 'Codex'],
     ['draft a review default', 'Draft a review'],
     ['about you', 'About you'],
     ['language', 'Language'],
-    ['checkouts', 'Folder with your checkouts'],
     ['own service', 'Your own service'],
   ],
   Pet: [

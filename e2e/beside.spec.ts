@@ -77,8 +77,8 @@ test('looking at the pages asks nothing of GitHub or Claude', async ({ sift, pag
   const before = (await commands(page)).length;
   for (const [name] of ALL) await sift.settings(name);
   await expect(beside(sift)).toBeVisible();
-  // The settings themselves have always asked for these. The last one stays in Rust.
-  const known = ['asked_and_given', 'guesses', 'setup_state', 'who_does_what'];
+  // The settings themselves have always asked for these. The last two stay in Rust.
+  const known = ['asked_and_given', 'guesses', 'setup_state', 'who_does_what', 'draw_menus'];
   expect((await commands(page)).slice(before).filter((c) => !known.includes(c))).toEqual([]);
 });
 

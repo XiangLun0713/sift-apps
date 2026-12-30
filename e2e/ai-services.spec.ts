@@ -18,7 +18,7 @@ const page = (sift: Sift) => sift.settings('AI services');
 const card = (sift: Sift, name: string) => sift.brief.locator(`details[data-setting="${name}"]`);
 const unfold = (sift: Sift, name: string) => card(sift, name).locator('> summary').click();
 const row = (sift: Sift, name: string) => sift.brief.locator(`.setrow[data-setting="${name}"]`);
-const goes = (sift: Sift) => sift.diff.locator('.shows');
+const goes = (sift: Sift) => sift.brief.locator('aside .shows');
 const saved = async (sift: Sift) => (await sift.calls('save_settings')).map((c) => (c.next as { ai: Ai }).ai);
 /** What was asked of an AI, and not only looked up. */
 const asked = async (sift: Sift) => {
