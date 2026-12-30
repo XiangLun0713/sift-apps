@@ -380,20 +380,25 @@ test('a line from Sift is only typed, and you press Enter', async ({ sift, page 
   await expect(text(page)).toContainText('made-up answer');
 });
 
-test('it goes into the shell that is there, but never into a program that runs', async ({ sift, page }) => {
+test('it goes into a shell that nobody typed in, and in any other one it asks for a new one', async ({
+  sift,
+  page,
+}) => {
   await started(sift, page);
   await line(page);
   await expect(text(page)).toContainText('% gh stack rebase');
   expect(await sift.calls('terminal_start')).toHaveLength(1);
-  await sift.press('Control+c');
-  await page.keyboard.type('sleep 100');
-  await sift.press('Enter');
+  // The shell may stand in another folder by now, or have half a command in it.
   const before = await typed(sift);
   await line(page);
   const ask = page.getByRole('dialog');
-  await expect(ask).toContainText('sleep still runs here');
+  await expect(ask).toContainText('Start a new one in ~/code/web');
   await sift.press('Escape');
   expect(await typed(sift)).toBe(before);
+  await line(page);
+  await sift.press('Meta+Enter');
+  await expect.poll(() => sift.calls('terminal_start')).toHaveLength(2);
+  await expect.poll(() => typed(sift)).toBe(`${before}gh stack rebase`);
 });
 
 test('a line for a PR you have left is not typed', async ({ sift, page }) => {

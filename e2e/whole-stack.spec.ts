@@ -317,3 +317,57 @@ test('when the new code of a PR cannot be read, nothing is decided on the old co
   await sift.wait();
   expect(await sift.calls('review')).toEqual([]);
 });
+
+test('a PR you just answered takes no comment that would be lost with it', async ({ sift }) => {
+  await sift.open(tell());
+  await read(sift);
+  await approve(sift, 31);
+  await sift.press('Meta+Enter');
+  await sift.diff.locator('.l2', { hasText: 'middle' }).locator('[data-side="RIGHT"]').click();
+  await expect(sift.toast).toContainText('Approving web #31');
+  await expect(sift.diff.locator('.goes')).toHaveCount(0);
+  await sift.wait();
+  await expect.poll(() => sift.calls('review')).toHaveLength(1);
+  await sift.diff.locator('.l2', { hasText: 'middle' }).locator('[data-side="RIGHT"]').click();
+  await expect(sift.toast).toContainText('You just answered #31');
+});
+
+test('undo leads back to the stack, also from another PR', async ({ sift }) => {
+  await sift.open(tell());
+  await read(sift);
+  await approve(sift, 31);
+  await sift.press('Meta+Enter');
+  await sift.pick('Tidy the docs');
+  await sift.press('Meta+z');
+  await expect(sift.brief.locator('h1')).toHaveText('The whole stack');
+  await expect(sift.actions.getByRole('button', { name: 'Approve #31' })).toBeVisible();
+});
+
+test('words marked in code that is gone from the whole make no comment on another PR', async ({ sift }) => {
+  await sift.open(tell());
+  await read(sift);
+  await sift.diff.locator('.over span').first().selectText();
+  await sift.press('c');
+  await expect(sift.toast).toContainText('Press the number of a line');
+  await expect(sift.diff.locator('.goes')).toHaveCount(0);
+});
+
+test('with more than one PR on top of it, Sift offers no rebase, and says the PRs are yours', async ({ sift }) => {
+  await sift.open((w) => {
+    yours(true)(w);
+    (w.answers.stack_layers as { forks: boolean }).forks = true;
+  });
+  await readYours(sift);
+  await expect(sift.actions).toContainText('Every PR of this stack is yours');
+  await expect(rebase(sift)).toHaveCount(0);
+});
+
+test('a change that GitHub leaves out is not called read', async ({ sift }) => {
+  const layers = stack();
+  layers[1]!.files = [patch('src/huge.ts', '', { patch: undefined, add: 900 } as never)];
+  await sift.open(tell(layers));
+  await read(sift);
+  await expect(layer(sift, 32)).toHaveAccessibleName(/no places to go to/);
+  await layer(sift, 32).click();
+  await expect(sift.actions.getByRole('button', { name: 'Approve #32' })).toContainText('900 unread');
+});

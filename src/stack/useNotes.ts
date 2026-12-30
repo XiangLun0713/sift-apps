@@ -13,10 +13,12 @@ export function useNotes(
   files: Files,
   laid: Laid | undefined,
   behind: boolean[],
+  /** What you just said about each. Its comments are on their way with it. */
+  sent: boolean[],
   open: (file: string) => void,
 ) {
   const { say } = notices;
-  const mine = prs.map((p) => (drafts.drafts[p.key]?.notes ?? []).filter((n) => !n.by || n.keep));
+  const mine = prs.map((p, n) => (sent[n] ? [] : (drafts.drafts[p.key]?.notes ?? [])).filter((n) => !n.by || n.keep));
   const layerOf = (id: string) => mine.findIndex((all) => all.some((n) => n.id === id));
   const change = (id: string, f: (notes: Note[]) => Note[]) => {
     const p = prs[layerOf(id)];
@@ -28,6 +30,7 @@ export function useNotes(
     if (!p) return 'Sift does not know which PR this is';
     const draft = drafts.drafts[p.key];
     if (p.own) return `#${p.n} is your own PR. Open it to say something there.`;
+    if (sent[layer]) return `You just answered #${p.n}. Undo that to add to it, or go on in the PR on GitHub.`;
     if (behind[layer]) return `The author pushed to #${p.n}. Sift reads the new code first.`;
     if (draft?.commit && draft.commit !== p.raw.headRefOid)
       return `The author pushed to #${p.n} after your draft. Open it to check the draft first.`;
@@ -76,7 +79,7 @@ export function useNotes(
     put,
     /** On lines of the whole. `piece` is the name of the code they are in. */
     add: (piece: string | null, line: number, side: Side, { from = line, text }: More = {}) => {
-      const f = laid?.files.find((x) => x.pieces.some((p) => p.id === piece));
+      const f = [...(laid?.files ?? []), ...(laid?.undone ?? [])].find((x) => x.pieces.some((p) => p.id === piece));
       const code = f?.pieces.find((p) => p.id === piece);
       const target = code && targetOf(code.piece, files, side, from, line);
       if (!f || !target) return say('GitHub takes no comment on this line');

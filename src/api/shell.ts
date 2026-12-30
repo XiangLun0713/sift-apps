@@ -48,8 +48,6 @@ export const shell = {
   resize: (id: number, size: Size) => invoke<void>('terminal_size', { id, size }),
   took: (id: number, bytes: number) => invoke<void>('terminal_took', { id, bytes }),
   branch: (id: number) => invoke<string>('terminal_branch', { id }),
-  /** What runs in it now, beside the shell itself. */
-  runs: (id: number) => invoke<string[]>('terminal_runs', { id }),
   /** What still runs in it, which then goes on. Empty once it has ended. */
   end: (id: number, sure: boolean) => invoke<string[]>('terminal_end', { id, sure }),
   pass: (what: Pass) => invoke<void>('terminal_pass', { what }),

@@ -173,8 +173,8 @@ async function move() {
 }
 
 /**
- * A line that Sift was asked to put there. It is only typed: you press ⏎. It never goes into a program that runs, or to
- * a shell in another folder than the one it is about.
+ * A line that Sift was asked to put there. It is only typed: you press ⏎. It goes only to a shell that nobody typed in
+ * yet, because any other can stand in another folder, run a program or have half a command in it.
  */
 async function put({ n, own, text }: { n: number; own: boolean; text: string }) {
   const line = clean(text).replaceAll('\n', ' ');
@@ -183,16 +183,16 @@ async function put({ n, own, text }: { n: number; own: boolean; text: string }) 
   if (!holds() || !place || isAsking()) return;
   if (front !== here!.repo) bring(here!.repo);
   const tab = tabOf(front);
+  if (tab?.starting) return;
   if (!tab?.live) return start(own, line);
-  const runs = await shell.runs(tab.started!.id);
-  if (!holds() || tabOf(front) !== tab || !tab.live) return;
-  if (!runs.length && tab.started!.folder === place.folder) {
+  if (!tab.used && tab.started!.folder === place.folder) {
     tab.type(line);
     return tab.term.focus();
   }
-  const why = runs.length ? `${runs.join(', ')} still runs here` : `This shell began in ${tab.started!.folder}`;
-  if (!(await ask(`${why}. Start a new shell in ${place.folder} for this line?`, line, 'Start', holds))) return;
+  const question = `You use this shell already. Start a new one in ${place.folder} for this line?`;
+  if (!(await ask(question, line, 'Start', holds))) return;
   if (await end(tab, holds)) await start(own, line);
+  else if (!holds()) tab.ended();
 }
 
 function key(e: KeyboardEvent) {

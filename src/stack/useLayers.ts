@@ -23,6 +23,11 @@ import { lookAt, useSeenRows } from './useSeenRows';
 import type { StackState } from './useStack';
 import { WHOLE } from './useStack';
 
+/** Whether you marked words in the code. */
+const isMarked = () => {
+  const marked = getSelection();
+  return !!marked && !marked.isCollapsed && !!marked.anchorNode?.parentElement?.closest('#diff .f');
+};
 const NO_PRS: RawPr[] = [];
 const NOTHING = () => {};
 export const SHEET = sheetOf('stack');
@@ -79,7 +84,6 @@ export function useLayers(sift: Sift, own: StackState) {
     const why = (s: Stop) => s.at.map((p) => marks[p.from]?.get(`${p.path} ${p.was}`)).find(Boolean) ?? '';
     return toLights(laid, before, why);
   }, [laid, files, rules, before]);
-  useSeenRows(scroll.diff, reads ? laid : undefined, raws);
   useSyncExternalStore(subscribe, seenVersion);
   const isOut = (l: Light) => l.lines.every((s) => seenIn(fileKey(raws[s.layer]!), s.path).has(s.name));
 
@@ -90,22 +94,27 @@ export function useLayers(sift: Sift, own: StackState) {
   /** Goes to a row, and opens what it is in. */
   const covers = !!change && stackCovers(sift.critical.first, layers, own.filesOf);
   const isAll = !covers || stackLevel(sift.critical.first, layers) === 'all';
-  const goRow = (id: string) => {
+  const goRow = (id: string, to = id) => {
     // With the critical code first, the rows of the whole are not on the page.
     if (!isAll) sift.critical.first.choose(raws, 'all');
     open(fileOf(id));
     open(id);
     pane.setStop(id);
-    requestAnimationFrame(() => requestAnimationFrame(() => scroll.goTo(id)));
+    requestAnimationFrame(() => requestAnimationFrame(() => scroll.goTo(to)));
   };
   const goLine = (layer: number, path: string, side: Side, line: number) => {
     const at = laid?.rows.get(rowKey(layer, path, side, line));
-    if (at) goRow(at.row);
+    if (at) goRow(at.row, at.at);
     return !!at;
   };
   const at = lights.findIndex((l) => l.id === pane.stop);
   const hop = (by: 1 | -1) => {
-    if (!lights.length) return say('Nothing here is new since your reviews');
+    if (!lights.length)
+      return say(
+        before.every((b) => b !== 'nothing')
+          ? 'Nothing here is new since your reviews'
+          : 'There is no line to go to here. Open the files to see what changed.',
+      );
     const next = (at < 0 ? (by > 0 ? 0 : lights.length - 1) : at + by + lights.length) % lights.length;
     goRow(lights[next]!.id);
     if (at >= 0 && (next - at) * by <= 0)
@@ -113,7 +122,11 @@ export function useLayers(sift: Sift, own: StackState) {
   };
 
   const behind = useMemo(() => raws.map((r) => isBehind(r, queue.wanted)), [raws, queue.wanted]);
-  const notes = useNotes(sift, prs, files, laid, behind, open);
+  /** Answered just now. It can still be undone. */
+  const sent = raws.map((r) => !!done[fileKey(r)]);
+  const notes = useNotes(sift, prs, files, laid, behind, sent, open);
+  /** Whether you said this about the code as it is now. */
+  const holds = (n: number) => !!said[n] && !behind[n];
 
   // The files of the whole draw again for a new one, so these stay the same.
   const latest = useRef({ goLine: own.goLine, put: notes.put });
@@ -128,17 +141,16 @@ export function useLayers(sift: Sift, own: StackState) {
   const tiedTo = (low: number) =>
     apart[tieKey(low)]
       ? []
-      : [...(ties.get(low)?.keys() ?? [])].filter((n) => said[n] !== 'Approved').sort((a, b) => a - b);
+      : [...(ties.get(low)?.keys() ?? [])].filter((n) => said[n] !== 'Approved' || behind[n]).sort((a, b) => a - b);
   const numbers = (low: number) => tiedTo(low).map((n) => raws[n]!.number);
 
   /** The one you picked, or else the lowest that still waits for you. */
   const [picked, setPicked] = useState<string>();
-  const waits = prs.findIndex((p, n) => !p.own && !said[n]);
+  const waits = prs.findIndex((p, n) => !p.own && !holds(n));
   const chosen = prs.findIndex((p) => p.key === picked);
   const now = chosen < 0 ? waits : chosen;
   const pr = reads ? prs[now] : undefined;
   const tied = pr ? numbers(now) : [];
-  const isDone = !!said[now];
 
   const [mode, setMode] = useState<Asks>('approve');
   const asks = useRef<Asks>('approve');
@@ -161,9 +173,11 @@ export function useLayers(sift: Sift, own: StackState) {
   const draft = pr && sift.drafts.drafts[pr.key];
   const full =
     draft?.verdict === 'APPROVE' && tied.length ? { ...draft, notes: [...draft.notes, tieNote(tied)] } : draft;
-  const review = useReview(
+  const newest = useRef({ selected: sift.rows.selected, select: moves.select });
+  newest.current = { selected: sift.rows.selected, select: moves.select };
+  const all = useReview(
     sift.config,
-    { mine: queue.mine, doneNow: pr && isDone ? { [pr.key]: said[now]! } : {}, setDone: queue.setDone },
+    { mine: queue.mine, doneNow: pr && sent[now] ? { [pr.key]: said[now]! } : {}, setDone: queue.setDone },
     { pr, setView: NOTHING, setFocus: NOTHING },
     { turn: NOTHING },
     { ...sift.drafts, drafts: pr && full ? { [pr.key]: full } : {} },
@@ -176,7 +190,7 @@ export function useLayers(sift: Sift, own: StackState) {
       // Undo brings you back to the stack, with that PR in front.
       select: (key) => {
         setPicked(key);
-        if (sift.rows.selected !== WHOLE) moves.select(WHOLE);
+        if (newest.current.selected !== WHOLE) newest.current.select(WHOLE);
       },
       advance: () => setPicked(undefined),
     },
@@ -185,6 +199,8 @@ export function useLayers(sift: Sift, own: StackState) {
     sift.guess,
     sift.ending,
   );
+  // What you approved before needs no second approval, but you can still comment on it.
+  const review = { ...all, writes: all.writes && (!holds(now) || !!all.draft) };
   const since = pr ? changes[now]! : null;
   const seen = { since: null, changes: since, steps: [], viewed: reading.viewed };
   const lookNow = () => {
@@ -198,6 +214,7 @@ export function useLayers(sift: Sift, own: StackState) {
         return p?.files?.[f] ? { pr: p.raw, path: p.files[f].path } : undefined;
       });
   };
+  useSeenRows(scroll.diff, reads && !!laid, lookNow);
   const readNow = (first = true) => {
     if (!pr) return null;
     if (first) lookNow();
@@ -244,6 +261,8 @@ export function useLayers(sift: Sift, own: StackState) {
     const f = picked && laid?.files.find((x) => x.id === picked.file.id);
     if (picked && f?.pieces.length === 1)
       return notes.add(f.pieces[0]!.id, picked.to, picked.side, { from: picked.from });
+    // You mean those words, and nothing else may take the comment.
+    if (isMarked()) return say('Press the number of a line to comment on it');
     if (!pr) return;
     if (!isAll) sift.critical.first.choose(raws, 'all');
     if (sift.layout.hidesCode) sift.layout.turn('code');

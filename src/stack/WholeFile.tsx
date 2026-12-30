@@ -8,7 +8,7 @@ import { CodeRow } from '../reading-aids/CodeRow';
 import { kindOf } from '../risk';
 import { NoteCard } from '../talk';
 import { freshAt, type Read } from './fresh';
-import { type CodeRow as Both, type LaidFile, lineIn, type StackRow, type Target } from './rows';
+import { type CodeRow as Both, type LaidFile, lineIn, seamLine, type StackRow, type Target } from './rows';
 import type { StackState } from './useStack';
 import type { Place, StackLine } from './whole';
 
@@ -50,13 +50,18 @@ function Seam({ row: { id, over, from, by }, layers, files, shut, onShut, onPut 
       </button>
     );
   return (
-    <div className="over" id={id} data-row={id}>
+    <div className="over" id={id}>
       <p>{words}</p>
-      {over.map(({ line }) => {
+      {over.map(({ line }, i) => {
         const own = lineIn(files, line);
         const [side, n] = line.type === '-' ? (['LEFT', own?.old] as const) : (['RIGHT', own?.new] as const);
         return (
-          <div key={`${line.type}${line.path}${line.was}`} className={line.type === '-' ? 'd' : 'a'}>
+          <div
+            key={`${line.type}${line.path}${line.was}`}
+            id={seamLine(id, i)}
+            data-row={seamLine(id, i)}
+            className={line.type === '-' ? 'd' : 'a'}
+          >
             <button
               type="button"
               title={`Comment on this line in #${low}`}

@@ -57,6 +57,33 @@ test('lines that the higher PR does not show are left out of a comment, never gi
   expect(targetOf(piece!, files, 'RIGHT', 2, 5)).toEqual({ layer: 1, path: 'a.ts', side: 'RIGHT', from: 4, line: 5 });
 });
 
+test('a comment never goes from one part of a patch to the next, which GitHub refuses', () => {
+  const ten = Array.from({ length: 10 }, (_, i) => `l${i}`);
+  const files: Files = [
+    [file('a.ts', `@@ -10,2 +10,12 @@\n a\n${ten.map((l) => `+${l}`).join('\n')}\n b`)],
+    [file('a.ts', '@@ -10,2 +10,3 @@\n a\n+top\n l0\n@@ -20,2 +21,3 @@\n l9\n+end\n b')],
+  ];
+  const [piece] = whole(files).files[0]!.pieces;
+  expect(targetOf(piece!, files, 'RIGHT', 11, 22)).toEqual({
+    layer: 1,
+    path: 'a.ts',
+    side: 'RIGHT',
+    from: 11,
+    line: 12,
+  });
+});
+
+test('each line of a seam is seen by itself', () => {
+  const lines = Array.from({ length: 40 }, (_, i) => `l${i}`);
+  const files: Files = [
+    [file('a.ts', `@@ -0,0 +1,40 @@\n${lines.map((l) => `+${l}`).join('\n')}`, 'added')],
+    [file('a.ts', `@@ -1,40 +1,1 @@\n${lines.map((l) => `-${l}`).join('\n')}\n+new`)],
+  ];
+  const laid = lay(files);
+  expect(laid.stops[0]).toMatchObject({ seam: true, layers: [0, 1] });
+  expect(Math.max(...[...laid.on.values()].map((s) => s.length))).toBe(2);
+});
+
 test('a lower PR is tied to the one that changes its lines again, and not the other way round', () => {
   const ties = tiesOf(whole(FILES));
   expect([...ties].map(([low, by]) => [low, [...by]])).toEqual([[0, [[1, 1]]]]);

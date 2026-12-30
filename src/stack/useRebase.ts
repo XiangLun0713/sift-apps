@@ -7,11 +7,12 @@ import { openTerminal } from '../terminal/open';
 import type { StackState } from './useStack';
 
 /** Rebasing the stack onto the newest code. Sift only types the command in its terminal, and you press ⏎. */
-export function useRebase({ config, rows, moves, queue, notices }: Sift, { layers, goLayer }: StackState) {
+export function useRebase({ config, rows, moves, queue, notices }: Sift, { layers, open, goLayer }: StackState) {
   /** The PR in whose folder it is typed. */
   const [to, setTo] = useState<string>();
-  // It moves every branch of the stack, so all of them have to be yours.
-  const can = layers.length > 1 && !!queue.me && layers.every((l) => l.pr.author?.login === queue.me);
+  // It moves every branch of the stack, so all of them have to be yours, and none may stand on it that Sift does not know.
+  const forks = !open?.whole || open.whole.forks;
+  const can = layers.length > 1 && !forks && !!queue.me && layers.every((l) => l.pr.author?.login === queue.me);
   const { pr } = rows;
   useEffect(() => {
     if (!to || !pr) return;

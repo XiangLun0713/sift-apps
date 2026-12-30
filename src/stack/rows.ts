@@ -1,5 +1,6 @@
 import type { ChangedFile } from '../model';
 import { type Line, pairUp, toLines } from '../patch';
+import { spanOf } from '../several/span';
 import type { Side } from '../talk';
 import { type Over, type Piece, type Place, type StackFile, type StackLine, toShow, type Whole } from './whole';
 
@@ -43,10 +44,13 @@ export type Laid = {
   stops: Stop[];
   /** What is on each row, by its id. */
   on: Map<string, Seen[]>;
-  /** The row of a line of a layer, by `rowKey`. */
-  rows: Map<string, { row: string; file: string }>;
+  /** The row of a line of a layer, by `rowKey`. `at` is the line itself, where a row is a seam of several. */
+  rows: Map<string, { row: string; file: string; at: string }>;
 };
 export const rowKey = (layer: number, path: string, side: Side, line: number) => `${layer} ${side}${line} ${path}`;
+
+/** The name of one line of a seam. */
+export const seamLine = (row: string, i: number) => `${row}/${i}`;
 
 type RowNow = { [K in keyof CodeRow]: CodeRow[K] };
 /** The rows of a piece, with what a later layer changed again in front of what stands there now. */
@@ -107,12 +111,18 @@ export function toLaid({ files, undone }: Whole, by: Files): Laid {
       for (const r of rows) {
         const lines = linesOf(r);
         const seen = lines.flatMap((l) => seenOf(by, l));
-        if (seen.length) laid.on.set(r.id, seen);
-        for (const p of lines.flatMap(placesOf)) {
+        // Each line of a seam is seen by itself, because a long one never fits on the screen.
+        const parts = 'over' in r ? r.over.map((o, i) => ({ at: seamLine(r.id, i), lines: [o.line, o.next] })) : [];
+        if (!parts.length) parts.push({ at: r.id, lines });
+        for (const part of parts) {
+          const here = part.lines.flatMap((l) => seenOf(by, l));
+          if (here.length) laid.on.set(part.at, here);
+        }
+        for (const { at, p } of parts.flatMap((x) => x.lines.flatMap(placesOf).map((p) => ({ at: x.at, p })))) {
           const own = lineIn(by, p);
           for (const side of own ? (['LEFT', 'RIGHT'] as const) : []) {
             const key = rowKey(p.from, p.path, side, numberOn(own!, side));
-            if (on(own!, side) && !laid.rows.has(key)) laid.rows.set(key, { row: r.id, file: id });
+            if (on(own!, side) && !laid.rows.has(key)) laid.rows.set(key, { row: r.id, file: id, at });
           }
         }
         if ('over' in r || ('starts' in r && r.starts)) {
@@ -152,5 +162,9 @@ export function targetOf(piece: Piece, files: Files, side: Side, a: number, b: n
   });
   if (!there.length) return null;
   const numbers = there.map((x) => x.n);
-  return { layer, path: there[0]!.path, side, from: Math.min(...numbers), line: Math.max(...numbers) };
+  const { path } = there[0]!;
+  // GitHub refuses a whole review for one comment that goes from one part of a patch to the next.
+  const patch = files[layer]!.find((f) => f.path === path)!.patch!;
+  const { line, start = line } = spanOf(patch, side, Math.min(...numbers), Math.max(...numbers));
+  return { layer, path, side, from: start, line };
 }

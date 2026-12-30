@@ -18,14 +18,18 @@ export function Decide({ own }: { own: Own }) {
   const { draft, writes, stale } = review;
   return (
     <>
-      {!pr && prs.length > 0 && <span className="mid">Every PR of this stack has your answer.</span>}
+      {!pr && prs.length > 0 && (
+        <span className="mid">
+          {prs.every((p) => p.own) ? 'Every PR of this stack is yours.' : 'Every PR of this stack has your answer.'}
+        </span>
+      )}
       {pr && !writes && (
         <span className="mid">
           {pr.own
             ? `#${pr.n} is your own.`
-            : said[now]
-              ? `#${pr.n}: ${said[now]}.`
-              : behind[now] && `The author pushed to #${pr.n}. Sift reads the new code first.`}
+            : behind[now]
+              ? `The author pushed to #${pr.n}. Sift reads the new code first.`
+              : `#${pr.n}: ${said[now]}.`}
         </span>
       )}
       {pr && writes && !draft && (

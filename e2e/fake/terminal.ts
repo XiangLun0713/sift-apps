@@ -75,7 +75,6 @@ export const terminal: Part = (world, { send }) => {
     terminal_size: () => null,
     terminal_took: () => null,
     terminal_branch: (a) => shells.get(a.id as number)!.branch,
-    terminal_runs: (a) => [shells.get(a.id as number)!.runs].filter(Boolean),
     terminal_end: (a) => {
       const s = shells.get(a.id as number)!;
       if (s.runs && !a.sure) return [s.runs];

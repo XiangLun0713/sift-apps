@@ -1,4 +1,4 @@
-import { type RefObject, useEffect } from 'react';
+import { type RefObject, useEffect, useEffectEvent } from 'react';
 import { fileKey, type RawPr } from '../model';
 import { see } from '../questions/seen';
 import { covered } from '../reading-aids/rows';
@@ -27,9 +27,10 @@ export function lookAt(pane: HTMLElement, laid: Laid, prs: RawPr[]) {
 }
 
 /** A place counts as read once it stood still in front of you for a moment, so going through them fast reads nothing. */
-export function useSeenRows(pane: RefObject<HTMLElement | null>, laid: Laid | undefined, prs: RawPr[]) {
+export function useSeenRows(pane: RefObject<HTMLElement | null>, on: boolean, look: () => void) {
+  const lookNow = useEffectEvent(look);
   useEffect(() => {
-    if (!laid) return;
+    if (!on) return;
     let [last, still] = ['', 0];
     const t = setInterval(() => {
       const d = pane.current;
@@ -37,8 +38,8 @@ export function useSeenRows(pane: RefObject<HTMLElement | null>, laid: Laid | un
       const now = `${d.scrollTop} ${d.scrollHeight} ${d.clientHeight}`;
       still = now === last ? still + 1 : 0;
       last = now;
-      if (still === STILL) lookAt(d, laid, prs);
+      if (still === STILL) lookNow();
     }, LOOK);
     return () => clearInterval(t);
-  }, [pane, laid, prs]);
+  }, [pane, on]);
 }

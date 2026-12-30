@@ -18,7 +18,7 @@ mod tests {
     use super::*;
     use crate::commands::names;
 
-    const SHELL: [&str; 10] = [
+    const SHELL: [&str; 9] = [
         "terminal_hear",
         "terminal_look",
         "terminal_start",
@@ -26,7 +26,6 @@ mod tests {
         "terminal_size",
         "terminal_took",
         "terminal_branch",
-        "terminal_runs",
         "terminal_end",
         "terminal_pass",
     ];
