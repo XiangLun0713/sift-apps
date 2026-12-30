@@ -10,6 +10,7 @@ import type { Source } from './rules';
 const SHARED = 3;
 /** Shared parts that cannot stand alone, as `src/File.tsx Name`, and why. Nothing else may go without a story. */
 export const LEFT_OUT: Record<string, string> = {
+  'src/diff/FileName.tsx FileName': 'the head of a file in the code, which has a story',
   'src/pet/Cells.tsx Cells': 'the coloured cells inside a drawn pet, which has a story',
   'src/pet/Part.tsx Part': 'the empty box around one part of a pet, which has a story',
 };

@@ -2,7 +2,7 @@ import type { Plan, Way } from './api';
 import { blockers } from './groups';
 import { Key } from './Key';
 import { called, type Pr } from './model';
-import { Sheet } from './Sheet';
+import { Leave, Sheet } from './Sheet';
 import { Waits } from './Waits';
 
 export const METHODS: Record<string, string> = { MERGE: 'Merge commit', SQUASH: 'Squash', REBASE: 'Rebase' };
@@ -117,9 +117,7 @@ export function OwnPanel({ pr, plan, error, method, onMethod, onGo, onClose }: P
       )}
       {draft && <p className="mid">Its reviewers are told as soon as it is ready.</p>}
       <div className="go">
-        <button type="button" className="btn bare" onClick={onClose}>
-          Close <Key id="close" />
-        </button>
+        <Leave onClose={onClose} />
         {go && (
           <button type="button" className="btn main" disabled={!draft && !plan} onClick={onGo}>
             {go} <Key id="confirm" />

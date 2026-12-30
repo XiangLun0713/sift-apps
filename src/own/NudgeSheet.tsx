@@ -2,7 +2,7 @@ import { useState } from 'react';
 import type { Sift } from '../app/useSift';
 import { feature } from '../feature';
 import { Key } from '../Key';
-import { Sheet } from '../Sheet';
+import { Leave, Sheet } from '../Sheet';
 import { Copy } from './Copy';
 import { daysOf, late, names } from './move';
 import { forChat } from './words';
@@ -49,9 +49,7 @@ function NudgeSheet({ sift: { next, queue, notices, own }, onClose }: { sift: Si
           Ask someone else
         </button>
         <span className="sp" />
-        <button type="button" className="btn bare" onClick={onClose}>
-          Close <Key id="close" />
-        </button>
+        <Leave onClose={onClose} />
         <Copy
           text={forChat(pr, text)}
           say={notices.say}

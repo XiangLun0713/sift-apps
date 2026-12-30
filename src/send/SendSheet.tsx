@@ -8,7 +8,8 @@ import { keyed } from '../keyed';
 import type { KeyId } from '../keys';
 import { called, type Pr } from '../model';
 import { inShort } from '../several/span';
-import { Sheet } from '../Sheet';
+import { Leave, Sheet } from '../Sheet';
+import { useHolding } from '../shell/HoldButton';
 import { StillOpen } from '../shell/StillOpen';
 import { type Draft, toReview, undecided, type Verdict, written } from '../talk';
 import { canSay, picked, VERDICTS, whole } from './words';
@@ -17,7 +18,7 @@ const KEY: Record<Verdict, KeyId> = { COMMENT: 'sayComment', REQUEST_CHANGES: 's
 
 /** The one door a draft goes out by: what is sent, what stays behind, and only then the verdict. */
 export function SendSheet({ sift, onClose }: { sift: Sift; onClose(): void }) {
-  const { rows, review, config, drafting, questions, reading, hold } = sift;
+  const { rows, review, config, drafting, questions, reading } = sift;
   const { pr } = rows;
   const { draft } = review;
   if (!pr || !draft) return null;
@@ -83,21 +84,42 @@ export function SendSheet({ sift, onClose }: { sift: Sift; onClose(): void }) {
         </section>
       )}
       <div className="go">
-        <button type="button" className="btn bare" onClick={onClose}>
-          Close <Key id="close" />
-        </button>
+        <Leave onClose={onClose} />
         {now === 'APPROVE' && <ShowMe sift={sift} pr={pr} onClose={onClose} />}
-        {/* The second half of a double-click was meant for what opened this, and is no answer. */}
-        <button
-          type="button"
-          className="btn main"
-          disabled={!review.canPost}
-          onClick={(e) => e.detail < 2 && hold.answer()}
-        >
-          {now ? whole(draft) : 'Choose a verdict'} <Key id="confirm" />
-        </button>
+        <Send sift={sift} draft={draft} />
       </div>
     </Sheet>
+  );
+}
+
+/** Sends it. Approving a high risk is held here as anywhere, and the second half of a double-click, meant for what opened the sheet, is no answer. */
+function Send({ sift, draft }: { sift: Sift; draft: Draft }) {
+  const { hold, review } = sift;
+  const holding = useHolding(sift);
+  if (!hold.heavy)
+    return (
+      <button
+        type="button"
+        className="btn main"
+        disabled={!review.canPost}
+        onClick={(e) => e.detail < 2 && hold.answer()}
+      >
+        {picked(draft) ? whole(draft) : 'Choose a verdict'} <Key id="confirm" />
+      </button>
+    );
+  return (
+    <button
+      type="button"
+      className={`btn main holds${hold.on ? ' filling' : ''}`}
+      style={{ '--hold': `${hold.on ? hold.ms : hold.msNow()}ms` } as React.CSSProperties}
+      title="Hold to approve, or click to be asked"
+      {...holding}
+      onClick={(e) => e.detail < 2 && holding.onClick(e)}
+    >
+      <span>
+        {whole(draft)} <span className="how">Hold</span>
+      </span>
+    </button>
   );
 }
 

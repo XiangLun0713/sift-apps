@@ -187,6 +187,34 @@ export function pretends(files: Source[]): string[] {
   return wrong;
 }
 
+/**
+ * Files that need each other to load. One of them then runs while another is still empty, and which one depends on what
+ * was opened first. Types are gone once Sift is built, and `import()` waits, so neither counts.
+ */
+export function rings(files: Source[]): string[] {
+  const code = new Map(files.filter((f) => /^src\/.*(?<!\.test|\.d)\.tsx?$/.test(f.path)).map((f) => [f.path, f.text]));
+  const needs = new Map(
+    [...code].map(([path, text]) => [
+      path,
+      all(text, /^(?:import|export)\s+(?!type\b)(?:[^'";]*?from\s*)?'(\.[^']+)'/gm).flatMap((name) => {
+        const at = join(path, '..', name);
+        return [at, `${at}.ts`, `${at}.tsx`, `${at}/index.ts`, `${at}/index.tsx`].find((p) => code.has(p)) ?? [];
+      }),
+    ]),
+  );
+  if (![...needs.values()].some((to) => to.length)) return ['The rule about rings finds no imports. Mend its pattern'];
+  const found: string[] = [];
+  const done = new Set<string>();
+  const follow = (path: string, way: string[]) => {
+    if (way.includes(path)) return void found.push([...way.slice(way.indexOf(path)), path].join(' > '));
+    if (done.has(path)) return;
+    for (const next of needs.get(path)!) follow(next, [...way, path]);
+    done.add(path);
+  };
+  for (const path of code.keys()) follow(path, []);
+  return found.map((way) => `${way} need each other to load. Move what they share to a file of its own`);
+}
+
 if (import.meta.main) {
   const root = join(import.meta.dir, '..');
   const read = (path: string) => readFileSync(join(root, path), 'utf8');
@@ -221,6 +249,7 @@ if (import.meta.main) {
     ...wordy(files),
     ...long(files),
     ...pretends(files),
+    ...rings(files),
     ...files.filter((f) => f.path.endsWith('.json')).flatMap(doubles),
     ...named(files, JSON.parse(read(COUNTS)) as Counts, read(MADE)),
     ...pale(files),

@@ -1,6 +1,6 @@
 import { Fragment, memo, useCallback, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { by } from '../ai/services';
-import { Chevron, num } from '../bits';
+import { num } from '../bits';
 import { type Plan, sayClosed } from '../critical/plan';
 import { fillGaps, oldLine, opens, type Range } from '../expand';
 import { excerpt } from '../focus';
@@ -23,6 +23,7 @@ import { type Since, sinceRows } from '../since';
 import { NoteCard } from '../talk';
 import { FileTalk, SayOnFile } from '../whole-file/FileTalk';
 import { Code } from './Code';
+import { FileName } from './FileName';
 import { Gap } from './Gap';
 import { CLOSED, hold, numberIn, UNDRAWN } from './held';
 import { oneBelow, type Shown, sideOf, toPieces, toShown } from './lines';
@@ -184,17 +185,10 @@ export const File = memo(function File({
     changed(box.current);
   }, [f.path, shown, pieces, openLines, paged, side, one]);
   const plain = /\.(mdx?|json|ya?ml)$/.test(f.path);
-  const cut = f.path.lastIndexOf('/') + 1;
   return (
     <div className="f" ref={box} id={`f${index}`}>
       <div className="fh">
-        <button type="button" className="fold" aria-expanded={!shut} onClick={() => onFold(f.path)}>
-          <Chevron />
-          <span className="n">
-            &lrm;<i>{f.path.slice(0, cut)}</i>
-            {f.path.slice(cut)}
-          </span>
-        </button>
+        <FileName path={f.path} shut={shut} onFold={() => onFold(f.path)} />
         <span className="k">
           {unread && <span className="unr">Not read by {by('read')}</span>}
           {f.patch && !steps && kindOf(f.path) === 'code' && <Mechanical file={f} />}

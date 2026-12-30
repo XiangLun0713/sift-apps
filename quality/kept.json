@@ -8,7 +8,7 @@
   { "what": "Five seconds to undo", "in": "e2e/review.spec.ts", "test": "undo sends nothing at all" },
   { "what": "You see what goes out", "in": "e2e/review.spec.ts", "test": "the preview shows exactly what is sent" },
   { "what": "Approve says what is open, and never does something else in silence", "in": "e2e/calm.spec.ts", "test": "with questions open Approve says so" },
-  { "what": "One sheet asks about a draft, and nothing asks a second time", "in": "e2e/hold.spec.ts", "test": "the sheet of a draft is the only question" },
+  { "what": "The sheet that sends a draft says what is open, and a high risk is held there too", "in": "e2e/hold.spec.ts", "test": "the sheet of a draft says what is open" },
   { "what": "A line counts as seen only after a stay", "in": "e2e/unseen.spec.ts", "test": "a line counts only once it has stayed on the screen" },
   { "what": "What you let go comes back with one key", "in": "e2e/doubts.spec.ts", "test": "Z brings back what X let go" },
   { "what": "An approval that failed has a next step", "in": "e2e/review.spec.ts", "test": "an approval that failed can be tried again" },

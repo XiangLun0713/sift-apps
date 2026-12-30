@@ -1,7 +1,8 @@
 import { Fragment, memo } from 'react';
 import type { StackLayer } from '../api';
-import { Chevron, num } from '../bits';
+import { num } from '../bits';
 import { Code } from '../diff/Code';
+import { FileName } from '../diff/FileName';
 import { type ChangedFile, keyOf } from '../model';
 import type { Line } from '../patch';
 import type { Doubt } from '../questions/doubts';
@@ -109,17 +110,10 @@ export const WholeFile = memo(function WholeFile({ laid, notes, doubts, now, ...
   const closed = shut[id] ?? kindOf(f.path) === 'generated';
   const all = f.pieces.flatMap((p) => p.lines ?? []);
   const count = (type: Line['type']) => num(all.filter((l) => l.type === type).length);
-  const cut = f.path.lastIndexOf('/') + 1;
   return (
     <div className="f" id={id}>
       <div className="fh">
-        <button type="button" className="fold" aria-expanded={!closed} onClick={() => onShut(id, !closed)}>
-          <Chevron />
-          <span className="n">
-            &lrm;<i>{f.path.slice(0, cut)}</i>
-            {f.path.slice(cut)}
-          </span>
-        </button>
+        <FileName path={f.path} shut={closed} onFold={() => onShut(id, !closed)} />
         <span className="k">
           {f.was !== f.path && <span title={`It was ${f.was}`}>Renamed</span>}
           {f.status === 'removed' && <span>Removed</span>}

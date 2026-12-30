@@ -25,7 +25,7 @@ const NONE: Skips = { unread: 0, total: 0 };
 /**
  * Approving in one press: a tap for a low risk, a longer hold for a higher one. With lines that you have not seen, the
  * press goes to the next of them, and holding on approves without them. Letting go early sends nothing. A draft goes out
- * by its own sheet, which is the only question about it.
+ * by its own sheet, where approving a high risk takes the same hold.
  */
 export function useHold(
   { pr }: Rows,
@@ -46,6 +46,8 @@ export function useHold(
   const looked = useRef('');
   /** When the sheet of a draft came up, with which verdict. */
   const opened = useRef<{ at: number; verdict: ReturnType<typeof picked> }>({ at: 0, verdict: null });
+  /** When ⌘⏎ in that sheet asked once more. */
+  const askedAgain = useRef(0);
   /** What was left when you pressed. */
   const pressed = useRef<ReturnType<Reading['readNow']>>(null);
   /** The words beside the offer to approve anyway, and what it does. */
@@ -78,6 +80,8 @@ export function useHold(
   const msFor = ({ unread, total }: Skips) =>
     pr && approves ? holdFor(pr.risk, unopened > 0 || noCode, total ? unread / total : 0) : 0;
   const ms = msFor(NONE);
+  /** Whether the answer in the sheet of a draft is held too. */
+  const heavy = !!draft && ready && ms >= holdFor('high');
   /** Asked only when you press, so that the whole window is not drawn again while you scroll. */
   const now = () => (approves && ready ? reading.readNow() : null);
   const version = pr ? `${fileKey(pr.raw)} ${noCode}` : '';
@@ -103,7 +107,8 @@ export function useHold(
   /** A draft goes out only by its own sheet, which shows all of it. Outside of that, a press opens the sheet. */
   const looks = () => {
     if (!draft || panel === 'send') return false;
-    if (canSend) setPanel('send');
+    // An approval can go out without a word, so an empty draft may be ready too.
+    if (canSend || canPost) setPanel('send');
     // It says why there is nothing to send.
     else postDraft();
     return true;
@@ -172,7 +177,8 @@ export function useHold(
     const takes = msFor(skips);
     // A hold is long enough to be meant.
     if ((!takes && second()) || looks() || unseen()) return;
-    if (ready && approves && unanswered()) return;
+    // The sheet of a draft has said which questions are open.
+    if (ready && approves && !draft && unanswered()) return;
     if (ready && approves && stopped()) {
       // That Sift has no code yet is said once, whoever says it.
       if (noCode) looked.current = version;
@@ -246,7 +252,7 @@ export function useHold(
   useEffect(() => {
     if (panel === 'send') cameUp();
   }, [panel]);
-  /** The answer in the sheet of a draft. The sheet has said what is open, so nothing asks again. */
+  /** The answer in the sheet of a draft. The sheet has said what is open, so only a high risk asks again, for whoever does not hold the button. */
   const answer = (byKey = false) => {
     if (second() || unseen()) return;
     if (!ready || !approves) return send();
@@ -262,7 +268,10 @@ export function useHold(
     const { at, verdict } = opened.current;
     if (byKey && (ms || unread || left.length) && draft && verdict === picked(draft) && isSame(at, Date.now()))
       return say(`Read this first. ${keyLabel('confirm')} again approves.`);
-    send();
+    if (!heavy) return send();
+    // A Mac does not tell that ⏎ came up while ⌘ is down, so these keys can't be held.
+    askedAgain.current = Date.now();
+    ask(true);
   };
   /** `always` is for a press that was too short to be a hold, which never sends anything by itself. */
   function ask(always = false) {
@@ -292,6 +301,7 @@ export function useHold(
     /** What the hold that runs would skip. */
     skips: held?.unread,
     approves: approves && ready,
+    heavy,
     /** Changed lines you have not opened, for the button and the question. */
     unopened,
     openCode: () => {
@@ -328,6 +338,7 @@ export function useHold(
     onlyAsk,
     confirm: () => {
       if (unseen()) return;
+      if (isSame(askedAgain.current, Date.now())) return say(`Read this first. ${keyLabel('confirm')} again approves.`);
       setPanel(null);
       send();
     },
