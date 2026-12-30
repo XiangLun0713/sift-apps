@@ -3,7 +3,7 @@ import { type Mine, useShelf } from '../market/store';
 import { read as setting, readAgain } from '../settings';
 import { store } from '../spaces/kept';
 import { fromCode, toCode } from './code';
-import { cleanAlong, MOST_OTHERS } from './company';
+import { cleanAlong } from './company';
 import { cleanKept, type Kept, type Look, nextId, STARTERS } from './look';
 import type { Pets } from './usePets';
 
@@ -60,7 +60,7 @@ export function useMarketed(pets: Pets, go: () => void) {
           const all = same ? along.map((n) => (n === pet.id ? id : n)) : [...others, ...back];
           keep(
             { own: now.own.toSpliced(at, 0, { ...pet, id }), id: isFirst && now.id === start.id ? id : now.id },
-            all.slice(0, MOST_OTHERS),
+            all,
           );
           return { ...mine, id: String(id) };
         },

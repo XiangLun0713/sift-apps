@@ -2,8 +2,8 @@
  * What a pet on the desktop costs: `bun scripts/pet-cost.ts . ../other-checkout` builds Sift from each folder and gives
  * the processor use of all of it without a pet, and while one walks, sits and sleeps. Only on a Mac, and it takes the
  * pointer lying still for some minutes. The Sift it builds has a name of its own, so yours is left alone. The pet has
- * the classic style, and any other after its name, such as `.#ink`. `.#classic,4` lets four out, of which one walks at a
- * time. For more than four, first raise the number in `src/pet/most.json`.
+ * the classic style, and any other after its name, such as `.#ink`. `.#classic,12` lets twelve out, of which one walks at
+ * a time.
  */
 import { cpSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';

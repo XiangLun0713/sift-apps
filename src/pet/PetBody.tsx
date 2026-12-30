@@ -60,8 +60,9 @@ type Props = {
   watch?: Watch;
   /** The windows and the other pets on this screen. Without them there is only the floor. */
   land?: Land;
-  /** Which of the pets there it is. */
+  /** Which of the pets there it is, and how many there are. */
   id?: string;
+  of?: number;
   /** The weather it stands in, on the desktop. */
   sky?: Outside;
   children?: ReactNode;
@@ -87,6 +88,7 @@ export function PetBody({
   watch = watchMouse,
   land,
   id = '',
+  of = 1,
   sky,
   children,
 }: Props) {
@@ -97,7 +99,7 @@ export function PetBody({
   /** How often you pressed one that has nothing to say. */
   const [greets, setGreets] = useState(0);
   const reacts = style !== 'classic';
-  useTics(box, style, still);
+  useTics(box, style, still, of);
   const stops = waits || (reacts && near);
   const waiting = useRef(stops);
   waiting.current = stops;

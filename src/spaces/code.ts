@@ -4,7 +4,6 @@ import { cleanName, extrasOf, fromLine, type Shared as Layout } from '../panels/
 import { canTurnOff } from '../panels/parts';
 import { PLUGIN, SECTIONS } from '../panels/places';
 import { fromCode as toPet, toCode as fromPet } from '../pet/code';
-import { MOST_PETS } from '../pet/company';
 import type { Look } from '../pet/look';
 import { fromCode as toTheme, toCode as fromTheme } from '../themes/code';
 import type { Look as Theme } from '../themes/look';
@@ -92,7 +91,7 @@ export function cleanShared(raw: unknown): Shared | null {
   const [light, dark] = (Array.isArray(c) ? c : []).map((code: unknown) => typeof code === 'string' && toTheme(code));
   if (light && dark && light.for === 'light' && dark.for === 'dark') space.looks = { light, dark };
   if (isRecord(a)) {
-    const looks = (Array.isArray(a.looks) ? a.looks : []).slice(0, MOST_PETS);
+    const looks = Array.isArray(a.looks) ? a.looks : [];
     const pets = looks.flatMap((code: unknown) => (typeof code === 'string' && toPet(code)) || []);
     space.pets = { shown: a.shown === true && pets.length > 0, out: a.out === true, looks: pets };
   }
@@ -118,11 +117,18 @@ export function pluginsIn({ layout, plugins }: Shared): string[] {
   const panels = layout ? extrasOf(fromLine(layout.line)!).filter((id) => id.startsWith(PLUGIN)) : [];
   return [...new Set([...(plugins?.on ?? []), ...panels.map((id) => id.slice(PLUGIN.length))])];
 }
+/** So many pets are called by their name, and the others are counted. */
+const NAMED = 4;
 /** What it holds, one short sentence for each part. */
 export function words({ layout, plugins, tools, sync, density, looks, pets }: Shared): string[] {
   const n = plugins?.on.length;
   const [first, ...more] = pets?.looks ?? [];
-  const pet = pets?.shown && first ? [first, ...more].map((p) => p.name).join(', ') : 'No pet';
+  const named = more.slice(0, NAMED - 1);
+  const rest = more.length - named.length;
+  const pet =
+    pets?.shown && first
+      ? `${[first, ...named].map((p) => p.name).join(', ')}${rest ? ` and ${rest} more` : ''}`
+      : 'No pet';
   return [
     layout && `Layout ${layout.name}`,
     plugins && (n ? `${n} ${n === 1 ? 'plugin' : 'plugins'} on` : 'No plugins'),

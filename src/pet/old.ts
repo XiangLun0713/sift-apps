@@ -1,3 +1,4 @@
+import { cleanStyles, type Style } from './design';
 import { cleanLook, cleanPets, isBuiltIn, type Kept, nextId, type Pet, STARTERS } from './look';
 
 export const OLD_DUCK = [
@@ -37,6 +38,15 @@ export const OLD_STARTERS: readonly Pet[] = [
   },
   { id: 4, name: 'Bebek', kind: 'drawn', cells: OLD_DUCK },
 ];
+
+/** The pets that come with Sift, each in the style you gave it. One without its own has none here, and is drawn for `design`. */
+export function styledStarters(raw: unknown, design?: Style): Pet[] {
+  const styles = cleanStyles(raw);
+  return STARTERS.map((s, i) => {
+    const style = styles[s.id];
+    return { ...((style ?? design) === 'classic' ? OLD_STARTERS[i]! : s), ...(style && { style }) };
+  });
+}
 
 /** The same name and looks in every detail. */
 const same = (a: Pet, b: Pet) => JSON.stringify(cleanLook(a)) === JSON.stringify(cleanLook(b));
