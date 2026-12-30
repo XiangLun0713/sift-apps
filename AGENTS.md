@@ -51,9 +51,9 @@ Never post to a real pull request, merge one, or start Claude on code you were n
 Read what your change touches:
 
 - What a user does: its card, and [how to write one](guide/README.md).
-- How something looks, moves or reads: [DESIGN.md](DESIGN.md). A pet: [its own design](src/pet/DESIGN.md).
+- How something looks, moves or reads: [DESIGN.md](DESIGN.md), then [judge it](.claude/skills/critique/SKILL.md). A pet: [its own design](src/pet/DESIGN.md).
 - A new feature, setting, command, panel, plugin or script: [its recipe](docs/build/README.md).
-- Something that seems odd: [the reason](docs/why/README.md).
+- Something odd: [the reason](docs/why/README.md).
 
 ## Code
 
@@ -62,7 +62,7 @@ Read what your change touches:
 - When the same input must always give the same answer, a script gives it, not Claude.
 - Never add a feature inside `src/App.tsx`. A new feature gets a folder of its own and one line in `src/features.ts`.
 - Test what a user would notice. A bug fix starts with a test that fails. Screen tests use the fake clock (`sift.wait()`) and wait for a state.
-- Test data is made up: `acme`, `globex`, `robin`, `kim`. Nothing real, also not in screenshots, commits or pull requests.
+- Test data is made up: `acme`, `globex`, `robin`, `kim`. Nothing real, nor in screenshots, commits or pull requests.
 
 ## Commits and pull requests
 

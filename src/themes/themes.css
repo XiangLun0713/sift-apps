@@ -112,8 +112,9 @@
   border-color: var(--high);
 }
 .colourfield input[type='color'] {
-  width: 2.2rem;
-  height: 2.2rem;
+  flex: none;
+  width: max(24px, 2.2rem);
+  height: max(24px, 2.2rem);
   padding: 0;
   border: 0;
   background: none;

@@ -17,7 +17,7 @@ type ListProps = {
   onNote(id: string): void;
   onDiscard(): void;
 };
-/** What your review says so far, above everything else in the brief. What Claude drafted is not in it until you say so. */
+/** What your review says so far. What Claude drafted is not in it until you say so. */
 export function ReviewList({ draft, stop, open, answers, coming, onNote, onDiscard }: ListProps) {
   const posted = written(draft).length;
   const isIn = (n: Note) => !n.by || !!n.keep;
