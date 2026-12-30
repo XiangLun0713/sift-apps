@@ -98,3 +98,29 @@ test('a lower PR is tied to the one that changes its lines again, and not the ot
   expect(tieWords([33])).toBe('Fine only together with #33, which changes this code again.');
   expect(tieWords([32, 33, 34])).toBe('Fine only together with #32, #33 and #34, which change this code again.');
 });
+
+test('in one column each line has a row of its own, old before new, and a place keeps its name', () => {
+  const files: Files = [
+    [file('a.ts', '@@ -1,4 +1,4 @@\n a\n-one\n-two\n+ONE\n+TWO\n b')],
+    [file('b.ts', '@@ -0,0 +1,1 @@\n+all new', 'added')],
+  ];
+  const texts = (one: boolean) =>
+    toLaid(whole(files), files, one).files.map((f) => [
+      f.side,
+      ...f.pieces.flatMap((p) =>
+        p.rows.map((r) => ('left' in r ? [r.left?.text, r.right?.text].filter((t) => t !== undefined).join('|') : '')),
+      ),
+    ]);
+  expect(texts(false)).toEqual([
+    [null, 'a|a', 'one|ONE', 'two|TWO', 'b|b'],
+    ['new', 'all new'],
+  ]);
+  expect(texts(true)).toEqual([
+    ['each', 'a|a', 'one', 'two', 'ONE', 'TWO', 'b|b'],
+    ['new', 'all new'],
+  ]);
+  const [two, one] = [false, true].map((o) => toLaid(whole(files), files, o));
+  expect(one!.stops.map((s) => s.id)).toEqual(two!.stops.map((s) => s.id));
+  // A line you did not see yet does not count with the one above it.
+  expect([...one!.on.values()].every((lines) => lines.length === 1)).toBe(true);
+});

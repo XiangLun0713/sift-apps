@@ -391,3 +391,22 @@ test('A does nothing on a PR that you answered before', async ({ sift }) => {
   expect(await sift.calls('review')).toEqual([]);
   await expect(layer(sift, 31)).toContainText('Changes requested');
 });
+
+test('without room for two columns the whole stack has one, and a comment still finds its line', async ({
+  sift,
+  page,
+}) => {
+  const layers = stack();
+  layers[1]!.files = [patch('src/table.ts', '@@ -1,2 +1,2 @@\n const a = 1;\n-hideDates();\n+showDates();')];
+  await sift.open(tell(layers));
+  await read(sift);
+  const words = () => sift.diff.locator('.f', { hasText: 'table.ts' }).locator('.l2 > span:visible').allTextContents();
+  await expect.poll(words).toEqual(['const a = 1;', 'const a = 1;', 'hideDates();', 'showDates();']);
+  await page.setViewportSize({ width: 900, height: 700 });
+  await expect.poll(words).toEqual(['const a = 1;', 'hideDates();', 'showDates();']);
+  await sift.diff.locator('.f', { hasText: 'table.ts' }).locator('i[data-line="2"][data-side="LEFT"]:visible').click();
+  await expect(sift.diff.locator('.goes')).toContainText('Goes to #32');
+  await sift.type('Who hid them?');
+  await expect(sift.diff.locator('.goes textarea')).toHaveValue('Who hid them?');
+  await page.screenshot({ path: '/tmp/one.png' });
+});

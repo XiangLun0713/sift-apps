@@ -36,6 +36,9 @@
   overflow: hidden;
   text-overflow: ellipsis;
 }
+.code[data-only] > .layer {
+  padding-left: calc(var(--space-8) * 2);
+}
 .layer:hover {
   background: var(--hover);
   color: var(--ink);

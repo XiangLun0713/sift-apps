@@ -115,7 +115,7 @@ export const WholeFile = memo(function WholeFile({ laid, notes, ...shared }: Fil
         laid.pieces.map(({ id: name, piece, rows }, k) => {
           const names = piece.layers.map((n) => `#${layers[n]!.pr.number}`).join(', ');
           return (
-            <Code key={name} path={name} aids={null}>
+            <Code key={name} path={name} aids={null} side={laid.side}>
               {laid.pieces.length > 1 && (
                 <div className="hr">
                   {names}

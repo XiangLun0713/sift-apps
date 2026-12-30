@@ -1,3 +1,4 @@
+import { sideOf } from '../diff/lines';
 import type { ChangedFile } from '../model';
 import { type Line, pairUp, toLines } from '../patch';
 import { spanOf } from '../several/span';
@@ -37,7 +38,8 @@ export type StackRow = { id: string } & ({ gap: string } | { over: Over[]; from:
 /** Where to stop. On a seam one layer changes again what another one did. */
 export type Stop = { id: string; file: string; seam: boolean; layers: number[]; lines: Seen[]; at: Place[] };
 export type LaidPiece = { id: string; piece: Piece; rows: StackRow[] };
-export type LaidFile = { id: string; file: StackFile; pieces: LaidPiece[] };
+/** `side` is where its lines stand, as in the diff of one PR: on one side only, `each` below the other, or beside each other. */
+export type LaidFile = { id: string; file: StackFile; pieces: LaidPiece[]; side: 'old' | 'new' | 'each' | null };
 export type Laid = {
   files: LaidFile[];
   undone: LaidFile[];
@@ -53,16 +55,28 @@ export const rowKey = (layer: number, path: string, side: Side, line: number) =>
 export const seamLine = (row: string, i: number) => `${row}/${i}`;
 
 type RowNow = { [K in keyof CodeRow]: CodeRow[K] };
+/** Old and new beside each other, or with `one` each in a row of its own. */
+function pairsOf(piece: Piece, one: boolean) {
+  const lines = toShow(piece.lines ?? []);
+  const pairs = pairUp(lines);
+  if (!one) return pairs;
+  return lines.map((l): (typeof pairs)[number] =>
+    'gap' in l ? l : { left: l.type === '+' ? null : l, right: l.type === '-' ? null : l, at: l.at },
+  );
+}
 /** The rows of a piece, with what a later layer changed again in front of what stands there now. */
-function rowsOf(piece: Piece, id: string): StackRow[] {
+function rowsOf(piece: Piece, id: string, one: boolean): StackRow[] {
   const left = [...Map.groupBy(piece.over, (o) => `${o.after} ${o.line.from} ${o.next.from}`).values()].sort(
     (a, b) => a[0]!.after - b[0]!.after,
   );
   const out: StackRow[] = [];
   let writer = -1;
   let inChange = false;
-  const push = (row: { gap: string } | { over: Over[]; from: number; by: number } | RowNow) =>
-    out.push({ ...row, id: `${id}-${out.length}` } as StackRow);
+  // A row is named after its first line, so you stay where you are when the code gets one column.
+  const names = new Map(toShow(piece.lines ?? []).map((l, i) => [l, i]));
+  let seams = 0;
+  const push = (row: { over: Over[]; from: number; by: number } | RowNow) =>
+    out.push({ ...row, id: 'over' in row ? `${id}-s${seams++}` : `${id}-${names.get((row.left ?? row.right)!)}` });
   const before = (n: number) => {
     while (left[0] && left[0][0]!.after < n) {
       const over = left.shift()!;
@@ -71,10 +85,10 @@ function rowsOf(piece: Piece, id: string): StackRow[] {
       [inChange, writer] = [true, over[0]!.next.from];
     }
   };
-  for (const r of pairUp(toShow(piece.lines ?? []))) {
+  for (const r of pairsOf(piece, one)) {
     if ('gap' in r) {
       inChange = false;
-      push({ gap: r.gap });
+      out.push({ gap: r.gap, id: `${id}-g${out.length}` });
       continue;
     }
     const [l, right] = [r.left, r.right] as [StackLine | null, StackLine | null];
@@ -102,10 +116,12 @@ const linesOf = (r: StackRow): StackLine[] =>
         : [r.left, r.right].filter((l) => l !== null);
 
 /** The whole stack as it stands on the screen, with every place to stop at. */
-export function toLaid({ files, undone }: Whole, by: Files): Laid {
+export function toLaid({ files, undone }: Whole, by: Files, oneColumn = false): Laid {
   const laid: Laid = { files: [], undone: [], stops: [], on: new Map(), rows: new Map() };
   const add = (file: StackFile, id: string): LaidFile => {
-    const pieces = file.pieces.map((piece, k) => ({ id: `${id}-${k}`, piece, rows: rowsOf(piece, `${id}-${k}`) }));
+    const only = sideOf(file.pieces.flatMap((p) => pairsOf(p, false)));
+    const one = oneColumn && !only;
+    const pieces = file.pieces.map((piece, k) => ({ id: `${id}-${k}`, piece, rows: rowsOf(piece, `${id}-${k}`, one) }));
     let stop: Stop | undefined;
     for (const { rows } of pieces)
       for (const r of rows) {
@@ -135,7 +151,7 @@ export function toLaid({ files, undone }: Whole, by: Files): Laid {
           stop.at.push(...lines.flatMap(placesOf));
         }
       }
-    return { id, file, pieces };
+    return { id, file, pieces, side: one ? 'each' : only };
   };
   laid.files = files.map((f, i) => add(f, `w${i}`));
   laid.undone = undone.map((f, i) => add(f, `u${i}`));

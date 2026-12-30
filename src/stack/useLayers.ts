@@ -6,6 +6,7 @@ import type { Sift } from '../app/useSift';
 import { partsOf, readOf } from '../calm/progress';
 import { stackCovers, stackLevel } from '../critical/StackCritical';
 import { judge } from '../critical/useCritical';
+import { useOneColumn } from '../diff/oneColumn';
 import { sheetOf } from '../feature';
 import { fileKey, keyOf, type Pr, type RawPr } from '../model';
 import { seenIn, seenVersion, subscribe } from '../questions/seen';
@@ -69,7 +70,8 @@ export function useLayers(sift: Sift, own: StackState) {
     [raws, changes, done],
   );
 
-  const laid = useMemo(() => (change ? toLaid(change, files) : undefined), [change, files]);
+  const one = useOneColumn();
+  const laid = useMemo(() => (change ? toLaid(change, files, one) : undefined), [change, files, one]);
   const rules = sift.critical.rules;
   const lights = useMemo(() => {
     if (!laid) return [];
