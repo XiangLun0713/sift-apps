@@ -49,12 +49,26 @@ export function toDoubts(questions: Raised[], notes: Note[], gone: string[], sta
   const taken = new Set<Note>();
   const answerOf = (draft: Note | undefined, note: Note | undefined, letGo: boolean): Doubt['answer'] =>
     note?.text.trim() ? 'told' : (draft ? draft.keep === false : letGo) ? 'gone' : null;
+  /** Your comment to a question whose line moved with a push. It has to be on that very line, or another question could count as told. */
+  const moved = (q: Raised) =>
+    stale
+      ? undefined
+      : notes.find(
+          (n) =>
+            !n.by &&
+            !!n.about &&
+            !names.has(n.asks ?? '') &&
+            n.path === q.path &&
+            n.line === q.line &&
+            n.about === wordingOf(q),
+        );
   const inReview = (draft: Note) => notes.find((n) => n.asks === draft.id) ?? (draft.keep ? draft : undefined);
   const asked = questions.map((q, i): Doubt => {
     const name = nameOf(q);
-    const said = notes.find((n) => n.asks === name);
-    // What you already told the author stands, so a comment that comes later is a doubt of its own.
-    const near = said || stale ? [] : drafts.filter((n) => !taken.has(n) && isAbout(n, q));
+    const said = notes.find((n) => n.asks === name) ?? moved(q);
+    // What you already told the author stands, so a comment that comes later is a doubt of its own. A rule asks about one
+    // thing only, so what Claude says on its lines is never the same.
+    const near = said || stale || q.odd ? [] : drafts.filter((n) => !taken.has(n) && isAbout(n, q));
     const draft = near.find((n) => n.about === wordingOf(q)) ?? near.find(isOpen);
     if (draft) taken.add(draft);
     const note = draft ? inReview(draft) : said;

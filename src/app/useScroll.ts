@@ -14,7 +14,12 @@ export function useScroll() {
   const next = useCallback((pane: HTMLElement, then: () => void) => {
     glides.current.set(pane, requestAnimationFrame(then));
   }, []);
-  const halt = useCallback((pane: HTMLElement) => cancelAnimationFrame(glides.current.get(pane) ?? 0), []);
+  const halt = useCallback((pane: HTMLElement) => {
+    cancelAnimationFrame(glides.current.get(pane) ?? 0);
+    glides.current.delete(pane);
+  }, []);
+  /** Whether this column is still on its way to a place. */
+  const isGliding = useCallback((pane: HTMLElement) => glides.current.has(pane), []);
   const glideTo = useCallback(
     (pane: HTMLElement, e: Element, height = 0.2) => {
       // A file that is not drawn takes up less room than its lines, so a place inside it would be measured beyond its end.
@@ -32,6 +37,7 @@ export function useScroll() {
         if (moved) settle(pane);
         still = Math.abs(pane.scrollTop - before) < 2 ? still + 1 : 0;
         if (left && still < 8) next(pane, () => land(left - 1));
+        else glides.current.delete(pane);
       };
       halt(pane);
       land(40);
@@ -73,6 +79,7 @@ export function useScroll() {
     const back = (left: number) => {
       putBack(pane, place);
       if (left) next(pane, () => back(left - 1));
+      else glides.current.delete(pane);
     };
     next(pane, () => back(12));
   };
@@ -84,9 +91,10 @@ export function useScroll() {
   useEffect(() => {
     const stopGlide = () => {
       for (const frame of glides.current.values()) cancelAnimationFrame(frame);
+      glides.current.clear();
     };
     addEventListener('wheel', stopGlide, { passive: true });
     return () => removeEventListener('wheel', stopGlide);
   }, []);
-  return { diff, glideTo, goTo, page, placeNow, keepPlace, goBack, toTop };
+  return { diff, isGliding, glideTo, goTo, page, placeNow, keepPlace, goBack, toTop };
 }

@@ -1,7 +1,8 @@
 import { expect, test } from 'bun:test';
 import type { Question } from '../api/questions';
+import type { Odd } from '../gaps/odd';
 import { marked, type Note, undecided, written } from '../talk';
-import { isYours, toDoubts } from './doubts';
+import { isYours, type Raised, toDoubts } from './doubts';
 import { nameOf, wordingOf } from './stops';
 
 const ask = (line: number, lines = 1, path = 'a.ts'): Question => ({
@@ -11,7 +12,7 @@ const note = (id: string, line: number, over: Partial<Note> = {}): Note => {
   const n: Note = { id, path: 'a.ts', line, side: 'RIGHT', tag: 'S', text: `say ${id}`, by: 'claude', ...over };
   return { ...n, was: marked(n) };
 };
-const short = (questions: Question[], notes: Note[], gone: string[] = []) =>
+const short = (questions: Raised[], notes: Note[], gone: string[] = []) =>
   toDoubts(questions, notes, gone).map((d) => [d.id, d.draft?.id ?? '', d.answer]);
 
 test('a comment joins the question whose lines it is on, and no other', () => {
@@ -108,4 +109,23 @@ test('after a push, a comment you sent on is not asked twice, and one whose ques
 
 test('a draft on old code joins no question about the new code', () => {
   expect(toDoubts([ask(10)], [note('a', 10)], [], true).map((d) => d.id)).toEqual(['ask0', 'on-a']);
+});
+
+const odd = { near: { text: '', line: 1 }, own: '', line: 10, missing: 'x' } as unknown as Odd;
+test('what Claude says on the line of a rule is another thing, so neither answers the other', () => {
+  expect(short([{ ...ask(10), odd }], [note('a', 10)])).toEqual([
+    ['ask0', '', null],
+    ['on-a', 'a', null],
+  ]);
+});
+
+test('your comment to a question that a push moved still answers it, but only on its line', () => {
+  const about = { question: 'the same?', why: 'w', comment: 'c' };
+  const [before, now, other] = [10, 14, 30].map((line) => ({ ...ask(line), ...about, odd }));
+  const told = { ...note('told', 14, { asks: nameOf(before!), about: wordingOf(before!) }), by: undefined };
+  expect(short([now!, other!], [told])).toEqual([
+    ['ask0', '', 'told'],
+    ['ask1', '', null],
+  ]);
+  expect(toDoubts([now!], [told], [], true)[0]!.answer).toBe(null);
 });

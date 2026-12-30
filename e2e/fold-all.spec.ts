@@ -11,6 +11,16 @@ const file = (sift: Sift, name: string) =>
 /** How far the name of a file stands from the top of the code. */
 const topOf = (sift: Sift, name: string) =>
   file(sift, name).evaluate((f) => f.getBoundingClientRect().top - f.closest('#diff')!.getBoundingClientRect().top);
+/** The words of the first line that shows whole below the headers. */
+const lineAtTop = (sift: Sift) =>
+  sift.diff.evaluate((d) => {
+    const top = ['.dh', '.mapbar', '.fh'].reduce(
+      (sum, c) => sum + (d.querySelector<HTMLElement>(c)?.offsetHeight ?? 0),
+      0,
+    );
+    const edge = d.getBoundingClientRect().top + top - 2;
+    return [...d.querySelectorAll('.l2')].find((r) => r.getBoundingClientRect().top >= edge)?.textContent;
+  });
 async function open(sift: Sift) {
   await sift.open(laid);
   await sift.pick(TITLE);
@@ -46,6 +56,7 @@ test('the file you are in stays at the top, both when all fold and when all open
   const name = 'src/forms/form20.ts';
   await file(sift, name).evaluate((f) => f.scrollIntoView({ block: 'start' }));
   await expect.poll(() => topOf(sift, name)).toBeLessThan(100);
+  const line = await lineAtTop(sift);
   await sift.press('Shift+F');
   await expect(rows(sift)).toHaveCount(0);
   await expect(shut(sift)).toHaveCount(50);
@@ -53,20 +64,28 @@ test('the file you are in stays at the top, both when all fold and when all open
   await expect.poll(() => topOf(sift, name)).toBeLessThan(200);
   await sift.press('Shift+F');
   await expect(shut(sift)).toHaveCount(0);
-  await expect(file(sift, name).locator('.l2').first()).toBeInViewport();
-  await expect.poll(() => topOf(sift, name)).toBeLessThan(200);
+  await expect.poll(() => lineAtTop(sift)).toBe(line);
 });
 
-/** The words of the first line that shows whole below the headers. */
-const lineAtTop = (sift: Sift) =>
-  sift.diff.evaluate((d) => {
-    const top = ['.dh', '.mapbar', '.fh'].reduce(
-      (sum, c) => sum + (d.querySelector<HTMLElement>(c)?.offsetHeight ?? 0),
-      0,
-    );
-    const edge = d.getBoundingClientRect().top + top - 2;
-    return [...d.querySelectorAll('.l2')].find((r) => r.getBoundingClientRect().top >= edge)?.textContent;
+test('opening them again before the folded list came to rest brings you back too', async ({ sift }) => {
+  await sift.open(large);
+  await sift.pick(LARGE);
+  await expect(rows(sift).first()).toBeVisible();
+  const name = 'src/forms/form20.ts';
+  await file(sift, name).evaluate((f) => f.scrollIntoView({ block: 'start' }));
+  await expect.poll(() => topOf(sift, name)).toBeLessThan(100);
+  const line = await lineAtTop(sift);
+  await sift.diff.evaluate(async (d) => {
+    const press = () => d.querySelector<HTMLElement>('.foldall')!.click();
+    press();
+    // React has folded them by then, and the list is still on its way to that file.
+    await new Promise((then) => requestAnimationFrame(() => setTimeout(then)));
+    press();
   });
+  await expect(shut(sift)).toHaveCount(0);
+  await expect(button(sift, 'Collapse all')).toBeVisible();
+  await expect.poll(() => lineAtTop(sift)).toBe(line);
+});
 
 test('the folded files fit the window, and opening them brings you back to the line you were at', async ({ sift }) => {
   await sift.open((w) => {

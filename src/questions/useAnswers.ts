@@ -101,7 +101,16 @@ export function useAnswers(
     if (drafted) edit(drafted.id, { keep: undefined, ...withQuestion(asked) });
     if (asked) setFine(asked.name, false);
     const { path, start, line } = drafted ?? { path: d.path, start: undefined, line: d.line };
-    const box = put({ path, start, line, side: 'RIGHT', tag: null, text: '', asks: drafted?.id ?? asked!.name });
+    const box = put({
+      path,
+      start,
+      line,
+      side: 'RIGHT',
+      tag: null,
+      text: '',
+      asks: drafted?.id ?? asked!.name,
+      ...withQuestion(asked),
+    });
     // It takes the cursor by itself.
     if (box) goNote(box, d.id);
     return true;

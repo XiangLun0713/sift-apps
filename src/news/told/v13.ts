@@ -266,6 +266,11 @@ export const NOTE_13: Note = {
     'Press or drag the map to jump',
     'Double-click a name to follow it',
     'The key that takes you on lights up when you stop',
+    'Claude’s questions and comments are one list: Y tells the author, X lets it go',
+    'One sheet shows all you send, and asks for the verdict last',
+    'Approve says how many lines you have not seen',
+    'A new route without the check of its neighbour is a question',
+    'All betas have one page in Settings',
     'J goes back and K goes on, with the keys of Vim or Gmail',
   ],
 };

@@ -11,7 +11,7 @@ import { useSetting } from '../settings';
 import type { Note } from '../talk';
 import { type Raised, toDoubts } from './doubts';
 import { inPlace } from './inPlace';
-import { doubtsOf, finesOf, stopsOf } from './stops';
+import { doubtsOf, finesOf, nameOf, stopsOf } from './stops';
 
 /** Passing a PR on the way to another should not cost a read. */
 const STAY = 1500;
@@ -114,15 +114,21 @@ export function useQuestions(
 
   const ruled = useOdd(on, (change) => inPlace(diff.current, change));
   const claudes = said?.questions;
+  const notes = (pr && drafts[pr.key]?.notes) || NO_NOTES;
   const asked = useMemo((): Raised[] => {
     const said = (claudes ?? []).map((q, i) => ({ ...q, id: `ask${i}` }));
+    // Once the author reads it from the rule, Claude's question about it would only send it twice.
+    const told = ruled.filter((r) => notes.some((n) => n.asks === nameOf(r) && n.text.trim()));
     const mine = ruled
-      .filter((r) => !said.some((q) => covers(q, r)))
+      .filter((r) => told.includes(r) || !said.some((q) => covers(q, r)))
       .map((r) => ({ ...r, id: `odd${r.path}:${r.line}` }));
     // What is known at once comes first, and nothing comes in before the place where you are.
-    return [...mine.filter((r) => !r.late), ...said, ...mine.filter((r) => r.late)];
-  }, [claudes, ruled]);
-  const notes = (pr && drafts[pr.key]?.notes) || NO_NOTES;
+    return [
+      ...mine.filter((r) => !r.late),
+      ...said.filter((q) => !told.some((r) => covers(q, r))),
+      ...mine.filter((r) => r.late),
+    ];
+  }, [claudes, ruled, notes]);
   const commit = pr && drafts[pr.key]?.commit;
   const stale = !!commit && commit !== pr.raw.headRefOid;
   /** Everything to answer here, each thing once: what Claude or a rule asked, and what Claude drafted. */

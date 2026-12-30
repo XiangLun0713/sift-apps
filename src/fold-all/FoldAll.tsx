@@ -10,12 +10,12 @@ type Props = {
   files: ChangedFile[];
   isShut(f: ChangedFile): boolean;
   onAll(paths: string[], shut: boolean): void;
-  scroll: Pick<Scroll, 'glideTo' | 'goBack'>;
+  scroll: Pick<Scroll, 'glideTo' | 'goBack' | 'isGliding'>;
 };
 /** Where you were as all files were folded: the line at the top, and the file it is in. */
-type Left = { place: Place | null; path: string | undefined };
+type Left = { place: Place | null; path: string | undefined; onItsWay: boolean };
 /** Folds every file that shows, or opens them all once each of them is folded. */
-export function FoldAll({ files, isShut, onAll, scroll: { glideTo, goBack } }: Props) {
+export function FoldAll({ files, isShut, onAll, scroll: { glideTo, goBack, isGliding } }: Props) {
   const left = useRef<Left>(null);
   // A picture has nothing to open, so it does not count.
   const texts = files.filter((f) => f.patch);
@@ -23,16 +23,24 @@ export function FoldAll({ files, isShut, onAll, scroll: { glideTo, goBack } }: P
   const shut = !texts.every(isShut);
   const flip = (pane: HTMLElement) => {
     const was = left.current;
-    const file = shut ? fileAt(pane) : (was && isWhereLeft(pane, was) && fileOf(pane, was.path)) || pickedIn(pane);
+    const file = shut
+      ? fileAt(pane)
+      : (was && (was.onItsWay || isGliding(pane) || isWhereLeft(pane, was)) && fileOf(pane, was.path)) ||
+        pickedIn(pane);
     // Only the line of that file, because at the end of one the next line is in the file after it.
     const place = shut ? placeIn(pane) : file && was?.path === heldOf(file)?.path ? (was?.place ?? null) : null;
-    left.current = shut ? { place, path: heldOf(file)?.path } : null;
+    const now: Left | null = shut ? { place, path: heldOf(file)?.path, onItsWay: !!file } : null;
+    left.current = now;
     onAll(
       files.map((f) => f.path),
       shut,
     );
     if (!shut && place) onceDrawn(() => goBack(place));
-    else if (file) onceDrawn(() => glideTo(pane, file, covered(pane) / pane.clientHeight));
+    else if (file)
+      onceDrawn(() => {
+        glideTo(pane, file, covered(pane) / pane.clientHeight);
+        if (now) now.onItsWay = false;
+      });
   };
   return (
     <button

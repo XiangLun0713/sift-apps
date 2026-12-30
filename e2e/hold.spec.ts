@@ -218,6 +218,26 @@ async function twoSmall(sift: Sift) {
   });
   await sift.pick('Tidy the docs');
 }
+test('the second A of a double press does not touch the verdict you picked on the next PR', async ({ sift }) => {
+  await twoSmall(sift);
+  const verdict = sift.dialog('Send your review').getByRole('radio', { name: 'Request changes' });
+  await sift.pick('Tidy more docs');
+  await sift.press('c');
+  await sift.type('Not like this');
+  await sift.press('Meta+Enter');
+  await sift.press('r');
+  await sift.press('Escape');
+  await sift.press('Escape');
+  await sift.pick('Tidy the docs');
+  await sift.allSeen();
+  await sift.press('a');
+  await expect(sift.brief.locator('h1')).toHaveText('Tidy more docs');
+  await sift.press('a');
+  await sift.wait();
+  await sift.press('Meta+Enter');
+  await expect(verdict).toBeChecked();
+});
+
 const twice: [string, (sift: Sift) => Promise<void>][] = [
   ['a double-click', (sift) => approve(sift).dblclick()],
   [

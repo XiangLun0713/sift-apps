@@ -253,7 +253,8 @@ export function useHold(
     },
     /** With a draft, A only picks the verdict, and the sheet asks for the rest. */
     approve: (what: string) => {
-      if (canSend) setVerdict('APPROVE');
+      // The end of a double press was meant for the PR before this one.
+      if (canSend && !second()) setVerdict('APPROVE');
       start(what);
     },
     /** ⌘⏎ is only for a draft. It asks, because a Mac does not tell when ⏎ comes up while ⌘ is down. */

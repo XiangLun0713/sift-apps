@@ -50,7 +50,9 @@ export function useDrafting(
   };
   const startDraft = () => {
     if (!pr?.files || !writes || drafting[pr.key]) return;
-    if (!ai) return say('Claude is off in Settings');
+    // Your own comments only move to the new code, which needs no Claude.
+    const moves = !!draft && stale && !toAsk(draft).length;
+    if (!ai && !moves) return say('Claude is off in Settings');
     const { key, raw, files: now } = pr;
     const commit = raw.headRefOid;
     if (draft && stale) {

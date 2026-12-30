@@ -58,6 +58,48 @@ test('a neighbour far above the change is found in the whole file', async ({ sif
   await expect(calm(sift).locator('.oddpair p').first()).toHaveText(/^5/);
 });
 
+test('told from the rule, it is not asked again when Claude asks the same a moment later', async ({ sift }) => {
+  await sift.start((w) => {
+    story(route)(w);
+    const why = "The one above asks for requireRole('support').";
+    w.questions.all = [{ path: ROUTES, line: 14, lines: 1, question: 'Who may export?', why, comment: 'Who may?' }];
+    w.questions.told = false;
+    w.slow.questions = 5_000;
+  });
+  await sift.pick('Change sign-in');
+  await expect(calm(sift).locator('h2')).toHaveText(ASKS);
+  await sift.press('y');
+  await sift.page.clock.runFor(20_000);
+  await expect.poll(async () => (await sift.calls('questions')).some((c) => c.how === 'once')).toBe(true);
+  await sift.page.clock.runFor(10_000);
+  await expect(sift.brief.locator('.review')).toContainText('1 to post');
+  await expect(sift.brief.locator('.review')).not.toContainText('to check');
+});
+
+test('after a push, with Claude off, what you told the author moves along and is not asked twice', async ({ sift }) => {
+  await sift.start((w) => {
+    story(route)(w);
+    w.settings.reading = 'off';
+    w.questions = { told: false, all: [] };
+  });
+  await sift.pick('Change sign-in');
+  await sift.press('y');
+  await sift.news((w) => {
+    const pr = w.queue.queue.asked.find((p) => p.title === 'Change sign-in')!;
+    const [routes, ...rest] = w.files[`acme/web#13@${pr.headRefOid}`]!;
+    pr.headRefOid = 'b'.repeat(40);
+    const patch = routes!
+      .patch!.replace('+10,7', '+10,8')
+      .replace("+router.get('/admin/orders/export'", "+// For support\n+router.get('/admin/orders/export'");
+    w.files[`acme/web#13@${pr.headRefOid}`] = [{ ...routes!, add: 5, patch }, ...rest];
+  });
+  await sift.actions.getByRole('button', { name: 'Check it again' }).click();
+  await expect(sift.toast).toContainText('Every comment still stands');
+  await expect(sift.brief.locator('.review')).toContainText('1 to post');
+  await expect(sift.brief.locator('.review')).not.toContainText('to check');
+  expect(await sift.calls('recheck')).toEqual([]);
+});
+
 test('it is asked with Claude off too, and nothing goes to Claude for it', async ({ sift }) => {
   await sift.start((w) => {
     story(route)(w);
