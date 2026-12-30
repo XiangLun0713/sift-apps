@@ -161,6 +161,9 @@ button.over:hover {
   padding: var(--space-2) var(--space-4) 0;
   font: var(--type-note-size) / 1.5 var(--sans);
 }
+.goes > .pin {
+  margin-inline: var(--space-4);
+}
 .undone {
   padding: var(--space-3) var(--space-4);
 }

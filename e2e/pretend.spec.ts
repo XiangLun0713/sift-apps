@@ -95,6 +95,7 @@ test('nothing real is taken back while the drawing is still on its way', async (
   });
   await sift.open();
   await sift.pick('Tidy the docs');
+  await sift.look();
   await sift.press('a');
   await expect(sift.toast).toContainText('Undo');
   await page.keyboard.down('?');

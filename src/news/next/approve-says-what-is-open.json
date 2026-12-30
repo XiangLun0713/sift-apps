@@ -1,0 +1,5 @@
+{
+  "kind": "better",
+  "what": "Approve says how many questions are still open. A press shows the first one, and you can approve anyway from there.",
+  "key": "approve"
+}

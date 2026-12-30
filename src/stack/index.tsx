@@ -1,3 +1,4 @@
+import { undoOf } from '../app/actions';
 import { feature } from '../feature';
 import { keyOf } from '../model';
 import { StackSection, WholeBrief } from './Layers';
@@ -59,6 +60,9 @@ export const stack = feature({
           go: () => own.goLayer(keyOf(own.layers[0]!.pr)),
           approve: (e) => own.by.alone.hold.approve(e.code),
           comment: own.by.comment,
+          keep: own.by.doubts.answers.keep,
+          drop: own.by.doubts.answers.drop,
+          ...(undoOf(own.by.alone) ? { undo: () => undoOf(own.by.alone)?.() } : {}),
           // It asks first, or sends what the open sheet shows. Another sheet has its own.
           confirm: () => {
             const { hold } = own.by.alone;

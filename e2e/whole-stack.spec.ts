@@ -40,7 +40,7 @@ const tell =
     w.answers.stack_layers = { base: 'main', layers: layers.map(({ pr }) => ({ pr, behind: 0 })), forks: false };
   };
 const read = async (sift: Sift) => {
-  await sift.page.locator('#rows .row', { hasText: 'Send the dates' }).first().click();
+  await sift.page.locator('#rows .row', { hasText: 'Stack of 3' }).click();
   await sift.press('Meta+k');
   await sift.type('whole stack');
   await sift.press('Enter');
@@ -409,4 +409,82 @@ test('without room for two columns the whole stack has one, and a comment still 
   await sift.type('Who hid them?');
   await expect(sift.diff.locator('.goes textarea')).toHaveValue('Who hid them?');
   await page.screenshot({ path: '/tmp/one.png' });
+});
+
+/** Two questions about the bottom PR: one on a line of its own, one on the line that the top PR writes again. */
+const asks = (w: World) => {
+  w.questions.all = [1, 2].map((line) => ({
+    ...{ path: 'src/dates.ts', line, lines: 1, question: `Is line ${line} right?`, why: 'It is new.' },
+    comment: `why line ${line}?`,
+  }));
+};
+
+test('Approve names the open questions of that PR, shows the first on its line, and can go on without them', async ({
+  sift,
+  page,
+}) => {
+  await sift.open((w) => {
+    tell()(w);
+    asks(w);
+  });
+  await read(sift);
+  const button = sift.actions.getByRole('button', { name: /^Approve #31/ });
+  await expect(button).toContainText('2 questions left');
+  // Claude is not asked about any PR here.
+  expect((await sift.calls('questions')).filter((c) => (c.pr as { number: number }).number === 31)).toMatchObject([
+    { how: 'never' },
+  ]);
+  await sift.look();
+  await sift.press('a');
+  await expect(sift.diff.locator('.pin.at')).toContainText('Is line 1 right?');
+  await expect(sift.diff.locator('.goes', { hasText: 'Is line 1 right?' })).toContainText('About #31');
+  await page.getByRole('button', { name: 'Approve anyway' }).click();
+  await expect(sift.dialog('Approve')).toContainText('2 questions are not answered yet');
+  expect(await sift.calls('review')).toEqual([]);
+  await sift.press('Meta+Enter');
+  await expect(sift.actions.getByRole('button', { name: /^Approve #32/ })).not.toContainText('question');
+  await sift.wait();
+  await expect.poll(() => sift.calls('review')).toMatchObject([{ pr: { number: 31 }, review: { event: 'APPROVE' } }]);
+});
+
+test('a question is answered where it stands, and the answer is in the review of its own PR', async ({ sift }) => {
+  await sift.open((w) => {
+    tell()(w);
+    asks(w);
+  });
+  await read(sift);
+  await expect(sift.actions).toContainText('2 questions left');
+  await sift.press('a');
+  await expect(sift.diff.locator('.pin.at')).toContainText('Is line 1 right?');
+  await sift.press('x');
+  await expect(sift.actions).toContainText('1 question left');
+  await sift.press('z');
+  await expect(sift.actions).toContainText('2 questions left');
+  await sift.press('x');
+  await expect(sift.diff.locator('.pin.at')).toContainText('Is line 2 right?');
+  await sift.press('y');
+  await expect(sift.diff.locator('.goes', { hasText: 'Goes to #31' })).toBeVisible();
+  await sift.press('Meta+Enter');
+  await sift.dialog('Send your review').getByRole('radio', { name: 'Comment' }).check();
+  await sift.press('Meta+Enter');
+  await sift.wait();
+  await expect.poll(() => sift.calls('review')).toHaveLength(1);
+  expect(await sift.calls('review')).toMatchObject([
+    { pr: { number: 31 }, review: { event: 'COMMENT', comments: [{ path: 'src/dates.ts', line: 2 }] } },
+  ]);
+});
+
+test('reading a whole stack never asks Claude about a PR in it', async ({ sift, page }) => {
+  await sift.open((w) => {
+    tell()(w);
+    w.questions.told = false;
+  });
+  await read(sift);
+  for (const n of [31, 32, 33]) {
+    await layer(sift, n).click();
+    await page.clock.runFor(3_000);
+  }
+  const asked = (await sift.calls('questions')).filter((c) => (c.pr as { number: number }).number > 30);
+  expect(new Set(asked.map((c) => (c.pr as { number: number }).number))).toEqual(new Set([31, 32, 33]));
+  expect(asked.filter((c) => c.how !== 'never')).toEqual([]);
 });

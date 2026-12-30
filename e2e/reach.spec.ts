@@ -9,6 +9,7 @@ const sign = (cell: Locator) => cell.evaluate((e) => getComputedStyle(e, '::afte
 test('a click on Approve for a riskier PR asks, and only the answer approves', async ({ sift }) => {
   await sift.open();
   await sift.pick('Change sign-in');
+  await sift.look();
   await approve(sift).click();
   const ask = sift.dialog('Approve');
   await expect(ask).toContainText('Approve this high-risk PR?');
@@ -23,6 +24,7 @@ test('a click on Approve for a riskier PR asks, and only the answer approves', a
 test('a double-click on Approve for a riskier PR leaves the question open', async ({ sift }) => {
   await sift.open();
   await sift.pick('Change sign-in');
+  await sift.look();
   await approve(sift).dblclick();
   await expect(sift.dialog('Approve')).toBeVisible();
   await sift.wait();
@@ -32,6 +34,7 @@ test('a double-click on Approve for a riskier PR leaves the question open', asyn
 test('letting go of the mouse beside the button neither asks nor approves', async ({ sift, page }) => {
   await sift.open();
   await sift.pick('Change sign-in');
+  await sift.look();
   await approve(sift).hover();
   await page.mouse.down();
   await page.mouse.move(400, 300);
@@ -45,6 +48,7 @@ test('letting go of the mouse beside the button neither asks nor approves', asyn
 test('a sheet takes the cursor, keeps Tab in it and gives the cursor back', async ({ sift, page }) => {
   await sift.open();
   await sift.pick('Change sign-in');
+  await sift.look();
   await approve(sift).focus();
   await sift.press('Enter');
   const ask = sift.dialog('Approve');
@@ -94,6 +98,7 @@ test('with a minute to undo, nothing is sent before it is over', async ({ sift, 
   await sift.brief.getByRole('button', { name: '1 minute' }).click();
   await sift.press('Escape');
   await sift.pick('Tidy the docs');
+  await sift.look();
   await sift.press('a');
   await page.clock.runFor(58_000);
   await expect(sift.toast).toContainText('Undo');
@@ -109,6 +114,7 @@ test('added, removed, the risk and who says it are there without colour or font'
   });
   await expect(sift.page.locator('#rows').getByRole('button', { name: /high risk.*Change sign-in/ })).toBeVisible();
   await sift.pick('Change sign-in');
+  await sift.look();
   await expect(sift.diff.locator('.l2 i.a').first()).toBeVisible();
   expect(await sign(sift.diff.locator('.l2 i.a').first())).toContain('+');
   expect(await sign(sift.diff.locator('.l2 i.d').first())).toContain('−');

@@ -8,6 +8,8 @@ import { STYLE_IDS, STYLES } from '../../src/pet/design';
 import { STARTERS } from '../../src/pet/look';
 import { PetArt } from '../../src/pet/PetArt';
 import { PopFact } from '../../src/PopFact';
+import type { Doubt } from '../../src/questions/doubts';
+import { AskContext, QuestionPin } from '../../src/questions/QuestionPin';
 import { CodeRow } from '../../src/reading-aids/CodeRow';
 import { checks, LONG } from '../made-up';
 import type { Part, State } from '../story';
@@ -34,6 +36,19 @@ const code =
       />
     </div>
   );
+const asked = (over: Partial<Doubt> = {}) => {
+  const doubt: Doubt = {
+    ...{ id: 'ask0', path: 'src/refund.ts', line: 12, lines: 1, answer: null },
+    ...{ question: 'Is the fee taken off twice?', why: 'It is taken off in the caller too.', ...over },
+  };
+  return () => (
+    <AskContext
+      value={{ all: [doubt], author: 'kim', can: true, answers: { tell: nothing, letGo: nothing, own: () => false } }}
+    >
+      <QuestionPin stop={doubt} />
+    </AskContext>
+  );
+};
 const [was, is] = [at('-', '  return order.paid;'), at('+', '  return order.paid - order.fee;')];
 const open = (stage: HTMLElement) => stage.querySelector<HTMLElement>('dd button')!.click();
 const Risk = ({ says = 'Medium', why = ['It changes who gets a refund.'] }) => (
@@ -270,6 +285,20 @@ export const MARKS: Part[] = [
       { id: 'removed', name: 'Removed', show: code(was, null) },
       { id: 'quiet', name: 'Quiet', show: code(was, is, 'l2 quiet') },
       { id: 'long', name: 'Very long text', show: code(null, at('+', LONG)) },
+    ],
+  },
+  {
+    id: 'question',
+    name: 'Question on a line',
+    group: 'Marks',
+    use: 'Above the line that it is about. You answer it there.',
+    not: 'For what Sift already knows. That needs no answer.',
+    stories: [
+      { id: 'open', name: 'Open', show: asked() },
+      { id: 'told', name: 'In your review', show: asked({ answer: 'told' }) },
+      { id: 'gone', name: 'Let go', show: asked({ answer: 'gone' }) },
+      { id: 'unsure', name: 'The author is not sure', show: asked({ why: '', unsure: 'the caller may do it' }) },
+      { id: 'long', name: 'Very long text', show: asked({ question: LONG }) },
     ],
   },
 ];

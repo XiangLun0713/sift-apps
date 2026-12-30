@@ -107,7 +107,7 @@ test('with Claude off nothing is sent to it, and reviewing still works', async (
     w.queue.checks = {};
   });
   await sift.pick('Change sign-in');
-  await sift.page.clock.runFor(2_000);
+  await sift.look();
   await expect(sift.actions).not.toContainText('Claude');
   await expect(sift.brief).not.toContainText('Claude');
   await sift.press('d');

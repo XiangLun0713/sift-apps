@@ -82,7 +82,8 @@ export const toReview = (d: Draft, commit: string, style: TagStyle) => ({
     .map((n) => ({ path: n.path!, body: posted(n, style) })),
 });
 
-type Change = { label: string; send(): Promise<unknown>; back(): void };
+/** `again` is there when it can be tried once more as it was. */
+type Change = { label: string; send(): Promise<unknown>; back(): void; again?(): void };
 type Waiting = Change & { at: number; ms: number; timer: ReturnType<typeof setTimeout> };
 /** A change waits this long at most for the one before it, so that a slow one can't hold up the rest. */
 const TURN_MS = 10_000;
@@ -91,7 +92,7 @@ const TURN_MS = 10_000;
  * Holds each change for its own time to undo, five seconds or the longer one you chose, before GitHub hears of it, also when more follow. They leave in the order
  * you made them. Undo takes back the newest that still waits.
  */
-export function useOutbox(fail: (what: string) => void) {
+export function useOutbox(fail: (what: string, again?: () => void) => void) {
   const waiting = useRef<Waiting[]>([]);
   const sent = useRef<Promise<unknown>>(Promise.resolve());
   const [all, setAll] = useState<Waiting[]>([]);
@@ -110,7 +111,7 @@ export function useOutbox(fail: (what: string) => void) {
           .then(change.send)
           .catch((e) => {
             change.back();
-            fail(`${change.label} failed. ${e}`);
+            fail(`${change.label} failed. ${e}`, change.again);
           })
           .finally(() => setLeaving((n) => n - 1));
       };

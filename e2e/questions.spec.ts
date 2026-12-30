@@ -55,6 +55,7 @@ test('answering every question approves nothing', async ({ sift }) => {
   await sift.open(two);
   await sift.pick('Change sign-in');
   await expect(rows(sift)).toHaveCount(2);
+  await sift.look();
   for (const key of ['q', 'x', 'x']) await sift.press(key);
   await expect(sift.toast).toContainText('Approving is still up to you');
   await expect(sift.brief).toContainText('2 of 2 answered');
@@ -97,20 +98,25 @@ test('open questions hold back A from the first moment', async ({ sift, page }) 
   expect(await sift.calls('review')).toEqual([]);
 });
 
-test('a draft that approves is not posted past an open question', async ({ sift, page }) => {
+test('the sheet of a draft that approves says what is open, and shows it', async ({ sift, page }) => {
   await sift.open(two);
   await sift.pick('Change sign-in');
+  await sift.look();
   await sift.press('c');
   await sift.type('fine by me');
   await sift.press('Meta+Enter');
   await sift.press('a');
-  await sift
-    .dialog('Send your review')
-    .getByRole('button', { name: /^Approve/ })
-    .click();
+  const sheet = sift.dialog('Send your review');
+  await expect(sheet).toContainText('2 questions are not answered yet.');
+  await sheet.getByRole('button', { name: 'Show me' }).click();
+  await expect(sheet).toHaveCount(0);
   await expect(pin(page)).toBeVisible();
   await sift.wait();
   expect(await sift.calls('review')).toEqual([]);
+  await sift.press('Meta+Enter');
+  await sheet.getByRole('button', { name: /^Approve/ }).click();
+  await sift.wait();
+  await expect.poll(() => sift.calls('review')).toHaveLength(1);
 });
 
 test('Claude is asked once you stay on a riskier PR, and for a small one only when you say so', async ({

@@ -1,6 +1,7 @@
 import type { Page } from '@playwright/test';
 import { finder, open as openFar, scrollTo } from './far';
 import { faults } from './faults';
+import { laid, TITLE } from './laid';
 import { expect, test } from './sift';
 import { small } from './targets';
 
@@ -61,7 +62,7 @@ for (const density of ['comfortable', 'compact'])
       const look = async (at: string) => {
         await page.clock.runFor(500);
         const all = [...(await faults(page)), ...(await around(page))];
-        if (density === 'compact') all.push(...(await small(page)).map((x) => `too small to press: ${x}`));
+        all.push(...(await small(page)).map((x) => `too small to press: ${x}`));
         if (all.length) found[at] = all;
       };
       const narrow = await strip(page).isVisible();
@@ -99,6 +100,25 @@ for (const density of ['comfortable', 'compact'])
       await sift.press('Escape');
       expect(found).toEqual({});
     });
+
+for (const [width, text] of [
+  [1100, 13],
+  [900, 13],
+  [1100, 18],
+] as const)
+  test(`the arrows above the code stay in the window, ${width} wide at text size ${text}`, async ({ sift, page }) => {
+    await size(page, width);
+    await set(page, { text });
+    await sift.open(laid);
+    await list(page).locator('.row', { hasText: TITLE }).click();
+    const bar = sift.diff.locator('.dh');
+    await expect(bar.getByRole('button', { name: /quiet lines/ })).toBeVisible();
+    const end = (await sift.diff.boundingBox())!;
+    for (const name of ['Previous', 'Next']) {
+      const arrow = (await bar.getByTitle(name).boundingBox())!;
+      expect(arrow.x + arrow.width).toBeLessThanOrEqual(end.x + end.width);
+    }
+  });
 
 test('a narrow window and back loses no letter, no cursor and nothing of the layout', async ({ sift, page }) => {
   await sift.open();

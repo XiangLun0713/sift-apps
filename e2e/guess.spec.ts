@@ -27,6 +27,7 @@ test('the guess stays sealed until your review is sent, also while you can still
   await sift.open();
   await sift.pick('Tidy the docs');
   await expect(seal(sift)).toHaveText('Sift has sealed its guess.');
+  await sift.look();
   await sift.press('a');
   await sift.pick('Tidy the docs');
   await expect(seal(sift)).toHaveText('Sift has sealed its guess.');
@@ -41,6 +42,7 @@ test('the guess stays sealed until your review is sent, also while you can still
 test('an approval you take back opens nothing', async ({ sift }) => {
   await sift.open();
   await sift.pick('Tidy the docs');
+  await sift.look();
   await sift.press('a');
   await sift.press('z');
   await sift.wait();

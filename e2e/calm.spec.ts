@@ -113,6 +113,39 @@ test('A on an open question goes there first, and approves only at the end', asy
   expect(await sift.calls('post_review')).toEqual([]);
 });
 
+test('with questions open Approve says so, and approving anyway asks once more', async ({ sift }) => {
+  await sift.start(two);
+  await sift.pick('Change sign-in');
+  await expect(approve(sift)).toHaveText('Approve A 2 questions left');
+  const anyway = sift.toast.getByRole('button', { name: 'Approve anyway' });
+  await approve(sift).click();
+  await expect(sift.toast).toContainText('2 questions left. To approve without them, use ⌘K.');
+  await expect(now(sift).getByRole('button', { name: /^Let it go/ })).toBeVisible();
+  // The offer is about this PR only.
+  await sift.pick('Tidy the docs');
+  await expect(anyway).toHaveCount(0);
+  await sift.pick('Change sign-in');
+  await approve(sift).click();
+  await anyway.click();
+  await expect(sift.dialog('Approve')).toContainText('2 questions are not answered yet');
+  await sift.wait();
+  expect(await sift.calls('review')).toEqual([]);
+  await sift.press('Meta+Enter');
+  await sift.wait();
+  await expect.poll(() => sift.calls('review')).toHaveLength(1);
+});
+
+test('a comment takes away the offer to approve anyway, because its own sheet asks', async ({ sift }) => {
+  await sift.start(two);
+  await sift.pick('Change sign-in');
+  await approve(sift).click();
+  const anyway = sift.toast.getByRole('button', { name: 'Approve anyway' });
+  await expect(anyway).toBeVisible();
+  await sift.brief.getByRole('button', { name: /^Tell/ }).click();
+  await expect(sift.actions).toContainText('Finish review');
+  await expect(anyway).toHaveCount(0);
+});
+
 test('the end counts the lines that were on your screen, and Space goes to the next one that was not', async ({
   sift,
 }) => {
@@ -178,7 +211,7 @@ test('Space goes on until every line of files longer than the screen has been se
   await expect(title(sift)).toHaveText(/ of 180 changed lines seen$/);
   for (let i = 0; i < 12; i++) {
     await sift.press('Space');
-    await page.clock.runFor(1500);
+    await page.clock.runFor(3_000);
   }
   await expect(title(sift)).toHaveText('Every changed line has been on your screen');
   await expect(approve(sift)).toHaveClass(/main/);

@@ -4,6 +4,8 @@ import { Chevron, num } from '../bits';
 import { Code } from '../diff/Code';
 import { type ChangedFile, keyOf } from '../model';
 import type { Line } from '../patch';
+import type { Doubt } from '../questions/doubts';
+import { QuestionPin } from '../questions/QuestionPin';
 import { CodeRow } from '../reading-aids/CodeRow';
 import { kindOf } from '../risk';
 import { NoteCard } from '../talk';
@@ -26,13 +28,28 @@ type Shared = {
   onGo: StackState['goLine'];
   onPut(at: Target): void;
 };
-type FileProps = Shared & { laid: LaidFile; notes: Record<string, Placed[]> | undefined };
+type FileProps = Shared & {
+  laid: LaidFile;
+  notes: Record<string, Placed[]> | undefined;
+  /** The questions about the PR you decide about now. */
+  doubts: Record<string, Doubt[]> | undefined;
+  /** The number of that PR. */
+  now: number;
+};
 
 /** Your comment, with the PR that it goes to. */
 export const Goes = ({ note, layers }: { note: Placed; layers: StackLayer[] }) => (
   <div className="goes">
     <span className="mid">Goes to #{layers[note.layer]!.pr.number}</span>
     <NoteCard id={note.id} />
+  </div>
+);
+
+/** A question, with the PR that it is about. */
+export const About = ({ doubt, n }: { doubt: Doubt; n: number }) => (
+  <div className="goes">
+    <span className="mid">About #{n}</span>
+    <QuestionPin stop={doubt} />
   </div>
 );
 
@@ -86,7 +103,7 @@ const isKnown = (row: Both, before: Read[]) => {
 };
 
 /** One file of the whole, each run of lines with the PR that wrote it. */
-export const WholeFile = memo(function WholeFile({ laid, notes, ...shared }: FileProps) {
+export const WholeFile = memo(function WholeFile({ laid, notes, doubts, now, ...shared }: FileProps) {
   const { layers, shut, onShut, onGo, before } = shared;
   const { file: f, id } = laid;
   const closed = shut[id] ?? kindOf(f.path) === 'generated';
@@ -138,6 +155,9 @@ export const WholeFile = memo(function WholeFile({ laid, notes, ...shared }: Fil
                         <b>#{pr.number}</b> {pr.title}
                       </button>
                     )}
+                    {doubts?.[row.id]?.map((d) => (
+                      <About key={d.id} doubt={d} n={now} />
+                    ))}
                     {'gap' in row ? (
                       <div className="hr">{row.gap}</div>
                     ) : 'over' in row ? (

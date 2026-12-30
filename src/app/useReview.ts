@@ -121,7 +121,7 @@ export function useReview(
       back: () => restore(key, draft),
     });
   };
-  const send = ({ key, raw }: Pr, d: Draft, what: string, answered: Mark[]) => {
+  const send = ({ key, raw }: Pr, d: Draft, what: string, answered: Mark[], again?: () => void) => {
     const id = fileKey(raw);
     setProblem('');
     setDone((o) => ({ ...o, [id]: what }));
@@ -146,16 +146,25 @@ export function useReview(
         setFocus((f) => (f && f !== 'asking' && f.set.includes(key) ? { ...f, at: f.set.indexOf(key) } : f));
         select(key);
       },
+      again,
     });
   };
-  const post = (d: Draft, what: string) => {
+  const post = (d: Draft, what: string, again?: () => void) => {
     if (!pr || !writes) return;
-    send(pr, d, what, answers);
+    send(pr, d, what, answers, again);
     advance(pr.key);
   };
-  /** `notes` are the words that go along, which stood beside the button. */
-  const approve = (notes: Note[] = []) => {
-    if (writes && !draft) post({ verdict: 'APPROVE', notes }, 'Approved');
+  /**
+   * `again` asks once more after it failed. It says false when you are somewhere else by then. `notes` are the words that
+   * go along, which stood beside the button.
+   */
+  const approve = (again: () => boolean, notes: Note[] = []) => {
+    if (!pr || !writes || draft) return;
+    post({ verdict: 'APPROVE', notes }, 'Approved', () => {
+      if (again()) return;
+      select(pr.key);
+      say('Look at it once more, and then approve.');
+    });
   };
   const postDraft = () => {
     if (stale) return oldCode();

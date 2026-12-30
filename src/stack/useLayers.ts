@@ -10,17 +10,18 @@ import { useOneColumn } from '../diff/oneColumn';
 import { sheetOf } from '../feature';
 import { fileKey, keyOf, type Pr, type RawPr } from '../model';
 import { seenIn, seenVersion, subscribe } from '../questions/seen';
-import { look } from '../questions/useSeen';
+import { type Line, look, stayedNow, useStay } from '../questions/useSeen';
 import { markedLines } from '../several/pick';
 import { useHold } from '../shell/useHold';
 import { reviewedAt, toSince } from '../since';
 import type { Side } from '../talk';
 import { isBehind, type Light, type Read, readBefore, toLights, youSaid } from './fresh';
 import { rowKey, type Stop, type Target, toLaid } from './rows';
+import { lookAt } from './seenRows';
 import { tieNote, tiesOf, tieWords } from './ties';
+import { useAsked, useDoubts } from './useDoubts';
 import { useNotes } from './useNotes';
 import type { useRebase } from './useRebase';
-import { lookAt, useSeenRows } from './useSeenRows';
 import type { StackState } from './useStack';
 import { WHOLE } from './useStack';
 
@@ -96,12 +97,15 @@ export function useLayers(sift: Sift, own: StackState) {
   /** Goes to a row, and opens what it is in. */
   const covers = !!change && stackCovers(sift.critical.first, layers, own.filesOf);
   const isAll = !covers || stackLevel(sift.critical.first, layers) === 'all';
-  const goRow = (id: string, to = id) => {
+  const goRow = (id: string | undefined, to = id, stop = id) => {
     // With the critical code first, the rows of the whole are not on the page.
     if (!isAll) sift.critical.first.choose(raws, 'all');
-    open(fileOf(id));
-    open(id);
-    pane.setStop(id);
+    if (id) {
+      open(fileOf(id));
+      open(id);
+    }
+    if (!to || !stop) return;
+    pane.setStop(stop);
     requestAnimationFrame(() => requestAnimationFrame(() => scroll.goTo(to)));
   };
   const goLine = (layer: number, path: string, side: Side, line: number) => {
@@ -109,7 +113,10 @@ export function useLayers(sift: Sift, own: StackState) {
     if (at) goRow(at.row, at.at);
     return !!at;
   };
-  const at = lights.findIndex((l) => l.id === pane.stop);
+  /** The last place you went to, from where you go on after a question or a comment. */
+  const place = useRef('');
+  if (lights.some((l) => l.id === pane.stop)) place.current = pane.stop;
+  const at = lights.findIndex((l) => l.id === place.current);
   const hop = (by: 1 | -1) => {
     if (!lights.length)
       return say(
@@ -177,6 +184,7 @@ export function useLayers(sift: Sift, own: StackState) {
     draft?.verdict === 'APPROVE' && tied.length ? { ...draft, notes: [...draft.notes, tieNote(tied)] } : draft;
   const newest = useRef({ selected: sift.rows.selected, select: moves.select });
   newest.current = { selected: sift.rows.selected, select: moves.select };
+  const asked = useAsked(sift, pr);
   const review = useReview(
     sift.config,
     { mine: queue.mine, doneNow: pr && sent[now] ? { [pr.key]: said[now]! } : {}, setDone: queue.setDone },
@@ -184,7 +192,7 @@ export function useLayers(sift: Sift, own: StackState) {
     { turn: NOTHING },
     { ...sift.drafts, drafts: pr && full ? { [pr.key]: full } : {} },
     { setStop: NOTHING },
-    { marks: [] },
+    asked,
     { reveal: NOTHING, unfold: NOTHING },
     // Nothing goes out on code that you know to be old. What you answered before needs no second answer, unless you wrote
     // something more. It is refused in here, because every way to approve comes by here.
@@ -204,21 +212,19 @@ export function useLayers(sift: Sift, own: StackState) {
   );
   const since = pr ? changes[now]! : null;
   const seen = { since: null, changes: since, steps: [], viewed: reading.viewed };
-  const lookNow = () => {
-    const d = scroll.diff.current;
-    if (!d || !laid) return;
-    if (d.querySelector('[data-row][id^=w],[data-row][id^=u]')) lookAt(d, laid, raws);
+  const inView = (d: HTMLElement): Line[] => {
+    if (!laid) return [];
+    if (d.querySelector('[data-row][id^=w],[data-row][id^=u]')) return lookAt(d, laid, raws);
     // With the critical code first, each PR has its own files.
-    else
-      look(d, (i) => {
-        const [p, f] = [prs[Math.floor(i / 1000)], i % 1000];
-        return p?.files?.[f] ? { pr: p.raw, path: p.files[f].path } : undefined;
-      });
+    return look(d, (i) => {
+      const [p, f] = [prs[Math.floor(i / 1000)], i % 1000];
+      return p?.files?.[f] ? { of: fileKey(p.raw), path: p.files[f].path } : undefined;
+    });
   };
-  useSeenRows(scroll.diff, reads && !!laid, lookNow);
+  useStay(scroll.diff, reads && laid, inView);
   const readNow = (first = true) => {
     if (!pr) return null;
-    if (first) lookNow();
+    if (first) stayedNow(scroll.diff.current, inView);
     return readOf(pr, partsOf(pr, seen), reading.viewed);
   };
   const nextUnread = () => {
@@ -264,16 +270,18 @@ export function useLayers(sift: Sift, own: StackState) {
       return notes.add(f.pieces[0]!.id, picked.to, picked.side, { from: picked.from });
     // You mean those words, and nothing else may take the comment.
     if (isMarked()) return say('Press the number of a line to comment on it');
+    if (answers.own()) return;
     if (!pr) return;
     if (!isAll) sift.critical.first.choose(raws, 'all');
     if (sift.layout.hidesCode) sift.layout.turn('code');
     notes.put({ layer: now, path: null });
   };
-  const answers = { ...sift.answers, left: [], next: NOTHING };
+  const doubts = useDoubts(sift, asked, review, now, laid, (id, row) => goRow(row, id, id));
+  const { answers } = doubts;
   const hold = useHold(
     { ...sift.rows, pr },
     sift.layout,
-    { ...review, approve: () => review.approve(tied.length ? [tieNote(tied)] : []) },
+    { ...review, approve: (again) => review.approve(again, tied.length ? [tieNote(tied)] : []) },
     answers,
     { ...reading, readNow, nextUnread, jump: goFile, only: false, toDecide: () => false },
     stopped,
@@ -291,8 +299,8 @@ export function useLayers(sift: Sift, own: StackState) {
     review: { ...review, goNote: () => pr && own.goLayer(pr.key) },
     hold,
     sheet: { ...sheet, ...mapped },
-    reading: { ...reading, since: null, changes: since, steps: [] },
-    questions: { ...sift.questions, all: [] },
+    reading: { ...reading, since: null, changes: since, steps: [], goPlace: doubts.goPlace },
+    questions: asked,
     answers,
     drafting: { ...sift.drafting, now: undefined },
   };
@@ -312,6 +320,7 @@ export function useLayers(sift: Sift, own: StackState) {
     shut,
     setShut,
     notes,
+    doubts,
     ties,
     numbers,
     isApart: (low: number) => !!apart[tieKey(low)],

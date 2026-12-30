@@ -97,6 +97,7 @@ test('a theme that moves stands still too, and says why', async ({ sift, page })
   await expect(when.getByRole('button', { name: 'Always' })).toBeDisabled();
   await sift.press('Escape');
   await sift.pick('Tidy the docs');
+  await sift.look();
   await sift.press('a');
   await expect(sift.toast).toContainText('Undo');
   await expect(page.locator('.ghost')).toHaveCount(0);

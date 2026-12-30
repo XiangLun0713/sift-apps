@@ -347,12 +347,12 @@ test('a line that was not drawn was not seen', async ({ sift, page }) => {
     const words = await sift.brief.getByText('have been on your screen.').innerText();
     return Number(words.split(' of ')[0]!.replace(',', ''));
   };
-  await page.clock.runFor(2_000);
+  await sift.look();
   const first = await seen();
   expect(first).toBeGreaterThan(5);
   expect(first).toBeLessThan(100);
   await scrollTo(page, 10_000_000);
-  await page.clock.runFor(2_000);
+  await page.clock.runFor(3_000);
   const both = await seen();
   expect(both).toBeGreaterThan(first);
   expect(both).toBeLessThan(200);

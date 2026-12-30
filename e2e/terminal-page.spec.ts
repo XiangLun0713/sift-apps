@@ -423,3 +423,26 @@ test('a program that still runs is not called ended when you leave the question 
   await expect(page.getByRole('button', { name: 'Start again' })).toBeHidden();
   expect(await sift.calls('terminal_start')).toHaveLength(1);
 });
+
+test('a line does not start a shell in the folder of the PR you went to while the old one ended', async ({
+  sift,
+  page,
+}) => {
+  await started(sift, page);
+  await page.keyboard.type('x');
+  await line(page);
+  await page.evaluate(() => {
+    window.__fake.world.slow.terminal_end = 1_000;
+  });
+  await sift.press('Meta+Enter');
+  await expect.poll(() => sift.calls('terminal_end')).toHaveLength(1);
+  await page.evaluate(() => {
+    const { terminal } = window.__fake.world;
+    terminal.here = { ...terminal.here!, n: 7, number: 77 };
+    dispatchEvent(new Event('made-up terminal'));
+  });
+  await page.clock.runFor(3_000);
+  await expect(text(page)).toContainText('The shell has ended');
+  expect(await sift.calls('terminal_start')).toHaveLength(1);
+  expect(await typed(sift)).toBe('x');
+});

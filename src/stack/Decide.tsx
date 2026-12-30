@@ -32,11 +32,7 @@ export function Decide({ own }: { own: Own }) {
               : `#${pr.n}: ${said[now]}.`}
         </span>
       )}
-      {pr && writes && !draft && (
-        <HoldButton sift={alone}>
-          Approve #{pr.n} <Key id="approve" />
-        </HoldButton>
-      )}
+      {pr && writes && !draft && <HoldButton sift={alone} what={`#${pr.n}`} />}
       {pr && writes && draft && stale && (
         <>
           <span className="mid">The author pushed to #{pr.n} after your draft.</span>

@@ -5,11 +5,12 @@ import { Levels } from '../critical/Levels';
 import { type Level, LEVELS } from '../critical/plan';
 import { stackCounts, StackCritical, stackLevel } from '../critical/StackCritical';
 import { Key } from '../Key';
+import { AskContext } from '../questions/QuestionPin';
 import { TalkContext } from '../talk';
 import type { LaidFile } from './rows';
 import { Tower } from './Tower';
 import type { Own } from './useLayers';
-import { Goes, WholeFile } from './WholeFile';
+import { About, Goes, WholeFile } from './WholeFile';
 
 /** Opens this much in every PR of the stack. With everything, they read as one change. */
 function chooseWhole({ first }: Sift['critical'], { onArrive }: Sift['pane'], { layers }: Own, to: Level) {
@@ -52,6 +53,8 @@ export function WholeDiff({ sift, own }: { sift: Sift; own: Own }) {
       </p>
     );
   const { files, undone } = by.laid;
+  const { alone, doubts } = by;
+  const asking = { all: alone.questions.all, author: alone.rows.pr?.author ?? '', can: true, answers: doubts.answers };
   const { first, rules } = critical;
   const { covers, isAll } = by;
   const level = covers ? stackLevel(first, layers) : 'all';
@@ -60,6 +63,8 @@ export function WholeDiff({ sift, own }: { sift: Sift; own: Own }) {
       key={f.id}
       laid={f}
       notes={notes.under[f.id]}
+      doubts={by.doubts.under[f.id]}
+      now={by.prs[by.now]?.n ?? 0}
       layers={layers}
       files={by.files}
       before={by.before}
@@ -96,14 +101,19 @@ export function WholeDiff({ sift, own }: { sift: Sift; own: Own }) {
             />
           )}
           {isAll ? (
-            <TalkContext value={mine}>
-              {notes.above.map((n) => (
-                <Goes key={n.id} note={n} layers={layers} />
-              ))}
-              {files.map(draw)}
-              {undone.length > 0 && <h2 className="undone">Changed and put back</h2>}
-              {undone.map(draw)}
-            </TalkContext>
+            <AskContext value={asking}>
+              <TalkContext value={mine}>
+                {by.doubts.above.map((d) => (
+                  <About key={d.id} doubt={d} n={by.prs[by.now]!.n} />
+                ))}
+                {notes.above.map((n) => (
+                  <Goes key={n.id} note={n} layers={layers} />
+                ))}
+                {files.map(draw)}
+                {undone.length > 0 && <h2 className="undone">Changed and put back</h2>}
+                {undone.map(draw)}
+              </TalkContext>
+            </AskContext>
           ) : (
             <StackCritical layers={layers} files={own.filesOf} first={first} rules={rules} onGo={own.goLayer} />
           )}
