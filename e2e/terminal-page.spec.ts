@@ -237,6 +237,14 @@ test('while you type, another PR does not take the shell away, and its own comes
   await expect(page.locator('#where')).toHaveText('~/code/api on trunk');
 });
 
+test('a mark that turns the name of a folder around is written out', async ({ sift, page }) => {
+  await sift.openTerminal((w) => {
+    w.terminal.here!.yours = { folder: '~/code/\u202Eipa', branch: 'main' };
+  });
+  await expect(page.locator('body')).toContainText('~/code/[U+202E]ipa on main');
+  await expect(page.locator('body')).not.toContainText('\u202E');
+});
+
 test('who wrote the code goes by the folder the shell stands in, not by the PR', async ({ sift, page }) => {
   await sift.openTerminal((w) => {
     w.terminal.here!.own = { folder: '~/code/web-login', branch: 'login' };

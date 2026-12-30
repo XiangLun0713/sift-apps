@@ -117,3 +117,17 @@ fn a_file_that_never_ends_does_not_hold_sift_up() {
     let said = within(Duration::from_millis(300), &trap.dir(), &["config", "a.b"]);
     assert!(said.unwrap_err().starts_with("Git took too long"));
 }
+
+#[test]
+fn a_child_that_says_nothing_is_stopped() {
+    let mut child = Command::new("/bin/sleep")
+        .arg("60")
+        .stdout(Stdio::piped())
+        .spawn()
+        .unwrap();
+    let said = take(Duration::from_millis(100), &mut child, |mut from| {
+        from.read_to_end(&mut Vec::new()).is_ok()
+    });
+    assert_eq!(said, None);
+    assert!(child.try_wait().unwrap().is_some());
+}

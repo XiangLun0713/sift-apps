@@ -86,11 +86,11 @@ fn origin(settings: &str) -> Option<&str> {
 }
 
 /// The same from git itself, which also knows what the settings include. An empty address takes back those before it.
-fn asked(dir: &Path) -> Option<String> {
-    let all = git(dir, &["config", "--get-all", "remote.origin.url"]).ok()?;
+fn asked(dir: &Path) -> Result<Option<String>, String> {
+    let all = git(dir, &["config", "--get-all", "remote.origin.url"])?;
     let lines: Vec<&str> = all.lines().collect();
-    let last = lines.rsplit(|l| l.is_empty()).next()?;
-    last.first().map(|l| l.to_string())
+    let last = lines.rsplit(|l| l.is_empty()).next();
+    Ok(last.and_then(|l| l.first()).map(|l| l.to_string()))
 }
 
 fn same(a: &Path, b: &Path) -> bool {
@@ -100,20 +100,21 @@ fn same(a: &Path, b: &Path) -> bool {
 
 fn copy_at(dir: &Path) -> Option<Copy> {
     let at = dir.join(".git");
-    let mut known = String::new();
+    let mut known = Vec::new();
     let file = at.join("config");
     if let Ok(about) = fs::metadata(&file) {
         if !about.is_file() || about.len() > LARGEST {
             return None;
         }
         let file = fs::File::open(&file).ok()?;
-        // Not in letters is not from git, which asks for no more.
-        file.take(LARGEST).read_to_string(&mut known).ok()?;
+        file.take(LARGEST).read_to_end(&mut known).ok()?;
     }
+    // Names in it can be in old letters, which git keeps as they are.
+    let known = String::from_utf8_lossy(&known);
     let url = match origin(&known) {
         Some(url) => url.to_string(),
         // In a worktree this is a file. An address can also stand in a file that the settings include.
-        None if at.exists() => asked(dir)?,
+        None if at.exists() => asked(dir).ok()??,
         None => return None,
     };
     let (owner, name) = slug(&url)?;
@@ -276,7 +277,7 @@ impl Places {
             1 => {
                 let Copy { dir, owner, name } = all.remove(0);
                 // Work starts there, so git has to say the same as what Sift read.
-                let said = asked(&dir).and_then(|url| slug(&url));
+                let said = asked(&dir)?.and_then(|url| slug(&url));
                 if said.is_none_or(|(o, n)| key(&o, &n) != key(&owner, &name)) {
                     let dir = dir.display();
                     return Err(format!("Git and Sift read another address in {dir}"));

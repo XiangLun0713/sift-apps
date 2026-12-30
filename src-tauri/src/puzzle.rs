@@ -9,7 +9,7 @@ use crate::{
 };
 use serde::Serialize;
 use std::{
-    io::Write,
+    io::{Read, Write},
     path::Path,
     process::Stdio,
     time::{SystemTime, UNIX_EPOCH},
@@ -110,9 +110,7 @@ fn find(all: &[Copy], has: impl Fn(&str, &str) -> bool, now: u64) -> Found {
 }
 
 fn say(dir: &Path, args: &[&str]) -> Option<String> {
-    let out = git::command(dir).args(args).output().ok()?;
-    let said = String::from_utf8_lossy(&out.stdout).into_owned();
-    out.status.success().then_some(said)
+    git::say(dir, args).ok()
 }
 
 /// What the commits changed, each after a line with its number. A copy that misses some gives those before it.
@@ -143,10 +141,14 @@ fn changes(dir: &Path, commits: &[&str]) -> String {
     let to = child.stdin.take();
     // From a thread of its own, because git answers before it has heard all of a long list.
     let told = std::thread::spawn(move || to.map(|mut to| to.write_all(list.as_bytes())));
-    let out = child.wait_with_output();
+    let said = git::take(git::LONG, &mut child, |mut from| {
+        let mut said = Vec::new();
+        let _ = from.read_to_end(&mut said);
+        said
+    });
+    let _ = child.wait();
     let _ = told.join();
-    out.map(|o| String::from_utf8_lossy(&o.stdout).into_owned())
-        .unwrap_or_default()
+    String::from_utf8_lossy(&said.unwrap_or_default()).into_owned()
 }
 
 /// How many fixes there were to look at, and the puzzles they gave.

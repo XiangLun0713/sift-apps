@@ -5,7 +5,8 @@ import type { Config } from '../config';
 import { SettingPage, type Tools } from '../pages/SettingPage';
 import { Field, Row } from '../settingParts';
 import { Group } from '../shell/Frame';
-import { choose, foldersOf, type Known, knownOf, seen, WHERE, withFolders } from './places';
+import { choose, foldersOf, type Known, knownOf, WHERE, withFolders } from './places';
+import { seen } from './seen';
 import './places.css';
 
 const ANOTHER = 'another';

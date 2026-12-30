@@ -1,6 +1,7 @@
 import { expect, test } from 'bun:test';
 import { config } from '../../e2e/world';
-import { choose, chosenFor, foldersOf, isLost, knownOf, seen, withFolders } from './places';
+import { choose, chosenFor, foldersOf, isLost, knownOf, withFolders } from './places';
+import { seen } from './seen';
 
 test('the first folder stays where an older Sift looks for it', () => {
   const two = withFolders(config, [' ~/code ', '', '~/work', '~/code']);

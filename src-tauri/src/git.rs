@@ -3,13 +3,16 @@
 use std::{
     io::Read,
     path::Path,
-    process::{Command, Stdio},
+    process::{Child, ChildStdout, Command, Stdio},
+    sync::mpsc,
     thread,
     time::{Duration, Instant},
 };
 
 /// Git reads its settings before anything else, and they can name a file that never ends.
 const LONGEST: Duration = Duration::from_secs(10);
+/// For what goes through a lot of code.
+pub const LONG: Duration = Duration::from_secs(60);
 
 pub fn command(dir: &Path) -> Command {
     let mut git = Command::new("/usr/bin/git");
@@ -31,6 +34,23 @@ pub fn command(dir: &Path) -> Command {
 /// What git says, or the first line of why it did not.
 pub fn say(dir: &Path, args: &[&str]) -> Result<String, String> {
     within(LONGEST, dir, args)
+}
+
+/// Takes what a child says as it comes. Nothing when it did not end in time, and then the child is stopped.
+pub fn take<T: Send + 'static>(
+    longest: Duration,
+    child: &mut Child,
+    read: impl FnOnce(ChildStdout) -> T + Send + 'static,
+) -> Option<T> {
+    let from = child.stdout.take()?;
+    let (tell, told) = mpsc::channel();
+    thread::spawn(move || tell.send(read(from)));
+    let said = told.recv_timeout(longest).ok();
+    if said.is_none() {
+        let _ = child.kill();
+        let _ = child.wait();
+    }
+    said
 }
 
 fn within(longest: Duration, dir: &Path, args: &[&str]) -> Result<String, String> {

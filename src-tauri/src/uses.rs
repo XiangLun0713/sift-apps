@@ -38,9 +38,7 @@ pub fn is_word(name: &str) -> bool {
 }
 
 fn say(dir: &Path, args: &[&str]) -> Option<String> {
-    let out = git::command(dir).args(args).output().ok()?;
-    let said = String::from_utf8_lossy(&out.stdout).trim().to_string();
-    out.status.success().then_some(said)
+    git::say(dir, args).ok().map(|said| said.trim().to_string())
 }
 
 /// One line of `git grep --null`: the commit and path, then the number and the text.
@@ -73,15 +71,18 @@ fn search(dir: &Path, commit: &str, name: &str) -> Option<(Vec<Use>, bool)> {
         .stdin
         .take()
         .map(|mut to| to.write_all(name.as_bytes()));
-    let mut uses = Vec::new();
-    for line in BufReader::new(child.stdout.take()?).split(b'\n') {
-        uses.extend(line.ok().and_then(|l| read(&l, commit)));
-        if uses.len() > MOST {
-            let _ = child.kill();
-            let _ = child.wait();
-            uses.truncate(MOST);
-            return Some((uses, true));
-        }
+    let at = commit.to_string();
+    let mut uses: Vec<Use> = git::take(git::LONG, &mut child, move |from| {
+        (BufReader::new(from).split(b'\n'))
+            .filter_map(|line| read(&line.ok()?, &at))
+            .take(MOST + 1)
+            .collect()
+    })?;
+    if uses.len() > MOST {
+        let _ = child.kill();
+        let _ = child.wait();
+        uses.truncate(MOST);
+        return Some((uses, true));
     }
     // Git says 1 when it found nothing.
     let done = child.wait().ok()?.code()?;

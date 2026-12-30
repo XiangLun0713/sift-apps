@@ -238,6 +238,11 @@ fn work_starts_only_where_git_reads_the_same_address() {
     let more = ["config", "--add", "remote.origin.url", "git@example.com:x"];
     git(&web, &more).unwrap();
     assert_eq!(at(), Ok(web.clone()));
+    // An old name in old letters is not a reason to miss it.
+    let file = web.join(".git/config");
+    let old = [&fs::read(&file).unwrap()[..], b"[user]\n\tname = Ren\xe9\n"].concat();
+    fs::write(&file, old).unwrap();
+    assert_eq!(at(), Ok(web.clone()));
     let other = "[remote \"origin\"]\n\turl =\n\turl = git@github.com:globex/web.git\n";
     fs::write(web.join(".git/more"), other).unwrap();
     git(&web, &["config", "include.path", "more"]).unwrap();
