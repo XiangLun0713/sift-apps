@@ -28,6 +28,8 @@ export type World = {
   /** The shapes of each sign, on a field of 16 by 16. */
   signs: Record<string, Shape[]>;
 };
+/** Tells the file of a theme that can move from the code of one that can't. */
+export const isMoving = (text: string) => text.trimStart().startsWith('{');
 const KNOWN = ['name', 'parts', 'fonts', 'title', 'calm', 'icon', 'picture', 'things', 'looks', 'signs', 'scene'];
 
 type Loose = Record<string, unknown>;

@@ -10,7 +10,7 @@ import { fromCode as toSpace } from '../spaces/code';
 import { SpaceHolds } from '../spaces/SpaceHolds';
 import { fromCodes as toThemes } from '../themes/code';
 import { LookPic } from '../themes/LookPic';
-import { readTheme } from '../worlds/theme';
+import { isMoving, readTheme } from '../worlds/theme';
 import { differs } from './differs';
 import type { Item } from './item';
 import type { Kind } from './kinds';
@@ -28,7 +28,7 @@ const Layout = ({ code }: { code: string }) => {
 };
 
 const Theme = ({ code }: { code: string }) => toThemes(code)?.map((look) => <LookPic key={look.for} look={look} />);
-/** Its colours by day and by night. What stands behind the panels is drawn only once you choose it. */
+/** Its colours by day and by night. What stands behind the panels is drawn only once you turn it on. */
 const Moving = ({ text }: { text: string }) => {
   const { theme } = readTheme(text);
   return (
@@ -40,8 +40,8 @@ const Moving = ({ text }: { text: string }) => {
           ))}
         </div>
         <p className="mid">
-          A moving theme also draws behind the panels. It sees no pull request, no text and no network. Sift stops it
-          when your Mac gets slow.
+          This one can move, and you turn that on in Appearance. It then draws behind the panels, and sees no pull
+          request, no text and no network. Sift stops it when your Mac gets slow.
         </p>
       </>
     )
@@ -68,12 +68,14 @@ const LOOKS: Record<Kind, (text: string) => ReactNode> = {
       <Layout code={text} />
     </div>
   ),
-  themes: (text) => (
-    <div className="itemlook">
-      <Theme code={text} />
-    </div>
-  ),
-  moving: (text) => <Moving text={text} />,
+  themes: (text) =>
+    isMoving(text) ? (
+      <Moving text={text} />
+    ) : (
+      <div className="itemlook">
+        <Theme code={text} />
+      </div>
+    ),
   pets: (text) => (
     <div className="itemlook">
       <span className="petpic">

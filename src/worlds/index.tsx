@@ -9,7 +9,7 @@ import { Engine, type Held, type Measure } from './engine';
 import { useMoves, useWorld, type Worn } from './store';
 import type { Part } from './theme';
 import { useBodies } from './useBodies';
-import { useMarketed } from './useMarketed';
+import { useMoved } from './useMoved';
 import { keepOf } from './words';
 import './worlds.css';
 
@@ -169,7 +169,7 @@ function Scene({ sift, world }: { sift: Sift; world: Worn }) {
 export const worlds = feature({
   id: 'worlds',
   use: (sift) => {
-    useMarketed(sift);
+    useMoved(sift);
     const world = useWorld();
     const night = useMedia('(prefers-color-scheme: dark)');
     const worn = useRef(false);

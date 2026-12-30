@@ -264,7 +264,7 @@ test('a look from the marketplace is added, and used only once you choose it', a
     w.market.items.push(item('themes', 'Hujan', {}, { 'code.txt': code }));
   });
   await sift.settings('Appearance');
-  await press(sift, 'Browse looks by others');
+  await press(sift, 'Browse themes by others');
   await expect(sift.brief.locator('h1')).toHaveText('Marketplace');
   await press(sift, 'Add Hujan');
   await expect(sift.brief.getByRole('listitem').filter({ hasText: 'Hujan' })).toContainText('Installed');
@@ -285,7 +285,7 @@ test('a look with a light and a dark side is one item, and comes and goes as one
     w.market.items.push(item('themes', 'Hujan', {}, { 'code.txt': pairOf('Hujan') }));
   });
   await sift.settings('Appearance');
-  await press(sift, 'Browse looks by others');
+  await press(sift, 'Browse themes by others');
   await press(sift, 'Add Hujan');
   await expect(sift.brief.getByRole('listitem').filter({ hasText: 'Hujan' })).toHaveCount(1);
   await sift.settings('Appearance');
@@ -360,9 +360,10 @@ test('a look you are making can be brought back when another choice took its pla
   await press(sift, 'Remove');
   await press(sift, 'Make your own');
   await field(sift, 'Ground').fill('#102030');
-  // This Undo is of the message from before.
+  // This Undo is of the message from before. It brings a look back, and what you are making stays.
   await undo.click();
-  await back();
+  await expect(sift.toast).toContainText('Mine is back');
+  await expect(field(sift, 'Ground')).toHaveValue('#102030');
   for (const words of ['light and dark', 'make a look']) {
     await sift.press('Meta+k');
     await sift.type(words);
