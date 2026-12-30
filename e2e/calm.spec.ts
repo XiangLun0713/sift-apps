@@ -97,6 +97,15 @@ test('X goes from question to question, and only at the end Approve stands out',
   expect(await sift.calls('post_review')).toEqual([]);
 });
 
+test('pressing the PR you are on again opens it at its first question', async ({ sift }) => {
+  await sift.start(two);
+  await sift.pick('Change sign-in');
+  await atFirst(sift);
+  await sift.page.locator('#rows .row', { hasText: 'Change sign-in' }).dblclick();
+  await expect(place(sift)).toHaveText('1 of 2 places');
+  await atFirst(sift);
+});
+
 test('a second Enter answers nothing and approves nothing', async ({ sift, page }) => {
   await sift.start(two);
   await sift.pick('Change sign-in');

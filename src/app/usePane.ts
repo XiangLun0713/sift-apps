@@ -21,6 +21,8 @@ export function usePane(
   const { keepPlace, goBack, toTop } = scroll;
   /** The place you are at, by the id of its element. */
   const [stop, setStop] = useState('');
+  /** Goes up when you open a PR, also the one you are on, which then starts over. */
+  const [opened, setOpened] = useState(0);
   /** The check whose log you opened. It never covers the code. */
   const [log, setLog] = useState<Check | null>(null);
   /** The lines of the log on screen, whether you opened it or it stands there by itself. */
@@ -87,6 +89,7 @@ export function usePane(
   };
   /** Another PR starts at the top of its diff. An open search stays. */
   const reset = useCallback(() => {
+    setOpened((n) => n + 1);
     setStop('');
     showDiff();
     closeLog();
@@ -96,6 +99,7 @@ export function usePane(
   return {
     stop,
     setStop,
+    opened,
     log,
     logLines,
     arrived,

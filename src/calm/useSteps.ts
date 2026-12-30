@@ -19,7 +19,7 @@ export function useSteps(
   pr: Pr | undefined,
   me: string,
   stops: Stop[],
-  { stop, setStop }: Pane,
+  { stop, setStop, opened }: Pane,
   /** The stored questions are known. They come first, so a PR that just opened still goes to them. */
   looked: boolean,
   goTo: ((id: string) => void) | null,
@@ -37,8 +37,9 @@ export function useSteps(
   /** The PR that is opening, since when, and the place it opened at. */
   const opening = useRef<{ key: string; since: number; at?: string }>(undefined);
   const start = useEffectEvent(() => {
-    const again = was.current === pr?.key;
-    was.current = pr?.key;
+    const opens = pr && `${pr.key} ${opened}`;
+    const again = was.current === opens;
+    was.current = opens;
     // The author pushed, so what you were done with is not what is here now.
     if (again) return stop === DECIDE ? setStop('') : undefined;
     opening.current = pr && { key: pr.key, since: Date.now() };
@@ -56,9 +57,9 @@ export function useSteps(
     onceDrawn(() => goTo(first));
   });
   const version = pr ? fileKey(pr.raw) : '';
-  // eslint-disable-next-line react-hooks/exhaustive-effect-dependencies -- once for each version of a PR
-  useEffect(() => start(), [version]);
+  // eslint-disable-next-line react-hooks/exhaustive-effect-dependencies -- once for each version of a PR, and each time you open it
+  useEffect(() => start(), [version, opened]);
   // eslint-disable-next-line react-hooks/exhaustive-effect-dependencies -- the same, as soon as its files and its questions are there
-  useEffect(() => open(), [version, ready]);
+  useEffect(() => open(), [version, opened, ready]);
   return steps;
 }
