@@ -1,0 +1,7 @@
+.version button {
+  min-height: 24px;
+}
+.version i {
+  font-style: normal;
+  white-space: nowrap;
+}

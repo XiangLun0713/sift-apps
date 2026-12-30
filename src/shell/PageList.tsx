@@ -3,6 +3,7 @@ import type { Features } from '../app/useFeatures';
 import type { Sift } from '../app/useSift';
 import { Chevron } from '../bits';
 import { Key } from '../Key';
+import { Made } from '../made/Made';
 import { isDoor, shownPages } from './Extras';
 import { PAGE_GROUPS } from './slots';
 
@@ -57,7 +58,7 @@ export const PageList = ({ sift: { rows, moves, queue }, features, foot }: Props
               ))}
             </section>
           ))}
-        {queue.status && <p className="version">Sift {queue.status.version}</p>}
+        {queue.status && <Made version={queue.status.version} />}
       </div>
       {foot}
     </nav>
