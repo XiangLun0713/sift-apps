@@ -108,7 +108,7 @@ type Props = { look: Look; style: Style; sign?: Sign | null };
 export function PetArt({ look, style, sign }: Props) {
   if (!sign) return <Art look={look} style={style} />;
   return (
-    <span className="holds">
+    <span className="withsign">
       <Art look={look} style={style} />
       <SignArt sign={sign} />
     </span>
