@@ -57,10 +57,19 @@ export type RawPr = {
       isResolved: boolean;
       path: string;
       line: number | null;
+      /** Where it stood in the version it was written on. A queue from before Sift asked for it has neither. */
+      originalLine?: number | null;
+      diffSide?: 'LEFT' | 'RIGHT';
       /** A queue from before Sift asked for it has none. */
       subjectType?: 'LINE' | 'FILE';
       comments: {
-        nodes: { author: { login: string; __typename?: string } | null; bodyText: string; createdAt: string }[];
+        nodes: {
+          author: { login: string; __typename?: string } | null;
+          bodyText: string;
+          createdAt: string;
+          /** The version it was written on. */
+          originalCommit?: { oid: string } | null;
+        }[];
       };
     }[];
   };

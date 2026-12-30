@@ -25,6 +25,7 @@ const PAGES = {
     'Plugins',
     'Marketplace',
     'Pet',
+    'Find the fault',
     "What's new",
     'Updates',
     'Check Sift',
