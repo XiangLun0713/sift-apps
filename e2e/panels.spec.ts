@@ -166,6 +166,7 @@ test('the code can be folded away, and then nothing can be approved until you se
   await sift.wait();
   expect(await sift.calls('review')).toEqual([]);
   await expect(sift.diff).toBeVisible();
+  await sift.look();
   await sift.press('a');
   await sift.wait();
   await expect.poll(() => sift.calls('review')).toHaveLength(1);

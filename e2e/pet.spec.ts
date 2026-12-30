@@ -79,6 +79,7 @@ test('it speaks when someone needs you, and what it said goes once you have deci
   await sift.news(lessRisk);
   await expect(says(sift)).toHaveText('kim needs your review of web #31.');
   await sift.pick('Rename a label');
+  await sift.look();
   await sift.press('a');
   await expect(says(sift)).toHaveText('Press me to hear what to do first.');
   await sift.press('Escape');

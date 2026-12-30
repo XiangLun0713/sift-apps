@@ -261,9 +261,9 @@ export function useReading(
     onward,
     nextUnread,
     /** What you have seen until now, with what stands on the screen. Null while the files are on their way. */
-    readNow: (look = true) => {
+    readNow: () => {
       if (!pr?.files) return null;
-      if (look && !commit) lookNow(diff.current, pr);
+      if (!commit) lookNow(diff.current, pr);
       return readNow(pr, { since, changes, steps, viewed });
     },
     showTake,

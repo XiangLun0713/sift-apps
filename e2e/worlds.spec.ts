@@ -66,6 +66,7 @@ test('a row you approve comes apart, and undo puts it back before anything was s
   await sift.open();
   await expect(scene(page)).toHaveCount(1);
   await sift.pick('Tidy the docs');
+  await sift.look();
   await sift.press('a');
   await expect(ghost(page)).toHaveCount(1);
   await expect(ghost(page)).toHaveAttribute('aria-hidden', 'true');
@@ -87,6 +88,7 @@ test('with Reduce motion nothing comes apart, and the approval is the same', asy
   await sift.open();
   await expect(scene(page)).toHaveCount(1);
   await sift.pick('Tidy the docs');
+  await sift.look();
   await sift.press('a');
   await expect(sift.toast).toContainText('Undo');
   await expect(ghost(page)).toHaveCount(0);
