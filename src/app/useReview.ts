@@ -1,4 +1,4 @@
-import { useMemo } from 'react';
+import { useMemo, useRef } from 'react';
 import { api, type Mark, refOf } from '../api';
 import type { Config } from '../config';
 import type { Spot } from '../diff/File';
@@ -121,7 +121,7 @@ export function useReview(
       back: () => restore(key, draft),
     });
   };
-  const send = ({ key, raw }: Pr, d: Draft, what: string, answered: Mark[]) => {
+  const send = ({ key, raw }: Pr, d: Draft, what: string, answered: Mark[], again?: () => void) => {
     const id = fileKey(raw);
     setProblem('');
     setDone((o) => ({ ...o, [id]: what }));
@@ -146,16 +146,27 @@ export function useReview(
         setFocus((f) => (f && f !== 'asking' && f.set.includes(key) ? { ...f, at: f.set.indexOf(key) } : f));
         select(key);
       },
+      again,
     });
   };
-  const post = (d: Draft, what: string) => {
+  const post = (d: Draft, what: string, again?: () => void) => {
     if (!pr || !writes) return;
-    send(pr, d, what, answers);
+    send(pr, d, what, answers, again);
     advance(pr.key);
   };
   const approve = () => {
-    if (writes && !draft) post({ verdict: 'APPROVE', notes: [] }, 'Approved');
+    if (!pr || !writes || draft) return;
+    const of = fileKey(pr.raw);
+    post({ verdict: 'APPROVE', notes: [] }, 'Approved', () => {
+      const now = latest.current;
+      // Only what you approved: the same PR, with the same code, still in front of you.
+      if (now.of === of && now.free) return now.approve();
+      select(pr.key);
+      say('Look at it once more, and then approve.');
+    });
   };
+  const latest = useRef({ of: '', free: false, approve });
+  latest.current = { of: pr ? fileKey(pr.raw) : '', free: writes && !draft, approve };
   const postDraft = () => {
     if (stale) return oldCode();
     if (!canPost) return say(canSend ? 'First choose a verdict.' : 'Nothing to post yet. Write your comment first.');

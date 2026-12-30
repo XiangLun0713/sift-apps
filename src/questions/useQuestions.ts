@@ -150,6 +150,8 @@ export function useQuestions(
     fine[id] ?? [],
   );
   return {
+    /** The version of the PR that they are about. */
+    of: id,
     all,
     stops,
     told: !!said?.told,

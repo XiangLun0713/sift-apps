@@ -3,12 +3,24 @@ import { Key } from '../Key';
 import type { Notices as State } from './useNotices';
 
 /** What went wrong, and the message at the foot with the time to undo. */
-export function Notices({ notices: { problem, setProblem, outbox, message, say, offer } }: { notices: State }) {
+export function Notices({ notices: { problem, again, setProblem, outbox, message, say, offer } }: { notices: State }) {
   return (
     <>
       {problem && (
         <div id="problem" role="alert">
           <span>{problem}</span>
+          {again && (
+            <button
+              type="button"
+              className="btn sm"
+              onClick={() => {
+                setProblem('');
+                again();
+              }}
+            >
+              Try again
+            </button>
+          )}
           <button type="button" className="btn sm" onClick={() => setProblem('')}>
             Close
           </button>

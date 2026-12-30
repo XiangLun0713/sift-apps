@@ -1,13 +1,14 @@
 import './send.css';
 import type { Sift } from '../app/useSift';
 import { Words } from '../bits';
+import { useProgress } from '../calm/useProgress';
 import { Key } from '../Key';
 import { keyed } from '../keyed';
 import type { KeyId } from '../keys';
-import { called } from '../model';
+import { called, type Pr } from '../model';
 import { inShort } from '../several/span';
 import { Sheet } from '../Sheet';
-import { HoldButton } from '../shell/HoldButton';
+import { StillOpen } from '../shell/StillOpen';
 import { type Draft, toReview, undecided, type Verdict, written } from '../talk';
 import { canSay, picked, VERDICTS, whole } from './words';
 
@@ -15,7 +16,7 @@ const KEY: Record<Verdict, KeyId> = { COMMENT: 'sayComment', REQUEST_CHANGES: 's
 
 /** The one door a draft goes out by: what is sent, what stays behind, and only then the verdict. */
 export function SendSheet({ sift, onClose }: { sift: Sift; onClose(): void }) {
-  const { rows, review, config, drafting, questions, reading } = sift;
+  const { rows, review, config, drafting, questions, reading, hold } = sift;
   const { pr } = rows;
   const { draft } = review;
   if (!pr || !draft) return null;
@@ -74,15 +75,46 @@ export function SendSheet({ sift, onClose }: { sift: Sift; onClose(): void }) {
           </label>
         ))}
       </fieldset>
+      {now === 'APPROVE' && (
+        <section className="before" aria-label="Before you approve">
+          <p>{pr.risk ? `This PR is ${pr.risk} risk.` : 'The risk is not known yet.'}</p>
+          <StillOpen sift={sift} pr={pr} />
+        </section>
+      )}
       <div className="go">
         <button type="button" className="btn bare" onClick={onClose}>
           Close <Key id="close" />
         </button>
-        <HoldButton sift={sift} off={!review.canPost}>
+        {now === 'APPROVE' && <ShowMe sift={sift} pr={pr} onClose={onClose} />}
+        {/* The second half of a double-click was meant for what opened this, and is no answer. */}
+        <button
+          type="button"
+          className="btn main"
+          disabled={!review.canPost}
+          onClick={(e) => e.detail < 2 && hold.answer()}
+        >
           {now ? whole(draft) : 'Choose a verdict'} <Key id="confirm" />
-        </HoldButton>
+        </button>
       </div>
     </Sheet>
+  );
+}
+
+/** Goes to the first thing that is still open: a question, or else the next line that you have not seen. */
+function ShowMe({ sift, pr, onClose }: { sift: Sift; pr: Pr; onClose(): void }) {
+  const { hold, answers } = sift;
+  const { unread } = useProgress(sift, pr);
+  const open = answers.left.length > 0;
+  if (!open && !unread && !hold.unopened) return null;
+  const show = () => {
+    if (!open) return hold.openCode();
+    onClose();
+    answers.next();
+  };
+  return (
+    <button type="button" className="btn" onClick={show}>
+      Show me
+    </button>
   );
 }
 

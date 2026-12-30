@@ -62,6 +62,25 @@ test('settings open on what a review needs, every extra is behind one door, and 
   await expect(sift.actions).toBeVisible();
 });
 
+test('the ring around the first page is not covered by the heading above it', async ({ sift, page }) => {
+  await sift.open();
+  await sift.press('Meta+,');
+  const first = page.locator('#rows .row').first();
+  await first.click();
+  await sift.press('ArrowDown');
+  await sift.press('ArrowUp');
+  await expect(first).toBeFocused();
+  const [top, under] = await first.evaluate((e) => {
+    const { outlineOffset, outlineWidth } = getComputedStyle(e);
+    const out = Number.parseFloat(outlineOffset) + Number.parseFloat(outlineWidth);
+    return [
+      e.getBoundingClientRect().top - out,
+      e.closest('section')!.querySelector('h2')!.getBoundingClientRect().bottom,
+    ];
+  });
+  expect(top).toBeGreaterThanOrEqual(under - 0.5);
+});
+
 test('the door says what each extra is for, and leads to it', async ({ sift, page }) => {
   await sift.open();
   await sift.press('Meta+,');

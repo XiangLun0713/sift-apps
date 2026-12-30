@@ -23,6 +23,7 @@ test('on a high risk the first press only shows what you have not seen, however 
   await sift.pick('Change sign-in');
   await expect(approve(sift)).toContainText(/\d+ unread/);
   await expect(row(sift, 'token100')).not.toBeInViewport();
+  await sift.look();
   const top = () => sift.diff.evaluate((e) => e.scrollTop);
   const before = await top();
   await page.keyboard.down('a');
@@ -44,6 +45,7 @@ test('what it shows first is the code with the most to read, not a document', as
   await sift.pick('Change sign-in');
   await expect(approve(sift)).toContainText(/\d+ unread/);
   await expect(row(sift, 'token50')).not.toBeInViewport();
+  await sift.look();
   await sift.press('a');
   await expect(sift.toast).toContainText('You have not seen');
   await expect(row(sift, 'token50')).toBeInViewport();
@@ -59,10 +61,25 @@ test('with every line seen, one press approves from any place, and nothing speak
   });
   await sift.pick('Change sign-in');
   await expect(sift.brief.locator('.whereat')).toHaveText('1 of 2 places');
-  await expect(approve(sift)).toHaveText('Approve A');
+  await expect(approve(sift)).toHaveText('Approve Hold A');
   await sift.hold('a', 1_500);
   await expect(sift.toast).toContainText('Approving web #13');
   await expect.poll(() => sent(sift)).toEqual([13]);
+});
+
+test('a line counts only once it has stayed on the screen', async ({ sift, page }) => {
+  await sift.open();
+  await page.clock.pauseAt(new Date('2026-01-07T10:00:00Z'));
+  await sift.pick('Tidy the docs');
+  await expect(sift.diff.locator('.l2').first()).toBeVisible();
+  await page.clock.runFor(1_500);
+  await expect(approve(sift)).toHaveText(/unread$/);
+  await sift.press('a');
+  expect(await sent(sift)).toEqual([]);
+  await sift.look();
+  await expect(approve(sift)).toHaveText('Approve A');
+  await sift.press('a');
+  await expect.poll(() => sent(sift)).toEqual([11]);
 });
 
 test('the count goes down and away without moving a button', async ({ sift, page }) => {
@@ -76,10 +93,10 @@ test('the count goes down and away without moving a button', async ({ sift, page
   const before = await places();
   for (let i = 0; i < 6; i++) {
     await sift.press('Space');
-    await page.clock.runFor(1_500);
+    await page.clock.runFor(3_000);
     expect(await places()).toEqual(before);
   }
-  await expect(approve(sift)).toHaveText('Approve A');
+  await expect(approve(sift)).toHaveText('Approve Hold A');
   expect(await places()).toEqual(before);
   // The name stands in the middle of that room, and as high as the names beside it.
   const [button, key, other] = await Promise.all(
@@ -121,9 +138,9 @@ test('the count on Approve goes down as you read, and is gone at the end', async
   await expect.poll(left).toBeGreaterThan(100);
   for (let i = 0; i < 12 && (await left()); i++) {
     await sift.press('Space');
-    await page.clock.runFor(1_500);
+    await page.clock.runFor(3_000);
   }
-  await expect(approve(sift)).toHaveText('Approve A');
+  await expect(approve(sift)).toHaveText('Approve Hold A');
   await expect(approve(sift)).toHaveClass(/main/);
 });
 
@@ -135,7 +152,7 @@ test('lines that only moved further in do not count, and the end says how many',
   );
   await sift.pick('Change sign-in');
   await expect(sift.brief.getByRole('region', { name: 'Now' })).toContainText('160 quiet lines are not counted.');
-  await expect(approve(sift)).toHaveText('Approve A 1 unread');
+  await expect(approve(sift)).toHaveText('Approve Hold A 1 unread');
 });
 
 test('without the code, the first press says so and approves nothing', async ({ sift }) => {
@@ -175,7 +192,7 @@ for (const [name, press] of quick)
   test(`${name} is over before you can read what it shows, so it approves nothing`, async ({ sift }) => {
     await sift.start(short);
     await sift.pick('Tidy the docs');
-    await expect(approve(sift)).toHaveText(/Approve A \d+ unread/);
+    await expect(approve(sift)).toHaveText(/Approve Hold A \d+ unread/);
     await press(sift);
     await expect(sift.toast).toContainText('You have not seen');
     expect(await sent(sift)).toEqual([]);
@@ -216,9 +233,9 @@ test('lines that the author took out after your review count until you have seen
   await expect(sift.toast).toContainText('You have not seen');
   for (let i = 0; i < 6; i++) {
     await sift.press('Space');
-    await page.clock.runFor(1_500);
+    await page.clock.runFor(3_000);
   }
-  await expect(approve(sift)).toHaveText('Approve A');
+  await expect(approve(sift)).toHaveText('Approve Hold A');
   expect(await sent(sift)).toEqual([]);
 });
 

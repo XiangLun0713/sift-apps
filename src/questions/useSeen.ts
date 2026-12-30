@@ -6,15 +6,19 @@ import { see } from './seen';
 
 /** How often Sift looks at what is on screen, in milliseconds. */
 const LOOK = 400;
+/** How long a line has to stay on screen before it counts, in milliseconds. In less, nobody has read a screen of code. */
+const STAY = 2_000;
+type Line = { path: string; line: string };
 
-/** The changed lines you can see now, by file. One that is not drawn has no row, so it never counts. A line counts when its middle is in view, because a long one may never fit. */
-function look(pane: HTMLElement, pr: Pr) {
+/** The changed lines you can see now, each with its file. One that is not drawn has no row, so it never counts. A line counts when its middle is in view, because a long one may never fit. */
+function look(pane: HTMLElement, pr: Pr): Line[] {
+  const all: Line[] = [];
   const box = pane.getBoundingClientRect();
   const top = box.top + covered(pane);
   for (const f of pane.querySelectorAll<HTMLElement>('.f')) {
     const at = f.getBoundingClientRect();
     if (at.bottom < top) continue;
-    if (at.top > box.bottom) return;
+    if (at.top > box.bottom) break;
     const path = pr.files?.[Number(f.id.slice(1))]?.path;
     if (!path) continue;
     const lines: string[] = [];
@@ -34,38 +38,68 @@ function look(pane: HTMLElement, pr: Pr) {
       if (inView > 0 && inView >= Math.min(r.height, box.bottom - top) / 2)
         lines.push(...part.dataset.lines!.split(' ').filter(Boolean));
     }
-    see(fileKey(pr.raw), path, lines);
+    for (const line of lines) all.push({ path, line });
   }
+  return all;
 }
 
-/** Notes what is on screen at this moment, for a press that asks what you have seen. */
+/** Since when each line has stood on the screen without a break, for the version of the PR that shows. */
+const stays = { of: '', since: new Map<string, Line & { at: number }>() };
+/** Notes what stands on the screen. What went out of sight begins again. */
+function note(pane: HTMLElement, pr: Pr, now: number) {
+  const of = fileKey(pr.raw);
+  const had = stays.of === of ? stays.since : new Map<string, Line & { at: number }>();
+  stays.of = of;
+  stays.since = new Map(
+    look(pane, pr).map(({ path, line }) => {
+      const name = `${path}|${line}`;
+      return [name, had.get(name) ?? { path, line, at: now }];
+    }),
+  );
+}
+/** Counts what has stood there long enough. */
+function count(of: string, now: number) {
+  const done = new Map<string, string[]>();
+  for (const { path, line, at } of stays.of === of ? stays.since.values() : [])
+    if (now - at >= STAY) done.set(path, [...(done.get(path) ?? []), line]);
+  for (const [path, lines] of done) see(of, path, lines);
+}
+
+/** Counts what has stayed until this moment, for a press that asks what you have seen. */
 export function lookNow(pane: HTMLElement | null, pr: Pr) {
-  if (pane?.checkVisibility({ visibilityProperty: true })) look(pane, pr);
+  if (!pane?.checkVisibility({ visibilityProperty: true })) return;
+  const now = Date.now();
+  note(pane, pr, now);
+  count(fileKey(pr.raw), now);
 }
 
-/** Notes which changed lines have been on screen. What only flies past does not count. A single commit is not the PR. */
+/** Notes which changed lines stayed on screen. What only flies past does not count. A single commit is not the PR. */
 export function useSeen(pr: Pr, pane: RefObject<HTMLElement | null>, off: boolean) {
   useEffect(() => {
-    if (off) return;
-    let last = { top: -1, height: 0 };
+    if (off) return stays.since.clear();
     let done = '';
     const t = setInterval(() => {
       const d = pane.current;
       // A layout can hide the code, and then nothing of it is on screen.
-      if (!d?.checkVisibility({ visibilityProperty: true })) return;
-      const now = { top: d.scrollTop, height: d.scrollHeight };
-      const flew = last.top < 0 || Math.abs(now.top - last.top) > d.clientHeight / 2;
-      last = now;
+      if (!d?.checkVisibility({ visibilityProperty: true })) {
+        stays.since.clear();
+        done = '';
+        return;
+      }
+      const now = Date.now();
       // Lines can be drawn after you stopped, in just the room that was kept for them.
       const rows = allRows(d);
       // In focus mode another place can stand there, as tall as the one before.
       const first = `${rows[0]?.closest('.f')?.id} ${rows[0]?.dataset.row}`;
       const parts = d.querySelectorAll(`.${PARTS}`).length;
-      const place = `${now.top} ${now.height} ${d.clientHeight} ${rows.length} ${parts} ${first}`;
-      if (flew || place === done) return;
+      const place = `${d.scrollTop} ${d.scrollHeight} ${d.clientHeight} ${rows.length} ${parts} ${first}`;
+      // Measuring the lines is the slow part, so it is done only when something moved.
+      if (place !== done) note(d, pr, now);
       done = place;
-      look(d, pr);
+      count(fileKey(pr.raw), now);
     }, LOOK);
     return () => clearInterval(t);
   }, [pr, pane, off]);
+  // Another page may stand there next, and coming back begins again.
+  useEffect(() => () => stays.since.clear(), []);
 }

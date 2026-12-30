@@ -103,8 +103,14 @@ export class Sift {
     await this.page.clock.runFor(ms);
     await this.page.keyboard.up(key);
   }
+  /** Looks at the code for as long as it takes until the lines on the screen count as seen. */
+  async look() {
+    await expect(this.diff.locator('.l2').first()).toBeVisible();
+    await this.page.clock.runFor(2_500);
+  }
   /** Waits until the code is there and all of it was on your screen, from where one press approves a low risk. */
   async allSeen() {
+    await this.look();
     const room = this.actions.locator('.holds .widest');
     await expect(room).toHaveCount(1);
     await expect(room).toBeEmpty();

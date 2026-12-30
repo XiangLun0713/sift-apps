@@ -66,6 +66,28 @@ test('Y never means fine: pressed all the way, every warning is in your review',
   ]);
 });
 
+test('Z brings back what X let go, the last one first, with what you had told', async ({ sift }) => {
+  await sift.start(both);
+  await sift.pick('Change sign-in');
+  await expect(place(sift)).toHaveText('1 of 2 places');
+  await sift.press('x');
+  await sift.press('x');
+  await expect(place(sift)).toHaveText('Decide');
+  await sift.press('z');
+  await expect(title(sift)).toHaveText('Is three enough?');
+  await expect(now(sift).getByRole('button', { name: /^Let it go/ })).toBeVisible();
+  await sift.press('z');
+  await expect(title(sift)).toHaveText('Is it fine that tokens never expire?');
+  // Told, then let go: Z brings back the comment too.
+  await sift.press('y');
+  await sift.press('ArrowLeft');
+  await expect(title(sift)).toHaveText('Is it fine that tokens never expire?');
+  await sift.press('x');
+  await expect(review(sift)).toHaveCount(0);
+  await sift.press('z');
+  await expect(review(sift)).toContainText('1 to post');
+});
+
 test('X lets go of both at once, and the end says what you let go', async ({ sift }) => {
   await draft(sift);
   await sift.press('x');

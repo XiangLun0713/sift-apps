@@ -5,7 +5,7 @@ import { foldSide } from '../panels/go';
 import { canSay } from '../send/words';
 import { isPage } from '../shell/slots';
 import type { Verdict } from '../talk';
-import { keysOf } from './actions';
+import { keysOf, undoOf } from './actions';
 import type { Features } from './useFeatures';
 import { ONLY_THIS } from './useMoves';
 import type { Sift } from './useSift';
@@ -65,6 +65,7 @@ function press(e: KeyboardEvent, s: Sift, features: Features) {
     return held ? undefined : s.notices.say(ONLY_THIS());
   }
   if (e.metaKey && id) {
+    const undoes = undoOf(s);
     const everywhere: Partial<Record<KeyId, () => void>> = {
       search: () => setPanel('search'),
       settings: s.moves.openSettings,
@@ -79,7 +80,7 @@ function press(e: KeyboardEvent, s: Sift, features: Features) {
             foldBottom: () => foldSide(s, features, 'bottom'),
           }),
       // In a text box, ⌘Z belongs to the text.
-      ...(!e.shiftKey && outbox.label && !on(e, 'input,textarea') ? { undo: outbox.undo } : {}),
+      ...(!e.shiftKey && undoes && !on(e, 'input,textarea') ? { undo: undoes } : {}),
       find: s.pane.openFind,
       nextMatch: () => findStep.current(1),
       previousMatch: () => findStep.current(-1),

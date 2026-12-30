@@ -28,6 +28,13 @@ button.holds > span {
   visibility: hidden;
   white-space: nowrap;
 }
+button.holds .how {
+  font-weight: 400;
+}
+/* Room for the word Hold too, and for the space after it. */
+.holds .nohold::after {
+  padding-left: var(--space-2);
+}
 /* Without a count, its room stands half before the name and half after it. The space without width keeps the name on its line. */
 .holds > .spread::before {
   content: '\200b' / '';

@@ -5,7 +5,9 @@ Someone who had read everything needed up to three presses to approve, with two 
 - **Why does it not stop you?** You may have read the code somewhere else, and nobody but you decides. So Sift says how much you have not seen, shows it, and lets you go on.
 - **Why does a high risk take a second press?** The first one takes you to the lines. After that you know what you skip.
 - **Why do quiet lines not count?** A rule has shown that they are the same lines in another place. Counting them would make the number something to ignore. They do count when someone asks about them, and after your last review, because the rule compares with the target branch and not with what you reviewed.
-- **Is a line on the screen a line that was read?** No. It only says what was surely not read.
+- **Is a line on the screen a line that was read?** No. It only says what was surely not read. So a line has to stay for two seconds: before that, a pull request you had only just opened called itself seen.
+- **Why does it go to an open question first?** Someone asked you something, and the answer may change what you decide. The button says how many are open, and the message has **Approve anyway**, which asks once and sends nothing by itself.
+- **Why does the sheet of a comment take no hold?** It is the question already. It names the risk, the open questions and the lines you have not seen, so asking again after it told you nothing new. On a high risk its first press still shows those lines, and ⌘⏎ pressed twice in a row does not answer it.
 - **Why does Approve not stay pressed while you can undo?** The next pull request is under the button by then, so pressing it again would undo one while you look at another.
 
-The code: `src/shell/useHold.ts`, `src/calm/progress.ts` and `src/questions/seen.ts`.
+The code: `src/shell/useHold.ts`, `src/questions/useSeen.ts`, `src/calm/progress.ts` and `src/questions/seen.ts`.
