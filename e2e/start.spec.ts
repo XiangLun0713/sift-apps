@@ -110,6 +110,7 @@ test('the four facts follow what is true, and the page goes once all are', async
 
   await fact(sift, 'First review').getByRole('button').click();
   await sift.pick('Change sign-in');
+  await sift.look();
   await sift.press('d');
   await sift.hold('a', 1_500);
   // Not before GitHub has it.
@@ -136,6 +137,7 @@ test('a review that GitHub refused is not your first', async ({ sift }) => {
   });
   await begin(sift, 'Start reviewing');
   await sift.pick('Tidy the docs');
+  await sift.look();
   await sift.press('a');
   await sift.wait();
   await expect(sift.page.getByRole('alert')).toContainText('GitHub is down');

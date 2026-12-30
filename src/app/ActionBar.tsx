@@ -135,9 +135,7 @@ function Decide({ sift }: { sift: Sift }) {
           Show the code to approve
         </button>
       ) : (
-        <HoldButton sift={sift}>
-          Approve <Key id="approve" />
-        </HoldButton>
+        <HoldButton sift={sift} />
       )}
       {(claude.ai || drafting.now) && calm.has('draft') && (
         <button

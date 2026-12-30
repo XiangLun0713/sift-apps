@@ -63,6 +63,7 @@ test('A never approves before the code was there', async ({ sift, page }) => {
   await expect(sift.diff.locator('.l2').first()).toBeVisible();
   await sift.wait();
   expect(await sift.calls('review')).toEqual([]);
+  await sift.look();
   await sift.press('a');
   await sift.wait();
   expect(await sift.calls('review')).toHaveLength(1);

@@ -189,7 +189,7 @@ test('a tap on A opens the rest and says how much, and only then a low risk take
   await sift.press('a');
   await expect(sift.toast).toContainText('Here are the 40 lines you had not opened.');
   await expect(line(sift, 'Some words 0')).toBeInViewport();
-  await expect(approve(sift)).toHaveText(/^Approve A \d unread$/);
+  await expect(approve(sift)).toHaveText(/^Approve Hold A \d unread$/);
   expect(await sent(sift)).toEqual([]);
   await sift.press('a');
   await expect(line(sift, 'Some words 39')).toBeInViewport();
@@ -330,7 +330,7 @@ test('a PR that fits on the screen looks no different', async ({ sift }) => {
   await sift.pick('Change sign-in');
   await expect(line(sift, 'const t0')).toBeVisible();
   await expect(sift.diff.locator('.levels, .closedcode, .whyfirst')).toHaveCount(0);
-  await expect(approve(sift)).toHaveText('Approve A');
+  await expect(approve(sift)).toHaveText('Approve Hold A');
 });
 
 test('after a push, what is new comes first, and is never closed in the whole diff', async ({ sift }) => {
@@ -347,7 +347,7 @@ test('after a push, what is new comes first, and is never closed in the whole di
   await expect(sift.diff).toContainText('Since your review');
   await expect(line(sift, 'fresh0')).toBeVisible();
   await expect(closed(sift)).toHaveCount(0);
-  await expect(approve(sift)).toHaveText('Approve A');
+  await expect(approve(sift)).toHaveText('Approve Hold A');
   await sift.press('w');
   await expect(closed(sift).first()).toBeVisible();
   await expect(line(sift, 'fresh0')).toHaveCount(1);

@@ -33,6 +33,9 @@ function showTake({ reading, shell, calm }: Sift) {
   if (there || !reading.take) reading.showTake();
 }
 
+/** What undo takes back now: what waits to go to GitHub, as Sift shows it, or else what you let go last. */
+export const undoOf = ({ notices: { outbox }, answers }: Sift) => (outbox.label ? outbox.undo : answers.undo());
+
 /** What each key does to the PR you are on. A key that has nothing to do here says so, or stays quiet. */
 export function keysOf(s: Sift): Partial<Record<KeyId, (e: KeyboardEvent) => void>> {
   const { rows, moves, reading, review, answers, own, pane, checked, sheet } = s;
@@ -97,7 +100,7 @@ export function keysOf(s: Sift): Partial<Record<KeyId, (e: KeyboardEvent) => voi
     update: own.update,
     handOff: own.handOff,
     github: s.github,
-    undo: s.notices.outbox.undo,
+    undo: () => undoOf(s)?.(),
     list: () => flipList(s),
     help: () => sheet.setPanel('help'),
     // Only with a key of their own. Their keys with ⌘ also work in a text box.

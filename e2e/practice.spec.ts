@@ -87,6 +87,7 @@ test('a key lights when you wait, and goes out when you press one', async ({ sif
 test('beside your own PRs, no key reaches the one behind it, also not ⌘Z', async ({ sift, page }) => {
   await sift.open();
   await sift.pick('Tidy the docs');
+  await sift.look();
   await sift.press('a');
   await expect(sift.toast).toContainText('Approving');
   await inside(sift);

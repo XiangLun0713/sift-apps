@@ -62,6 +62,7 @@ test('it waits for a change that is still on its way to GitHub', async ({ sift, 
   });
   await told(sift, ready);
   await sift.pick('Tidy the docs');
+  await sift.look();
   await sift.press('a');
   await sift.wait();
   await expect.poll(() => sift.calls('review')).toHaveLength(1);

@@ -1,22 +1,35 @@
-import { type ReactNode, useRef } from 'react';
+import { useRef } from 'react';
 import type { Sift } from '../app/useSift';
 import { num } from '../bits';
 import { useProgress } from '../calm/useProgress';
 import { notOpened } from '../critical/plan';
+import { Key } from '../Key';
 import type { Pr } from '../model';
 import './hold.css';
+import { questionsLeft } from './useHold';
 
-type Props = { sift: Sift; off?: boolean; quiet?: boolean; children: ReactNode };
-/** Approves, or posts your draft. It fills while you hold it. A click asks once more, or is enough where nothing has to be held. It is `quiet` while something else comes first. */
+type Props = { sift: Sift; quiet?: boolean };
+/** Approves. It fills while you hold it. A click asks once more, or is enough where nothing has to be held. It is `quiet` while something else comes first. */
 export const HoldButton = (props: Props) => props.sift.rows.pr && <Button {...props} pr={props.sift.rows.pr} />;
 
-function Button({ sift, off, quiet, children, pr }: Props & { pr: Pr }) {
-  const { hold, rows } = sift;
+function Button({ sift, quiet, pr }: Props & { pr: Pr }) {
+  const { hold, rows, answers, questions } = sift;
   const { unread, total } = useProgress(sift, pr);
+  const open = answers.left.length;
   const skips = hold.approves && !hold.unopened ? (hold.skips ?? unread) : 0;
-  /** The most it will ever count, for which it keeps room: a button that shrinks as you read moves all the others. */
-  const room = hold.approves && !hold.unopened && total > 0 ? `${num(total)} unread` : '';
   const ms = hold.on ? hold.ms : hold.msFor({ unread, total });
+  /** A press goes to the open question first, so there is nothing to hold yet. */
+  const holds = ms > 0 && !open;
+  /** What stands between the press and an approval, and what is only skipped by it. */
+  const left = open ? questionsLeft(open) : skips > 0 ? `${num(skips)} unread` : '';
+  /** The most it will ever say, for which it keeps room: a button that shrinks as you read moves all the others. */
+  const counts = [
+    questions.all.length > 0 && questionsLeft(questions.all.length),
+    hold.approves && !hold.unopened && total > 0 && `${num(total)} unread`,
+  ].filter((x) => typeof x === 'string');
+  /** Once everything is seen, a low risk needs no hold any more. */
+  const couldHold = hold.approves && (hold.ms > 0 || total > 0);
+  const most = counts.sort((a, b) => b.length - a.length)[0] ?? '';
   /** The PR the mouse went down on. After a hold the next PR is under the same button, or this one needs no hold any more, and letting go is no click on it. */
   const down = useRef<{ pr: string | null; held: boolean }>(null);
   return (
@@ -24,8 +37,7 @@ function Button({ sift, off, quiet, children, pr }: Props & { pr: Pr }) {
       type="button"
       className={`btn${quiet ? '' : ' main'} holds${skips ? ' skips' : ''}${hold.on ? ' filling' : ''}`}
       style={{ '--hold': `${ms}ms`, '--read': total ? 1 - unread / total : 1 } as React.CSSProperties}
-      title={ms ? 'Hold to approve, or click to be asked' : undefined}
-      disabled={off}
+      title={open ? 'Goes to the open question first' : ms ? 'Hold to approve, or click to be asked' : undefined}
       onPointerDown={(e) => {
         if (e.button) return;
         const held = !!hold.msNow();
@@ -45,12 +57,16 @@ function Button({ sift, off, quiet, children, pr }: Props & { pr: Pr }) {
         else if (!hold.msNow()) hold.start('');
       }}
     >
-      <span className={room && !skips ? 'spread' : undefined}>
-        {children}
-        {hold.unopened > 0 && <span className="unopened"> {notOpened(hold.unopened)}</span>}
-        {room && (
-          <span className="unopened widest" data-most={room}>
-            {skips > 0 && ` ${num(skips)} unread`}
+      <span className={most && !left ? 'spread' : undefined}>
+        Approve {holds && <span className="how">Hold </span>}
+        <Key id="approve" />
+        {hold.unopened > 0 && !open && <span className="unopened"> {notOpened(hold.unopened)}</span>}
+        {most && (
+          <span
+            className={`unopened widest${couldHold && !holds ? ' nohold' : ''}`}
+            data-most={couldHold && !holds ? `Hold${most}` : most}
+          >
+            {left && ` ${left}`}
           </span>
         )}
       </span>
