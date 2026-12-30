@@ -7,6 +7,9 @@ import type { Beta, ListGroup, Page, Section } from './shell/slots';
 /** A part that does not apply now is left out. */
 type Some<T> = (T | false | undefined)[];
 
+/** What the other features show now. Only something that lists them, such as a menu, needs it. */
+export type Seen = { actions(): Command[]; sections: Section[] };
+
 /**
  * A part of Sift that lives in a folder of its own. It can read and do everything the main screen can through `sift`.
  * `own` is whatever its `use` returned. A key also needs its line in `src/keys.ts`.
@@ -30,7 +33,7 @@ export type Feature<Own = unknown> = {
   /** Its pages of settings. `sift.moves.openPage(pageOf(feature, page))` goes to one. `betas` are those of every feature. */
   pages?(sift: Sift, own: Own, betas: Beta[]): Some<Page>;
   /** Something of its own that is always drawn, over the columns or inside one. Nothing else may depend on it. */
-  over?(sift: Sift, own: Own): ReactNode;
+  over?(sift: Sift, own: Own, seen: Seen): ReactNode;
   /** A sheet over the window, open while the panel is `sheetOf(id)`. */
   Sheet?: ComponentType<{ sift: Sift; own: Own; onClose(): void }>;
 };

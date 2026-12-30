@@ -186,7 +186,13 @@ export function List(p: Props) {
     const id = `stack:${i.id}`;
     return (
       <div key={i.id}>
-        <button type="button" className="row" aria-current={p.selected === id} onClick={() => p.onSelect(id)}>
+        <button
+          type="button"
+          data-stack={i.id}
+          className="row"
+          aria-current={p.selected === id}
+          onClick={() => p.onSelect(id)}
+        >
           <span className="g">
             <Grain risk={i.risk} />
           </span>
@@ -213,6 +219,7 @@ export function List(p: Props) {
               <button
                 type="button"
                 key={x.key}
+                data-part-of={x.key}
                 className={`row${p.done[x.key] ? ' out' : ''}`}
                 aria-current={p.selected === x.key}
                 onClick={() => p.onSelect(x.key)}
