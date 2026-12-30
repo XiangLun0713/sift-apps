@@ -21,7 +21,7 @@ export type Item = {
 /** All files of an item together. */
 export const LONGEST_ITEM = 40 << 10;
 const LONGEST_LINE = 120;
-/** What stands beside a theme that moves, when it has one. */
+/** What stands beside a theme that can move, when it has one. */
 export const PICTURE = 'picture.webp';
 const NAME = /^[A-Za-z0-9](?:[A-Za-z0-9 -]*[A-Za-z0-9])?$/;
 const LOGIN = /^[a-z\d](?:-?[a-z\d]){0,38}$/i;
@@ -34,9 +34,12 @@ export const folderOf = (name: string) => name.toLowerCase().replace(/[ -]+/g, '
 /** What is wrong with an item, in words for who made it, and the item itself once nothing is. */
 export function readItem({ kind, folder, files }: Raw): { item: Item | null; faults: string[] } {
   if (!isKind(kind)) return { item: null, faults: [`Sift knows no kind called “${kind}”`] };
-  const { one, file, longestName, named, wrong, picture } = aboutKind(kind);
+  const about = aboutKind(kind);
+  const byHand = about.hand && files[about.hand.file] !== undefined ? about.hand : undefined;
+  const { one, file, named } = byHand ?? about;
+  const { longestName } = about;
   const thing = (files[file] ?? '').trim();
-  const sha = picture?.(thing) ?? null;
+  const sha = byHand?.picture(thing) ?? null;
   const faults: string[] = [];
   const size = Object.values(files).reduce((n, text) => n + new TextEncoder().encode(text).length, 0);
   if (size > LONGEST_ITEM) faults.push('All of it together is over 40 KB');
@@ -71,9 +74,9 @@ export function readItem({ kind, folder, files }: Raw): { item: Item | null; fau
     if (fault) faults.push(fault);
   } else if (!isEmoji(text(icon))) faults.push('The icon has to be one emoji');
 
-  const about = files['about.md'] ?? '';
-  if (!about.trim()) faults.push('about.md is missing or empty');
-  const wrongs = thing ? (wrong?.(thing) ?? []) : [];
+  const words = files['about.md'] ?? '';
+  if (!words.trim()) faults.push('about.md is missing or empty');
+  const wrongs = thing ? (byHand?.wrong(thing) ?? []) : [];
   // It is no text, so only its name is seen here. Rust looks at the picture itself.
   if (sha && files[PICTURE] === undefined) faults.push(`${PICTURE} is missing`);
   if (!thing) faults.push(`${file} is missing or empty`);
@@ -91,7 +94,7 @@ export function readItem({ kind, folder, files }: Raw): { item: Item | null; fau
     line: text(line).trim(),
     owner: text(owner),
     icon: svg === undefined ? { emoji: text(icon) } : { svg },
-    about,
+    about: words,
     text: thing,
   };
   return { item, faults };

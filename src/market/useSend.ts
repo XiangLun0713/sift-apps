@@ -4,7 +4,7 @@ import type { Sift } from '../app/useSift';
 import { startChecker } from '../typed/ask';
 import { fromIssue, type Issue, toIssue } from './issue';
 import { folderOf, idOf, type Item, type Raw, readItem } from './item';
-import { aboutKind, type Kind, KIND_IDS } from './kinds';
+import { aboutKind, isByHand, type Kind, KIND_IDS } from './kinds';
 import { PAGE } from './open';
 import { itemsNow, type Mine, shelfOf, useStore, viewNow } from './store';
 import { strictFaults } from './strict';
@@ -75,8 +75,10 @@ export function useSend({ queue, rows, notices, chosen, onConfig }: Sift) {
   }, [here]);
 
   const me = queue.me;
-  const yours: Yours[] = KIND_IDS.filter((k) => !aboutKind(k).picture).flatMap((kind) =>
-    (shelfOf(kind)?.yours ?? []).map((mine) => ({ key: `${kind}/${mine.id}`, kind, mine })),
+  const yours: Yours[] = KIND_IDS.flatMap((kind) =>
+    (shelfOf(kind)?.yours ?? [])
+      .filter((m) => !isByHand(kind, m.text))
+      .map((mine) => ({ key: `${kind}/${mine.id}`, kind, mine })),
   );
   const picked = yours.find((y) => y.key === draft.which) ?? null;
   const turn = useRef(0);

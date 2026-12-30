@@ -37,8 +37,11 @@ export const looksNow = () => looks;
 export const draftNow = () => draft;
 export const allLooks = () => [...BUILT, ...looks.own];
 const find = (id: string) => allLooks().find((l) => l.id === id);
-export const themeNow = (): Theme => draft?.look.for ?? over ?? themeOf(choice, mac);
-export const lookNow = (): Saved => find(looks[themeNow()]) ?? OWN[themeNow()];
+/** Whether it is the hour of the light or of the dark look. */
+const hourNow = (): Theme => draft?.look.for ?? themeOf(choice, mac);
+/** What Sift is on screen. A theme that moves can be dark by day. */
+export const themeNow = (): Theme => draft?.look.for ?? over ?? hourNow();
+export const lookNow = (): Saved => find(looks[hourNow()]) ?? OWN[hourNow()];
 /** What is on screen: the one you are making, or else the one you chose. */
 export const shownNow = (): Look => draft?.look ?? lookNow();
 
@@ -88,6 +91,7 @@ export function startTheme() {
 }
 
 export function overrule(theme: Theme | null) {
+  if (over === theme) return;
   over = theme;
   decide();
 }
@@ -97,8 +101,8 @@ export function chooseTheme(next: Choice) {
   choice = next;
   turnTo(null);
 }
-/** The other one of what you see, which is then a choice of your own. */
-export const flipTheme = () => chooseTheme(themeNow() === 'dark' ? 'light' : 'dark');
+/** The other hour, which is then a choice of your own. */
+export const flipTheme = () => chooseTheme(hourNow() === 'dark' ? 'light' : 'dark');
 
 /** Keeps it first: when that fails, nothing on screen says that it was kept. What you are making stays on screen. */
 export function keepLooks(next: Looks) {
@@ -115,7 +119,7 @@ export const chooseLook = ({ id, for: theme }: Saved) => setLooks({ ...looks, [t
 /** Chooses it and shows it, also when Sift is light and it is a dark one. */
 export function wear(look: Saved) {
   chooseLook(look);
-  if (themeNow() !== look.for) chooseTheme(look.for);
+  if (hourNow() !== look.for) chooseTheme(look.for);
 }
 export const backToOwn = () => setLooks({ ...looks, light: OWN.light.id, dark: OWN.dark.id });
 
@@ -163,10 +167,10 @@ export function saveDraft() {
 }
 /** Keeps one more. It is not used until you choose it, unless it is one you made here. */
 export const add = (look: Look, use = false): Saved => addSet([look], use)[0]!;
-/** The same for a light and a dark one that belong together. */
-export function addSet(all: Look[], use = false): Saved[] {
+/** The same for a light and a dark one that belong together. One that moves comes with its `pair`. */
+export function addSet(all: Look[], use = false, known?: string): Saved[] {
   if (isFull(all.length)) throw new Error(`${MOST} looks of your own is the most. Remove one first.`);
-  const pair = all.length > 1 ? { pair: crypto.randomUUID() } : {};
+  const pair = known || all.length > 1 ? { pair: known ?? crypto.randomUUID() } : {};
   const saved = all.map((look): Saved => ({ ...look, id: newId(), ...pair }));
   const on = Object.fromEntries(use ? saved.map((l) => [l.for, l.id]) : []);
   keepLooks({ ...looks, own: [...looks.own, ...saved], ...on });
@@ -174,8 +178,6 @@ export function addSet(all: Look[], use = false): Saved[] {
 }
 /** One of yours, with its other half. */
 export const wholeOf = (look: Saved) => looks.own.filter((l) => setOf(l) === setOf(look));
-export const removeLook = (look: Saved) =>
-  setLooks(cleanLooks({ ...looks, own: looks.own.filter((l) => setOf(l) !== setOf(look)) }));
 
 export const subscribe = (f: () => void) => {
   heard.add(f);
