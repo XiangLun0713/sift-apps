@@ -49,7 +49,7 @@ export const allowed = feature({
     {
       id: 'repositories',
       name: 'Repositories',
-      group: 'Work',
+      group: 'For your reviews',
       at: 1,
       ...beside(
         sift,

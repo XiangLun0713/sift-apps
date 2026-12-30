@@ -32,9 +32,10 @@ test('the guess stays sealed until your review is sent, also while you can still
   await expect(seal(sift)).toHaveText('Sift has sealed its guess.');
   expect(await sift.calls('decided')).toEqual([]);
   await sift.wait();
-  await expect(sift.toast).toContainText('web #11: Sift had guessed you would comment.');
   await expect(seal(sift)).toHaveText('Sift had guessed you would comment.');
   expect(await sift.calls('decided')).toMatchObject([{ pr: { number: 11 }, decision: 'approve' }]);
+  // By now you read another PR, so it is not said over that one.
+  await expect(sift.toast).not.toHaveClass(/on/);
 });
 
 test('an approval you take back opens nothing', async ({ sift }) => {

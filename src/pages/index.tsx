@@ -18,8 +18,8 @@ export const pages = feature({
     {
       id: 'appearance',
       name: 'Appearance',
-      group: 'Experience',
-      at: 1,
+      group: 'For your reviews',
+      at: 7,
       finds: [
         ['Theme', 'dark light colour system mac automatic'],
         ['Animation', 'motion reduce motion movement moving still accessibility'],
@@ -40,8 +40,8 @@ export const pages = feature({
     {
       id: 'sync',
       name: 'Sync and alerts',
-      group: 'Work',
-      at: 2,
+      group: 'For your reviews',
+      at: 3,
       finds: [
         ['Start at login', 'open launch'],
         ['Sync with GitHub', 'refresh minutes'],
@@ -60,8 +60,8 @@ export const pages = feature({
     {
       id: 'risk',
       name: 'Risk',
-      group: 'Work',
-      at: 3,
+      group: 'For your reviews',
+      at: 4,
       finds: [
         ['What makes a change high risk', 'rules paths'],
         ['Show critical code first', 'trial important lines fold moved'],
@@ -75,8 +75,8 @@ export const pages = feature({
     {
       id: 'comments',
       name: 'Comments',
-      group: 'Work',
-      at: 4,
+      group: 'For your reviews',
+      at: 5,
       finds: [
         ['Put in front of a comment', 'tag suggestion question'],
         ['Your writing style', 'tone voice'],
@@ -91,8 +91,8 @@ export const pages = feature({
     {
       id: 'claude',
       name: 'Claude',
-      group: 'Connections',
-      at: 1,
+      group: 'For your reviews',
+      at: 2,
       finds: [
         ['When Claude reads a pull request', 'off every ai'],
         ['About you'],

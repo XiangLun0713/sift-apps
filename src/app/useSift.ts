@@ -4,6 +4,7 @@ import { useClashes } from '../clash/useClashes';
 import type { Config } from '../config';
 import { useCritical } from '../critical/useCritical';
 import { useFirst } from '../critical/useFirst';
+import { useEnding } from '../ending/useEnding';
 import { useHome } from '../home/useHome';
 import { useGuess } from '../judgement/useGuess';
 import { useScripts } from '../judgement/useScripts';
@@ -39,6 +40,7 @@ import { useOwn } from './useOwn';
 import { usePane } from './usePane';
 import { usePanel } from './usePanel';
 import { useQueue } from './useQueue';
+import { useQuiet } from './useQuiet';
 import { useReading } from './useReading';
 import { useRemarks } from './useRemarks';
 import { useReview } from './useReview';
@@ -64,6 +66,7 @@ export function useSift(choices: Choices, stored: StoredDrafts) {
   const guess = useGuess(queue, notices);
   const rows = useRows(queue, guess);
   const home = useHome(queue, rows);
+  const ending = useEnding();
   const news = useNews(rows.selected);
   const remarks = useRemarks(queue, rows, notices);
   const calm = useCalm(shell, !!rows.running);
@@ -120,7 +123,9 @@ export function useSift(choices: Choices, stored: StoredDrafts) {
     sheet,
     notices,
     guess,
+    ending,
   );
+  const reviewing = useQuiet(notices, review.writes, queue.ready && (!!rows.selected || home.on));
   const critical = useCritical(config, first, rows, questions.stops, review, reading, pane);
   const goTo = useLine(rows, pane, reading, trail, scroll, notices);
   const stop = useStop(rows, guards, pane, reading, trail, scroll, notices);
@@ -160,6 +165,8 @@ export function useSift(choices: Choices, stored: StoredDrafts) {
     guess,
     rows,
     home,
+    ending,
+    reviewing,
     news,
     layout,
     calm,

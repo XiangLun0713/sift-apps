@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import type { Sift } from '../app/useSift';
+import { ShowsLess } from '../calm/ShowsLess';
 import { CARDS } from '../help/find';
 import { nextTip } from '../help/tried';
 import { Key } from '../Key';
@@ -50,6 +51,7 @@ export function Home({ sift }: { sift: Sift }) {
         ))}
       </dl>
       <p className="dim">As of {synced}</p>
+      <ShowsLess calm={sift.calm} />
       <button type="button" className="btn sm bare tip1" onClick={() => sheet.showCard(tip.id)}>
         Not tried yet: {tip.title}
       </button>

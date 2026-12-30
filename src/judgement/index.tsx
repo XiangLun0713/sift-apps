@@ -54,8 +54,9 @@ export const judgement = feature({
     {
       id: 'judge',
       name: 'Your judgement',
-      group: 'Work',
-      at: 5,
+      group: 'Extras',
+      about: 'How you decide, how well Sift guesses it, and your scripts',
+      at: 1,
       finds: [['Try a second judgement of risk', 'rating claude reads the code']],
       brief: () => (
         <>

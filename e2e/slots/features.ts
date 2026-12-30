@@ -31,8 +31,14 @@ const sample = feature({
   ],
   strip: () => 'pet',
   pages: () => [
-    { id: 'keys', name: 'Keyboard', group: 'Experience', brief: () => 'Every key', code: () => 'A drawn keyboard' },
-    { id: 'links', name: 'Links', group: 'Connections', brief: () => 'Links open here' },
+    {
+      id: 'keys',
+      name: 'Keyboard',
+      group: 'For your reviews',
+      brief: () => 'Every key',
+      code: () => 'A drawn keyboard',
+    },
+    { id: 'links', name: 'Links', group: 'For your reviews', brief: () => 'Links open here' },
   ],
   actions: ({ moves }) => [
     { name: 'Change the keys', group: 'setting', run: () => moves.openPage(pageOf('sample', 'keys')) },

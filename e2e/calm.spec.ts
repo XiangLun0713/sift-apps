@@ -261,9 +261,12 @@ test('who had Sift before is told once, and gets everything back in one press', 
   await page.addInitScript(() => localStorage.setItem('sift.order', '["plugins/One","panels/log"]'));
   await sift.start();
   await sift.pick('Tidy the docs');
+  await expect(less(sift)).toHaveCount(0);
+  await sift.press('Escape');
   await expect(less(sift)).toBeVisible();
   await sift.brief.getByRole('button', { name: 'Show everything as before' }).click();
   await expect(less(sift)).toHaveCount(0);
+  await sift.pick('Tidy the docs');
   await expect(files(sift)).toBeVisible();
   expect(await kept(page, 'order')).toEqual(['plugins/One', 'panels/log']);
   await page.reload();
@@ -273,10 +276,13 @@ test('who had Sift before is told once, and gets everything back in one press', 
 
 test('the line about showing less goes away when you close it, and stays away', async ({ sift, page }) => {
   await sift.start();
+  await expect(sift.brief.locator('h1')).toBeVisible();
+  await sift.press('Escape');
   await less(sift).locator('..').getByRole('button', { name: 'Close' }).click();
   await expect(less(sift)).toHaveCount(0);
   await page.reload();
   await expect(sift.brief.locator('h1')).toBeVisible();
+  await sift.press('Escape');
   await expect(less(sift)).toHaveCount(0);
 });
 
@@ -365,6 +371,9 @@ for (const theme of ['light', 'dark'] as const)
       });
       expect(await faults(page)).toEqual([]);
       await facts(sift).click();
+      expect(await faults(page)).toEqual([]);
+      await sift.press('Escape');
+      await expect(less(sift)).toBeVisible();
       expect(await faults(page)).toEqual([]);
       await sift.brief.getByRole('button', { name: 'Show everything as before' }).click();
       expect(await faults(page)).toEqual([]);

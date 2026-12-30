@@ -48,8 +48,9 @@ export const doors = feature<Doors>({
     {
       id: 'sessions',
       name: 'AI sessions',
-      group: 'Connections',
-      at: 2,
+      group: 'Extras',
+      about: 'Let another AI read your queue and suggest comments',
+      at: 5,
       brief: () => <DoorsPage own={own} owners={config.owners} />,
       code: () => <Connect own={own} />,
     },

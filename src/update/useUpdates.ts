@@ -9,7 +9,11 @@ import { pageOf } from '../shell/slots';
 
 export type UpdateState = ReturnType<typeof useUpdates>;
 /** New versions of Sift. `open` says what you are in the middle of. While it does, nothing is offered or started again. */
-export function useUpdates(open: string, { openPage }: Moves, { message, say, suggest, setProblem }: Notices) {
+export function useUpdates(
+  open: string,
+  { openPage }: Moves,
+  { message, say, tell, quiet, suggest, setProblem }: Notices,
+) {
   const [state, setState] = useState<Updates>();
   /** The version you were told of, so that each one is said once. */
   const [told, setTold] = useSetting('update-told', '');
@@ -25,8 +29,8 @@ export function useUpdates(open: string, { openPage }: Moves, { message, say, su
     return () => void off.then((f) => f());
   }, []);
   const arrived = useEffectEvent((version: string, newer: boolean) => {
-    if (!newer) return say(`You are back on Sift ${version}`);
-    suggest(`This is Sift ${version}`, { name: "What's new", run: () => openPage(pageOf('news', 'news')) });
+    if (!newer) return tell(`You are back on Sift ${version}`);
+    tell(`This is Sift ${version}`, { name: "What's new", run: () => openPage(pageOf('news', 'news')) });
   });
   // Once for each start, because the answer is given only once.
   useEffect(() => {
@@ -57,9 +61,10 @@ export function useUpdates(open: string, { openPage }: Moves, { message, say, su
 
   const ready = state?.ready;
   useEffect(() => {
-    if (!ready || ready === told || open || message) return;
+    // The title bar shows it all the while.
+    if (!ready || ready === told || open || quiet || message) return;
     setTold(ready);
     suggest(`Sift ${ready} is ready`, { name: 'Restart', run: () => void start(api.restartToUpdate) });
-  }, [ready, told, open, message, setTold, suggest, start]);
+  }, [ready, told, open, quiet, message, setTold, suggest, start]);
   return { state, open, busy, restart, back };
 }

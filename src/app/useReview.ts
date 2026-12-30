@@ -2,6 +2,7 @@ import { useMemo } from 'react';
 import { api, type Mark, refOf } from '../api';
 import type { Config } from '../config';
 import type { Spot } from '../diff/File';
+import type { Ending } from '../ending/useEnding';
 import type { Guess } from '../judgement/useGuess';
 import { keyLabel } from '../keys';
 import { called, fileKey, type Pr } from '../model';
@@ -39,6 +40,7 @@ export function useReview(
   { setPanel }: PanelState,
   { say, setProblem, outbox }: Notices,
   { decided }: Guess,
+  { add: sent, takeBack }: Ending,
 ) {
   const draft = pr && drafts[pr.key];
   const writes = !!pr && !own && !doneNow[pr.key] && pr.raw.state === 'OPEN';
@@ -135,6 +137,7 @@ export function useReview(
     const id = fileKey(raw);
     setProblem('');
     setDone((o) => ({ ...o, [id]: what }));
+    sent(raw, d);
     outbox.queue({
       label: `${what === 'Approved' ? 'Approving' : 'Reviewing'} ${called(key)}`,
       send: () =>
@@ -150,6 +153,7 @@ export function useReview(
         }),
       back: () => {
         setDone(({ [id]: _, ...rest }) => rest);
+        takeBack(key);
         setView(mine.some((i) => i.id === key) ? 'mine' : 'queue');
         setFocus((f) => (f && f !== 'asking' && f.set.includes(key) ? { ...f, at: f.set.indexOf(key) } : f));
         select(key);

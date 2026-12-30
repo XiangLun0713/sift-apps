@@ -1,7 +1,7 @@
 import type { Opened, Score, Sealed, ToGuess } from '../api';
 import { refOf } from '../api';
 import type { Item } from '../groups';
-import { called, fileKey, type Pr } from '../model';
+import { fileKey, type Pr } from '../model';
 
 const sizeOf = (lines: number) => (lines <= 50 ? 'small' : lines <= 400 ? 'medium' : 'large');
 /**
@@ -57,7 +57,6 @@ export const openedWords = ({ guessed, decided }: Opened) =>
   guessed === decided
     ? 'Sift had guessed that.'
     : `Sift had guessed you would ${guessed === 'approve' ? 'approve' : 'comment'}.`;
-export const toastWords = (o: Opened) => `${called(o.pr)}: ${openedWords(o)}`;
 
 /** Whether the guesses are worth anything yet, in plain words. */
 export function verdictOn({ last, right, always, enough, beats }: Score): string {

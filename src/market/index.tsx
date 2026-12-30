@@ -23,8 +23,9 @@ export const market = feature<MarketState & { sending: SendState }>({
     {
       id: 'market',
       name: 'Marketplace',
-      group: 'Connections',
-      at: 4,
+      group: 'Extras',
+      about: 'Plugins, layouts and pets by others',
+      at: 7,
       brief: () => <MarketPage own={own} sending={own.sending} />,
       code: () => (own.sending.open ? <SendPage own={own.sending} /> : <ItemPage own={own} />),
     },

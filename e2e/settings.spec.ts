@@ -5,24 +5,41 @@ const names = (sift: Sift) => sift.page.locator('#rows .row');
 const title = (sift: Sift) => sift.brief.locator('h1');
 const setting = (sift: Sift, name: string) => sift.brief.locator(`[data-setting="${name}"]`);
 const PAGES = {
-  Experience: ['Appearance', 'Pet', 'Keyboard', "What's new", 'Updates'],
-  Work: ['Repositories', 'Sync and alerts', 'Risk', 'Comments', 'Your judgement', 'Asked and given'],
-  Connections: ['Claude', 'AI sessions', 'Plugins', 'Marketplace', 'Terminal', 'Links', 'Check Sift'],
+  'For your reviews': ['Repositories', 'Claude', 'Sync and alerts', 'Risk', 'Comments', 'Keyboard', 'Appearance'],
+  Extras: [
+    'Extras',
+    'Your judgement',
+    'Asked and given',
+    'Terminal',
+    'Links',
+    'AI sessions',
+    'Plugins',
+    'Marketplace',
+    'Pet',
+    "What's new",
+    'Updates',
+    'Check Sift',
+  ],
 };
 
-test('every page opens from ⌘, in three groups, and ⌘, comes back to the last one', async ({ sift, page }) => {
+test('settings open on what a review needs, every extra is behind one door, and ⌘, comes back to the last one', async ({
+  sift,
+  page,
+}) => {
   await sift.open();
   await sift.pick('Tidy the docs');
   await sift.press('Meta+,');
-  await expect(title(sift)).toHaveText('Appearance');
-  for (const [group, all] of Object.entries(PAGES))
-    await expect(page.getByRole('region', { name: group, exact: true }).getByRole('button')).toHaveText(all);
+  await expect(title(sift)).toHaveText('Repositories');
+  const group = (name: string) => page.getByRole('region', { name, exact: true }).getByRole('button');
+  await expect(group('For your reviews')).toHaveText(PAGES['For your reviews']);
+  await expect(group('Extras')).toHaveText(['Extras']);
   await expect(page.locator('#rows .version')).toContainText(/^Sift \d/);
   for (const name of Object.values(PAGES).flat()) {
     await expect(title(sift)).toHaveText(name);
     await expect(names(sift).and(page.locator(':focus'))).toHaveText(name);
     await sift.press('ArrowDown');
   }
+  await expect(group('Extras')).toHaveText(PAGES.Extras);
   await page.getByRole('button', { name: /^Back to your PRs/ }).click();
   await expect(title(sift)).toHaveText('Tidy the docs');
   await page.reload();
@@ -36,6 +53,21 @@ test('every page opens from ⌘, in three groups, and ⌘, comes back to the las
   await expect(sift.actions).toBeVisible();
 });
 
+test('the door says what each extra is for, and leads to it', async ({ sift, page }) => {
+  await sift.open();
+  await sift.press('Meta+,');
+  await sift.extras().click();
+  const all = sift.brief.locator('.extras button');
+  await expect(all.locator('b')).toHaveText(PAGES.Extras.slice(1));
+  for (const says of await all.locator('span').allTextContents()) expect(says).not.toBe('');
+  await all.filter({ hasText: 'Terminal' }).click();
+  await expect(title(sift)).toHaveText('Terminal');
+  await names(sift).filter({ hasText: 'Risk' }).click();
+  await expect(names(sift).filter({ hasText: 'Terminal' })).toHaveCount(0);
+  await expect(sift.extras()).toHaveAttribute('aria-expanded', 'false');
+  expect(await page.locator('#rows').evaluate((e) => e.scrollWidth - e.clientWidth)).toBe(0);
+});
+
 test('the menu of macOS opens settings, also over a sheet', async ({ sift, page }) => {
   await sift.open();
   await sift.pick('Tidy the docs');
@@ -43,7 +75,7 @@ test('the menu of macOS opens settings, also over a sheet', async ({ sift, page 
   await expect(sift.dialog('Help')).toBeVisible();
   await page.evaluate(() => window.__fake.fire('settings'));
   await expect(sift.dialog('Help')).toHaveCount(0);
-  await expect(title(sift)).toHaveText('Appearance');
+  await expect(title(sift)).toHaveText('Repositories');
   await sift.press('Escape');
   await expect(title(sift)).toHaveText('Tidy the docs');
 });
@@ -221,7 +253,7 @@ test('Esc brings back focus mode', async ({ sift, page }) => {
   await expect(page.locator('#bar')).toHaveCount(0);
   const at = await title(sift).textContent();
   await sift.press('Meta+,');
-  await expect(title(sift)).toHaveText('Appearance');
+  await expect(title(sift)).toHaveText('Repositories');
   await expect(page.locator('#bar')).toBeVisible();
   await sift.press('Escape');
   await expect(title(sift)).toHaveText(at!);
@@ -246,7 +278,7 @@ test('Esc brings back the line you were at in a large PR, and the open search', 
   const before = await at();
   expect(before).toBeTruthy();
   await sift.press('Meta+,');
-  await expect(title(sift)).toHaveText('Appearance');
+  await expect(title(sift)).toHaveText('Repositories');
   expect(await sift.diff.evaluate((e) => e.scrollTop)).toBe(0);
   await sift.press('Escape');
   await expect(title(sift)).toHaveText('Change sign-in');
@@ -268,7 +300,7 @@ test('a reply you are writing is still there after a look at the settings, and i
     .click();
   await sift.type('Because it is');
   await sift.press('Meta+,');
-  await expect(title(sift)).toHaveText('Appearance');
+  await expect(title(sift)).toHaveText('Repositories');
   await sift.press('Meta+Enter');
   await sift.wait();
   expect(await sift.calls('reply')).toEqual([]);
