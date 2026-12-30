@@ -128,6 +128,7 @@ export function useReview(
     sent(raw, d);
     outbox.queue({
       label: going(d, called(key)),
+      pr: key,
       send: () =>
         api.review(refOf(raw), toReview(d, raw.headRefOid, config.tags)).then(() => {
           removeDraft(key);

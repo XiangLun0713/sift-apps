@@ -1,5 +1,6 @@
-import { Fragment } from 'react';
+import type { ReactNode } from 'react';
 import { Key } from '../Key';
+import './down.css';
 import type { Notices as State } from './useNotices';
 
 /** What went wrong, and the message at the foot with the time to undo. */
@@ -28,7 +29,7 @@ export function Notices({ notices: { problem, again, setProblem, outbox, message
       )}
       <output id="toast" className={outbox.label || message ? 'on' : ''}>
         {outbox.label ? (
-          <Fragment key={`${outbox.label} ${outbox.at}`}>
+          <Held key={`${outbox.label} ${outbox.at}`} down={outbox.decides} onLift={outbox.undo}>
             <svg viewBox="0 0 18 18" aria-hidden="true">
               {/* One that is back in sight after an undo has only the rest of its time. */}
               <circle
@@ -44,10 +45,7 @@ export function Notices({ notices: { problem, again, setProblem, outbox, message
               />
             </svg>
             <span>{outbox.label}</span>
-            <button type="button" onClick={outbox.undo}>
-              Undo <Key id="undo" />
-            </button>
-          </Fragment>
+          </Held>
         ) : (
           <>
             <span>{message}</span>
@@ -65,6 +63,34 @@ export function Notices({ notices: { problem, again, setProblem, outbox, message
           </>
         )}
       </output>
+    </>
+  );
+}
+
+/** What waits, with its undo. A decision is one button that stays down as long as it can be taken back, and a press lets it up. */
+function Held({ down, onLift, children }: { down: boolean; onLift(): void; children: ReactNode }) {
+  const undo = (
+    <>
+      Undo <Key id="undo" />
+    </>
+  );
+  return down ? (
+    <button
+      type="button"
+      className="down"
+      aria-pressed="true"
+      // The rest of a double click on what stood over it, such as the button of a sheet, takes nothing back.
+      onClick={(e) => e.detail < 2 && onLift()}
+    >
+      {children}
+      <b>{undo}</b>
+    </button>
+  ) : (
+    <>
+      {children}
+      <button type="button" onClick={onLift}>
+        {undo}
+      </button>
     </>
   );
 }

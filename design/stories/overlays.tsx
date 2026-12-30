@@ -9,13 +9,13 @@ import { type Part, pressed, type Story, type } from '../story';
 const nothing = () => {};
 type State = ComponentProps<typeof Notices>['notices'];
 const said =
-  (over: Partial<State>, waiting: string | null = null) =>
+  (over: Partial<State>, waiting: string | null = null, decides = false) =>
   () => (
     <Notices
       notices={
         {
           ...{ problem: '', setProblem: nothing, message: '', say: nothing, offer: null },
-          ...{ outbox: { label: waiting, idle: () => !waiting, queue: nothing, undo: nothing } },
+          ...{ outbox: { label: waiting, decides, idle: () => !waiting, queue: nothing, undo: nothing } },
           ...over,
         } as State
       }
@@ -98,7 +98,8 @@ export const OVERLAYS: Part[] = [
     stories: over(
       [
         { id: 'said', name: 'Said', show: said({ message: 'Copied. Nothing was sent.' }) },
-        { id: 'undo', name: 'Time to undo', show: said({}, 'Approved web #482') },
+        { id: 'undo', name: 'Time to undo', show: said({}, 'Discarding the draft') },
+        { id: 'down', name: 'A decision, still down', show: said({}, 'Approving web #482', true) },
         {
           ...{ id: 'offer', name: 'With an offer' },
           show: said({ message: 'The script was saved', offer: { name: 'Look at it', run: nothing } }),

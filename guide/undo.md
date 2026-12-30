@@ -9,5 +9,5 @@ words: [cancel, revert, oops, wrong button]
 ---
 When you approved, posted or merged by mistake.
 
-1. Press [undo] within five seconds. Until then nothing has reached GitHub.
+1. Press [undo] within five seconds, or press the button that is still down. Until then nothing has reached GitHub.
 2. If that is too short, choose **1 minute** in the settings, under **Keyboard**.
