@@ -1,0 +1,5 @@
+{
+  "kind": "fixed",
+  "what": "Search keeps the cursor when you open it again right after you went to a panel.",
+  "key": "search"
+}

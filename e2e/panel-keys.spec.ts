@@ -195,6 +195,24 @@ test('⌘K goes to a panel, and the menu and the help show the key that folds it
   }
 });
 
+test('⌘K keeps the cursor when you open it again right after you went to a panel', async ({ sift, page }) => {
+  await layout(page, FOUR);
+  await sift.open();
+  await sift.pick('Change sign-in');
+  await sift.press('Meta+k');
+  await sift.type('Go to Comments');
+  const go = sift.dialog('Search').getByRole('button', { name: 'Go to Comments' });
+  // Again as soon as it has closed, before the panel has taken the cursor.
+  await go.evaluate(async (button: HTMLElement) => {
+    button.click();
+    while (button.isConnected) await Promise.resolve();
+    dispatchEvent(new KeyboardEvent('keydown', { key: 'k', code: 'KeyK', metaKey: true, bubbles: true }));
+  });
+  await expect(sift.dialog('Search').locator('input')).toHaveValue('');
+  await page.clock.runFor(100);
+  await expect(sift.dialog('Search').locator('input')).toBeFocused();
+});
+
 test('the settings keep their three columns', async ({ sift, page }) => {
   await layout(page, FOUR);
   await sift.open();
