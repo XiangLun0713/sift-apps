@@ -36,6 +36,7 @@ export function useQueue(config: Config, { say }: Notices, { hits }: Guards, { a
   /** By version and by who read it, so after a swap nobody's words stand under the name of another. */
   const [guestBrief, setGuestBrief] = useState<Record<string, RawBrief>>({});
   const reader = whoDoes(aiOf(config), 'read') ?? '';
+  const words = queue && (queue.by ?? '') === reader ? queue : undefined;
   /** What you did to each PR, by version. */
   const [done, setDone] = useState<Record<string, string>>({});
   /** Threads you resolved, until GitHub shows it. */
@@ -56,7 +57,8 @@ export function useQueue(config: Config, { say }: Notices, { hits }: Guards, { a
     return () => {
       for (const off of offs) void off.then((f) => f());
     };
-  }, [say]);
+    // eslint-disable-next-line react-hooks/exhaustive-effect-dependencies -- another reader means other words, and those are in the list
+  }, [say, reader]);
   useEffect(() => {
     const t = setInterval(() => setNow(Date.now()), 60_000);
     return () => clearInterval(t);
@@ -85,13 +87,13 @@ export function useQueue(config: Config, { say }: Notices, { hits }: Guards, { a
             me,
             files[fileKey(r)] ?? more[fileKey(r)] ?? null,
             rules,
-            queue?.briefs[keyOf(r)] ?? guestBrief[readKey(r, reader)] ?? null,
-            queue?.checks[keyOf(r)] ?? null,
+            words?.briefs[keyOf(r)] ?? guestBrief[readKey(r, reader)] ?? null,
+            words?.checks[keyOf(r)] ?? null,
             scripts,
           );
         }),
       ),
-    [me, files, queue, resolved, guestBrief, reader, rules, scripts],
+    [me, files, words, resolved, guestBrief, reader, rules, scripts],
   );
   // A PR you reviewed stays done until its author pushes again.
   const doneNow = useMemo(

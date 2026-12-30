@@ -127,6 +127,11 @@ fn now(job: Job) -> Option<Id> {
     )
 }
 
+/// Who reads PRs now, and so whose words come with the list.
+pub fn reader() -> Option<Id> {
+    now(Job::Read)
+}
+
 const NOBODY: &str = "nobody:";
 
 /// The key under which an answer is stored. It starts with the service that gives it, so none is taken for another.

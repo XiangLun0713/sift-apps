@@ -24,7 +24,7 @@ test('the first start asks which repositories to show with none ticked, saves th
   await expect(claude).not.toBeChecked();
   await expect(page.getByRole('button', { name: 'Every PR' })).toHaveCount(0);
   await claude.check();
-  await expect(page.locator('.setup')).toContainText('It goes to Anthropic');
+  await expect(page.locator('.setup')).toContainText('Anthropic gets the text, comments and changed code');
   await page.getByRole('button', { name: 'Every PR' }).click();
   await start.click();
   await expect(page.locator('#rows .row').first()).toBeVisible();

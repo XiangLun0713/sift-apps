@@ -15,7 +15,7 @@ export const Picker = ({ name, of, value, onPick }: PickerProps) => (
 
 /** Who did this, and the others who could. It is there only once there is something to choose. */
 export function Swap({ sift, job, says }: { sift: Sift; job: JobId; says: string }) {
-  const { config, onConfig, notices } = sift;
+  const { chosen: config, onConfig, notices } = sift;
   const ai = aiOf(config);
   const all = whoCan(ai, job);
   if (all.length < 2 || config.reading === 'off') return null;

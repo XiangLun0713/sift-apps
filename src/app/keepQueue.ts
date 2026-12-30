@@ -15,6 +15,7 @@ export function keepQueue(old: Queue | undefined, next: Queue): Queue {
   const each = <T>(before: Record<string, T>, all: Record<string, T>) =>
     keepParts(before, Object.fromEntries(Object.entries(all).map(([k, v]) => [k, keep(before[k], v)!])));
   return keepParts(old, {
+    by: next.by,
     queue: keepParts(was, {
       ...now,
       asked: list(was.asked, now.asked),

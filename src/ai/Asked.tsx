@@ -3,7 +3,7 @@ import { api, type Does } from '../api';
 import type { Config } from '../config';
 import { Shows } from '../pages/Beside';
 import { ASKS } from './asks';
-import { aiOf, SERVICES } from './services';
+import { aiOf, JOBS, SERVICES } from './services';
 
 const capital = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
@@ -16,12 +16,15 @@ export function Asked({ config }: { config: Config }) {
   // The list says enough without the names of the models, so nothing is said when they do not come.
   // eslint-disable-next-line react-hooks/exhaustive-effect-dependencies -- another choice means other models
   useEffect(() => void api.whoDoesWhat().then(setDoes, () => {}), [chosen]);
+  const fixer = by.fix && connected.includes(by.fix) ? by.fix : undefined;
   const off = reading === 'off' || !connected.length;
   return (
     <Shows name="What goes where">
       <p className={off ? undefined : 'mid'}>
         {off
-          ? 'Nothing goes to an AI. All of this is off.'
+          ? fixer
+            ? 'With reading off, only a fix you start yourself goes to an AI.'
+            : 'Nothing goes to an AI. All of this is off.'
           : `Answers are in ${language}${about ? `, by an AI that knows this about you: “${about}”` : ''}.`}
       </p>
       <ul className="asks" data-off={off || undefined}>
@@ -48,6 +51,17 @@ export function Asked({ config }: { config: Config }) {
           );
         })}
       </ul>
+      {fixer && (
+        <ul className="asks">
+          <li>
+            <span>Fixes a PR of yours with you</span>
+            <span>{SERVICES[fixer].name}</span>
+            <small>
+              {SERVICES[fixer].company} gets {JOBS.fix.sends}. When you ask, also with reading off.
+            </small>
+          </li>
+        </ul>
+      )}
     </Shows>
   );
 }

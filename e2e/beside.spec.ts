@@ -209,16 +209,17 @@ test('the open reviews name who waits for whom', async ({ sift }) => {
   await expect(beside(sift).getByRole('listitem').first()).toBeVisible();
 });
 
-test('with reading off the list says that nothing goes to an AI', async ({ sift }) => {
+test('with reading off the list says that only a fix you start goes to an AI', async ({ sift }) => {
   await sift.open();
   await sift.settings('AI services');
   const rows = beside(sift).getByRole('listitem');
   await expect(rows.first()).toContainText('Sonnet');
   const before = await rows.first().boundingBox();
   await button(sift, 'Off').click();
-  await expect(beside(sift)).toContainText('Nothing goes to an AI.');
+  await expect(beside(sift)).toContainText('only a fix you start yourself goes to an AI.');
   await expect(rows.first()).toContainText('Off');
   await expect(beside(sift)).not.toContainText(/Sonnet|Opus/);
+  await expect(rows.last()).toContainText('Fixes a PR of yours with you');
   // Turning it off moves nothing.
   expect(await rows.first().boundingBox()).toEqual(before);
 });

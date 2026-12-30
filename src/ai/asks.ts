@@ -10,6 +10,7 @@ type Ask = {
   when: string | Record<Exclude<Reading, 'off'>, string>;
 };
 const PR = 'the text and the changed code';
+const OWN = `${PR}, and what you care about`;
 /**
  * What an AI is asked, by the kind of work in `src-tauri/src/ai.rs`. Rust says which model does it, and `asks.test.ts` fails
  * when a kind is missing here.
@@ -41,7 +42,7 @@ export const ASKS: Ask[] = [
     work: 'Question',
     job: 'read',
     what: 'Writes the questions you have to answer',
-    gets: PR,
+    gets: OWN,
     when: 'When you open a riskier one',
   },
   {
@@ -69,7 +70,7 @@ export const ASKS: Ask[] = [
     work: 'Learn',
     job: 'learn',
     what: 'Learns from what you kept and dropped',
-    gets: 'those comments',
+    gets: 'those comments, and what you care about',
     when: 'When you ask',
   },
   {

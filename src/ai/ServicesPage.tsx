@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { api } from '../api';
 import type { Sift } from '../app/useSift';
-import type { SetupState } from '../config';
+import type { Reading, SetupState } from '../config';
 import { DoorOf, OtherDoors } from '../doors/DoorsPage';
 import type { Doors } from '../doors/useDoors';
 import { SettingPage, type Tools } from '../pages/SettingPage';
@@ -26,6 +26,7 @@ import {
   reader,
   type ServiceId,
   SERVICES,
+  takes,
   whoCan,
   whoDoes,
 } from './services';
@@ -42,15 +43,21 @@ function statusOf(on: boolean, state: State | undefined) {
   return !state || state === 'ready' ? 'Connected' : `Connected, but ${STATES[state].toLowerCase()}`;
 }
 
-type CardProps = { id: ServiceId; ai: Ai; state: State | undefined; owners: string[]; own: Doors } & {
+const STARTS: Record<Reading, string> = {
+  all: 'It starts at once with every pull request in your lists.',
+  opened: 'It reads a pull request when you open it.',
+  off: 'Reading is off, so it gets nothing from Sift until you turn that on.',
+};
+type CardProps = { id: ServiceId; ai: Ai; state: State | undefined; reading: Reading; owners: string[]; own: Doors } & {
   onChange(next: Ai): void;
   onLook(): void;
 };
 /** One service, folded. In it stands everything that is only about this one. */
-function Card({ id, ai, state, owners, own, onChange, onLook }: CardProps) {
-  const { name, program, company, site, signIn, keeps, code } = SERVICES[id];
+function Card({ id, ai, state, reading, owners, own, onChange, onLook }: CardProps) {
+  const { name, program, company, site, signIn, keeps } = SERVICES[id];
   const on = ai.connected.includes(id);
   const does = jobsOf(ai, id);
+  const gets = takes(ai, id);
   const more = EACH.some((job) => can(id, job) && whoDoes(ai, job) !== id);
   return (
     <details className="ai" data-setting={name}>
@@ -106,10 +113,21 @@ function Card({ id, ai, state, owners, own, onChange, onLook }: CardProps) {
       ) : (
         <>
           <p>
-            Once connected, the work you give it goes to <b>{company}</b> through your own {program} account, and counts
-            towards its limits. That is the text and the changed code of pull requests
-            {code ? ', and for a drafted review any code of that repository' : ''}. Check first that you may share it.
+            Once connected, what its work needs goes to <b>{company}</b> through your own {program} account, and counts
+            towards its limits. Check first that you may share it.
           </p>
+          {gets.length ? (
+            <ul className="takes">
+              {gets.map((job) => (
+                <li key={job}>
+                  <b>{JOBS[job].name}:</b> {JOBS[job].sends}.
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p>Another one does all it can do, so it gets nothing until you give it something below.</p>
+          )}
+          {gets.includes('read') && <p>{STARTS[reading]}</p>}
           <button
             type="button"
             className="btn main"
@@ -188,6 +206,7 @@ function Settings({ config, save, tell, own, owners }: Tools & { own: Doors; own
             id={id}
             ai={ai}
             state={states?.find((s) => s.id === id)?.state}
+            reading={config.reading}
             owners={owners}
             own={own}
             onChange={change}

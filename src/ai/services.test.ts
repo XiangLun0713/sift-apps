@@ -41,10 +41,12 @@ test('the first one does all it can, and the next one takes nothing from it', ()
   expect(whoDoes(two, 'review')).toBe('claude');
 });
 
-test('what a service did goes only to another one you connected', () => {
+test('what a service did goes to nobody else until you say so', () => {
   const both = give(connect(connect(NONE, 'claude'), 'gemini'), 'read', 'gemini');
-  const left = disconnect(both, 'claude');
-  expect(whoDoes(left, 'search')).toBe('gemini');
+  const left = disconnect({ ...both, models: { claude: 'not a name' } }, 'claude');
+  expect(whoDoes(left, 'read')).toBe('gemini');
+  expect(whoDoes(left, 'search')).toBeUndefined();
+  expect(left.models).toEqual({});
   expect(whoDoes(left, 'review')).toBeUndefined();
   expect(disconnect(left, 'gemini')).toEqual(NONE);
 });

@@ -51,7 +51,10 @@ export const READING: Record<Reading, { name: string; note: string }> = {
     name: 'When I open it',
     note: 'A PR is read when you open it, in about 20 seconds. Questions follow for a riskier one.',
   },
-  off: { name: 'Off', note: 'Nothing is sent to an AI. Lists, diffs, reviews, checks and merging still work.' },
+  off: {
+    name: 'Off',
+    note: 'Nothing is sent to an AI, unless you open one yourself to fix a PR. Lists, diffs, reviews, checks and merging still work.',
+  },
 };
 export const rulesOf = (c: Config): RiskRules => c.risk ?? RULES;
 

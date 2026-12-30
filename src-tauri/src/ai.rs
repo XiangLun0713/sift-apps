@@ -1,8 +1,12 @@
 //! The one door to an AI service. A caller says what kind of work it has, never who does it or with which model. You
 //! choose that in Settings, and all that is a service's own is in its file.
 
-use crate::config::{Config, Reading, voiced};
-pub use chosen::{Chosen, Id, Job, choose, listed, shelf};
+use crate::{
+    config::{Config, Reading, voiced},
+    workers::{Room, Seat},
+};
+pub use chosen::{Chosen, Id, Job, choose, listed, reader, shelf};
+pub use run::tidy;
 use serde::Serialize;
 use serde_json::Value;
 use std::{
@@ -181,11 +185,21 @@ pub fn ask(
     if let Some(stand_in) = testing::here() {
         return through(&stand_in, &question);
     }
-    let config = settings(SETTINGS.get())?;
     let id = chosen::whose(key).ok_or(NOBODY)?;
-    let_in(&config, id)?;
+    let (_seat, config) = turn(&ROOM, SETTINGS.get(), id)?;
     let model = chosen::model(config.ai.as_ref(), id);
     through(&*services::of(id, model), &question)
+}
+
+/// Each is a program of its own, so only so many run at once. Four of them can be the round in the background.
+static ROOM: Room = Room::of(8);
+
+/// Waits for a place and only then looks at your settings, so what you turned off meanwhile does not start after all.
+fn turn<'a>(room: &'a Room, file: Option<&PathBuf>, id: Id) -> Result<(Seat<'a>, Config), String> {
+    let seat = room.enter();
+    let config = settings(file)?;
+    let_in(&config, id)?;
+    Ok((seat, config))
 }
 
 fn let_in(config: &Config, id: Id) -> Result<(), String> {
@@ -238,6 +252,26 @@ mod tests {
             self.1.set(self.1.get() + 1);
             Ok(json!({ "said": {}, "usd": null }))
         }
+    }
+
+    #[test]
+    fn what_waited_does_not_start_once_you_turned_it_off() {
+        let file = std::env::temp_dir().join(format!("sift-turn-{}.json", std::process::id()));
+        let on = |ids: &str| {
+            let ai = format!(r#"{{"ai":{{"connected":[{ids}],"by":{{}},"models":{{}}}}}}"#);
+            std::fs::write(&file, ai).unwrap();
+        };
+        on(r#""codex""#);
+        let room = Room::of(1);
+        let seat = turn(&room, Some(&file), Id::Codex).unwrap();
+        std::thread::scope(|t| {
+            let waits = t.spawn(|| turn(&room, Some(&file), Id::Codex).map(|_| ()));
+            std::thread::sleep(std::time::Duration::from_millis(50));
+            on("");
+            drop(seat);
+            assert_eq!(waits.join().unwrap(), Err("Codex is not connected".into()));
+        });
+        std::fs::remove_file(file).unwrap();
     }
 
     #[test]

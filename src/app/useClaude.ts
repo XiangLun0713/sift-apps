@@ -34,20 +34,25 @@ export function useClaude(
     }
   }, [items, ai, reader]);
   // One at a time, and only for a PR that would otherwise enter the fast lane. Each answer is stored for good.
-  const checking = useRef(false);
+  const checking = useRef<{ reader: string }>(undefined);
   useEffect(() => {
     const todo = items.flatMap((i) => i.prs).filter(needsSecondRead);
-    if (!ai || checking.current || !todo.length) return;
-    checking.current = true;
+    if (!ai || checking.current?.reader === reader || !todo.length) return;
+    const mine = { reader };
+    checking.current = mine;
     void (async () => {
-      for (const p of todo)
+      for (const p of todo) {
+        // Another one reads now, and began its own round.
+        if (checking.current !== mine) return;
         await api.secondRead(p.raw).then(
-          (c) => setQueue((q) => q && { ...q, checks: { ...q.checks, [p.key]: c } }),
+          // After a swap it is the word of another, and must not let the PR into the fast lane.
+          (c) => setQueue((q) => (q && (q.by ?? '') === reader ? { ...q, checks: { ...q.checks, [p.key]: c } } : q)),
           () => {},
         );
-      checking.current = false;
+      }
+      if (checking.current === mine) checking.current = undefined;
     })();
-  }, [items, ai, setQueue]);
+  }, [items, ai, reader, setQueue]);
   const titles = useMemo(() => Object.fromEntries(Object.entries(stacks).map(([k, v]) => [k, v.title])), [stacks]);
 
   /** PRs you opened before Claude had read them, by version. */

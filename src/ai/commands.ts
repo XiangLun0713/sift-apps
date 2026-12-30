@@ -3,7 +3,7 @@ import type { Command } from '../Palette';
 import { aiOf, EACH, EVERY, give, JOBS, SERVICES, whoCan, whoDoes } from './services';
 
 /** In ⌘K: give one kind of work to another service you connected. */
-export function swaps({ config, onConfig, notices }: Sift): Command[] {
+export function swaps({ chosen: config, onConfig, notices }: Sift): Command[] {
   const ai = aiOf(config);
   return EACH.flatMap((job) =>
     whoCan(ai, job)

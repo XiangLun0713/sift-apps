@@ -53,6 +53,11 @@ test('nothing is asked before you connect one, and it says first who gets what',
   await unfold(sift, 'Codex');
   await expect(card(sift, 'Codex')).toContainText('goes to OpenAI through your own Codex account');
   await expect(card(sift, 'Codex')).toContainText('Check first that you may share it.');
+  await expect(card(sift, 'Codex').getByRole('listitem')).toHaveCount(5);
+  await expect(card(sift, 'Codex')).toContainText(
+    'Search in your words: what you type there, and names from your list.',
+  );
+  await expect(card(sift, 'Codex')).toContainText('It reads a pull request when you open it.');
   await card(sift, 'Codex').getByRole('button', { name: 'Connect Codex' }).click();
 
   // It cannot read a whole repository safely, so nobody drafts.
@@ -128,6 +133,47 @@ test('under the summary you swap who reads, the new one reads it, and back costs
   expect(await sift.calls('brief')).toHaveLength(reads);
 });
 
+test('a swap keeps what you chose a moment before, also while that is still being saved', async ({ sift, page: p }) => {
+  await sift.open((w) => {
+    both(w);
+    on(w, ['claude', 'codex', 'gemini']);
+    w.settings.ai!.connected.push('gemini');
+    w.slow.save_settings = 60_000;
+  });
+  await page(sift);
+  await unfold(sift, 'Gemini');
+  await card(sift, 'Gemini').getByRole('button', { name: 'Disconnect Gemini' }).click();
+  await sift.press('Meta+k');
+  await sift.type('read pull requests with codex');
+  await sift.press('Enter');
+  for (const times of [1, 2]) {
+    await expect.poll(async () => (await saved(sift)).length).toBe(times);
+    await p.clock.fastForward(60_000);
+  }
+  await expect.poll(async () => (await saved(sift)).at(-1)?.connected).toEqual(['claude', 'codex']);
+  expect((await saved(sift)).at(-1)!.by.read).toBe('codex');
+});
+
+test('a second look that began before a swap does not count for the new one', async ({ sift, page: p }) => {
+  await sift.open((w) => {
+    both(w);
+    w.queue.checks = {};
+    w.slow.second_read = 60_000;
+  });
+  await expect.poll(async () => (await sift.calls('second_read')).length).toBe(1);
+  await sift.pick('Change sign-in');
+  await p.clock.fastForward(30_000);
+  await sift.brief.getByRole('combobox', { name: 'Read by' }).selectOption('Codex');
+  // Codex looks for itself, and until it is done the PR stays out of the fast lane.
+  await expect.poll(async () => (await sift.calls('second_read')).length).toBe(2);
+  const lane = p.locator('#rows').getByText('Fast lane');
+  await p.clock.fastForward(31_000);
+  await sift.wait();
+  await expect(lane).toHaveCount(0);
+  await p.clock.fastForward(30_000);
+  await expect(lane).toBeVisible();
+});
+
 test('with one connected there is nothing to swap', async ({ sift }) => {
   await sift.open((w) => {
     w.queue.briefs['acme/web#13'] = brief();
@@ -137,15 +183,15 @@ test('with one connected there is nothing to swap', async ({ sift }) => {
   await expect(sift.brief.getByRole('combobox', { name: 'Read by' })).toHaveCount(0);
 });
 
-test('disconnecting hands its work to another that can, and the last one leaves nobody', async ({ sift }) => {
+test('disconnecting gives its work to nobody else, and you pick who takes it', async ({ sift }) => {
   await sift.open(both);
   await page(sift);
   await unfold(sift, 'Claude');
   await card(sift, 'Claude').getByRole('button', { name: 'Disconnect Claude' }).click();
-  await expect
-    .poll(async () => (await saved(sift)).at(-1))
-    .toMatchObject({ connected: ['codex'], by: { read: 'codex' } });
-  expect((await saved(sift)).at(-1)!.by.review).toBeUndefined();
+  await expect.poll(async () => (await saved(sift)).at(-1)).toEqual({ connected: ['codex'], by: {}, models: {} });
+  await expect(goes(sift)).not.toContainText('OpenAI');
+  await row(sift, 'Search in your words').getByRole('combobox').selectOption('Codex');
+  await expect.poll(async () => (await saved(sift)).at(-1)?.by).toEqual({ search: 'codex' });
   await unfold(sift, 'Codex');
   await card(sift, 'Codex').getByRole('button', { name: 'Disconnect Codex' }).click();
   await expect.poll(async () => (await saved(sift)).at(-1)).toEqual(NONE);

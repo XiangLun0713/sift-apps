@@ -1,6 +1,6 @@
 import { listen } from '@tauri-apps/api/event';
 import { type ReactNode, useCallback, useEffect, useState } from 'react';
-import { type Ai, connect, disconnect, NONE, reader, SERVICES } from './ai/services';
+import { type Ai, connect, disconnect, NONE, reader, type ServiceId, SERVICES } from './ai/services';
 import { RepoPicker } from './allowed/RepoPicker';
 import { countOf, withRepos } from './allowed/repos';
 import { api } from './api';
@@ -102,6 +102,8 @@ export const Gh = ({ s, onSignedIn }: { s: SetupState; onSignedIn(): void }) =>
     <p className="mid">Signed in as {s.login}.</p>
   );
 
+/** Nothing was sent yet, and there is no list of jobs here, so those that stay on share them as if this one never was. */
+const without = (ai: Ai, id: ServiceId) => disconnect(ai, id).connected.reduce(connect, NONE);
 /** The services on this Mac, none of them chosen for you. */
 function Found({ state, ai, onChange }: { state: SetupState; ai: Ai; onChange(next: Ai): void }) {
   const here = state.ai.filter((a) => a.state !== 'missing');
@@ -113,10 +115,14 @@ function Found({ state, ai, onChange }: { state: SetupState; ai: Ai; onChange(ne
           : 'None was found on this Mac. Sift works without one, and you can connect one later in Settings.'}
       </p>
       {here.map(({ id, state: is }) => {
-        const { name, company, signIn } = SERVICES[id];
+        const { name, company, signIn, code } = SERVICES[id];
         const on = ai.connected.includes(id);
         return (
-          <Row key={id} name={name} note={`It goes to ${company}`}>
+          <Row
+            key={id}
+            name={name}
+            note={`${company} gets the text, comments and changed code of pull requests, your searches and your reviews${code ? ', and for a drafted review any code of that repository' : ''}`}
+          >
             {is === 'out' ? (
               <span className="mid">
                 Signed out. Run <Command>{signIn}</Command>
@@ -125,7 +131,7 @@ function Found({ state, ai, onChange }: { state: SetupState; ai: Ai; onChange(ne
               <Switch
                 name={`Connect ${name}`}
                 on={on}
-                onChange={() => onChange(on ? disconnect(ai, id) : connect(ai, id))}
+                onChange={() => onChange(on ? without(ai, id) : connect(ai, id))}
               />
             )}
           </Row>

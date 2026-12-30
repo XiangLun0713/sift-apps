@@ -60,13 +60,43 @@ export const SERVICES: Record<ServiceId, Service> = {
 };
 export const EVERY = Object.keys(SERVICES) as ServiceId[];
 
-export const JOBS: Record<JobId, { name: string; does: string; note: string }> = {
-  read: { name: 'Read pull requests', does: 'reads', note: 'Summaries, places to look, and questions' },
-  review: { name: 'Draft a review', does: 'drafts reviews', note: 'Reads the whole repository, not only the change' },
-  search: { name: 'Search in your words', does: 'searches', note: 'Gets your question and names, and no code' },
-  write: { name: 'Write a new pull request', does: 'writes', note: 'Its title and description' },
-  learn: { name: 'Learn from your reviews', does: 'learns', note: 'What you kept, changed and dropped' },
-  fix: { name: 'Fix it with you', does: 'fixes', note: 'Opens in your own checkout, where you talk to it' },
+export const JOBS: Record<JobId, { name: string; does: string; note: string; sends: string }> = {
+  read: {
+    name: 'Read pull requests',
+    does: 'reads',
+    note: 'Summaries, places to look, and questions',
+    sends: 'the text, comments and changed code of pull requests, and what you told Sift you care about',
+  },
+  review: {
+    name: 'Draft a review',
+    does: 'drafts reviews',
+    note: 'Reads the whole repository, not only the change',
+    sends: 'any code of that repository, how you write, and what you care about',
+  },
+  search: {
+    name: 'Search in your words',
+    does: 'searches',
+    note: 'Gets your question and names, and no code',
+    sends: 'what you type there, and names from your list',
+  },
+  write: {
+    name: 'Write a new pull request',
+    does: 'writes',
+    note: 'Its title and description',
+    sends: 'the text and the changed code of the one you open',
+  },
+  learn: {
+    name: 'Learn from your reviews',
+    does: 'learns',
+    note: 'What you kept, changed and dropped',
+    sends: 'the comments that were drafted for you, and what you did with them',
+  },
+  fix: {
+    name: 'Fix it with you',
+    does: 'fixes',
+    note: 'Opens in your own checkout, where you talk to it',
+    sends: 'the address of the pull request and what holds it up, and then what you let it read',
+  },
 };
 export const EACH = Object.keys(JOBS) as JobId[];
 
@@ -89,20 +119,21 @@ export function whoDoes({ connected, by }: Ai, job: JobId): ServiceId | undefine
 /** Who could do it, among those you connected. */
 export const whoCan = ({ connected }: Ai, job: JobId) => EVERY.filter((id) => connected.includes(id) && can(id, job));
 
+/** What it would take, once you connect it. */
+export const takes = (ai: Ai, id: ServiceId) => EACH.filter((job) => !whoDoes(ai, job) && can(id, job));
 /** It takes what nobody does yet. What another one does stays there. */
 export function connect(ai: Ai, id: ServiceId): Ai {
-  const free = EACH.filter((job) => !whoDoes(ai, job) && can(id, job));
   return {
     ...ai,
     connected: [...ai.connected.filter((x) => x !== id), id],
-    by: { ...ai.by, ...Object.fromEntries(free.map((job) => [job, id])) },
+    by: { ...ai.by, ...Object.fromEntries(takes(ai, id).map((job) => [job, id])) },
   };
 }
-/** What it did goes to another one you connected, where one can. */
+/** What it did is done by nobody then, because only you say who else may get it. */
 export function disconnect(ai: Ai, id: ServiceId): Ai {
-  const left = { ...ai, connected: ai.connected.filter((x) => x !== id) };
-  const by = EACH.map((job) => [job, whoDoes(left, job) ?? whoCan(left, job)[0]] as const);
-  return { ...left, by: Object.fromEntries(by.filter(([, who]) => who)) };
+  const { [id]: _, ...models } = ai.models;
+  const by = Object.entries(ai.by).filter(([, who]) => who !== id);
+  return { connected: ai.connected.filter((x) => x !== id), by: Object.fromEntries(by), models };
 }
 export const give = (ai: Ai, job: JobId, id: ServiceId): Ai => ({ ...ai, by: { ...ai.by, [job]: id } });
 /** Everything it can do, and nothing it cannot. */
@@ -114,9 +145,8 @@ export const named = (ai: Ai, id: ServiceId, model: string): Ai => ({ ...ai, mod
 export const asks = (config: Pick<Config, 'ai' | 'reading'>, job: JobId) =>
   config.reading !== 'off' && !!whoDoes(aiOf(config), job);
 
-/** Whether any AI does anything by itself. */
-export const readsNow = (config: Pick<Config, 'ai' | 'reading'>) =>
-  config.reading !== 'off' && aiOf(config).connected.length > 0;
+/** Whether an AI reads anything for you. */
+export const readsNow = (config: Pick<Config, 'ai' | 'reading'>) => asks(config, 'read');
 
 let now = BEFORE;
 /** From now on these are the names in every sentence, as `applyKeys` does for the keys. */

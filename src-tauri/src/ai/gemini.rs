@@ -2,7 +2,10 @@
 
 use super::{Can, Id, Question, Service, Work, run, services};
 use serde_json::{Value, json};
-use std::{path::PathBuf, process::Command};
+use std::{
+    path::{Path, PathBuf},
+    process::Command,
+};
 
 /// Takes every tool away, also those of a server or an extension. The model does not even see them. Without this file it
 /// would have a web search, so nothing is asked when it cannot be written.
@@ -13,12 +16,29 @@ const SETTINGS: &str = r#"{
   "skills": { "enabled": false },
   "general": { "enableAutoUpdate": false }
 }"#;
+/// Where a company keeps its own rules for it.
+const COMPANY: &str = "/Library/Application Support/GeminiCli";
+
+/// With rules of a company it drops the one above without a word, and Sift's settings would take the place of the
+/// company's. Neither may happen, so then it is not asked.
+fn no_rules_of_a_company(company: &Path) -> Result<(), String> {
+    let policies = match company.join("policies").read_dir() {
+        Ok(all) => all.flatten().any(|f| run::ends_in(&f.path(), "toml")),
+        Err(e) => e.kind() != std::io::ErrorKind::NotFound,
+    };
+    if policies || company.join("settings.json").exists() {
+        return Err("Your company has its own rules for Gemini CLI. Sift cannot keep it to reading beside those, so it was not asked".into());
+    }
+    Ok(())
+}
 
 #[derive(Clone, Default)]
 pub struct Gemini {
     pub named: Option<String>,
     /// Another program in its place, for the tests.
     pub program: Option<PathBuf>,
+    /// Another folder for the rules of a company, for the tests.
+    pub company: Option<PathBuf>,
 }
 
 fn model(work: Work) -> &'static str {
@@ -69,11 +89,14 @@ impl Service for Gemini {
     }
 
     fn answer(&self, question: &Question) -> Result<Value, String> {
+        no_rules_of_a_company(self.company.as_deref().unwrap_or(Path::new(COMPANY)))?;
         let desk = run::Desk::new()?;
         let program = self.program.clone();
         let mut command = Command::new(program.map_or_else(|| services::program(Id::Gemini), Ok)?);
         services::with_path(&mut command)
             .current_dir(desk.empty())
+            // After a failure it leaves a report with the question there, so that has to go with the rest.
+            .env("TMPDIR", desk.folder())
             .env("GEMINI_SYSTEM_MD", desk.put("system.md", &told(question))?)
             .env(
                 "GEMINI_CLI_SYSTEM_SETTINGS_PATH",
@@ -95,9 +118,10 @@ impl Service for Gemini {
 mod tests {
     use super::super::{
         locks::{self, Shown},
-        testing::Start,
+        testing::{StandIn, Start},
     };
     use super::*;
+    use std::fs;
 
     fn pair(s: &Start, flag: &str, value: &str) -> bool {
         s.args.windows(2).any(|w| w[0] == flag && w[1] == value)
@@ -120,6 +144,7 @@ mod tests {
 
     fn at(program: PathBuf) -> Gemini {
         Gemini {
+            company: Some(program.with_file_name("none")),
             program: Some(program),
             ..Gemini::default()
         }
@@ -142,6 +167,31 @@ mod tests {
                 args.drain(i..i + 2);
             });
             assert!(!broken.is_empty(), "nobody misses {gone}");
+        }
+    }
+
+    #[test]
+    fn beside_the_rules_of_a_company_it_is_not_asked() {
+        for file in ["policies/own.toml", "settings.json"] {
+            let program = StandIn::saying(ANSWER);
+            let company = program.folder.join("company");
+            fs::create_dir_all(company.join("policies")).unwrap();
+            let gemini = Gemini {
+                company: Some(company.clone()),
+                ..at(program.program())
+            };
+            let question = Question {
+                work: Work::Read,
+                place: super::super::Place::Nowhere,
+                text: "q",
+                system: "s",
+                form: "{}",
+            };
+            assert!(gemini.answer(&question).is_ok());
+            fs::write(company.join(file), "").unwrap();
+            let why = gemini.answer(&question).unwrap_err();
+            assert!(why.contains("Your company"), "{file}: {why}");
+            assert_eq!(program.starts().len(), 1, "{file}");
         }
     }
 
