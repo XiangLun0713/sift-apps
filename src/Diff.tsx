@@ -28,6 +28,7 @@ type Props = {
   spots: Spot[];
   folds: Record<string, boolean>;
   viewed: Record<string, boolean>;
+  /** Null where something else says it. */
   position: ReactNode;
   onFold(path: string): void;
   onFoldAll(paths: string[], shut: boolean): void;
@@ -179,7 +180,7 @@ export function Diff({
           <button type="button" title="Previous" onClick={() => onHop(-1)}>
             <Key id="previousPlace" />
           </button>
-          <span className="pos">{position}</span>
+          {position && <span className="pos">{position}</span>}
           <button type="button" title="Next" onClick={() => onHop(1)}>
             <Key id="nextPlace" />
           </button>

@@ -75,6 +75,12 @@ const keep = (all: Record<string, From>) => {
 };
 export const fromOf = (kind: Kind, id: string): From | undefined => kept()[at(kind, id)];
 export const keepFrom = (kind: Kind, id: string, from: From) => keep({ ...kept(), [at(kind, id)]: from });
+/** Where one came from whose kind is no longer one. It is forgotten under that name. */
+export function oldFrom(key: string): From | undefined {
+  const { [key]: was, ...rest } = kept();
+  if (was) keep(rest);
+  return was;
+}
 export const cameFrom = (kind: Kind, mine: Mine, item: Item) =>
   keepFrom(kind, mine.id, { item: idOf(item), theirs: sign(item.text), mine: sign(mine.text) });
 /** The ids under which you have this item. One that you removed is not among them, once it is known what you have. */

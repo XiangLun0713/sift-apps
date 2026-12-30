@@ -5,6 +5,8 @@ import { gaze, type Watch, watchMouse } from './gaze';
 import { PET } from './ground';
 import type { Job, Sign } from './jobs';
 import type { Look } from './look';
+import type { Outside } from './outside';
+import { Patch, SHOWER, Shower } from './Patch';
 import { PetArt } from './PetArt';
 import { isStroked, NO_STROKE, stroke } from './stroke';
 import { isBedtime } from './sun';
@@ -60,6 +62,8 @@ type Props = {
   land?: Land;
   /** Which of the pets there it is. */
   id?: string;
+  /** The weather it stands in, on the desktop. */
+  sky?: Outside;
   children?: ReactNode;
 };
 export const ASKS: Record<Job, string> = {
@@ -83,6 +87,7 @@ export function PetBody({
   watch = watchMouse,
   land,
   id = '',
+  sky,
   children,
 }: Props) {
   const box = useRef<HTMLDivElement>(null);
@@ -98,6 +103,8 @@ export function PetBody({
   waiting.current = stops;
   /** Changes what it does, and draws from there on. */
   const act = useRef<(change: (b: Body) => Body) => void>(() => {});
+  /** Goes up each time you shook it, and is 0 when nothing falls. */
+  const [shaken, setShaken] = useState(0);
   const dragged = useRef(false);
   const pressed = useRef(false);
   /** When it was last worked out where it is. */
@@ -245,14 +252,26 @@ export function PetBody({
     };
   }, [watch, still, reacts]);
 
+  useEffect(() => {
+    if (!shaken) return;
+    const t = setTimeout(() => setShaken(0), SHOWER);
+    return () => clearTimeout(t);
+  }, [shaken]);
+
   const pickUp = (e: PointerEvent) => {
     dragged.current = false;
     if (e.button) return;
     pressed.current = true;
     const [x, y] = [e.clientX, e.clientY];
+    let hand = NO_STROKE;
     const move = (at: globalThis.PointerEvent) => {
       if (!dragged.current && Math.hypot(at.clientX - x, at.clientY - y) < PICKS_UP) return;
       dragged.current = true;
+      hand = stroke(hand, at.clientX, performance.now());
+      if (isStroked(hand)) {
+        hand = NO_STROKE;
+        setShaken((n) => n + 1);
+      }
       const room = box.current?.parentElement?.getBoundingClientRect();
       if (room) act.current((b) => hold(b, at.clientX - room.left, at.clientY - room.top));
     };
@@ -270,6 +289,7 @@ export function PetBody({
   };
   return (
     <div className="pet" ref={box} data-id={id} data-waits={waits}>
+      {sky && <Patch sky={sky} />}
       <button
         type="button"
         aria-label={onPress ? `Ask ${look.name} ${count ? 'what changed' : ASKS[job]}` : `Say hello to ${look.name}`}
@@ -286,6 +306,7 @@ export function PetBody({
         <PetArt look={look} style={style} sign={sign} />
         {count > 0 && <b>{count}</b>}
       </button>
+      {sky && shaken > 0 && !still && <Shower key={shaken} sky={sky} />}
       {children}
     </div>
   );

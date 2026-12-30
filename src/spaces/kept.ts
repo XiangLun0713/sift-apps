@@ -69,8 +69,9 @@ export function store(key: string, value: unknown, id = index().at) {
   put(holder, key, next.mine);
 }
 
+export const everySpace = () => [USUAL, ...index().all.map((s) => s.id)];
 /** What each workspace keeps under this setting, also those that you are not in. */
-export const everywhere = (key: string) => [USUAL, ...index().all.map((s) => s.id)].map((id) => get(id, key));
+export const everywhere = (key: string) => everySpace().map((id) => get(id, key));
 
 /** The sync times of a workspace while you are in another one. */
 export const timesOf = (id: string) => get(id, 'sync-of-space');

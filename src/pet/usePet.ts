@@ -11,6 +11,7 @@ import { useStill } from '../still';
 import { isQuiet } from '../times/times';
 import { clashesNow, newClashes, ownNow, pairsOf, type Report, reviewsNow, teller } from './jobs';
 import { type Kind, type Level, type News, newsSince, type Standing } from './news';
+import { outsideAt } from './outside';
 import { chime } from './sound';
 import { useDesk } from './useDesk';
 import { useInFront } from './useInFront';
@@ -38,7 +39,7 @@ export function usePet({ config, clashes, queue, own, moves, look, reviewing }: 
   /** How high you made its room at the foot of a column. */
   const [room, setRoom] = useSetting('pet.room', ROOM);
   const [stays, setStays] = useSetting('pet.stays', false);
-  /** A sky behind it in its window. */
+  /** A sky behind it in its window, and what lies at its feet on the desktop. */
   const [weather, setWeather] = useSetting('pet.weather', false);
   /** It walks on the desktop and has no window in Sift. */
   const [out, setOut] = useSetting('pet.out', false);
@@ -211,6 +212,7 @@ export function usePet({ config, clashes, queue, own, moves, look, reviewing }: 
           opens: !!now?.pr,
           theme: look.theme,
           still,
+          ...(weather ? { sky: outsideAt(new Date(queue.now)) } : {}),
           size: look.text,
           everywhere,
           windows,

@@ -1,6 +1,6 @@
 import { Pick, Row, Switch } from '../settingParts';
 import { idOf, type Item } from './item';
-import { aboutKind, KINDS } from './kinds';
+import { KINDS, oneOf } from './kinds';
 import { setView, standing } from './store';
 import type { MarketState } from './useMarket';
 import type { SendState } from './useSend';
@@ -29,7 +29,7 @@ function Line({ item, own }: { item: Item; own: MarketState }) {
       >
         <Icon icon={item.icon} />
         <span>
-          <b>{item.name}</b> <small className="kind">{aboutKind(item.kind).one}</small>
+          <b>{item.name}</b> <small className="kind">{oneOf(item)}</small>
           <small className="mid">{item.line}</small>
           <small className="mid">By {item.owner}</small>
         </span>
@@ -94,8 +94,8 @@ export function MarketPage({ own, sending }: { own: MarketState; sending: SendSt
     <div className="market">
       <h1>Marketplace</h1>
       <p className="mid">
-        Plugins, layouts, looks, moving themes, pets and workspaces that others made. A maintainer of Sift let each of
-        them in. Nothing you add is turned on or chosen until you do that.
+        Plugins, layouts, themes, pets and workspaces that others made. A maintainer of Sift let each of them in.
+        Nothing you add is turned on or chosen until you do that.
       </p>
       <Pick
         value={kind}

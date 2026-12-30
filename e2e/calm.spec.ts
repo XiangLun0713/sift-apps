@@ -43,6 +43,29 @@ test('a PR opens with one question, one line of facts and its code', async ({ si
   await expect(sift.page.locator('#strip')).toHaveCount(0);
 });
 
+test('a PR opens at its first question, also when the questions come a moment after it', async ({ sift }) => {
+  await sift.start((w) => {
+    w.questions.all = [ask(4, 'Is three enough?')];
+    w.slow = { questions: 300 };
+  });
+  await sift.pick('Change sign-in');
+  await expect(sift.diff).toContainText('Is three enough?');
+  await expect(place(sift)).toHaveText('1 of 2 places');
+  await expect(title(sift)).toHaveText('Is three enough?');
+  await expect(now(sift).getByRole('button', { name: /^Let it go/ })).toBeVisible();
+});
+
+test('a PR from a link opens at its first question once its files are there', async ({ sift }) => {
+  await sift.start((w) => {
+    two(w);
+    w.slow = { files: 400 };
+    w.status.opened = { owner: 'acme', repo: 'web', number: 13 };
+    w.status.opens = 1;
+  });
+  await expect(title(sift)).toHaveText('What happens when tokens never expire?');
+  await expect(now(sift).getByRole('button', { name: /^Let it go/ })).toBeVisible();
+});
+
 test('X goes from question to question, and only at the end Approve stands out', async ({ sift }) => {
   await sift.start(two);
   await sift.pick('Change sign-in');
