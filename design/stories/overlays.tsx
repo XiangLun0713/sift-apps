@@ -100,7 +100,7 @@ export const OVERLAYS: Part[] = [
     ),
   },
   {
-    id: 'menu',
+    id: 'barmenu',
     name: 'Menu',
     group: 'Over the window',
     use: 'Choices or actions behind one button, when there is no room to show them all.',

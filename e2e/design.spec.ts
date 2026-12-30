@@ -58,6 +58,9 @@ for (const way of WAYS)
         links.map((a) => ({ at: a.getAttribute('href')!, tall: Number((a as HTMLElement).dataset.tall ?? 640) })),
       );
     expect(all.length).toBeGreaterThan(80);
+    // Two with one name would open the same story, and the other could never show.
+    const names = all.map(({ at }) => at);
+    expect(names.filter((at, i) => names.indexOf(at) !== i)).toEqual([]);
     const found: Record<string, string[]> = {};
     let high = 640;
     for (const { at, tall } of all) {
