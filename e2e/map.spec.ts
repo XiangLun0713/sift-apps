@@ -93,8 +93,7 @@ test('the map is as wide as its place in the next PR too, also after the window 
       )
       .toBe(0);
   await fits();
-  await sift.press('ArrowDown');
-  await expect(sift.brief.locator('h1')).not.toHaveText(TITLE);
+  await sift.pick('Change sign-in');
   await fits();
   await page.setViewportSize({ width: 1300, height: 800 });
   await fits();
