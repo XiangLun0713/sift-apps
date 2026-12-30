@@ -80,7 +80,12 @@ export function useQuestions(
       const doubts = doubtsOf(p.raw);
       // When this fails, it is looked up again on the PR itself, and says so there.
       api.questions(p.raw, false, doubts, 'never').then(
-        (q) => ahead.current.set(of, { said: q, doubts: JSON.stringify(doubts) }),
+        (q) => {
+          // You are there already. Only a state may change what is drawn: after a change React does not know of, it can
+          // leave out the effects that wait for it.
+          if (latest.current.id !== of) ahead.current.set(of, { said: q, doubts: JSON.stringify(doubts) });
+          else if (!latest.current.said) learn(of, { said: q });
+        },
         () => {},
       );
     }
