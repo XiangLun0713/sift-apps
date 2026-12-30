@@ -1,5 +1,6 @@
 import { useEffect } from 'react';
 import type { Sift } from '../app/useSift';
+import { Grain } from '../bits';
 import { feature } from '../feature';
 import { Differences } from '../weigh/Differences';
 import { useWeigh } from '../weigh/useWeigh';
@@ -57,6 +58,30 @@ export const judgement = feature({
       also: 'rating claude reads the code',
       on: weigh.on,
       turn: weigh.setOn,
+      more: {
+        draws: [
+          {
+            name: 'On Your judgement',
+            draw: (
+              <dl className="twice">
+                <dt>Sift’s rules</dt>
+                <dd>
+                  <Grain risk="low" /> Low
+                </dd>
+                <dt>Second judgement</dt>
+                <dd>
+                  <Grain risk="medium" /> Medium
+                </dd>
+              </dl>
+            ),
+          },
+        ],
+        points: [
+          ['Claude answers five questions about what the change can do, each with the line that proves it.'],
+          ['Where the two differ, you say which one was right.'],
+          ['You can try it on past PRs first.'],
+        ],
+      },
     },
   ],
   pages: (sift, making) => [

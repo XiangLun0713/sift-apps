@@ -83,6 +83,12 @@ export const stack = feature({
         key: 'approve',
         run: own.by.alone.hold.ask,
       },
-    own.canRead && { name: 'Read the whole stack as one change', group: 'act', also: 'layers', run: own.readWhole },
+    own.canRead && {
+      name: 'Read the whole stack as one change',
+      group: 'act',
+      again: true,
+      also: 'layers',
+      run: own.readWhole,
+    },
   ],
 });

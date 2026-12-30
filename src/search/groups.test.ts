@@ -1,8 +1,9 @@
 import { expect, test } from 'bun:test';
 import { hopGroup, inGroups } from './groups';
 
-const none = { first: [], prs: [], commands: [], lines: [], asks: [], far: [] };
+const none = { recent: [], first: [], prs: [], commands: [], lines: [], asks: [], far: [] };
 const parts = inGroups({
+  recent: [],
   first: [{ name: 'Exact' }],
   prs: [{ name: 'A PR' }, { name: 'Another PR' }],
   commands: [

@@ -13,6 +13,7 @@ export const practice = feature({
   actions: (sift) => [
     {
       name: 'Try Sift on made-up PRs',
+      again: true,
       also: 'practice practise tutorial learn demo tour',
       run: () => sift.sheet.setPanel(sheetOf(ID)),
     },
@@ -39,6 +40,7 @@ export const pretend = feature({
   actions: (sift) => [
     {
       name: 'Press keys without doing anything',
+      again: true,
       also: 'pretend practice try safe learn what does this key do',
       run: () => sift.sheet.setPanel(sheetOf(PRETEND)),
     },

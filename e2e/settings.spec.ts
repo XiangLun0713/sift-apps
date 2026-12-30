@@ -29,6 +29,7 @@ const PAGES = {
     "What's new",
     'Updates',
     'Check Sift',
+    'Design system',
   ],
 };
 
@@ -55,10 +56,10 @@ test('settings open on what a review needs, every extra is behind one door, and 
   await page.reload();
   await expect(names(sift).first()).toBeVisible();
   await sift.press('Meta+,');
-  await expect(title(sift)).toHaveText('Check Sift');
+  await expect(title(sift)).toHaveText('Design system');
   // Once more changes nothing, and Esc still knows the way back.
   await sift.press('Meta+,');
-  await expect(title(sift)).toHaveText('Check Sift');
+  await expect(title(sift)).toHaveText('Design system');
   await sift.press('Escape');
   await expect(sift.actions).toBeVisible();
 });
@@ -140,6 +141,44 @@ test('everything that is still being tried is on one page, off at first, and sta
   await sift.settings('Beta features');
   await expect(sift.brief.getByLabel('Try a second judgement of risk')).toBeChecked();
   await expect(sift.brief.getByLabel('Try the new page')).not.toBeChecked();
+});
+
+test('beside each beta is what it does, before you turn it on', async ({ sift, page }) => {
+  await sift.open();
+  await sift.settings('Beta features');
+  const beside = page.locator('#diff .shows');
+  const names = [
+    'Try a second judgement of risk',
+    'Try the new page',
+    'Put the code first',
+    'Show critical code first',
+  ];
+  await expect(sift.brief.getByRole('checkbox')).toHaveCount(names.length);
+  for (const name of names) {
+    const more = sift.brief.locator('.beta', { hasText: name }).getByRole('button', { name: 'What it does' });
+    await more.click();
+    await expect(more).toHaveAttribute('aria-pressed', 'true');
+    await expect(beside.locator('h2')).toHaveText(name);
+    await expect(beside.locator('figure').first()).toBeVisible();
+    expect(await beside.locator('.known li').count()).toBeGreaterThan(1);
+    await expect(sift.brief.getByLabel(name, { exact: true })).not.toBeChecked();
+  }
+});
+
+test('in one column what a beta does opens under it, and closes again', async ({ sift, page }) => {
+  await page.setViewportSize({ width: 640, height: 800 });
+  await sift.open();
+  await sift.press('Meta+k');
+  await sift.type('beta features');
+  await sift.press('Enter');
+  const more = sift.brief
+    .locator('.beta', { hasText: 'Put the code first' })
+    .getByRole('button', { name: 'What it does' });
+  await expect(sift.brief.locator('.shows')).toHaveCount(0);
+  await more.click();
+  await expect(sift.brief.locator('.shows h2')).toHaveText('Put the code first');
+  await more.click();
+  await expect(sift.brief.locator('.shows')).toHaveCount(0);
 });
 
 /** What you type, and the setting it finds, by page. */

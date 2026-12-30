@@ -1,6 +1,6 @@
 # How Sift looks
 
-`bun run design` shows every part of Sift on one page, in light and dark, at every text size and in any width. `bun run design build` puts the same page in `dist-design/`, which opens without a server. The page shows the real parts and never a copy, and nothing of it is in the app.
+`bun run design` shows every part of Sift on one page, in light and dark, at every text size and in any width. `bun run design build` puts the same page in `dist-design/`, which opens without a server. The page shows the real parts and never a copy. Sift has the same page under Settings, Extras, **Design system**. It is a page of its own there, so nothing of it loads before you open it, and what a story keeps never reaches your settings (`design/apart.ts`).
 
 ## How it should feel
 

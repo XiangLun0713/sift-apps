@@ -1,0 +1,109 @@
+/* what a beta does, beside its switch */
+.beta .setrow {
+  border-top: 1px solid var(--hair);
+}
+.beta > .btn {
+  margin: 0 0 var(--space-3) calc(var(--space-2) * -1);
+}
+.beta > .btn[aria-pressed='true'] {
+  --dim: var(--mid);
+  background: var(--sel);
+  color: var(--ink);
+}
+.sketches {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
+  gap: var(--space-4);
+}
+.sketches figure {
+  margin: 0;
+}
+.sketches figcaption {
+  margin-bottom: var(--space-2);
+  color: var(--mid);
+  font-size: var(--type-note-size);
+  font-weight: 600;
+}
+.known {
+  padding-left: var(--space-5);
+  list-style: disc;
+}
+.known li {
+  padding: var(--space-1) 0;
+}
+
+/* boxes for the parts of Sift */
+.sketch {
+  display: grid;
+  aspect-ratio: 2;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-large);
+  background: var(--win);
+}
+.sketch > div,
+.sketch > span > div {
+  display: grid;
+  align-content: start;
+  gap: var(--space-2);
+  padding: var(--space-3);
+}
+.sketch > div + div,
+.sketch > * + span,
+.sketch > span + * {
+  border-left: 1px solid var(--line);
+}
+.sketch i {
+  display: block;
+  height: var(--space-1);
+  border-radius: var(--radius-small);
+  background: var(--dim);
+  opacity: 0.5;
+}
+.sketch .title {
+  height: var(--space-2);
+  background: var(--ink);
+  opacity: 1;
+}
+.sketch .code {
+  background: var(--src);
+}
+.sketch .added {
+  --dim: var(--mid);
+  height: var(--space-2);
+  background: var(--addn);
+  opacity: 1;
+}
+.sketch .ask {
+  align-self: start;
+  margin: var(--space-3);
+  padding: 0 var(--space-2);
+  border-left: 3px solid var(--ink);
+}
+.sketch .press {
+  width: var(--space-8);
+  height: var(--space-3);
+  background: var(--key);
+  opacity: 1;
+}
+.sketch .shut {
+  padding: var(--space-2) var(--space-3);
+  background: var(--hover);
+}
+.sketch.dark {
+  align-items: center;
+  background: var(--src);
+}
+.twice {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: var(--space-2) var(--space-5);
+  padding: var(--space-4);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-large);
+}
+.twice dd {
+  display: flex;
+  gap: var(--space-2);
+  align-items: center;
+}

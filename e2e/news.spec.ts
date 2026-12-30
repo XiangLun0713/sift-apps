@@ -145,8 +145,61 @@ test('at the foot of a note the older version is on the left and the newer one o
   await expect(foot.getByRole('button')).toHaveCount(2);
   expect(await middle(/^Older/)).toBeLessThan(0.5);
   expect(await middle(/^Newer/)).toBeGreaterThan(0.5);
-  while (await foot.getByRole('button', { name: /^Older/ }).count())
+  for (const { version: v } of NOTES.slice(2)) {
     await foot.getByRole('button', { name: /^Older/ }).click();
+    await expect(note(sift, v)).toBeVisible();
+  }
   await expect(foot.getByRole('button')).toHaveCount(1);
   expect(await middle(/^Newer/)).toBeGreaterThan(0.5);
+});
+
+/** How the next note is when it arrives: how much of it shows, and how far its top is from the top of the column. */
+const arrival = (sift: Sift) =>
+  sift.page.evaluate(
+    () =>
+      new Promise<{ shows: number; off: number }>((done) => {
+        const column = document.querySelector('#diff')!;
+        new MutationObserver((_, watch) => {
+          const e = column.querySelector('.told')!;
+          watch.disconnect();
+          done({ shows: Number(getComputedStyle(e).opacity), off: column.scrollTop });
+        }).observe(column, { childList: true, subtree: true });
+      }),
+  );
+const older = (sift: Sift) => sift.page.locator('.n-onward').getByRole('button', { name: /^Older/ });
+
+test('from the end of a note the next one comes in softly at its top, and the keyboard goes along', async ({
+  sift,
+  page,
+}) => {
+  await sift.open();
+  await open(sift);
+  await older(sift).focus();
+  expect(await page.locator('#diff').evaluate((e) => e.scrollTop)).toBeGreaterThan(1000);
+  const came = arrival(sift);
+  await sift.press('Enter');
+  expect(await came).toEqual({ shows: 0, off: 0 });
+  await expect(note(sift, before!.version)).toHaveCSS('opacity', '1');
+  await expect(note(sift, before!.version)).toBeFocused();
+  await expect(version(sift, before!.name)).toHaveAttribute('aria-current', 'true');
+  // Two quick presses end at the last one, and going back to the same one leaves it as it was.
+  await version(sift, 'Atta').evaluate((e: HTMLElement, name) => {
+    e.click();
+    [...e.parentElement!.children]
+      .find((b) => b.textContent.includes(name))!
+      .dispatchEvent(new MouseEvent('click', { bubbles: true }));
+  }, before!.name);
+  await expect(version(sift, before!.name)).toHaveAttribute('aria-current', 'true');
+  await page.waitForFunction(() => !document.querySelector('.told')!.getAnimations().length);
+  await expect(note(sift, before!.version)).toHaveCSS('opacity', '1');
+});
+
+test('with less movement the next note is simply there', async ({ sift, page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await sift.open();
+  await open(sift);
+  await older(sift).scrollIntoViewIfNeeded();
+  const came = arrival(sift);
+  await older(sift).click();
+  expect(await came).toEqual({ shows: 1, off: 0 });
 });

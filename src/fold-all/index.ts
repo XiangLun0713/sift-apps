@@ -10,6 +10,7 @@ export const foldAll = feature({
       !layout.hidesCode && {
         name: 'Collapse or expand all files',
         group: 'act',
+        again: true,
         key: 'foldAll',
         also: 'fold unfold close open every file',
         run: pressFoldAll,
