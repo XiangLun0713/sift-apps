@@ -1,0 +1,184 @@
+/* the sky behind the pet. Each weather stands without movement, which is all below. */
+.petsky,
+.petsky > span,
+.petsky > span > span {
+  position: absolute;
+  inset: 0;
+}
+.petsky,
+.petground {
+  --cloud: color-mix(in srgb, var(--mid) 22%, var(--side));
+  --heavy: color-mix(in srgb, var(--mid) 48%, var(--side));
+  pointer-events: none;
+}
+/* It comes up out of the floor on the left and goes down on the right, however high the room is. */
+.orb {
+  position: absolute;
+  left: calc(7% + 86% * var(--along));
+  bottom: calc((100% - 4px) * var(--high) - 14px);
+  width: 30px;
+  height: 30px;
+  translate: -50% 50%;
+}
+.sun {
+  fill: var(--sun);
+  stroke: var(--sun);
+  stroke-width: 2.2;
+  stroke-linecap: round;
+}
+.sun circle {
+  stroke: none;
+}
+[data-light='low'] .sun {
+  fill: var(--sun-low);
+  stroke: var(--sun-low);
+}
+.moon {
+  fill: var(--moon);
+}
+:is([data-weather='rain'], [data-weather='snow']) > .orb {
+  opacity: 0.5;
+}
+.starry i {
+  position: absolute;
+  width: 2.5px;
+  height: 2.5px;
+  border-radius: 50%;
+  background: var(--moon);
+}
+.petsky:not([data-weather='clear']) .starry {
+  opacity: 0;
+}
+.clouds svg {
+  position: absolute;
+  width: 62px;
+  height: 26px;
+  overflow: visible;
+  fill: var(--cloud);
+}
+[data-weather='clear'] .clouds svg {
+  opacity: 0;
+  translate: 14px 0;
+}
+:is([data-weather='rain'], [data-weather='snow']) .clouds svg {
+  fill: var(--heavy);
+}
+:is(.rain, .snow) {
+  overflow: hidden;
+}
+/* Wider than the room, because the rain comes down at an angle. */
+.petsky :is(.rain, .snow) > span {
+  inset: -60px -30px;
+  opacity: 0;
+}
+.rain > span {
+  transform: rotate(9deg);
+}
+[data-weather='rain'] .rain > span,
+[data-weather='snow'] .snow > span {
+  opacity: 1;
+}
+/* One drawing higher than its place, so nothing is missing at the top while it falls. */
+:is(.rain, .snow) svg {
+  position: absolute;
+  top: -88px;
+  left: 0;
+  width: 100%;
+  height: calc(100% + 88px);
+}
+.rain path {
+  stroke: var(--drop);
+  stroke-width: 1.6;
+  stroke-linecap: round;
+}
+.snow circle {
+  fill: var(--flake);
+}
+.petground {
+  position: absolute;
+  inset: auto 0 0;
+  width: 100%;
+  height: 8px;
+}
+.wet {
+  fill: var(--drop);
+  opacity: 0;
+  transform: scale(0.3, 0.4);
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+}
+[data-weather='rain'] .wet {
+  opacity: 0.7;
+  transform: none;
+}
+.white {
+  fill: var(--flake);
+  transform: translateY(9px);
+}
+[data-weather='snow'] .white {
+  transform: none;
+}
+
+/*
+ * How one weather turns into the next. The whole change takes --change, and each part has its share of that: first the
+ * drops get fewer, sheet by sheet, then the clouds go one by one. The other way round the clouds come first. Only while
+ * it turns, or another theme would come as slowly.
+ */
+@media (prefers-reduced-motion: no-preference) {
+  :is([data-weather='rain'], [data-was='rain']) .rain svg,
+  :is([data-weather='snow'], [data-was='snow']) .snow svg {
+    animation: pet-falls var(--falls) linear infinite;
+  }
+  [data-turns] {
+    --waits: 0;
+    --lifts: 0;
+    --first: 0.35;
+  }
+  :is([data-was='rain'], [data-was='snow'])[data-weather='clear'] {
+    --waits: 0.5;
+    --lifts: 1;
+  }
+  :is([data-was='rain'], [data-was='snow'])[data-weather='cloudy'] {
+    --lifts: 0.4;
+  }
+  [data-was='cloudy'] {
+    --first: 0.2;
+  }
+  [data-turns] :is(.orb, .starry) {
+    transition: opacity calc(var(--change) * 0.4);
+  }
+  [data-turns][data-weather='clear'] .starry {
+    transition-delay: calc(var(--change) * 0.6);
+  }
+  [data-turns] .clouds svg {
+    --turn: calc(var(--change) * (var(--waits) + 0.08 * var(--nth)));
+    transition:
+      opacity calc(var(--change) * 0.25) ease-in-out var(--turn),
+      translate calc(var(--change) * 0.3) ease-out var(--turn),
+      fill calc(var(--change) * 0.4) linear calc(var(--change) * var(--lifts));
+  }
+  /* These come as heavy as they will be. */
+  [data-turns][data-was='clear'] .clouds svg {
+    transition-duration: calc(var(--change) * 0.25), calc(var(--change) * 0.3), 0s;
+  }
+  [data-turns] :is(.rain, .snow) > span {
+    transition: opacity calc(var(--change) * 0.2) linear calc(var(--change) * 0.1 * var(--nth));
+  }
+  [data-turns][data-weather='rain'] .rain > span,
+  [data-turns][data-weather='snow'] .snow > span {
+    transition-delay: calc(var(--change) * (var(--first) + 0.1 * var(--nth)));
+  }
+  [data-turns] .wet {
+    transition:
+      opacity calc(var(--change) * 0.4) linear calc(var(--change) * 0.5),
+      transform calc(var(--change) * 0.45) ease-in-out calc(var(--change) * 0.5);
+  }
+  [data-turns] .white {
+    transition: transform calc(var(--change) * 0.5) ease-in-out calc(var(--change) * 0.45);
+  }
+}
+@keyframes pet-falls {
+  to {
+    transform: translateY(88px);
+  }
+}

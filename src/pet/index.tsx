@@ -53,6 +53,7 @@ export const pet = feature<PetState>({
         ['On the desktop', 'pet'],
         ['Where it shows', 'pet screen'],
         ['Its window', 'pet place'],
+        ['Show weather', 'pet rain snow clouds sun moon sky'],
         ['Movement', 'pet walks stays'],
         ['Sound', 'pet noise mute quiet'],
         ['More pets', 'pet bring another several'],

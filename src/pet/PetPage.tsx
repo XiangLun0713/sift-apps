@@ -53,6 +53,9 @@ export function PetPage({ sift, own }: { sift: Sift; own: PetState }) {
         >
           <Pick value={own.spot.place} names={PLACES} onPick={(place) => own.setSpot({ place, x: null, y: null })} />
         </Row>
+        <Row name="Show weather" note="In its window. It is made up, and the sun follows your time zone">
+          <Switch name="Show weather" on={own.weather} onChange={own.setWeather} />
+        </Row>
         <Row name="Style" note="For the pets that come with Sift, and any of yours without a style of its own" wide>
           <StylePick look={STARTERS[0]!} value={own.pets.design} onPick={own.pets.setDesign} />
         </Row>

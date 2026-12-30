@@ -47,10 +47,20 @@ The drawing is 96 by 76, looks right, and is mirrored to look left. The middle o
 - **Squash and stretch.** It gets longer as it falls and flat as it lands, and keeps about the same size. It always squashes towards the floor.
 - **No snapping between poses.** Parts glide to their next place. A big change gets a step between, as the yawn does before sleep and the stretch after it.
 - **Reactions are short.** A landing takes under half a second, and nothing you cause lasts more than three.
-- **At rest it is still.** Nothing runs while it sits or sleeps. Now and then it does one small thing: it blinks, looks around, twitches an ear, wags its tail, stretches or breathes. `tics.ts` picks it and says how long it takes, as `data-tic`. A rest animation without `data-tic` in its selector never stops and costs the processor for as long as the pet is out. `e2e/pet-styles.spec.ts` fails on one.
+- **At rest it is still.** Nothing on the pet runs while it sits or sleeps. The one thing that may run behind it is the weather. Now and then it does one small thing: it blinks, looks around, twitches an ear, wags its tail, stretches or breathes. `tics.ts` picks it and says how long it takes, as `data-tic`. A rest animation without `data-tic` in its selector never stops and costs the processor for as long as the pet is out. `e2e/pet-styles.spec.ts` fails on one.
 - **It wants nothing from you.** It is never sad or cross because you were away.
 
 A movement that must add to a pose, and not replace it, uses `scale` or `translate` as a property of its own, as `pet-snooze` does.
+
+## The weather
+
+A sky behind the pet in its window, for who turns it on. Never on the desktop, where it would lie over your work.
+
+- **It is made up.** `weather.ts` works it out from the date and the hour, and it stays for three hours. Nobody is asked where you are, and nothing goes over the network.
+- **The sun is nearly true.** `sun.ts` knows the city that names your time zone, from `zone.tab` of the time zone database, in `cities.json`. A zone without a city has a day from 7 to 19.
+- **One weather turns into the next in 20 seconds.** The drops get fewer, then the clouds go one by one. The other way round the clouds come first. `sky.css` gives each part its share of that time.
+- **Only what falls keeps moving,** and nothing else may. macOS draws that by itself, for 5 to 6% of a processor core on a screen of 120 Hz, and not while Sift is covered or hidden. Two sheets in place of five, or fewer pictures a second with `steps()`, were not cheaper.
+- **It is quiet.** The sky has no colour of its own, because it stands beside your work all day. With less motion the drops hang still, and the weather changes at once.
 
 ## What it holds
 

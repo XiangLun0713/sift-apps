@@ -97,6 +97,7 @@ const FINDS = {
     ['on the desktop', 'On the desktop'],
     ['where it shows', 'Where it shows'],
     ['its window', 'Its window'],
+    ['rain', 'Show weather'],
     ['movement', 'Movement'],
     ['mute', 'Sound'],
   ],
