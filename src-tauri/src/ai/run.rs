@@ -1,11 +1,15 @@
 //! How a program of an AI service is run: the question through stdin, an end to its patience, and a folder with nothing
 //! of yours in it.
 
-use super::{Question, form};
+use super::{
+    Question, form,
+    halt::{self, End},
+};
 use serde_json::Value;
 use std::{
     fs,
     io::{Read, Write},
+    os::unix::process::CommandExt,
     path::{Path, PathBuf},
     process::{Command, Stdio},
     sync::{
@@ -21,29 +25,38 @@ const PATIENCE: Duration = Duration::from_secs(15 * 60);
 
 /// Everything the program said, for its service to read.
 pub fn run(command: &mut Command, text: &str, name: &str) -> Result<Vec<u8>, String> {
+    let (finished, wait) = mpsc::channel();
+    halt::listen(&finished)?;
     let mut child = command
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())
         .stderr(Stdio::null())
+        // A group of its own, so what the program starts can be ended with it.
+        .process_group(0)
         .spawn()
         .map_err(|e| e.to_string())?;
     let (mut stdin, mut stdout) = (child.stdin.take().unwrap(), child.stdout.take().unwrap());
-    let (finished, wait) = mpsc::channel::<()>();
+    let late = format!("{name} took too long");
     let watch = thread::spawn(move || {
-        let late = wait.recv_timeout(PATIENCE) == Err(mpsc::RecvTimeoutError::Timeout);
-        if late {
-            let _ = child.kill();
+        let cut = match wait.recv_timeout(PATIENCE) {
+            Ok(End::Done) => None,
+            Ok(End::Stopped) => Some(halt::STOPPED.to_string()),
+            Err(_) => Some(late),
+        };
+        if cut.is_some() {
+            // SAFETY: only a signal. The child is not waited for yet, so its number belongs to nobody else.
+            unsafe { libc::killpg(child.id() as libc::pid_t, libc::SIGKILL) };
         }
         let _ = child.wait();
-        late
+        cut
     });
     let mut out = Vec::new();
     let sent = stdin.write_all(text.as_bytes());
     drop(stdin);
     let got = stdout.read_to_end(&mut out);
-    let _ = finished.send(());
-    if watch.join().unwrap_or(false) {
-        return Err(format!("{name} took too long"));
+    let _ = finished.send(End::Done);
+    if let Some(why) = watch.join().unwrap_or(None) {
+        return Err(why);
     }
     sent.and(got.map(|_| ())).map_err(|e| e.to_string())?;
     Ok(out)

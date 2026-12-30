@@ -33,6 +33,12 @@ pub fn wait(failures: u32) -> u64 {
     }
 }
 
+/// How much of a file is here, in steps of 5 percent, because each step draws the page again.
+pub fn far(here: u64, size: Option<u64>) -> Option<u64> {
+    let size = size.filter(|s| *s > 0)?;
+    Some((here.min(size) * 20 / size) * 5)
+}
+
 /// As people say it: `1.3.0` is 1.3, and `1.3.0-beta.2` is 1.3 beta 2.
 pub fn name(v: &Version) -> String {
     let mut said = format!("{}.{}", v.major, v.minor);
@@ -109,6 +115,13 @@ mod tests {
         let waits: Vec<u64> = (1..6).map(wait).collect();
         assert!(waits.is_sorted() && waits[0] == 900 && waits[4] == DAY);
         assert_eq!(wait(0), DAY);
+    }
+
+    #[test]
+    fn a_download_says_how_far_it_is_when_its_size_is_known() {
+        let at = [0, 49, 50, 999, 1000, 1200].map(|here| far(here, Some(1000)));
+        assert_eq!(at, [0, 0, 5, 95, 100, 100].map(Some));
+        assert_eq!((far(10, None), far(10, Some(0))), (None, None));
     }
 
     #[test]

@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { api } from '../api';
 import { type ChangedFile, fileKey, keyOf, type RawPr } from '../model';
 import { reviewedAt } from '../since';
+import { arrive } from './arrived';
 import { inTurn } from './inTurn';
 
 /** How long the first answers are gathered. Stored files are there well before that, and GitHub takes longer. */
@@ -47,6 +48,7 @@ export function useFiles(wanted: RawPr[], checked: number, me: string, say: (m: 
       const key = fileKey(r);
       const found = await turns.run(key, () => api.files(r));
       came.current[key] = found;
+      arrive(key);
       if (key === inFront.current) show(key);
     };
     // One update for what is stored and one for the rest, so the list does not reorder eighty times.

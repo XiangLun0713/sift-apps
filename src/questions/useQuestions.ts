@@ -161,6 +161,8 @@ export function useQuestions(
     looked: !on || !!said || !!now.error,
     told: !!said?.told,
     lost: said?.lost ?? 0,
+    /** When Claude began to write them. */
+    since: now.since,
     writing: !!now.since || (wanted && !said?.told && !now.error),
     error: now.error,
     canAsk,

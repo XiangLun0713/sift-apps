@@ -20,6 +20,7 @@ mod codex;
 mod form;
 mod gemini;
 mod grok;
+pub mod halt;
 #[cfg(test)]
 mod locks;
 mod run;

@@ -30,10 +30,7 @@ export function Panels({ sift, features }: Props) {
           prs={focused ? [] : everyPr(sift)}
           start={sheet.typed}
           opens={(p) => !focused && owned(config, p)}
-          onPr={(p) => {
-            notices.say(`Opening ${p.repo} #${p.number}`);
-            moves.openRef(p, p.spot);
-          }}
+          onPr={(p) => moves.openRef(p, p.spot)}
           onAsk={
             !asks(config, 'search') || focused ? null : (question) => api.findFilters(question).then((a) => a.said)
           }

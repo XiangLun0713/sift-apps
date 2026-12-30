@@ -10,7 +10,7 @@ import type { HomeState } from '../home/useHome';
 import { keyLabel } from '../keys';
 import type { Spot } from '../links/address';
 import { needsYou, opening, type Section, type View } from '../List';
-import { keyOf, nameOf, type RawPr } from '../model';
+import { called, keyOf, nameOf, type RawPr } from '../model';
 import type { LayoutState } from '../panels/useLayout';
 import type { Trail } from '../reading-aids/useTrail';
 import { useSetting } from '../settings';
@@ -45,7 +45,7 @@ export function useMoves(
   { known, fetchTalk }: RemarkState,
   { setReply }: Threads,
   { setPanel }: PanelState,
-  { say }: Notices,
+  { say, takeBack }: Notices,
 ) {
   const { view, setView, selected, setSelected, setFocus, running, ids, shown, every, only, reveal } = rows;
   /** The settings page you were on last. */
@@ -247,9 +247,13 @@ export function useMoves(
       setGuest(seen);
       go(keyOf(seen));
     }
+    // GitHub takes a moment, and nothing else would answer the press.
+    const opening = `Opening ${called(nameOf(ref.owner, ref.repo, ref.number))}`;
+    if (!seen) say(opening);
     api.one(ref).then((r) => {
       if (!r) return say('GitHub does not know this PR');
       if (seen) return setGuest((o) => (o && keyOf(o) === keyOf(r) ? r : o));
+      takeBack(opening);
       setGuest(r);
       go(keyOf(r));
     }, say);

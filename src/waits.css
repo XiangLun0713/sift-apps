@@ -10,11 +10,12 @@
   height: 0.8em;
   border-radius: var(--radius-small);
   background: var(--line);
-  animation: waits-dim 1.6s ease-in-out infinite;
+  /* Under a second nothing moves, because the eye would only just have found it. */
+  animation: waits-dim 1.6s ease-in-out 1s infinite;
 }
 /* Words are for a wait that you notice. Their room is there from the start. */
-.waits > output {
-  display: block;
+.waits > p {
+  font-variant-numeric: tabular-nums;
   animation: waits-in var(--motion-slow) 1.5s backwards;
 }
 .waits.rows i {

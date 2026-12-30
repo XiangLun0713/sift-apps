@@ -22,6 +22,27 @@ async function sheet(sift: Sift, look: Look, key: string, at: string) {
   await sift.page.getByRole('dialog').first().waitFor({ state: 'detached' });
 }
 
+/** Settings in two parts, because WebKit on a shared machine needs close to a test's 20 seconds for all of them. */
+const settings = (from: number, to: number, least: number): Way => ({
+  least,
+  async go(sift, look) {
+    await sift.open();
+    await sift.press('Meta+,');
+    for (const { name } of ROOMS.slice(from, to)) {
+      const room = sift.room(name);
+      // Two of them show only when there is something to start or to report.
+      if (!(await room.count())) continue;
+      await room.click();
+      await look(name);
+      const tabs = sift.brief.getByRole('navigation', { name: 'Pages here' }).getByRole('button');
+      for (let i = 1; i < (await tabs.count()); i++) {
+        await tabs.nth(i).click();
+        await look(`${name}, ${await tabs.nth(i).textContent()}`);
+      }
+    }
+  },
+});
+
 /**
  * The places where people spend their time. The checks of `eye.spec.ts` look at each, and `bun run look` takes a picture
  * of it. A new main screen goes in here. A page of settings is found by itself.
@@ -66,23 +87,6 @@ export const WAYS: Record<string, Way> = {
       await look('your own PRs');
     },
   },
-  settings: {
-    least: 18,
-    async go(sift, look) {
-      await sift.open();
-      await sift.press('Meta+,');
-      for (const { name } of ROOMS) {
-        const room = sift.room(name);
-        // Two of them show only when there is something to start or to report.
-        if (!(await room.count())) continue;
-        await room.click();
-        await look(name);
-        const tabs = sift.brief.getByRole('navigation', { name: 'Pages here' }).getByRole('button');
-        for (let i = 1; i < (await tabs.count()); i++) {
-          await tabs.nth(i).click();
-          await look(`${name}, ${await tabs.nth(i).textContent()}`);
-        }
-      }
-    },
-  },
+  'the first settings': settings(0, 9, 11),
+  'the last settings': settings(9, ROOMS.length, 7),
 };

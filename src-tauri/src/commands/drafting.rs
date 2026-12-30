@@ -1,11 +1,12 @@
 //! Reviews that Claude drafts, and the tone it drafts them in.
 
 use crate::{
-    ai::Job,
-    app::{code_folder, config, log, may_read},
+    ai::{Job, halt},
+    app::{code_folder, config, log, may_read, ours},
     claude, code,
     commands::judgement::your_taste,
     draft, feature, github,
+    pr::PrRef,
     store::Store,
     tone,
 };
@@ -13,7 +14,14 @@ use serde_json::{Value, json};
 use std::{fs::OpenOptions, io::Write, time::Instant};
 use tauri::{AppHandle, Emitter, Manager};
 
-feature![draft_review, recheck, learn, learn_from_past, open_tone];
+feature![
+    draft_review,
+    recheck,
+    stop_draft,
+    learn,
+    learn_from_past,
+    open_tone
+];
 
 /// Outside the project, because it quotes real reviews.
 fn tone_file(app: &AppHandle) -> Result<std::path::PathBuf, String> {
@@ -28,6 +36,16 @@ fn tone_file(app: &AppHandle) -> Result<std::path::PathBuf, String> {
 /// Runs one step of drafting with everything it needs, and tells the interface how far it is.
 fn at_desk<T>(
     app: &AppHandle,
+    run: &str,
+    pr: &Value,
+    work: impl FnOnce(&draft::Desk, &str, &dyn Fn(&str)) -> Result<T, String>,
+) -> Result<T, String> {
+    // Around everything, because finding the files can already take a while.
+    halt::can_stop(run, || at_desk_now(app, run, pr, work))
+}
+fn at_desk_now<T>(
+    app: &AppHandle,
+    run: &str,
     pr: &Value,
     work: impl FnOnce(&draft::Desk, &str, &dyn Fn(&str)) -> Result<T, String>,
 ) -> Result<T, String> {
@@ -46,10 +64,13 @@ fn at_desk<T>(
     };
     let name = claude::name(pr);
     let tell = |step: &str| {
-        let _ = app.emit("drafting", json!({ "name": name, "step": step }));
+        let _ = app.emit(
+            "drafting",
+            json!({ "run": run, "name": name, "step": step }),
+        );
     };
     let started = Instant::now();
-    let done = work(&desk, &files, &tell);
+    let done = halt::check().and_then(|()| work(&desk, &files, &tell));
     let how = done.as_ref().map(|_| "done").map_err(String::clone);
     log(
         app,
@@ -62,17 +83,30 @@ fn at_desk<T>(
 }
 
 #[tauri::command(async)]
-fn draft_review(app: AppHandle, pr: Value) -> Result<Value, String> {
-    at_desk(&app, &pr, |desk, files, tell| {
+fn draft_review(app: AppHandle, pr: Value, run: String) -> Result<Value, String> {
+    at_desk(&app, &run, &pr, |desk, files, tell| {
         draft::draft(desk, &pr, files, tell).map(|(d, _)| d)
     })
 }
 
 #[tauri::command(async)]
-fn recheck(app: AppHandle, pr: Value, comments: Vec<draft::Comment>) -> Result<Value, String> {
-    at_desk(&app, &pr, |desk, files, tell| {
+fn recheck(
+    app: AppHandle,
+    pr: Value,
+    run: String,
+    comments: Vec<draft::Comment>,
+) -> Result<Value, String> {
+    at_desk(&app, &run, &pr, |desk, files, tell| {
         draft::again(desk, &pr, files, &comments, tell)
     })
+}
+
+/// Stops a draft, or the second look at one. The interface has let go of it already.
+#[tauri::command(async)]
+fn stop_draft(app: AppHandle, pr: Value, run: String) -> Result<(), String> {
+    ours(&app, &PrRef::of(&pr))?;
+    halt::stop(&run);
+    Ok(())
 }
 
 /// Adds what you changed in a draft to the end of the tone file.

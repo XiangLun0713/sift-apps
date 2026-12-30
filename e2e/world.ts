@@ -213,6 +213,7 @@ export const world = {
       has_beta: false,
       looking: false,
       loading: null,
+      far: null,
       ready: null,
       before: null,
       left: null,
