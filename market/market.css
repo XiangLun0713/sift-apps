@@ -1,0 +1,89 @@
+.shop{display:grid;grid-template-rows:auto minmax(340px,1fr) auto auto;height:calc(100svh - 60px);min-height:740px;max-height:1200px}
+.ttl{display:flex;align-items:end;gap:32px;padding:4px var(--gut) 20px;height:152px}
+.ttl>div:first-child{flex:1}
+h1{font-size:clamp(38px,5.6vw,92px);line-height:1;letter-spacing:-.04em;font-weight:680;white-space:nowrap}
+#line{margin-top:12px;color:var(--mid);font-size:18px;line-height:1.4;max-width:68ch;min-height:1.4em}
+.acts{display:flex;gap:8px;flex:none}
+.acts .pill{border-radius:max(var(--r2),4px);padding:0 18px}
+#keep{min-width:148px;justify-content:center}
+
+/* The window. Its panes have names, so a layout only moves them. */
+.stage{position:relative;margin:0 var(--gut);min-height:0}
+.mw{--g:calc(8px*var(--room,1)*var(--tight,1));height:100%;display:grid;overflow:hidden;background:var(--win);border:1px solid var(--line);border-radius:calc(var(--r3) + 2px);box-shadow:0 18px 50px #0003,0 2px 8px #0002;font:14px/1.45 var(--ui);grid-template:"bar bar bar" 40px "list brief code" minmax(0,1fr) "list brief talk" auto/260px minmax(0,1fr) minmax(0,1.35fr)}
+.mw[data-way=below]{grid-template:"bar bar bar" 40px "list code talk" minmax(0,1.25fr) "list brief brief" minmax(0,1fr)/260px minmax(0,1fr) 270px}
+.mw[data-way=read]{--tight:.6;grid-template:"bar bar bar" 40px "list code brief" minmax(0,1fr) "list code talk" auto/230px minmax(0,1.7fr) minmax(0,1fr)}
+.mw>*{overflow:auto;border:0 solid var(--line)}
+.mw .bar{grid-area:bar;display:flex;align-items:center;gap:8px;padding:0 14px;background:var(--side);border-bottom-width:1px!important}
+.mw .bar i{width:12px;height:12px;border-radius:50%;background:var(--sel)}.mw .bar b{margin-left:12px;font-weight:600}
+.mw .list{grid-area:list;background:var(--side);border-right-width:1px!important;padding:var(--g)}
+.mw .list button{display:grid;grid-template-columns:20px 1fr;gap:2px 6px;width:100%;text-align:left;background:none;border:0;border-radius:var(--r2);padding:calc(var(--g)*1.2) var(--g);line-height:1.35}
+.mw .list button:hover{background:var(--hover)}.mw .list button[aria-current]{background:var(--sel)}
+.mw .list small{grid-column:2;color:var(--mid);font-size:12.5px}.mw .list .grain{margin-top:4px}
+.mw[data-way=below] .brief{border-top-width:1px!important}.mw[data-way=read] .brief{border-left-width:1px!important}.mw[data-way=below] .talk{border-top-width:0!important}
+.mw .brief{grid-area:brief;padding:calc(var(--g)*2.2);display:flex;flex-direction:column;gap:calc(var(--g)*1.3)}
+.mw .brief>*{flex:none;margin:0}.mw .brief h3{font:600 19px/1.25 var(--ui)}.mw .brief .fx{color:var(--mid)}
+.mw .brief .q{font:17px/1.4 var(--say);border-left:3px solid var(--ink);padding-left:12px}.mw .brief .a{font:15px/1.5 var(--say);color:var(--mid)}
+.mw .code{grid-area:code;background:var(--src);border-left-width:1px!important;font:12.5px/calc(1.2em + var(--g)*.85) var(--mono);padding-bottom:var(--g)}
+.mw .code h4{position:sticky;left:0;margin:0;padding:var(--g) 14px;font:13px/1.4 var(--ui);color:var(--mid);border-bottom:1px solid var(--line)}
+.mw .code .l{white-space:pre;display:flex;min-width:100%;width:max-content}.mw .code u{flex:none;width:42px;text-align:right;padding-right:12px;color:var(--dim);text-decoration:none}
+.mw .code .add{background:var(--addbg)}.mw .code .del{background:var(--delbg)}
+.mw .code .l .put{position:sticky;right:8px;margin-left:auto}
+.mw .talk{grid-area:talk;background:var(--win);border-left-width:1px!important;border-top-width:1px!important;padding:calc(var(--g)*1.4) calc(var(--g)*1.8);display:flex;flex-direction:column;gap:var(--g)}
+.mw .talk p,.talk h4{margin:0}.mw .talk h4{font:600 14px/1.4 var(--ui)}
+/* What a plugin put there: the inverse of the window while you look at it, quiet once you kept it. */
+.put{border-radius:var(--r1);background:var(--sel);color:var(--ink)}
+.put.now{background:var(--ink);color:var(--win)}
+.l .put,.list .put{font:12px/1.5 var(--ui);padding:0 7px;white-space:nowrap}
+.mw .list .tags{grid-column:2;display:flex;flex-wrap:wrap;gap:4px}
+.box{padding:calc(var(--g)*1.4) calc(var(--g)*1.6);border-radius:var(--r2)}
+.box>*{margin:0}.box>*+*{margin-top:8px}.box h4{font:600 13px/1.4 var(--ui)}
+.box .big{font:650 40px/1 var(--ui);letter-spacing:-.03em;display:flex;align-items:baseline;gap:10px}.box .big span{font:14px/1.3 var(--ui);letter-spacing:0}
+.box li{overflow-wrap:anywhere}.box li+li{margin-top:4px}
+.box .r{display:grid;grid-template-columns:minmax(0,130px) 1fr 2em;gap:10px;align-items:center}.box .r span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.box .r i{height:12px;background:currentColor;border-radius:2px}
+#pet{position:absolute;right:18px;bottom:0;height:88px;padding:0;border:0;background:none;transition:height .35s cubic-bezier(.2,1.3,.4,1)}
+#pet img{height:100%;width:auto;max-width:none}#pet.now{height:78%}#pet.now img{filter:drop-shadow(0 8px 20px #0004)}
+
+/* The band. */
+.tools{display:flex;align-items:center;gap:4px;padding:16px var(--gut) 8px}
+.tools button{min-height:44px;border:0;background:none;border-radius:var(--r2);padding:0 12px;color:var(--mid);white-space:nowrap}
+.tools button:hover{color:var(--ink);background:var(--hover)}.tools button[aria-current]{color:var(--ink);background:var(--sel)}
+.tools .go{width:44px;padding:0;display:grid;place-items:center;color:var(--ink)}.tools .go svg{width:20px;height:20px}
+.kinds{display:flex;gap:2px;margin-left:-12px}
+.find{margin-left:auto;display:flex;align-items:center;gap:10px}
+.find input{width:210px;min-height:44px;padding:0 14px;border:1px solid var(--line);border-radius:var(--r2);background:var(--raise);color:var(--ink)}.find input::placeholder{color:var(--dim);opacity:1}
+#hits:empty{display:none}#hits{color:var(--mid);font-size:15px;white-space:nowrap}
+.band{position:relative;height:148px;overflow:hidden;cursor:pointer;touch-action:pan-y;user-select:none;-webkit-user-select:none;contain:strict}
+.band:focus-visible{outline:0}.band:focus-visible::after{content:"";position:absolute;inset:0;z-index:2;border:3px solid light-dark(#1f6feb,#79b0ff);pointer-events:none}
+.s{position:absolute;left:0;top:0;height:100%;contain:strict;display:flex;flex-direction:column;background:var(--side);color:var(--ink);box-shadow:inset 1px 0 var(--line),inset 0 1px var(--line);will-change:transform,width}
+.s i{display:block;flex:1}.s.look{box-shadow:none}
+.s .art{position:absolute;left:50%;top:14px;width:20px;height:20px;transform:translateX(-50%)}
+.s .art svg,.s .art img{width:100%;height:100%;display:block}
+.s.slim .art{display:none}.s.wide .art{width:44px;height:44px}
+.s.kept::before{content:"";position:absolute;inset:0 0 auto;height:7px;background:var(--ink);z-index:1}
+.s.look.kept::before{background:var(--own)}
+
+/* Below: what it is, and what you kept. */
+.more{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:8vw;padding:88px var(--gut) 96px;border-top:1px solid var(--line)}
+.more h2{font-size:32px;line-height:1.15;letter-spacing:-.025em;font-weight:660;margin-bottom:18px}
+.about{max-width:62ch}.about>*+*{margin-top:12px}.about ul{list-style:disc;padding-left:20px}.about h3{font-size:17px;margin-top:24px}
+details{margin-top:24px}summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-weight:560;width:max-content}summary::before{content:"";width:8px;height:8px;border:solid currentColor;border-width:0 2px 2px 0;transform:rotate(-45deg);margin-right:12px}details[open] summary::before{transform:rotate(45deg)}
+pre{margin:4px 0 0;max-height:420px;overflow:auto;background:var(--src);border:1px solid var(--line);border-radius:var(--r2);padding:16px;font-size:13px;line-height:1.6}pre.wrap{white-space:pre-wrap;overflow-wrap:anywhere}
+#bag li{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:10px 0;border-bottom:1px solid var(--line)}#bag li>span{flex:1 1 150px}#bag small{display:block;color:var(--mid);font-size:15px}
+#bag button{min-height:44px;padding:0 14px;border:1px solid var(--line);border-radius:var(--r2);background:var(--raise)}#bag button:hover{background:var(--sel)}
+.say{color:var(--mid);max-width:52ch}.own{margin-top:56px}.say+.say{margin-top:10px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+
+@media(max-width:1000px){.acts .x{display:none}.mw{grid-template-columns:210px minmax(0,1fr) minmax(0,1.1fr)}.find input{width:150px}}
+@media(max-width:760px){
+.shop{height:auto;max-height:none;grid-template-rows:auto 326px auto auto;min-height:0}
+.ttl{display:block;height:auto;padding-bottom:16px}h1{white-space:normal;height:2em;display:flex;align-items:end;text-wrap:balance}#line{font-size:16px;margin-top:8px;height:4.2em}
+.acts{margin-top:4px;height:48px}.acts .pill{padding:0 14px;font-size:16px}.acts kbd{display:none}.acts{gap:6px}.acts .pill{padding:0 11px;white-space:nowrap}.acts .dn{display:none}#keep{min-width:92px}
+.mw:not(.whole){grid-template:"bar" 36px "list" auto "brief" minmax(0,1fr)/minmax(0,1fr)}
+.mw:not(.whole)>:is(.code,.talk){display:none}.mw:not(.whole) .list{border-right-width:0!important;border-bottom-width:1px!important}.mw:not(.whole) .list button:not([aria-current]){display:none}
+.mw:not(.whole)[data-see=code]{grid-template-areas:"bar" "list" "code"}.mw[data-see=code]:not(.whole) .code{display:block;border:0}.mw[data-see=code]:not(.whole) .brief{display:none}
+.mw:not(.whole)[data-see=talk]{grid-template-areas:"bar" "list" "talk"}.mw[data-see=talk]:not(.whole) .talk{display:flex;border:0}.mw[data-see=talk]:not(.whole) .brief{display:none}
+.mw:not(.whole)[data-see=list]{grid-template-rows:36px auto minmax(0,1fr)}.mw[data-see=list]:not(.whole) .list button{display:grid}
+.mw.whole{zoom:.42}
+.tools{flex-wrap:wrap;padding:6px var(--gut)}.kinds{width:calc(100% + 24px);margin:0 -12px;overflow-x:auto;scrollbar-width:none}.kinds button{flex:none}.tools button{padding:0 6px;font-size:15px}.tools .go{width:48px;background:var(--hover)}.find{flex:1;margin-left:0}.find input{width:100%;flex:1}
+.band{height:112px}.more{grid-template-columns:minmax(0,1fr);gap:64px;padding-top:64px}}
+@media(prefers-reduced-motion:reduce){#pet{transition:none}}

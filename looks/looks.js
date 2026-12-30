@@ -1,0 +1,32 @@
+{
+const root=document.documentElement,b=document.body,id=b.dataset.look,night=matchMedia('(prefers-color-scheme:dark)');
+// Which strip gets the room depends only on where the pointer is in the row, so nothing slides away from under it.
+for(const row of document.querySelectorAll('.row')){const all=[...row.children],go=a=>{for(const x of all)x.toggleAttribute('data-on',x===a)},tall=()=>innerWidth<=700,at=e=>{const r=row.getBoundingClientRect();return all[Math.max(0,Math.min(all.length-1,(e.clientX-r.left)/r.width*all.length|0))]};go(all[+row.dataset.first||0]);
+row.addEventListener('pointermove',e=>{if(e.pointerType!=='touch'&&!tall())go(at(e))});row.addEventListener('focusin',e=>e.target.matches(':focus-visible')&&go(e.target.closest('a')));
+row.addEventListener('click',e=>{if(!e.detail||tall()||e.metaKey||e.ctrlKey||e.shiftKey)return;e.preventDefault();stepIn(e.pointerType==='touch'?e.target.closest('a'):at(e))});
+row.addEventListener('keydown',e=>{const s={ArrowLeft:-1,ArrowRight:1}[e.key];if(!s)return;e.preventDefault();const c=[...row.children];c[(c.indexOf(document.activeElement)+s+c.length)%c.length].focus()})}
+for(const a of document.querySelectorAll('.row a,.nxt,.map a'))a.addEventListener('click',e=>{if(e.defaultPrevented||e.metaKey||e.ctrlKey||e.shiftKey||a.hasAttribute('aria-current'))return;e.preventDefault();stepIn(a)});
+if(id){const pic=document.querySelector('.still0'),live=document.querySelector('.first iframe'),show=()=>setTimeout(()=>pic.classList.add('gone'),250);live.addEventListener('load',show);if(live.contentDocument?.readyState==='complete'&&live.contentWindow.location.href!=='about:blank')show();setTimeout(()=>pic.classList.add('gone'),6000);
+// The small map. Resting on a strip turns the banner above it into that look: its place, its name, and Sift wearing it. It stays while you go up to press it.
+const ways=document.querySelector('.ways'),nxt=ways.querySelector('.nxt'),map=ways.querySelector('.map'),sky=nxt.querySelector('.sky'),pv=nxt.querySelector('.pv'),home={href:nxt.href,label:nxt.ariaLabel,...nxt.dataset};let mini,shown;
+const peek=a=>{const x=a&&!a.hasAttribute('aria-current')?a:null;for(const q of map.children)q.toggleAttribute('data-on',q===x);if(x===shown)return;shown=x;ways.toggleAttribute('data-peek',!!x);
+if(!x){nxt.href=home.href;nxt.ariaLabel=home.label;for(const n of['id','pic','p','bg','b'])nxt.dataset[n]=home[n];return}
+if(!mini){mini=document.createElement('span');pv.querySelector('.wn').append(mini);Win(mini,{keys:false});const fit=()=>mini.style.zoom=innerWidth>800?Math.max(.55,Math.min(.92,Math.min(innerWidth*.56/980,(nxt.clientHeight-30)/600))):.55;fit();addEventListener('resize',fit)}
+const m=MAP[x.dataset.id];nxt.href=x.href;nxt.ariaLabel=m.n;for(const n of['id','pic','p','bg','b'])nxt.dataset[n]=x.dataset[n];dress(pv,m.w);sky.style.background=`url("${x.dataset.pic}") ${x.dataset.p}/cover,url("${x.dataset.b}") ${x.dataset.p}/cover`;pv.querySelector('b').textContent=m.n;pv.querySelector('.nm span').textContent=m.t};
+const near=e=>{const r=map.getBoundingClientRect();return map.children[Math.max(0,Math.min(map.children.length-1,(e.clientX-r.left)/r.width*map.children.length|0))]};
+// With a finger you slide along the map, and press the banner to go in.
+let finger=0;for(const n of['pointerdown','pointermove'])map.addEventListener(n,e=>{if(e.pointerType==='touch'){finger=1;peek(near(e))}});map.addEventListener('click',e=>{if(finger){e.preventDefault();e.stopPropagation();finger=0}},true);
+map.addEventListener('pointermove',e=>{if(e.pointerType!=='touch')peek(near(e))});ways.addEventListener('pointerleave',e=>e.pointerType!=='touch'&&peek());map.addEventListener('focusin',e=>e.target.matches(':focus-visible')&&peek(e.target.closest('a')));ways.addEventListener('focusout',e=>!ways.contains(e.relatedTarget)&&peek());ways.addEventListener('keydown',e=>{if(e.key==='Escape')peek()});
+const L=LOOK.worn;let at=L[night.matches?'dark':'light']?(night.matches?'dark':'light'):Object.keys(L)[0];
+const w=Win(document.getElementById('sw'),{signs:LOOK.signs});void w;
+const wear=()=>{dress(b,L[at]);root.style.colorScheme=at;b.style.setProperty('--room',L[at].room/100);b.style.setProperty('--scene',`url(${LOOK.scenes[at]||LOOK.scenes.any})`);for(const x of document.querySelectorAll('.get')){x.dataset.copy=LOOK.codes[at];x.dataset.done='Copied. Paste it in Sift'}
+for(const x of document.querySelectorAll('.bands div')){const c=L[at][x.dataset.n];x.style.setProperty('--c',c);x.style.setProperty('--on',L[at].on[x.dataset.n]);x.querySelector('code').textContent=c}const o=document.querySelector('.opt span');if(o)o.textContent=at==='dark'?'See it light':'See it dark'};
+// Walking around: the place on this page is already the whole place, under the bar and the dock. So they only step aside, and nothing is loaded again.
+const leave=document.querySelector('.leave'),off=()=>matchMedia('(prefers-reduced-motion:reduce)').matches;let back=0,from;
+const tell=on=>new Promise(k=>{const t=setTimeout(k,160);addEventListener('message',function h(e){if(e.source===live.contentWindow&&e.data?.walked===on){clearTimeout(t);removeEventListener('message',h);k()}});live.contentWindow.postMessage({walk:on},'*')});
+const walk=async on=>{if(on===b.classList.contains('walking'))return;const turn=async()=>{await tell(on);if(on){back=scrollY;scrollTo({top:0,behavior:'instant'})}b.classList.toggle('walking',on);leave.hidden=!on;if(!on)scrollTo({top:back,behavior:'instant'});on?live.focus():from?.focus({preventScroll:true})};
+pic.classList.add('gone');if(document.startViewTransition&&!off()&&(on?scrollY:back)>40){root.classList.add('turning');const t=document.startViewTransition(turn);t.finished.finally(()=>root.classList.remove('turning'))}else await turn()};
+for(const a of document.querySelectorAll('.walk'))a.addEventListener('click',e=>{if(e.metaKey||e.ctrlKey||e.shiftKey)return;e.preventDefault();from=a;walk(true)});leave.addEventListener('click',()=>walk(false));
+addEventListener('message',e=>{if(e.source===live.contentWindow&&e.data?.leave)walk(false)});addEventListener('keydown',e=>{if(e.key==='Escape'&&!document.querySelector('dialog[open]'))walk(false)});
+document.querySelector('.opt')?.addEventListener('click',()=>{at=at==='dark'?'light':'dark';wear()});wear()}
+}

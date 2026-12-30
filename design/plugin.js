@@ -1,0 +1,19 @@
+// Writes a small plugin from a sentence, and shows what the same rule finds on three made-up pull requests.
+{
+const f=document.getElementById('pb').elements,made=document.getElementById('made'),seen=document.getElementById('seen'),take=document.getElementById('takep'),q=s=>`'${s.replace(/[\\']/g,'\\$&')}'`;
+const PRS=[{t:'Store when an order is due',files:[{path:'db/schema.sql',added:['alter table orders add due date;']},{path:'src/orders/due.ts',added:['export const due = (o: Order) => o.due;','console.log(due);']},{path:'src/orders/due.test.ts',added:["test('has a due date', () => {"]}]},{t:'A faster order list',files:[{path:'src/orders/list.ts',added:['const PAGE = 50;','// TODO keep it for a minute','return db.orders.page(page, PAGE);']}]},{t:'Rename the cart helpers',files:[{path:'src/cart/helpers.ts',added:['export function totalOf(cart: Cart) {']},{path:'src/cart/helpers.test.ts',added:['expect(totalOf(cart)).toBe(9);']}]}];
+const FIRST={file:'schema',line:'console.log',size:'2'},SAY={file:'How is this undone?',line:'This prints to the console',tests:'no tests',size:'large'};
+const has={file:w=>p=>p.files.some(x=>x.path.includes(w)),line:w=>p=>p.files.some(x=>x.added.some(l=>l.includes(w))),tests:()=>p=>p.files.some(x=>/\.tsx?$/.test(x.path))&&!p.files.some(x=>/test|spec/.test(x.path)),size:w=>p=>p.files.reduce((n,x)=>n+x.added.length,0)>+w};
+const rule=(k,w)=>({file:`pr.files.some((f) => f.path.includes(${q(w)}))`,line:`pr.files.some((f) => f.added.some((line) => line.includes(${q(w)})))`,tests:`pr.files.some((f) => /\\.tsx?$/.test(f.path)) &&\n      !pr.files.some((f) => /test|spec/.test(f.path))`,size:`pr.files.reduce((n, f) => n + f.added.length, 0) > ${+w}`})[k];
+const write=(k,w,say,at)=>at==='code'?`({\n  fills: ['code'],\n  run: (pr) => ({\n    code: pr.files\n      .flatMap((f) =>\n        f.added.flatMap((line, i) => {\n          const at = f.addedAt[i];\n          return at && line.includes(${q(w)}) ? [{ path: f.path, line: at, text: ${q(say)} }] : [];\n        }),\n      )\n      .slice(0, 20),\n  }),\n});`:`({\n  fills: ['${at}'],\n  run: (pr) => {\n    const hit = ${rule(k,w)};\n    return { ${at}: hit ? [${at==='list'?q(say):`{ text: ${q(say)} }`}] : [] };\n  },\n});`;
+window.writePlugin=write;
+const el=(n,c,t)=>{const e=document.createElement(n);if(c)e.className=c;if(t)e.textContent=t;return e};
+let last='file';
+function go(e){const k=f.when.value;if(k!==last){f.what.value=FIRST[k]||'';f.say.value=SAY[k];f.at.value=k==='line'?'code':k==='file'?'comments':'list';last=k}
+document.getElementById('what').hidden=k==='tests';f.what.type=k==='size'?'number':'text';f.what.min=0;const on=[...f.at.options].find(o=>o.value==='code');on.disabled=k!=='line';if(on.disabled&&f.at.value==='code')f.at.value='brief';
+const at=f.at.value;f.say.maxLength=at==='list'?24:120;if(at==='list')f.say.value=f.say.value.slice(0,24);
+const w=k==='size'?String(Math.max(0,Math.floor(+f.what.value||0))):f.what.value,say=f.say.value.trim(),ready=say&&(k==='tests'||w);
+made.textContent=ready?write(k,w,say,at):'Fill in both words.';take.disabled=!ready;take.dataset.copy=made.textContent;
+const hit=has[k](w);let n=0;seen.replaceChildren(...PRS.map(p=>{const c=el('div','pr'),h=el('div','hd2');h.append(el('b','',p.t));c.append(h);if(!ready||!hit(p)){c.classList.add('no');return c}n++;if(at==='list')h.append(el('span','ex',say));else if(at==='code')for(const x of p.files)for(const l of x.added)if(l.includes(w)){const d=el('code','ln',l);d.append(el('span','ex',say));c.append(d)}if(at==='brief'||at==='comments'){c.append(el('small','','Your plugin'),el('p','',say))}return c}),el('small','cnt',ready?`It speaks on ${n} of 3, and stays quiet on the rest.`:''));}
+f.when.form.addEventListener('input',go);f.when.form.addEventListener('submit',e=>e.preventDefault());go();
+}

@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="en-GB"><head><meta charset="utf-8"><title>Tokens, Anatomy of Sift</title><meta name="description" content="A token is a value with a name. Parts use the name and never the value."><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="icon" href="../icon.svg"><link rel="stylesheet" href="../site.css"><link rel="stylesheet" href="../find.css"><link rel="stylesheet" href="design.css"></head>
+<body class=""><a class="skip" href="#main">Go to the text</a><header class="hd"><a class="lg" href="../index.html"><img src="../icon.svg" alt="" width="28" height="28">Sift</a><nav aria-label="Sift"><a href="../looks/index.html">Wardrobe</a><a href="../market/index.html">Marketplace</a><a href="../design/index.html" aria-current="true">Anatomy</a></nav><a class="ask" href="../design/parts.html" role="button" data-find aria-label="Search"><svg viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="8.500" cy="8.500" r="5.500"/><path d="M13 13l4 4"/></svg><span>Search</span><kbd>⌘K</kbd></a></header><div class="book"><nav class="nav" aria-label="Anatomy"><details open><summary>All pages</summary><h2>Start</h2><a href="index.html">Overview</a><a href="principles.html">Principles</a><a href="tokens.html" aria-current="page">Tokens</a><h2>Styles</h2><a href="colour.html">Colour</a><a href="type.html">Type</a><a href="space.html">Space and corners</a><a href="motion.html">Motion</a><a href="icons-and-signs.html">Icons</a><a href="words-we-use.html">Words</a><h2>Looks</h2><a href="what-a-look-is.html">What a look is</a><a href="make-a-look.html">Make a look</a><a href="share-a-look.html">Share a look</a><h2>Build</h2><a href="first-plugin.html">Your first plugin</a><h2>Parts</h2><a href="parts.html">From atoms to pages</a><h2>Atoms</h2><a href="button.html">Button</a><a href="switch.html">Switch</a><a href="size.html">Size</a><a href="key.html">Key</a><a href="icons.html">Icons</a><a href="risk.html">Risk mark</a><a href="fold.html">Fold mark</a><a href="words.html">Written answer</a><a href="by.html">Plugin sign</a><a href="mini.html">Layout drawing</a><a href="pet.html">Pet</a><a href="ghosts.html">Rows on their way</a><a href="code-words.html">Words of code</a><h2>Molecules</h2><a href="hold.html">Button to hold</a><a href="copy.html">Copy button</a><a href="field.html">Field</a><a href="choice.html">Choice</a><a href="colour-field.html">Colour field</a><a href="chips.html">Chips</a><a href="text-box.html">Text box</a><a href="row.html">Setting row</a><a href="fact.html">Fact</a><a href="checks.html">Checks</a><a href="faces.html">Reactions</a><a href="clamp.html">Long text, cut</a><a href="look.html">Look in small</a><a href="notice.html">Notice</a><a href="newer.html">Newer version</a><a href="to-market.html">Marketplace link</a><h2>Organisms</h2><a href="rows.html">Rows of the list</a><a href="section.html">Folded section</a><a href="code.html">Code lines</a><a href="comment.html">Comment you write</a><a href="reply.html">Reply</a><a href="thread.html">Thread</a><a href="document.html">Document as a page</a><a href="html.html">Text from GitHub</a><a href="menu.html">Search and menu</a><a href="sheet.html">Sheet</a><a href="repo-picker.html">Repository picker</a><a href="added.html">Plugin area</a><a href="shows.html">Drawing from a plugin</a><h2>Templates</h2><a href="setting-page.html">Page of settings</a></details></nav><main id="main"><div class="top2"><p><a href="index.html">Anatomy</a><span aria-hidden="true">/</span>Start</p><a class="src" href="https://github.com/XiangLun0713/sift-apps/blob/main/src/tokens/base.tokens.json">See the source</a><span class="cp"><button class="pill" aria-haspopup="menu" aria-expanded="false"><svg viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" aria-hidden="true"><rect x="7" y="7" width="9.5" height="9.5" rx="2"/><path d="M13 7V5.5a2 2 0 0 0-2-2H5.5a2 2 0 0 0-2 2V11a2 2 0 0 0 2 2H7"/></svg><span data-say>Copy page</span><svg class="dn" viewBox="0 0 12 12" width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 4.5 6 8l3.500-3.500"/></svg></button></span></div><div class="hero2"><div><h1>Tokens</h1><p>A token is a value with a name. Parts use the name and never the value.</p></div><div class="art"><code style="font-size:clamp(26px,3vw,48px);letter-spacing:-.04em">--radius-medium</code></div></div>
+<h2 id="from-a-value-to-a-part">From a value to a part<a class="anc" href="#from-a-value-to-a-part" aria-label="Link to From a value to a part">#</a></h2><p>A value is written once, in one JSON file. A part knows only its name. So a look, or the compact size, can change the value and never touch the part.</p>
+<div class="flow"><div><code>8 px</code><small><b>Value.</b> In <code>base.tokens.json</code>. A look can bring another one.</small></div><div><code>--radius-medium</code><small><b>Name.</b> It says what the value is for, not how much it is.</small></div><div><span style="align-self:start;border:1px solid var(--line);background:var(--raise);border-radius:8px;padding:10px 18px">Next</span><small><b>Part.</b> The button asks for a medium corner, and gets the one of the look you wear.</small></div></div>
+<h2 id="how-to-read-a-name">How to read a name<a class="anc" href="#how-to-read-a-name" aria-label="Link to How to read a name">#</a></h2><div class="anat"><span>--space<small>The family: space, radius, type, motion or font</small></span><span>-2<small>The step, or the job</small></span></div><p>Colours have one short word, such as <code>--ink</code> or <code>--high</code>, because they are used the most.</p>
+<h2 id="every-family">Every family<a class="anc" href="#every-family" aria-label="Link to Every family">#</a></h2><div class="sc"><table class="t"><tr><th>Family</th><th>Names</th><th>Who may change it</th></tr><tr><td><a href="colour.html"><b>Colour</b></a></td><td>33 names</td><td>A look</td></tr><tr><td><a href="space.html"><b>Space</b></a></td><td>8 steps</td><td>A look, and the compact size</td></tr><tr><td><a href="space.html"><b>Corners</b></a></td><td>3 steps, and fully round</td><td>A look</td></tr><tr><td><a href="type.html"><b>Type</b></a></td><td>7 sizes, 3 voices</td><td>A look the voices, the user the size</td></tr><tr><td><a href="motion.html"><b>Motion</b></a></td><td>3 times</td><td>Nobody. With reduced motion, nothing moves</td></tr></table></div>
+<h2 id="change-one">Change one<a class="anc" href="#change-one" aria-label="Link to Change one">#</a></h2><ol class="steps"><li>Change the value in <code>src/tokens/</code>. Light, dark and compact each have a file.</li><li>Write the style sheet from it, and check it. The check refuses a value without a name, and a text that is too pale.</li></ol><div class="term"><p><span>Terminal</span><button data-copy="bun run tokens
+bun run check"><span data-say>Copy</span></button></p><pre tabindex="0" aria-label="What to run">bun run tokens
+bun run check</pre></div><div class="foot"><a href="principles.html"><small>Before</small>Principles</a><a href="colour.html" style="text-align:right"><small>Next</small>Colour</a></div><p class="flaw">No Sift yet? <a href="../index.html#install">Get it here</a>. Something here is wrong or hard to follow? <a href="https://github.com/XiangLun0713/sift-apps/issues/new?title=Anatomy%3A%20Tokens">Tell us</a>. All of it is also there <a href="../llms.txt">for machines to read</a>.</p></main><aside class="toc" aria-label="On this page"><b>On this page</b><a href="#from-a-value-to-a-part">From a value to a part</a><a href="#how-to-read-a-name">How to read a name</a><a href="#every-family">Every family</a><a href="#change-one">Change one</a></aside></div><script type="text/markdown" id="md" data-file="tokens.md">> Every page of this site is there as Markdown too. The list is in ../llms.txt
+
+# Tokens
+
+A token is a value with a name. Parts use the name and never the value.
+
+## From a value to a part
+
+A value is written once, in one JSON file. A part knows only its name. So a look, or the compact size, can change the value and never touch the part.
+
+`8 px` **Value.**  In `base.tokens.json`. A look can bring another one.
+
+`--radius-medium` **Name.**  It says what the value is for, not how much it is.
+
+Next **Part.**  The button asks for a medium corner, and gets the one of the look you wear.
+
+## How to read a name
+
+--space The family: space, radius, type, motion or font -2 The step, or the job
+
+Colours have one short word, such as `--ink` or `--high`, because they are used the most.
+
+## Every family
+
+| Family | Names | Who may change it |
+| --- | --- | --- |
+| [**Colour**](colour.md) | 33 names | A look |
+| [**Space**](space.md) | 8 steps | A look, and the compact size |
+| [**Corners**](space.md) | 3 steps, and fully round | A look |
+| [**Type**](type.md) | 7 sizes, 3 voices | A look the voices, the user the size |
+| [**Motion**](motion.md) | 3 times | Nobody. With reduced motion, nothing moves |
+
+## Change one
+
+1. Change the value in `src/tokens/`. Light, dark and compact each have a file.
+2. Write the style sheet from it, and check it. The check refuses a value without a name, and a text that is too pale.
+
+Terminal
+
+```
+bun run tokens
+bun run check
+```
+</script><script src="../site.js"></script><script src="design.js"></script></body></html>

@@ -1,0 +1,99 @@
+# Sift
+
+> Sift is a Mac app that clears your GitHub pull request queue. It sorts the pull requests by risk, hides the lines that only moved, and shows the few that need a person.
+
+## Often got wrong
+
+- Sift never approves, posts or merges by itself. A person decides, and has five seconds to undo.
+- Risk comes from fixed rules. An AI service can hold a pull request back, and never lower its risk.
+- Sift works without any AI service. With it off, nothing is sent to one.
+- Sift only opens the repositories you allow.
+- A plugin can't approve, post or reach the network. A look can't hide a risk.
+
+## Start
+
+- [Sift, for your pull request queue](index.md): Sift is a Mac app that clears your GitHub pull request queue
+- [The marketplace of Sift](market/index.md): Plugins, themes that move, looks, layouts, pets and workspaces that people made for Sift
+
+## Anatomy, the design system
+
+- [Plugin area](design/added.md): At the end of a panel that plugins can fill. It keeps its room while a plugin runs, so nothing below it moves.
+- [Button](design/button.md): For something that happens now. One main button in a view, and the others plain. The class is .btn, with main, bare or sm.
+- [Plugin sign](design/by.md): In front of all that a plugin adds, so that nobody takes it for a word of Sift. With the name, or with the name in the tooltip where there is no room.
+- [Checks](design/checks.md): The checks of a PR, as one bar and as a list.
+- [Chips](design/chips.md): For names you can add and take away, such as reviewers.
+- [Choice](design/choice.md): For two to five short names of which one holds.
+- [Long text, cut](design/clamp.md): For text by others that can have any length.
+- [Words of code](design/code-words.md): For one line of code in its colours, without its number.
+- [Code lines](design/code.md): Always side by side. A changed line has a ground, a mark on its number and marked words, so it reads without colour.
+- [Colour field](design/colour-field.md): For a colour of a look. You pick it, type it or paste it, and it is used as soon as it is whole.
+- [Colour](design/colour.md): It means risk or status. If it means neither, it is ink on a ground.
+- [Comment you write](design/comment.md): For what a person says about a line, before and after it is posted. A draft is posted only once you keep it.
+- [Copy button](design/copy.md): Where the user sends the text on by themselves. Say what is copied.
+- [Document as a page](design/document.md): For a Markdown file that people read. What changed is marked in the page itself, and what GitHub hides is said.
+- [Reactions](design/faces.md): Under a comment. The one with a dark edge is yours.
+- [Fact](design/fact.md): At the top of a PR. Point at it, or press it, to see what is behind it.
+- [Field](design/field.md): For a few words. It saves when you leave it. An error says what happened and what to do.
+- [Your first plugin](design/first-plugin.md): Sift knows code. It doesn't know your team: which folder is touchy, which word must never ship, what always gets forgotten. A plugin is a few lines that tell it.
+- [Fold mark](design/fold.md): On something that opens. It turns when the button has aria-expanded.
+- [Rows on their way](design/ghosts.md): Holds the room of something slow, so nothing moves when it arrives.
+- [Button to hold](design/hold.md): To approve. It fills while you hold it, longer for a higher risk.
+- [Text from GitHub](design/html.md): For descriptions and comments that GitHub has already cleaned.
+- [Icons](design/icons-and-signs.md): A word is better. An icon stands where a word does not fit.
+- [Icons](design/icons.md): In the title bar and at the foot of the list, on a button that has a name for screen readers.
+- [Overview](design/index.md): Every value, part and rule that its screens are made of, and how to build with them.
+- [Key](design/key.md): Beside what it does. The letters come from src/keys.ts, so they are right after a change of keys.
+- [Look in small](design/look.md): To choose a look by what it does to a brief, a risk, a check and code.
+- [Make a look](design/make-a-look.md): Start from one you like and change what you want. The window is wearing it, and the same code as in Sift keeps it readable.
+- [Search and menu](design/menu.md): For what you do now and then. ↑ and ↓ move, ⏎ chooses, Esc goes back. A choice with choices of its own opens a menu.
+- [Layout drawing](design/mini.md): Beside the name of a layout, so that you know it before you choose it.
+- [Motion](design/motion.md): Three times, and nothing in between. Things turn, fill or fade. They do not fly in.
+- [Newer version](design/newer.md): Under something of yours that came from the marketplace. It shows nothing until there is a newer one.
+- [Notice](design/notice.md): After you act, for five seconds, with the way back. What went wrong stays until you close it.
+- [From atoms to pages](design/parts.md): The real parts of Sift, from the smallest up, and what each one is really made of.
+- [Pet](design/pet.md): Where the user put it. It is made of parts and two colours, or drawn in cells.
+- [Principles](design/principles.md): Six rules. When two parts of a screen disagree, these decide.
+- [Reply](design/reply.md): Under a thread. The button is off until something is written.
+- [Repository picker](design/repo-picker.md): To choose which repositories Sift may touch, in the first run, in a sheet and in settings.
+- [Risk mark](design/risk.md): Once for each PR. The number of bars says the same as the colour, so it reads without colour.
+- [Setting row](design/row.md): One setting. Its name on the left, a note below if it needs one, the control on the right.
+- [Rows of the list](design/rows.md): One line for the name and one for the facts. The chosen row has a darker ground, also without the focus.
+- [Folded section](design/section.md): For what most people do not need at once. The name says what is in it, and how many.
+- [Page of settings](design/setting-page.md): Every page of settings. It holds the name, the rows, and at its foot what went wrong with a change.
+- [Share a look](design/share-a-look.md): Give someone the code, or send it in for everybody.
+- [Sheet](design/sheet.md): For one question or one job. Esc or a press beside it closes it.
+- [Drawing from a plugin](design/shows.md): On the right of a page of settings, for what they do. A drawing is made of real parts and made-up data, and follows each setting at once.
+- [Size](design/size.md): For a text size. What it changes follows while you drag.
+- [Space and corners](design/space.md): Steps of four, with eight as the usual one. Three corners, and a pill.
+- [Switch](design/switch.md): For a setting that works at once. Its name says what is on.
+- [Text box](design/text-box.md): For everything a person writes to others. It offers names after an @ and makes pasted links short.
+- [Thread](design/thread.md): What was said about a line, below that line or below a part of a page.
+- [Marketplace link](design/to-market.md): On the page where you keep things of one kind, beside its other buttons.
+- [Tokens](design/tokens.md): A token is a value with a name. Parts use the name and never the value.
+- [Type](design/type.md): Three voices, and seven sizes for all of them.
+- [What a look is](design/what-a-look-is.md): A short list of values for the names you know, and something to stand behind them.
+- [Words](design/words-we-use.md): Plain and short, in British English. Write what is true, and stop.
+- [Written answer](design/words.md): For an answer that was written for this change. Serif says so, and code in it stays code.
+
+## The wardrobe, looks for Sift
+
+- [Below](looks/below.md): One lamp, small bells, and a map you fill in.
+- [Black ink](looks/blackink.md): Rain that holds still, and one stroke.
+- [Blackout](looks/blackout.md): A wall of code with a few words lit.
+- [Brutal](looks/brutal.md): The fewest and heaviest marks.
+- [Clockwork](looks/clockwork.md): It runs by rule, and stops where it needs a hand.
+- [Cold moon](looks/coldmoon.md): What can wait stays far away on black water.
+- [Cyber](looks/cyber.md): One instrument for a flat field.
+- [Dusk root](looks/deadroot.md): What is done goes under. What needs you still stands.
+- [Dune](looks/dune.md): The lit side is clear. The dark side needs you.
+- [The fall](looks/fall.md): Most of it falls through.
+- [Field](looks/fieldhunt.md): Rain falls on everything. Read where it stays.
+- [Frenzy](looks/frenzy.md): Wound up until the queue is empty.
+- [Golden age](looks/golden.md): Most of it is light. Read what has weight.
+- [The wardrobe of Sift](looks/index.md): Looks for Sift to wear
+- [Mended](looks/mended.md): A broken wall, set back piece by piece.
+- [Still blade](looks/stillblade.md): The wind stops, and what needs you stands upright.
+- [One stone](looks/stone.md): Everything makes way for one line.
+- [Tangle](looks/tangle.md): Everybody has a knot, and one thread holds it.
+- [White sand](looks/whitesand.md): Only what needs you casts a shadow.
+- [Yellow flame](looks/yellowflame.md): All of it burns except what you must read.
