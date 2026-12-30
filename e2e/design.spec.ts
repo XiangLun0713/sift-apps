@@ -46,27 +46,26 @@ const WAYS = [
   'look=kopi&room=75&text=10',
   'look=pasar-malam&room=125&text=18',
 ];
-/** WebKit goes to no more than 200 places in ten seconds within one page, and says nothing. */
-const A_PAGE = 150;
+/** In parts, because WebKit goes to no more than 200 places in ten seconds within one page, and says nothing. */
+const PARTS = [1, 2];
 for (const way of WAYS)
-  test(`every story opens with ${way}, and nothing is cut off`, async ({ page: first, context }) => {
-    await first.goto('/frame.html');
-    // The page can be loaded a moment before its links are drawn.
-    await expect(first.locator('#every a').first()).toBeVisible();
-    const all = await first
-      .locator('#every a')
-      .evaluateAll((links) =>
-        links.map((a) => ({ at: a.getAttribute('href')!, tall: Number((a as HTMLElement).dataset.tall ?? 640) })),
-      );
-    expect(all.length).toBeGreaterThan(80);
-    const found: Record<string, string[]> = {};
-    for (let from = 0; from < all.length; from += A_PAGE) {
-      const page = await context.newPage();
+  for (const part of PARTS)
+    test(`every story opens with ${way}, and nothing is cut off, part ${part}`, async ({ page }) => {
       const wrong = hear(page);
       await page.goto('/frame.html');
+      // The page can be loaded a moment before its links are drawn.
       await expect(page.locator('#every a').first()).toBeVisible();
+      const all = await page
+        .locator('#every a')
+        .evaluateAll((links) =>
+          links.map((a) => ({ at: a.getAttribute('href')!, tall: Number((a as HTMLElement).dataset.tall ?? 640) })),
+        );
+      const some = all.filter((_, i) => i % PARTS.length === part - 1);
+      expect(some.length).toBeGreaterThan(80);
+      expect(some.length, 'time for one more part').toBeLessThan(200);
+      const found: Record<string, string[]> = {};
       let high = 640;
-      for (const { at, tall } of all.slice(from, from + A_PAGE)) {
+      for (const { at, tall } of some) {
         if (tall !== high) await page.setViewportSize({ width: 720, height: tall });
         high = tall;
         await page.evaluate((hash) => location.replace(hash), `${at}&${way}`);
@@ -78,10 +77,8 @@ for (const way of WAYS)
         const faults = [...wrong.splice(0), ...(await cut(page))];
         if (faults.length) found[at] = faults;
       }
-      await page.close();
-    }
-    expect(found).toEqual({});
-  });
+      expect(found).toEqual({});
+    });
 
 test('a story opens as soon as there is a link to it', async ({ page }) => {
   await page.addInitScript(() => {
