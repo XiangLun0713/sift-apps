@@ -39,6 +39,17 @@ A look is a short list of values for the names in `src/tokens/`, and a backdrop.
 - Sans for Sift, mono for code. Serif means that an AI wrote it.
 - Sizes are in rem, so all of them follow the text size that the user picked, from 10 to 18. A height is a least height, so a part grows with its text.
 
+## What you see and press
+
+`e2e/eye.ts` checks these on every part and every main screen.
+
+- The ring of the keyboard shows on everything and is never cut off. What fills its box, such as a row or a line of a menu, has it inside.
+- Never fade text with `opacity`. It passes the check of the colours and is still too pale. Take `--dim`, and a line through what is done.
+- The choice that is on stands out by its ground.
+- What you press stays in its place after the press. What grows, such as your review, stands under it.
+
+What a machine can't tell is in [the skill critique](.claude/skills/critique/SKILL.md).
+
 ## Which part to take
 
 Each part in the book says when to use it and when not. One main button in a view. A switch for what works at once, a choice for a few names, a button for what happens now.

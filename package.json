@@ -19,6 +19,7 @@
     "tokens": "bun scripts/tokens.ts",
     "guide": "bun scripts/guide.ts",
     "design": "bun scripts/design.ts",
+    "look": "bun scripts/ui.ts build && SIFT_LOOK=.build/look playwright test eye",
     "prepare": "git config core.hooksPath .githooks || true",
     "pets": "bun scripts/pets.ts",
     "pictures": "bun scripts/ui.ts build && bun scripts/pictures/take.ts"

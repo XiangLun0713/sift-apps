@@ -170,10 +170,10 @@ export function RepoPicker({ ready = true, chosen, saved = NOTHING, onChange }: 
             {i === 1 && <span ref={more} />}
             {part.owners.length > 0 && (
               <section aria-label={part.name}>
-                <h3>{part.name}</h3>
+                <p className="part">{part.name}</p>
                 {part.owners.map(([owner, repos]) => (
                   <section key={owner} aria-label={owner}>
-                    <h4>{owner}</h4>
+                    <p className="owner">{owner}</p>
                     {repos.map((r) => {
                       const on = known(chosen, r);
                       return (

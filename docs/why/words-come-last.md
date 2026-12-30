@@ -7,10 +7,13 @@ A sentence in `AGENTS.md` is read by every session, and forgotten by some. A che
 - **Why a reviewer who knows only the task?** Someone who has read the reasons of the author tends to agree with them.
 - **Why only two rounds?** After that, two sessions mostly trade opinions.
 
+- **Why a list of what is good?** An audit told us what to mend. It also told us what to keep, and nothing held that. `quality/kept.json` names the test behind each, so one cannot go away unseen.
+
 What we left out:
 
 - **No pull requests, straight to `main`.** The person who answers for a change has to see it before it goes in. Sift exists for that.
 - **Two sessions that build the same thing.** It costs twice, and most changes here are small.
+- **The hooks of design tools made by others.** They bring a program that can send code away, and warn of things Sift does on purpose. We took their questions, and wrote the checks ourselves.
 - **Proofs, and a planted bug in every change.** The Rust side takes about 17 seconds for each. Plant one when you touch what must always hold.
 
 The code: `scripts/rules.ts` and `scripts/pr.ts`.
