@@ -46,6 +46,11 @@
   gap: var(--space-1);
   justify-items: start;
 }
+/* Large text in a small window has no room for all sides in one row. */
+.pstands > .seg {
+  max-width: 100%;
+  flex-wrap: wrap;
+}
 .plugs .what {
   flex: 1;
   min-width: 0;
