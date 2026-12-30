@@ -1,0 +1,6 @@
+{
+  "name": "New settings",
+  "line": "Names each setting that new code reads from outside, so it is there before the code is.",
+  "owner": "LeongXianJun",
+  "icon": "🔌"
+}
