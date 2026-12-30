@@ -2,13 +2,16 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { api } from '../api';
 import { type ChangedFile, fileKey, keyOf, type RawPr } from '../model';
 import { reviewedAt } from '../since';
+import { inTurn } from './inTurn';
 
 /** How long the first answers are gathered. Stored files are there well before that, and GitHub takes longer. */
 const SOON = 300;
+/** How many are asked for at once. Each keeps a thread of the Rust side while it waits for GitHub, and drafts need some too. */
+const AT_ONCE = 12;
 type Files = Record<string, ChangedFile[]>;
 
-/** The changed files of every PR on hand, now and as you last reviewed them. */
-export function useFiles(wanted: RawPr[], me: string, say: (m: unknown) => void) {
+/** The changed files of every PR on hand, now and as you last reviewed them. What failed is asked for again when `checked` goes up. */
+export function useFiles(wanted: RawPr[], checked: number, me: string, say: (m: unknown) => void) {
   const [files, setFiles] = useState<Files>({});
   /** Why a version could not be read, until it is asked for again. */
   const [failed, setFailed] = useState<Record<string, string>>({});
@@ -16,6 +19,9 @@ export function useFiles(wanted: RawPr[], me: string, say: (m: unknown) => void)
   /** Here, and not shown yet. */
   const came = useRef<Files>({});
   const inFront = useRef('');
+  /** Those you were told about. They are asked for again with each check, and once is enough. */
+  const told = useRef(new Set<string>());
+  const [turns] = useState(() => inTurn(AT_ONCE));
   const show = useCallback((key?: string) => {
     const now = key ? { [key]: came.current[key]! } : came.current;
     if (key ? !came.current[key] : !Object.keys(now).length) return;
@@ -27,9 +33,10 @@ export function useFiles(wanted: RawPr[], me: string, say: (m: unknown) => void)
   const goFirst = useCallback(
     (key: string) => {
       inFront.current = key;
+      turns.first(key);
       show(key);
     },
-    [show],
+    [show, turns],
   );
   useEffect(() => {
     // eslint-disable-next-line react-hooks/exhaustive-effect-dependencies -- with `files`, a PR that could not be read would be asked for again without end
@@ -38,7 +45,7 @@ export function useFiles(wanted: RawPr[], me: string, say: (m: unknown) => void)
     for (const r of missing) asking.current.add(fileKey(r));
     const one = async (r: RawPr) => {
       const key = fileKey(r);
-      const found = await api.files(r);
+      const found = await turns.run(key, () => api.files(r));
       came.current[key] = found;
       if (key === inFront.current) show(key);
     };
@@ -58,10 +65,11 @@ export function useFiles(wanted: RawPr[], me: string, say: (m: unknown) => void)
         return { ...Object.fromEntries(rest), ...bad };
       });
       const [why] = Object.values(bad);
-      if (why) say(why);
+      if (why && Object.keys(bad).some((k) => !told.current.has(k))) say(why);
+      for (const k of Object.keys(bad)) told.current.add(k);
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps -- the same
-  }, [wanted]);
+  }, [wanted, checked]);
   return { files, failed, goFirst, pasts: usePasts(wanted, me) };
 }
 

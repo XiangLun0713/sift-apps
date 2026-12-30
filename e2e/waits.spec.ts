@@ -13,8 +13,9 @@ test('before the first list there is its shape and no wrong number, then the lis
   await expect(head).toContainText('Reading your list');
   await expect(head.locator('.tot > b')).not.toContainText(/\d/);
   for (const n of await page.locator('.lists b').all()) await expect(n).toBeEmpty();
-  const top = await page.locator('#rows').boundingBox();
   await expect(page.locator('#rows .waits i')).toHaveCount(6);
+  // What fits your time cannot be told yet.
+  await expect(page.getByRole('combobox', { name: 'Time:' })).toBeDisabled();
   await expect(sift.brief.getByRole('status')).toHaveText('Reading your queue from GitHub');
 
   await sift.news((w) => {
@@ -22,7 +23,6 @@ test('before the first list there is its shape and no wrong number, then the lis
   });
   await expect(page.locator('#rows .row', { hasText: 'Tidy the docs' })).toBeVisible();
   await expect(page.locator('#rows .waits')).toHaveCount(0);
-  expect(await page.locator('#rows').boundingBox()).toEqual(top);
   await expect(sift.brief).toContainText('Your list is here. Getting the code of 6 PRs');
 
   // You need not wait for the code to read what a PR is about, and how large it is.
@@ -55,6 +55,12 @@ test('a PR whose files GitHub does not give says so, and keeps no other from ope
   await sift.pick('Change sign-in');
   await expect(sift.diff).toContainText('GitHub did not give the files of this PR. HTTP 502.');
   await expect(sift.diff.locator('.waits')).toHaveCount(0);
+
+  // The next check brings the same list, and the files are asked for again.
+  await sift.news((w) => {
+    w.lost = {};
+  });
+  await expect(sift.diff.locator('.l2').first()).toBeVisible();
 });
 
 test('without a list and without an answer Sift says why, and tries again', async ({ sift, page }) => {

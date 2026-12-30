@@ -10,23 +10,34 @@ type Yours = {
   repos: string[];
   /** Those that GitHub named after you saw the others. */
   fresh: string[];
-  note: string;
-  asking: boolean;
+  /** Those from last time that GitHub no longer names, such as after you signed in as someone else. */
+  gone: string[];
+  more: boolean;
+  problem: string;
+  state: 'asking' | 'answered' | 'failed';
 };
-const NONE: Yours = { repos: [], fresh: [], note: '', asking: true };
+const NONE: Yours = { repos: [], fresh: [], gone: [], more: false, problem: '', state: 'asking' };
 const NOTHING: string[] = [];
-const MORE = 'GitHub has more than these. Type the name of any other.';
+const noteOf = ({ repos, more, problem, state }: Yours) => {
+  if (state === 'asking') return repos.length ? 'From last time. Asking GitHub for new ones.' : '';
+  if (state === 'answered') return more ? 'GitHub has more than these. Type the name of any other.' : '';
+  return repos.length
+    ? `GitHub did not answer, so this is the list from last time. ${problem}.`
+    : `GitHub did not name your repositories. ${problem}. You can still type a name.`;
+};
 
 /** What GitHub says you can reach, once you want to add one. What it said last time shows at once. Nothing in it is opened. */
 function useYours(wanted: boolean) {
   const [yours, setYours] = useState(NONE);
+  const [tries, setTries] = useState(0);
   useEffect(() => {
     if (!wanted) return;
     let here = true;
     const set = (next: (old: Yours) => Yours) => here && setYours(next);
     api.knownRepos().then(
-      // GitHub can be the first to answer.
-      (kept) => kept && set((old) => (old.asking ? { ...old, repos: kept.repos } : old)),
+      // GitHub can be the first to answer, or to fail.
+      (kept) =>
+        kept && set((old) => (old.state === 'answered' || old.repos.length ? old : { ...old, repos: kept.repos })),
       () => {},
     );
     api.yourRepos().then(
@@ -34,23 +45,25 @@ function useYours(wanted: boolean) {
         set((old) => ({
           repos: old.repos.length ? old.repos : repos,
           fresh: old.repos.length ? without(repos, old.repos) : [],
-          note: more ? MORE : '',
-          asking: false,
+          // With more than it names, one that is missing can still be yours.
+          gone: more ? [] : without(old.repos, repos),
+          more,
+          problem: '',
+          state: 'answered',
         })),
-      (e) =>
-        set((old) => ({
-          ...old,
-          note: old.repos.length
-            ? `GitHub did not answer, so this is the list from last time. ${e}.`
-            : `GitHub did not name your repositories. ${e}. You can still type a name.`,
-          asking: false,
-        })),
+      (e) => set((old) => ({ ...old, problem: String(e), state: 'failed' })),
     );
     return () => {
       here = false;
     };
-  }, [wanted]);
-  return yours;
+    // eslint-disable-next-line react-hooks/exhaustive-effect-dependencies -- going to the box again after a failure is another try
+  }, [wanted, tries]);
+  const again = () => {
+    if (yours.state !== 'failed') return;
+    setYours({ ...yours, state: 'asking' });
+    setTries(tries + 1);
+  };
+  return [yours, again] as const;
 }
 
 type Props = {
@@ -65,30 +78,45 @@ export function RepoPicker({ ready = true, chosen, saved = NOTHING, onChange }: 
   // The ones you had when this opened come first. They stay in place while you tick, so no row moves under the pointer.
   const [first, setFirst] = useState(() => once([...saved, ...chosen]));
   const [adds, setAdds] = useState(!first.length);
-  const yours = useYours(ready && adds);
+  const [yours, again] = useYours(ready && adds);
   const [text, setText] = useState('');
   const [said, setSaid] = useState('');
   const [busy, setBusy] = useState(false);
+  /** A name can be looked up while you tick others. */
+  const latest = useRef(chosen);
+  latest.current = chosen;
+  // One that is counted is also there to untick, whatever GitHub says.
+  const other = without(chosen, [...first, ...yours.repos, ...yours.fresh]);
   // What comes later stands below, for the same reason.
   const parts = [
-    { name: 'Chosen', repos: first },
+    { name: 'Chosen', repos: once([...first, ...other]) },
     { name: first.length ? 'More you can add' : 'Yours on GitHub', repos: without(yours.repos, first) },
     { name: 'New on GitHub', repos: without(yours.fresh, first) },
   ].map((p) => ({ ...p, owners: byOwner(p.repos, text) }));
-  const all = parts.flatMap((p) => p.repos);
-  const waits = ready && adds && yours.asking;
+  // One that is gone is looked up like any other name you type.
+  const all = without(
+    parts.flatMap((p) => p.repos),
+    yours.gone,
+  );
+  const waits = ready && adds && yours.state === 'asking';
   /** Behind a long list of chosen ones nobody would see that there are more, so the box goes to them. */
   const box = useRef<HTMLDivElement>(null);
   const more = useRef<HTMLSpanElement>(null);
   const stage = !adds || !first.length ? '' : yours.repos.length ? 'listed' : 'asked';
+  /** Where that left the box. Once you scroll or tick, it stays where you have it. */
+  const left = useRef<number | null>(null);
+  const used = useRef(false);
   useLayoutEffect(() => {
-    if (stage && box.current && more.current)
-      box.current.scrollTop += more.current.getBoundingClientRect().top - box.current.getBoundingClientRect().top;
+    const at = box.current;
+    if (!stage || !at || !more.current || used.current) return;
+    if (left.current !== null && left.current !== at.scrollTop) return;
+    at.scrollTop += more.current.getBoundingClientRect().top - at.getBoundingClientRect().top;
+    left.current = at.scrollTop;
   }, [stage]);
   const name = text.trim();
   const unknown = isRepo(name) && !known(all, name);
   const tick = (repo: string) => {
-    if (!known(chosen, repo)) onChange([...chosen, repo]);
+    if (!known(latest.current, repo)) onChange([...latest.current, repo]);
   };
   const add = () => {
     const there = known(all, name);
@@ -118,7 +146,10 @@ export function RepoPicker({ ready = true, chosen, saved = NOTHING, onChange }: 
           value={text}
           placeholder="Add one: find it, or type owner/name"
           aria-label="Find or add a repository"
-          onFocus={() => setAdds(true)}
+          onFocus={() => {
+            setAdds(true);
+            again();
+          }}
           onChange={(e) => {
             setText(e.target.value);
             setSaid('');
@@ -151,9 +182,14 @@ export function RepoPicker({ ready = true, chosen, saved = NOTHING, onChange }: 
                             type="checkbox"
                             aria-label={r}
                             checked={!!on}
-                            onChange={() => onChange(toggled(chosen, on ?? r))}
+                            disabled={!on && !!known(yours.gone, r)}
+                            onChange={() => {
+                              used.current = true;
+                              onChange(toggled(chosen, on ?? r));
+                            }}
                           />
                           {r.slice(owner.length + 1)}
+                          {known(yours.gone, r) && <span className="mid">No longer on GitHub for you</span>}
                         </label>
                       );
                     })}
@@ -172,7 +208,7 @@ export function RepoPicker({ ready = true, chosen, saved = NOTHING, onChange }: 
         )}
       </div>
       <p className={`reposaid ${said ? 'minus' : 'mid'}`} role={said ? 'alert' : undefined}>
-        {said || (waits && yours.repos.length ? 'From last time. Asking GitHub for new ones.' : yours.note)}
+        {said || (adds ? noteOf(yours) : '')}
       </p>
     </div>
   );

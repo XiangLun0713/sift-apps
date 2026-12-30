@@ -39,7 +39,8 @@ export function useRows({ items, mine, guest, build, doneNow, now, goFirst }: Qu
   /** The PRs that fill the time you have. They stay the same while you work, so that the set comes to an end. */
   const [fitted, setFitted] = useState<{ time: number; set: string[] } | null>(null);
   const fit = (time: number | null, by = sorts.queue) => {
-    if (!time) return setFitted(null);
+    // Before the list is here, what fits would be nothing, and stay so.
+    if (!time || !items.length) return setFitted(null);
     const order = sections('queue', items, by, flats.queue, known).filter(needsYou);
     const set = fill(
       order.flatMap((s) => s.items),

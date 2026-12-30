@@ -64,7 +64,11 @@ for (const way of WAYS)
       if (tall !== high) await page.setViewportSize({ width: 720, height: tall });
       high = tall;
       await page.evaluate((hash) => location.replace(hash), `${at}&${way}`);
-      await page.waitForFunction((shown) => document.body.dataset.shown === shown, at.slice(1));
+      // Else only the time of the whole test runs out, and nobody knows at which story.
+      const opens = (shown: string) => document.body.dataset.shown === shown;
+      await page.waitForFunction(opens, at.slice(1), { timeout: 5_000 }).catch(() => {
+        throw new Error(`${at} did not open`);
+      });
       const faults = [...wrong.splice(0), ...(await cut(page))];
       if (faults.length) found[at] = faults;
     }

@@ -66,13 +66,20 @@ fn kept(store: &Store) -> Option<Yours> {
     serde_json::from_str(&store.get(KEPT)?).ok()
 }
 
+fn ask_and_keep(
+    store: &Store,
+    ask: impl Fn(usize) -> Result<Vec<String>, String> + Sync,
+) -> Result<Yours, String> {
+    let now = yours(ask)?;
+    // A list that is not kept is only slower the next time.
+    let _ = keep(store, &now);
+    Ok(now)
+}
+
 /// Only names, and only to choose from. Nothing in them is opened.
 #[tauri::command(async)]
 fn your_repos(store: State<'_, Store>) -> Result<Yours, String> {
-    let now = yours(page)?;
-    // A list that is not kept is only slower the next time.
-    let _ = keep(&store, &now);
-    Ok(now)
+    ask_and_keep(&store, page)
 }
 
 /// The names GitHub gave last time. It is not asked.
@@ -230,13 +237,14 @@ mod tests {
     fn the_last_list_is_there_at_once_and_a_broken_one_is_not() {
         let s = Store::memory();
         assert_eq!(kept(&s), None);
-        let now = |name: &str| Yours {
-            repos: vec![name.into()],
-            more: true,
-        };
-        keep(&s, &now("acme/web")).unwrap();
-        keep(&s, &now("acme/api")).unwrap();
-        assert_eq!(kept(&s), Some(now("acme/api")));
+        for name in ["acme/web", "acme/api"] {
+            let said = ask_and_keep(&s, |_| Ok(vec![name.into()])).unwrap();
+            assert_eq!(said.repos, [name]);
+            assert_eq!(kept(&s), Some(said));
+        }
+        // Without an answer the last one stays.
+        assert!(ask_and_keep(&s, |_| Err("offline".into())).is_err());
+        assert_eq!(kept(&s).unwrap().repos, ["acme/api"]);
         s.put(KEPT, "{ broken").unwrap();
         assert_eq!(kept(&s), None);
     }

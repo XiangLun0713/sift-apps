@@ -66,7 +66,7 @@ export function useQueue(config: Config, { say }: Notices, { hits }: Guards, { a
     [queue, yours, guest],
   );
   const me = queue?.queue?.me ?? '';
-  const { files, failed, goFirst, pasts } = useFiles(wanted, me, say);
+  const { files, failed, goFirst, pasts } = useFiles(wanted, checked, me, say);
   const build = useCallback(
     /** `more` are files that are known elsewhere, by the version of their PR. */
     (raws: RawPr[], more: Record<string, ChangedFile[]> = {}) =>

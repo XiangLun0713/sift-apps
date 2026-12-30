@@ -526,13 +526,20 @@ fn opened_for_you(found: Vec<Value>, asked: &[Value]) -> Vec<Value> {
         .collect()
 }
 
+/// The stored list, unless Sift quit before its files were there. Then PRs with news since your review are not in it.
+pub fn whole(store: &Store) -> Option<String> {
+    let text = store.get("queue")?;
+    let doc: Value = serde_json::from_str(&text).ok()?;
+    (doc["half"] != true).then_some(text)
+}
+
 /// With nothing to show yet, the PRs go to the window before their files, which take most of the time.
 /// Later the list from before stays until the new one is whole, so that no PR loses its risk for a moment.
 fn name_first(store: &Store, me: &str, asked: &[Value], mine: &[Value], agents: &[Value]) -> bool {
-    if store.get("queue").is_some() {
+    if whole(store).is_some() {
         return false;
     }
-    let doc = json!({ "me": me, "asked": asked, "mine": mine, "agents": agents, "failed": [] });
+    let doc = json!({ "me": me, "asked": asked, "mine": mine, "agents": agents, "failed": [], "half": true });
     store.put("queue", &doc.to_string()).is_ok()
 }
 
@@ -789,8 +796,13 @@ mod tests {
         let pr = |n: u64| json!({ "number": n });
         assert!(name_first(&s, "robin", &[pr(1)], &[pr(2)], &[pr(3)]));
         let shown = || serde_json::from_str::<Value>(&s.get("queue").unwrap()).unwrap();
-        let first = json!({ "me": "robin", "asked": [pr(1)], "mine": [pr(2)], "agents": [pr(3)], "failed": [] });
+        let first = json!({ "me": "robin", "asked": [pr(1)], "mine": [pr(2)], "agents": [pr(3)], "failed": [], "half": true });
         assert_eq!(shown(), first);
+        // Sift quit before the files came, so the next start is a first one again.
+        assert_eq!(whole(&s), None);
+        assert!(name_first(&s, "robin", &[pr(1)], &[pr(2)], &[pr(3)]));
+        let first = json!({ "asked": [pr(1)], "failed": [] });
+        s.put("queue", &first.to_string()).unwrap();
         // The list you look at stays until the next one is whole.
         assert!(!name_first(&s, "robin", &[pr(4)], &[], &[]));
         assert_eq!(shown(), first);

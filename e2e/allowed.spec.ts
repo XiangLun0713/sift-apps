@@ -233,3 +233,86 @@ test('without an answer from GitHub you can still type a name', async ({ sift })
   await button(list(sift), 'Add').click();
   await expect(tick(list(sift), 'acme/api')).toBeChecked();
 });
+
+test('the list from last time also shows when GitHub fails before it is read, and the box asks again', async ({
+  sift,
+}) => {
+  await sift.open((w) => {
+    w.known_repos = { repos: ['acme/secret'], more: false };
+    w.slow.known_repos = 500;
+    w.fails.your_repos = 'error connecting to github.com';
+  });
+  await chooseFromMenu(sift);
+  await find(sift).click();
+  await expect(list(sift)).toContainText('GitHub did not name your repositories.');
+  await sift.page.clock.runFor(600);
+  await expect(tick(list(sift), 'acme/secret')).toBeVisible();
+  await expect(list(sift)).toContainText('GitHub did not answer, so this is the list from last time.');
+
+  await sift.page.evaluate(() => {
+    window.__fake.world.fails = {};
+  });
+  await find(sift).blur();
+  await find(sift).click();
+  await expect(tick(list(sift), 'robin/notes')).toBeVisible();
+  await expect(list(sift)).not.toContainText('GitHub did not answer');
+});
+
+test('one that GitHub no longer names cannot be added', async ({ sift }) => {
+  await sift.open((w) => {
+    w.known_repos = { repos: ['oldjob/private', 'acme/secret'], more: false };
+  });
+  await chooseFromMenu(sift);
+  await find(sift).click();
+  await expect(tick(list(sift), 'oldjob/private')).toBeDisabled();
+  await expect(list(sift)).toContainText('No longer on GitHub for you');
+  await expect(tick(list(sift), 'acme/secret')).toBeEnabled();
+
+  await sift.page.evaluate(() => {
+    window.__fake.world.fails.look_up_repo = 'You cannot reach this repository on GitHub.';
+  });
+  await find(sift).fill('oldjob/private');
+  await find(sift).press('Enter');
+  await expect(list(sift).getByRole('alert')).toHaveText('You cannot reach this repository on GitHub.');
+  await expect(tick(list(sift), 'oldjob/private')).not.toBeChecked();
+});
+
+test('the list stays where you scrolled it when GitHub answers', async ({ sift, page }) => {
+  await sift.open((w) => {
+    w.settings.repos = Array.from({ length: 40 }, (_, i) => `acme/service-${i}`);
+    w.slow.your_repos = 5_000;
+  });
+  await chooseFromMenu(sift);
+  await find(sift).click();
+  const one = tick(list(sift), 'acme/service-0');
+  await one.uncheck();
+  const place = await one.boundingBox();
+  await page.clock.runFor(5_100);
+  await expect(tick(list(sift), 'acme/secret')).toBeAttached();
+  expect(await one.boundingBox()).toEqual(place);
+});
+
+test('what you tick while a name is looked up stays ticked', async ({ sift, page }) => {
+  await sift.open((w) => {
+    w.slow.look_up_repo = 3_000;
+  });
+  await chooseFromMenu(sift);
+  await find(sift).fill('initech/tools');
+  await find(sift).press('Enter');
+  await find(sift).fill('');
+  await tick(list(sift), 'acme/secret').check();
+  await page.clock.runFor(3_100);
+  await expect(tick(list(sift), 'initech/tools')).toBeChecked();
+  await expect(tick(list(sift), 'acme/secret')).toBeChecked();
+});
+
+test('one that is ticked from your lists is there to untick, also when GitHub does not answer', async ({ sift }) => {
+  await sift.open((w) => {
+    before(w);
+    w.fails.your_repos = 'error connecting to github.com';
+    w.slow.queue = 5_000;
+  });
+  await sift.settings('Repositories');
+  await sift.page.clock.runFor(5_100);
+  await expect(tick(list(sift), 'globex/web')).toBeChecked();
+});
