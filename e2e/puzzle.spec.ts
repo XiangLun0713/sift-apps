@@ -74,3 +74,18 @@ test('it fits in a narrow window', async ({ sift, page }) => {
   await expect(sift.brief.locator('h1')).toHaveText('Find the fault');
   expect(await faults(page)).toEqual([]);
 });
+
+test('another puzzle that comes first after a fetch is not answered yet', async ({ sift, page }) => {
+  await sift.open(made);
+  await sift.settings('Find the fault');
+  await button(sift, 'Show me').click();
+  await expect(board(sift)).toContainText('It was line 12.');
+  await sift.settings('Appearance');
+  await page.evaluate(() => {
+    const p = window.__fake.world.puzzles!;
+    p.puzzles.unshift({ ...p.puzzles[0]!, id: '0', wrong: [11] });
+  });
+  await sift.settings('Find the fault');
+  await expect(button(sift, 'Show me')).toBeVisible();
+  await expect(board(sift)).not.toContainText('It was line');
+});

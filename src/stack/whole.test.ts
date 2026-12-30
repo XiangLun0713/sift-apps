@@ -169,3 +169,11 @@ test('whatever the layers do, the whole turns the first version into the last', 
     expect([...out, ...first.slice(old)]).toEqual(last);
   }
 });
+
+test('a file that was taken away still shows when another one gets its name', () => {
+  const gone = layer([file('b.ts', '@@ -1,2 +0,0 @@\n-one\n-two', 'removed')]);
+  const moved = layer([file('b.ts', '@@ -1,2 +1,2 @@\n a\n-x\n+y', 'renamed')], { 'b.ts': 'a.ts' });
+  const { files } = toWhole([gone, moved]);
+  expect(files.map((f) => `${f.was} ${f.path} ${f.status}`).sort()).toEqual(['a.ts b.ts renamed', 'b.ts b.ts removed']);
+  expect(files.find((f) => f.status === 'removed')!.pieces[0]!.lines).toHaveLength(2);
+});

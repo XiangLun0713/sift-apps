@@ -9,7 +9,7 @@ type Props = {
   onKeyDown?(e: KeyboardEvent): void;
   children: ReactNode;
 };
-const STOPS = 'a[href],button,input,select,textarea,summary,[tabindex],[contenteditable]';
+const STOPS = 'a[href],button,input,select,textarea,summary,iframe,[tabindex],[contenteditable]';
 /** What Tab stops at in here, in its order. */
 const stopsIn = (box: HTMLElement) =>
   [...box.querySelectorAll<HTMLElement>(STOPS)].filter(

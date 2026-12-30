@@ -475,6 +475,30 @@ test('a question is answered where it stands, and the answer is in the review of
   ]);
 });
 
+test('the next PR of the stack takes no answer to a question you did not go to', async ({ sift }) => {
+  await sift.open((w) => {
+    tell()(w);
+    asks(w);
+    const about = { path: 'src/table.ts', lines: 1, why: 'It is new.', comment: 'why show them?' };
+    w.questions.all.splice(1, 1, { ...about, line: 2, question: 'Are the dates shown?' });
+  });
+  await read(sift);
+  await sift.press('a');
+  await expect(sift.diff.locator('.pin.at')).toContainText('Is line 1 right?');
+  await sift.press('x');
+  await expect(sift.actions.getByRole('button', { name: /^Approve #31/ })).not.toContainText('question');
+  await approve(sift, 31);
+  await sift.press('Meta+Enter');
+  const next = sift.actions.getByRole('button', { name: /^Approve #32/ });
+  await expect(next).toContainText('1 question left');
+  await sift.press('x');
+  // The first press only goes to it.
+  await expect(sift.diff.locator('.pin.at')).toContainText('Are the dates shown?');
+  await expect(next).toContainText('1 question left');
+  await sift.press('x');
+  await expect(next).not.toContainText('question');
+});
+
 test('reading a whole stack never asks Claude about a PR in it', async ({ sift, page }) => {
   await sift.open((w) => {
     tell()(w);

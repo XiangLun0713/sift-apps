@@ -42,7 +42,14 @@ function join({ name, text, theme, ...kept }: Old) {
  */
 export function joinOld(all: Old[], worn: string | null) {
   const isThere = (k: Kept) => looksNow().own.some((l) => l.pair === pairOf(k));
-  for (const k of all) if (!isThere(k)) join(k);
+  for (const k of all) {
+    if (isThere(k)) continue;
+    try {
+      join(k);
+    } catch {
+      // Your list of looks can be full. It is tried again at the next start, and the others still move until then.
+    }
+  }
   const on = all.find((k) => k.id === worn);
   if (!on) return;
   const looks = looksNow().own.filter((l) => l.pair === pairOf(on));

@@ -2,7 +2,7 @@ import type { Page } from '@playwright/test';
 import { sign } from '../src/market/store';
 import { toCodes } from '../src/themes/code';
 import { readTheme } from '../src/worlds/theme';
-import { hadMoving, hasMoving, idOfMoving, movingItem, picture, settings, textOf } from './moving';
+import { hadMoving, hasMoving, idOfMoving, lookOf, movingItem, picture, settings, textOf } from './moving';
 import { expect, type Sift, test } from './sift';
 
 const looks = (sift: Sift) => sift.brief.locator('.looks');
@@ -325,4 +325,26 @@ test('a theme from 1.3 that is gone from this Mac gives your own look', async ({
   await sift.open();
   await expect.poll(() => kept(page, 'world')).toEqual([]);
   await expect(scene(page)).toHaveCount(0);
+});
+
+test('one theme without room among your looks does not stop the others from moving', async ({ sift, page }) => {
+  await noGraphics(page);
+  await hadMoving(page, ['brutal', 'golden-age']);
+  const pair = idOfMoving('golden-age').slice('moving-'.length);
+  const id = lookOf('golden-age', 'dark');
+  const filler = (i: number) => ({
+    ...{ name: `Mine ${i}`, for: 'dark', colours: { win: '#102030' } },
+    id: `own-${String(i).padStart(8, '0')}-0000-4000-8000-0123456789ab`,
+  });
+  await settings(page, {
+    looks: {
+      own: [{ ...filler(0), name: 'Golden age', id, pair }, ...Array.from({ length: 119 }, (_, i) => filler(i + 1))],
+      light: 'sift-light',
+      dark: id,
+    },
+  });
+  await sift.open();
+  await sift.settings('Appearance');
+  await move(sift, 'Golden age').click();
+  await expect(scene(page)).toHaveCount(1);
 });
