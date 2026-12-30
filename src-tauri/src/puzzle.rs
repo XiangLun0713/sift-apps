@@ -3,7 +3,7 @@
 
 use crate::{
     app::config,
-    feature,
+    feature, git,
     places::{Copy, places},
     scars::is_a_fix,
 };
@@ -11,7 +11,7 @@ use serde::Serialize;
 use std::{
     io::Write,
     path::Path,
-    process::{Command, Stdio},
+    process::Stdio,
     time::{SystemTime, UNIX_EPOCH},
 };
 use tauri::AppHandle;
@@ -109,23 +109,8 @@ fn find(all: &[Copy], has: impl Fn(&str, &str) -> bool, now: u64) -> Found {
     found
 }
 
-/// Git as it is without the settings of the repository that run a program, and without a way out.
-fn git(dir: &Path, args: &[&str]) -> Command {
-    let mut git = Command::new("/usr/bin/git");
-    git.current_dir(dir)
-        .env("GIT_TERMINAL_PROMPT", "0")
-        .env("GIT_OPTIONAL_LOCKS", "0")
-        // Git would fetch what a partial copy misses, one file at a time.
-        .args(["-c", "protocol.allow=never", "-c", "core.quotePath=false"])
-        .args(["-c", "core.fsmonitor=false"])
-        .args(args)
-        .stdin(Stdio::null())
-        .stderr(Stdio::null());
-    git
-}
-
 fn say(dir: &Path, args: &[&str]) -> Option<String> {
-    let out = git(dir, args).output().ok()?;
+    let out = git::command(dir).args(args).output().ok()?;
     let said = String::from_utf8_lossy(&out.stdout).into_owned();
     out.status.success().then_some(said)
 }
@@ -146,7 +131,8 @@ fn changes(dir: &Path, commits: &[&str]) -> String {
         "--src-prefix=a/",
         "--dst-prefix=b/",
     ];
-    let child = git(dir, &args)
+    let child = git::command(dir)
+        .args(args)
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())
         .spawn();

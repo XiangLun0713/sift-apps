@@ -5,18 +5,20 @@ import type { Config } from '../config';
 import { SettingPage, type Tools } from '../pages/SettingPage';
 import { Field, Row } from '../settingParts';
 import { Group } from '../shell/Frame';
-import { choose, foldersOf, type Known, knownOf, WHERE, withFolders } from './places';
+import { choose, foldersOf, type Known, knownOf, seen, WHERE, withFolders } from './places';
 import './places.css';
 
 const ANOTHER = 'another';
-const foundWords = (n: number | null | undefined) =>
-  n === undefined
-    ? 'Looking'
-    : n === null
-      ? 'This folder cannot be read. Check how it is written'
-      : n
-        ? `Holds ${n} of your repositories`
-        : 'Holds none of your repositories';
+const foundWords = (n: number | null | undefined, full?: boolean) =>
+  full
+    ? `Holds more than Sift looks through. It found ${n} of your repositories, so name a folder inside it instead`
+    : n === undefined
+      ? 'Looking'
+      : n === null
+        ? 'This folder cannot be read. Check how it is written'
+        : n
+          ? `Holds ${n} of your repositories`
+          : 'Holds none of your repositories';
 
 /** The folders to look in, each with what was found there. */
 function Folders({ config, copies, onChange }: { config: Config; copies?: Copies; onChange(all: string[]): void }) {
@@ -28,11 +30,11 @@ function Folders({ config, copies, onChange }: { config: Config; copies?: Copies
         Sift looks in these folders and up to three levels down, and knows each project by its address on GitHub.
       </p>
       {all.map((folder, i) => (
-        <Row key={folder} name={folder} note={foundWords(copies?.folders[i])}>
+        <Row key={folder} name={seen(folder)} note={foundWords(copies?.folders[i], copies?.full[i])}>
           <button
             type="button"
             className="btn sm bare"
-            aria-label={`Remove ${folder}`}
+            aria-label={`Remove ${seen(folder)}`}
             onClick={() => onChange(all.filter((f) => f !== folder))}
           >
             Remove
@@ -66,12 +68,13 @@ function Folders({ config, copies, onChange }: { config: Config; copies?: Copies
 
 const NOTES: Record<Known['is'], string> = {
   fine: '',
+  unsure: 'There can be another copy, because a folder holds too much to look through. Choose the one to work in',
   none: 'Not found. Say where it is, if you have a copy',
   several: 'You have several copies. Choose the one to work in',
   wrong: 'The folder you chose is not a copy of it',
 };
 /** One repository: where it is, or the question that is left. */
-function Place({ known: { repo, at, chosen, is }, onChoose }: { known: Known; onChoose(folder: string): void }) {
+function Place({ known: { repo, at, chosen, alone, is }, onChoose }: { known: Known; onChoose(folder: string): void }) {
   const [typing, setTyping] = useState(false);
   const all = [...new Set([...at, ...(chosen ? [chosen] : [])])];
   const types = typing || !all.length;
@@ -92,20 +95,22 @@ function Place({ known: { repo, at, chosen, is }, onChoose }: { known: Known; on
           <select
             aria-label={`Folder of ${repo}`}
             className="mono"
-            value={chosen || (at.length === 1 ? at[0] : '')}
+            value={chosen || (alone ? at[0] : '')}
             onChange={(e) => {
               if (e.target.value === ANOTHER) setTyping(true);
               // With one copy there is nothing to remember, so a move of it is found by itself.
-              else onChoose(at.length === 1 && e.target.value === at[0] ? '' : e.target.value);
+              else onChoose(alone && e.target.value === at[0] ? '' : e.target.value);
             }}
           >
-            {!chosen && at.length > 1 && (
+            {!chosen && !alone && (
               <option value="" disabled>
                 Choose one
               </option>
             )}
             {all.map((folder) => (
-              <option key={folder}>{folder}</option>
+              <option key={folder} value={folder}>
+                {seen(folder)}
+              </option>
             ))}
             <option value={ANOTHER}>Another folder</option>
           </select>

@@ -66,6 +66,23 @@ test('a hand-over that finds no copy leads to where you say it', async ({ sift }
   await expect(sift.brief.getByRole('textbox', { name: 'Folder of acme/web' })).toBeFocused();
 });
 
+test('one copy in a folder that is too full waits for your word', async ({ sift }) => {
+  await sift.open((w) => {
+    w.full = ['~/code'];
+    w.copies = { 'acme/web': ['~/code/\u202Eweb  x'] };
+  });
+  await sift.settings('Your projects');
+  await expect(row(sift, '~/code')).toContainText('more than Sift looks through');
+  await expect(row(sift, 'acme/web')).toContainText('There can be another copy');
+  const choice = row(sift, 'acme/web').getByRole('combobox');
+  await expect(choice).toHaveValue('');
+  await expect(choice.locator('option').nth(1)).toHaveText('~/code/[U+202E]web x');
+  // The folder is kept as it is, not as it is shown.
+  await choice.selectOption({ index: 1 });
+  await expect.poll(() => last(sift)).toMatchObject({ copies: { 'acme/web': '~/code/\u202Eweb  x' } });
+  await expect(row(sift, 'acme/web')).not.toContainText('There can be another copy');
+});
+
 for (const width of [900, 1512])
   test(`it fits at ${width}`, async ({ sift, page }) => {
     await page.setViewportSize({ width, height: 800 });

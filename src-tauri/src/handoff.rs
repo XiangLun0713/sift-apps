@@ -31,8 +31,7 @@ fn run(program: &Path, args: &[&str]) -> Result<String, String> {
 }
 
 pub fn git(dir: &Path, args: &[&str]) -> Result<String, String> {
-    let dir = dir.to_string_lossy();
-    run(Path::new("/usr/bin/git"), &[&["-C", &*dir], args].concat())
+    crate::git::say(dir, args)
 }
 
 /// The branch a folder is on, or the commit when it is on none.

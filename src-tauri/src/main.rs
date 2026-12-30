@@ -23,6 +23,7 @@ mod dock;
 mod draft;
 mod edit;
 mod find;
+mod git;
 mod github;
 mod given;
 mod guess;

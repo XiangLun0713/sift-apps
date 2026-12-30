@@ -10,6 +10,7 @@ export const places: Part = (world) => ({
       folders: all.map((f) =>
         f.startsWith('/nothing') ? null : found.filter(([, at]) => at.some((d) => d.startsWith(`${f}/`))).length,
       ),
+      full: all.map((f) => world.full.includes(f)),
       repos: Object.fromEntries(
         found.map(([repo, at]) => [repo, at.filter(inside)] as const).filter(([, at]) => at.length),
       ),

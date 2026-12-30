@@ -10,8 +10,15 @@ struct World {
     main: String,
 }
 
+/// Git as you have it, because Sift's own way to read takes nothing from another place.
 fn said(dir: &Path, args: &[&str]) -> String {
-    git(dir, args).unwrap().trim().into()
+    let out = Command::new("/usr/bin/git")
+        .current_dir(dir)
+        .args(args)
+        .output()
+        .unwrap();
+    assert!(out.status.success(), "{args:?}: {out:?}");
+    String::from_utf8_lossy(&out.stdout).trim().into()
 }
 
 fn commit(dir: &Path, what: &str) -> String {

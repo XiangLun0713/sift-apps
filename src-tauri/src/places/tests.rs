@@ -184,3 +184,94 @@ fn a_folder_is_written_as_people_do() {
     }
     assert_eq!(short(Path::new("/srv/web"), None), "/srv/web");
 }
+
+#[test]
+fn a_folder_that_is_too_full_never_hides_a_second_copy() {
+    let home = Home::new("full");
+    for i in 0..=MOST {
+        fs::create_dir_all(home.0.join(format!("code/a/{i}"))).unwrap();
+    }
+    let web = home.copy("code/a/web", "acme/web");
+    let last = home.copy("code/b/c/web", "acme/web");
+    let web_pr = pr("acme", "web");
+    let places = home.places(&["~/code"], &[]);
+    let said = places.checkout(&store(), &web_pr).unwrap_err();
+    assert!(said.contains("more than Sift looks through"), "{said}");
+    assert_eq!(look(&places, &store(), |_, _| true).full, [true]);
+    // Your word settles it.
+    let chosen = home.places(&["~/code"], &[("acme/web", "~/code/b/c/web")]);
+    assert_eq!(chosen.checkout(&store(), &web_pr), Ok(last));
+    let small = home.places(&["~/code/a/web"], &[]);
+    assert_eq!(small.checkout(&store(), &web_pr), Ok(web));
+    assert_eq!(look(&small, &store(), |_, _| true).full, [false]);
+}
+
+#[test]
+fn settings_that_are_no_file_or_too_long_are_not_read() {
+    let home = Home::new("pipe");
+    let app = home.copy("code/app", "acme/app");
+    let pipe = home.0.join("code/odd/.git");
+    fs::create_dir_all(&pipe).unwrap();
+    let made = std::process::Command::new("mkfifo")
+        .arg(pipe.join("config"))
+        .status();
+    assert!(made.unwrap().success());
+    let long = home.copy("code/long", "acme/web").join(".git/config");
+    let text = fs::read_to_string(&long).unwrap() + &"# x\n".repeat(300_000);
+    fs::write(&long, text).unwrap();
+    let places = home.places(&["~/code"], &[]);
+    let (tell, told) = std::sync::mpsc::channel();
+    std::thread::spawn(move || tell.send(places.all()));
+    let all = told
+        .recv_timeout(std::time::Duration::from_secs(5))
+        .unwrap();
+    assert_eq!(all.into_iter().map(|c| c.dir).collect::<Vec<_>>(), [app]);
+}
+
+#[test]
+fn work_starts_only_where_git_reads_the_same_address() {
+    let home = Home::new("address");
+    let web = home.copy("code/web", "acme/web");
+    let places = home.places(&["~/code"], &[]);
+    let at = || places.checkout(&store(), &pr("acme", "web"));
+    // To push to a second place as well is fine.
+    let more = ["config", "--add", "remote.origin.url", "git@example.com:x"];
+    git(&web, &more).unwrap();
+    assert_eq!(at(), Ok(web.clone()));
+    let other = "[remote \"origin\"]\n\turl =\n\turl = git@github.com:globex/web.git\n";
+    fs::write(web.join(".git/more"), other).unwrap();
+    git(&web, &["config", "include.path", "more"]).unwrap();
+    assert!(at().unwrap_err().contains("another address"));
+}
+
+#[test]
+fn a_folder_is_named_from_the_top_or_from_your_own() {
+    let home = Home::new("relative");
+    let here = std::env::current_dir().unwrap();
+    assert!(here.join("src").is_dir());
+    let places = home.places(&["src", "."], &[("acme/web", "src")]);
+    assert_eq!(look(&places, &store(), |_, _| true).folders, [None, None]);
+    assert!(places.checkout(&store(), &pr("acme", "web")).is_err());
+}
+
+#[test]
+fn your_own_folder_is_known_however_it_is_written() {
+    let home = Home::new("written");
+    home.copy("Documents/app", "acme/app");
+    home.copy("documents/web", "acme/web");
+    fs::create_dir_all(home.0.join("x")).unwrap();
+    std::os::unix::fs::symlink(&home.0, home.0.join("x/me")).unwrap();
+    for folder in ["~", "~/", "~/.", "~/x/..", "~/x/me"] {
+        assert_eq!(home.places(&[folder], &[]).all(), [], "{folder}");
+    }
+}
+
+#[test]
+fn a_folder_you_named_can_be_a_repository_and_hold_others() {
+    let home = Home::new("both");
+    fs::create_dir_all(home.0.join("code/.git")).unwrap();
+    let web = home.copy("code/web", "acme/web");
+    home.copy("code/web/vendor/app", "acme/app");
+    let all = home.places(&["~/code"], &[]).all();
+    assert_eq!(all.into_iter().map(|c| c.dir).collect::<Vec<_>>(), [web]);
+}

@@ -271,6 +271,8 @@ export const world = {
   /** Pairs of PRs that the Mac could not merge one after the other. */
   clashes: [] as Clash[],
   /** Where each repository is on this Mac, by its name in small letters. */
+  /** Folders with more in them than Sift looks through. */
+  full: [] as string[],
   copies: { 'acme/web': ['~/code/web'], 'globex/web': ['~/work/globex/web'] } as Record<string, string[]>,
   puzzles: { folder: false, looked: [], puzzles: [] } as Puzzles,
   taste: [] as string[],

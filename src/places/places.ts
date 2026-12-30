@@ -13,6 +13,13 @@ export function withFolders(config: Config, all: string[]): Config {
   return { ...config, code, folders };
 }
 
+/** A folder can be named so that it reads as another one. What you cannot see is written out. */
+export const seen = (folder: string) =>
+  folder.replace(
+    /[\p{Cc}\p{Cf}\p{Zl}\p{Zp}]/gu,
+    (c) => `[U+${c.codePointAt(0)!.toString(16).toUpperCase().padStart(4, '0')}]`,
+  );
+
 const same = (a: string, b: string) => a.toLowerCase() === b.toLowerCase();
 export const chosenFor = ({ copies }: Config, repo: string) =>
   Object.entries(copies).find(([name]) => same(name, repo))?.[1] ?? '';
@@ -22,25 +29,35 @@ export function choose(config: Config, repo: string, folder: string): Config {
   return { ...config, copies: Object.fromEntries(folder ? [...others, [repo, folder]] : others) };
 }
 
-export type Known = { repo: string; at: string[]; chosen: string; is: 'fine' | 'none' | 'several' | 'wrong' };
+export type Known = {
+  repo: string;
+  at: string[];
+  chosen: string;
+  /** Whether Sift found one, and can be sure that there is no other. */
+  alone: boolean;
+  is: 'fine' | 'none' | 'several' | 'unsure' | 'wrong';
+};
 /** Each repository you allow, with those first that Sift cannot place without you. */
-export function knownOf(config: Config, { repos, wrong }: Copies): Known[] {
+export function knownOf(config: Config, { repos, wrong, full }: Copies): Known[] {
   const names = config.repos ?? Object.keys(repos);
   const all = names.map((repo): Known => {
     const at = repos[repo.toLowerCase()] ?? [];
     const chosen = chosenFor(config, repo);
+    const alone = at.length === 1 && !full.some(Boolean);
     const is = chosen
       ? wrong.includes(repo.toLowerCase())
         ? 'wrong'
         : 'fine'
-      : at.length === 1
+      : alone
         ? 'fine'
-        : at.length
+        : at.length > 1
           ? 'several'
-          : 'none';
-    return { repo, at, chosen, is };
+          : at.length
+            ? 'unsure'
+            : 'none';
+    return { repo, at, chosen, alone, is };
   });
-  const order = ['wrong', 'several', 'none', 'fine'];
+  const order = ['wrong', 'several', 'unsure', 'none', 'fine'];
   return all.sort((a, b) => order.indexOf(a.is) - order.indexOf(b.is) || a.repo.localeCompare(b.repo));
 }
 /** Whether work on this repository waits until you say where it is. */
