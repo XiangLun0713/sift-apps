@@ -7,7 +7,7 @@ const RAW = /b?r(#*)"/y;
 const WORD = /[\w$]/;
 
 /** One line without its comments, and once more without its texts. `within` says that it starts inside a text. */
-export type Read = { code: string; bare: string; within: boolean; doc?: boolean };
+export type Read = { code: string; bare: string; within: boolean };
 
 /** Reads lines letter by letter. Null when it can't be sure where a text or a comment ends. */
 export function scan(path: string, lines: string[]): Read[] | null {
@@ -92,70 +92,50 @@ export function scan(path: string, lines: string[]): Read[] | null {
   return out;
 }
 
-/** What stands before a text that opens, and what stands before one that ends can't look like this. */
-const BEGINS = /(?:^|[=(,[{:]|\b(?:return|yield|in|not|and|or|raise|assert))\s*$/;
+/** What stands before a text that opens. */
+const BEGINS = /(?:[=(,[{:]|\b(?:return|yield|in|not|and|or|raise|assert))\s*(?:[rbfut]{1,2})?$/i;
+/** Few words can follow the end of a text, and any word can follow its start. */
+const FOLLOWS_START = /^(?!(?:if|else|in|is|not|and|or|for|as)\b)\w/;
 /**
- * The same for Python. Null when it can't be sure where a text starts. A long text can
- * open above the diff.
+ * Which lines of Python are surely only a comment. A long text can open above the diff, and then its end looks like a
+ * start. So each start and each end has to look like one, or the answer is null.
  */
-export function python(lines: string[]): Read[] | null {
+export function pythonComments(lines: string[]): Set<number> | null {
   if (lines.some((l) => BREAK.test(l))) return null;
-  const out: Read[] = [];
-  let open: { by: string; doc: boolean } | null = null;
-  let seen = false;
-  let above = '';
-  for (const text of lines) {
-    const r: Read = { code: '', bare: '', within: !!open };
-    let doc: boolean = !!open?.doc;
+  const out = new Set<number>();
+  let open: string | null = null;
+  for (const [n, text] of lines.entries()) {
+    if (!open && /^\s*#/.test(text)) {
+      out.add(n);
+      continue;
+    }
+    // Newer Python takes quotes of every kind inside the braces of such a text.
+    if (/(?<!\w)(?:[ft]r?|r[ft])["']/i.test(text) && text.includes('{') && (text.includes('#') || /"""|'''/.test(text)))
+      return null;
     let i = 0;
     while (i < text.length) {
-      if (open) {
-        let end = i;
-        // A quote behind such a mark is a part of the text.
-        while (end < text.length && !text.startsWith(open.by, end)) end += text[end] === '\\' ? 2 : 1;
-        const ends = end < text.length;
-        const to = ends ? end + 3 : text.length;
-        r.code += text.slice(i, to);
-        r.bare += '""';
-        i = to;
-        if (ends) open = null;
-        continue;
-      }
       const c = text[i]!;
-      if (c === '#') break;
-      if (c !== '"' && c !== "'") {
-        r.code += c;
-        r.bare += c;
-        i++;
-        continue;
-      }
-      const by = c.repeat(3);
-      if (text.startsWith(by, i)) {
-        const before = text.slice(0, i).replace(/(?<![\w])[rbfuRBFU]{1,2}$/, '');
-        const described = !before.trim() && (/:\s*$/.test(above) || !above);
-        // The first one in the diff may as well be the end of a text that opens above it. No word can follow an end.
-        const begins =
-          /\w/.test(text[i + 3] ?? '') || (before.trim() ? BEGINS.test(before) : /[:=([{,]\s*$/.test(above));
-        if (!seen && !begins) return null;
-        seen = true;
-        open = { by, doc: described };
-        doc = described;
-        r.code += by;
+      if (open) {
+        if (c === '\\') i += 2;
+        else if (!text.startsWith(open, i)) i++;
+        else {
+          if (!text.slice(i + 3).trim() && BEGINS.test(text.slice(0, i))) return null;
+          open = null;
+          i += 3;
+        }
+      } else if (c === '#') break;
+      else if (c !== '"' && c !== "'") i++;
+      else if (text.startsWith(c.repeat(3), i)) {
+        if (!FOLLOWS_START.test(text.slice(i + 3)) && !BEGINS.test(text.slice(0, i))) return null;
+        open = c.repeat(3);
         i += 3;
-        continue;
+      } else {
+        let end = i + 1;
+        while (end < text.length && text[end] !== c) end += text[end] === '\\' ? 2 : 1;
+        if (text[end] !== c) return null;
+        i = end + 1;
       }
-      let end = i + 1;
-      while (end < text.length && text[end] !== c) end += text[end] === '\\' ? 2 : 1;
-      if (text[end] !== c) return null;
-      r.code += text.slice(i, end + 1);
-      r.bare += '""';
-      i = end + 1;
     }
-    // Code can stand behind the end of a description.
-    if (doc && !/[^\s"']/.test(r.bare)) r.doc = true;
-    out.push(r);
-    if (r.code.trim() && !open && !r.within) above = r.code;
-    else if (r.within && !open) above = '';
   }
   return out;
 }

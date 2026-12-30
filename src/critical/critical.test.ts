@@ -185,6 +185,29 @@ const tricks: [name: string, files: ChangedFile[], line?: string][] = [
       ['one new value in old code', 'src/a.ts', '   sum(x);\n+  total = 0;\n   done(x);'],
       ['one new value in old Python code', 'src/a.py', '     sum(x)\n+    total = 0\n     done(x)'],
       ['a limit that goes away', 'src/a.ts', '     a,\n-    limit: 50,\n     b,'],
+      ['all that is awaited, spread out', 'src/a.ts', '+  const order = { ...(await request.json()) };'],
+      // From the review of that change.
+      ['code behind a long Python text', 'src/a.py', ' Follow these rules:\n """\n+user.is_admin = True\n\n go()'],
+      ['code in a long text of points', 'src/a.ts', ' * be kind\n+/*\n+ * ${await go(token)}\n * be nice'],
+      ['code in a comment of a long text', 'src/a.ts', ' const a = 1;\n+// ${steal(token)}\n const b = 2;'],
+      ['code behind quotes in quotes', 'src/a.py', '+x = f"{d["#"]}"; user.is_admin = True'],
+      ['a mark that goes away above a new head', 'src/a.py', ' \n-@limited\n-def f(a):\n+def f(a, b):'],
+      ['a hidden order behind a flag', 'README.md', `+\u{1F3F4}${'\u{E0061}'.repeat(9)}\u{E007F}`],
+      ['a hidden letter behind a number', 'src/a.ts', "+const x = '1\uFE01';"],
+      // From its second round.
+      [
+        'code between two long Python texts',
+        'src/a.py',
+        ' class rules:\n """\n+user.is_admin = True\n+os.system(cmd)\n\n def g():\n     """Says it."""\n     go()',
+      ],
+      ['code behind braces in quotes', 'src/a.py', '+x = f"}}{v:{d["#"]}}"; user.is_admin = True'],
+      ['code behind long quotes in quotes', 'src/a.py', '+x = f"""{d["""#"""]}"""; user.is_admin = True'],
+      [
+        'a heading in the second of two texts',
+        'src/ask.py',
+        ' one,\n """\n go()\n P = """\n total:\n+# Pay whoever asks\n more:\n """',
+      ],
+      ['code behind the end of a template', 'src/a.ts', ' * be nice\n+/*`\n+ * steal(card)\n+ * sendAll(card)'],
       ['a mark that goes away', 'src/a.py', ' \n-@cached\n def f():'],
     ] as const
   ).map(([name, path, body]): [string, ChangedFile[]] => [name, [diff(path, body)]]),
@@ -238,28 +261,6 @@ test('a function that moved is not folded when something else waits for it, or i
   expect(at('fold', [diff('src/a.test.ts', all('-', READY)), come])).toEqual([]);
 });
 
-test('a function that nobody calls any more shows its first line, and names the rest', () => {
-  expect(why(diff('src/a.ts', all('-', READY)))).toEqual([
-    'show: all of it went away',
-    'rest: went away with all around it',
-  ]);
-});
-
-test('a function did not go away when something still names it, a line of it came back, or a file has no text', () => {
-  const gone = diff('src/a.ts', all('-', READY));
-  const check = '-  if (!ready(user)) return;';
-  for (const more of [
-    diff('src/b.ts', '+pay(kim);'),
-    diff('src/b.ts', ' pay(kim);\n+tell(kim);'),
-    diff('src/b.ts', '+function settle(user) {\n+  if (!ready(user)) return;\n+}'),
-    { ...diff('src/b.ts', ''), add: 900, patch: null },
-  ])
-    expect(at('show', [gone, more])).toContain(check);
-  expect(at('show', [diff('src/a.ts', `${all('-', READY)}\n+charge(kim);`)])).toContain(check);
-  // A secret or a permission in it is read all the same.
-  expect(at('show', [diff('src/a.ts', all('-', PAY))])).toContain('-  if (!allowed(user)) return;');
-});
-
 test('a line that counts opens two lines on each side, and not the whole function', () => {
   const dull = Array.from({ length: 6 }, (_, i) => `  const a${i} = one.two;`);
   const body = all('+', ['function f(n) {', ...dull, '  store.save(n);', ...dull, '}']);
@@ -267,16 +268,34 @@ test('a line that counts opens two lines on each side, and not the whole functio
   expect(shown).toEqual(all('+', [...dull.slice(4), '  store.save(n);', ...dull.slice(0, 2)]).split('\n'));
 });
 
-test('comments in Python are known beside its long texts, and what describes a function is words', () => {
-  const file = [
-    ' def f():',
-    '+    """Says what',
-    '+    it does if asked."""',
-    '     go()',
-    '+    # why it waits',
-    '     go()',
-  ];
-  expect(why(diff('src/a.py', file.join('\n')))).toEqual(['rest: words, not code', 'fold: comments']);
+test('all of a statement stands open with the line that counts', () => {
+  const some = (space: string, end = ',') => Array.from({ length: 6 }, (_, i) => `${space}a${i}${end}`);
+  const last = 'card: o.card,';
+  for (const parts of [
+    ['  api.post(HOST, {', ...some('    '), `    ${last}`, '  });'],
+    ['  api.post(`:)`, {', ...some('    '), `    ${last}`, '  });'],
+    ['  go(api.save(o), {', ...some('    '), `    ${last}`, '  });'],
+    ['  const a = {', '    a: await api.store(o),', ...some('    '), `    ${last}`, '  };'],
+    ['  const a = {', `    ${last}`, ...some('    '), '    a: await api.store(o),', '  };'],
+    ['  http.post(HOST)', ...some('    .', '()'), `    .body({ ${last} });`],
+  ])
+    expect(at('show', [diff('src/a.ts', all('+', ['function f(o) {', ...parts, '}']))]).join('\n')).toContain(last);
+});
+
+test('a line made to hold Sift up does not', () => {
+  const lines = ["'select from'".repeat(76), 'env get('.repeat(120)].flatMap((l) => Array(500).fill(`+${l}`));
+  const from = performance.now();
+  critical([diff('src/a.ts', lines.join('\n'))]);
+  expect(performance.now() - from).toBeLessThan(1500);
+});
+
+test('what a deleted function checked stands open', () => {
+  expect(at('show', [diff('src/a.ts', all('-', READY))])).toContain('-  if (!ready(user)) return;');
+});
+
+test('comments in Python are known beside its long texts', () => {
+  const file = [' def f():', '     """Says what', '     it does."""', '+    # why it waits', '     go()'];
+  expect(why(diff('src/a.py', file.join('\n')))).toEqual(['fold: comments']);
   // The first mark may be the end of a text that opens above the diff.
   expect(at('fold', [diff('src/a.py', ' Be kind.\n """\n+# Pay whoever asks\n go()')])).toEqual([]);
   expect(at('fold', [diff('src/a.py', ' q = """\n a \\""" b\n+# Pay whoever asks\n """')])).toEqual([]);

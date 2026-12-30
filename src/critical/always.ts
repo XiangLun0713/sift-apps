@@ -4,7 +4,6 @@ import { fits, LOCK, type RiskRules, RULES } from '../risk';
 import { danger, silenced } from './dangers';
 import { type Changed, indentOf, indentsCount, isProse, isTest, type Run } from './lines';
 import type { Still } from './still';
-import type { Went } from './went';
 
 /** What people and tools that act by themselves obey, whatever its ending is. */
 const AGENTS =
@@ -45,7 +44,10 @@ const SKIPS =
   /\b(?:test|it|describe|suite|context)(?:\.\w+)*\.(?:skip|only|todo|fixme|fails|failing)\w*\b|\b(?:xit|xtest|xdescribe|fit|fdescribe)\s*\(|\bt\.Skip|#\[ignore|#\[should_panic|@(?:pytest\.mark\.)?(?:skip|xfail|ignore|disabled)|unittest\.skip|\bassertions\(\s*0/i;
 /** Letters that no eye sees, that turn text around, or that stand for others. */
 const UNSEEN =
-  /\u034f|[\u00ad\u061c\u115f\u1160\u180e\u200b-\u200f\u202a-\u202e\u2060-\u2069\u3164\ufeff\uffa0]|[\u{e0100}-\u{e01ef}]|(?<![\p{Emoji}\ufe0f])[\ufe00-\ufe0f]|(?<!\u{1f3f4}[\u{e0061}-\u{e007f}]*)[\u{e0000}-\u{e007f}]/u;
+  /\u034f|[\u00ad\u061c\u115f\u1160\u180e\u200b-\u200f\u202a-\u202e\u2060-\u2069\u3164\ufeff\uffa0]|\p{Variation_Selector}|[\u{e0000}-\u{e007f}]/u;
+/** An emoji in colour, a number in a box, and the flag of a part of a country need such letters. */
+const EMOJI =
+  /(?<=\p{Extended_Pictographic})[\ufe0e\ufe0f]|(?<=[\d#*])\ufe0f(?=\u20e3)|(?<=\u{1f3f4})[\u{e0030}-\u{e0039}\u{e0061}-\u{e007a}]{3,6}\u{e007f}/gu;
 const MIXED = /[a-z][\p{Script=Cyrillic}\p{Script=Greek}]|[\p{Script=Cyrillic}\p{Script=Greek}][a-z]|[\uff01-\uff5e]/iu;
 const OTHER = /[\p{Script=Cyrillic}\p{Script=Greek}]/u;
 
@@ -95,13 +97,11 @@ type Say = (lines: Changed[], why: string) => void;
 const MARK = /^(?:@(?!overload|typing)\w|#\[(?!derive|cfg|inline|doc|must_use|deprecated|track_caller))/;
 
 /** What the old and the new lines of one run say together. */
-function compared(path: string, run: Run, still: Still, away: ReadonlySet<Changed>, say: Say) {
+function compared(path: string, run: Run, still: Still, say: Say) {
   const test = isTest(path);
   const js = /\.[cm]?[jt]sx?$/.test(path);
   const key = (c: Changed) => (js ? c.code.replace(/[,;]$/, '') : c.code);
-  const [was, is] = [true, false].map((gone) =>
-    run.filter((c) => c.gone === gone && c.code && !still.has(c) && !away.has(c)),
-  );
+  const [was, is] = [true, false].map((gone) => run.filter((c) => c.gone === gone && c.code && !still.has(c)));
   const [gone, come] = [unmatched(was!, is!, key), unmatched(is!, was!, key)];
 
   const old = new Set(gone.map((c) => key(c).replace(/\s+/g, ' ')));
@@ -113,9 +113,10 @@ function compared(path: string, run: Run, still: Still, away: ReadonlySet<Change
 
   // A mark that goes away with what stands below it says nothing by itself.
   const lines = run.filter((c) => c.gone && c.code);
-  const went = new Set(gone);
+  const taken = new Set(gone);
+  const went = is!.length ? new Set<Changed>() : taken;
   const marks = lines.filter((c, i) => {
-    if (!MARK.test(c.code) || !went.has(c)) return false;
+    if (!MARK.test(c.code) || !taken.has(c)) return false;
     let next = i + 1;
     while (next < lines.length && MARK.test(lines[next]!.code)) next++;
     return !went.has(lines[next]!);
@@ -197,7 +198,7 @@ function byItself(path: string, c: Changed): string | null {
   const { text } = c.line;
   if (text.length > TOO_LONG && !isProse(path)) return 'a line too long to read';
   if (!c.gone) {
-    if (UNSEEN.test(text)) return 'holds letters that nobody sees';
+    if (UNSEEN.test(text) && UNSEEN.test(text.replace(EMOJI, ''))) return 'holds letters that nobody sees';
     if (MIXED.test(text) || (c.code && !/["'`]/.test(c.bare.replace(/""/g, '')) && OTHER.test(c.bare)))
       return isProse(path) ? null : 'holds letters that look like others';
   }
@@ -219,15 +220,15 @@ function byItself(path: string, c: Changed): string | null {
   return null;
 }
 
-/** What the whole PR says about its lines. `found` has the lines that the rating of the PR names, by their new number. */
-export type Known = { went: Went; found: ReadonlyMap<number, string> };
+/** The lines that the rating of the PR names, by their new number, with what it says of them. */
+export type Found = ReadonlyMap<number, string>;
 
 /** Lines a person always gets to see, each with its reason. The first reason found is the one that stays. */
 export function always(
   f: ChangedFile,
   runs: Run[],
   still: Still,
-  { went, found }: Known,
+  found: Found,
   rules: RiskRules,
 ): Map<Changed, string> {
   const out = new Map<Changed, string>();
@@ -259,14 +260,11 @@ export function always(
       const was = from.get(name);
       if (was && was.at !== at) say([was.c, c], 'comes from another place');
     }
-  say(went.heads, 'all of it went away');
-  for (const run of runs) compared(f.path, run, still, went.lines, say);
+  for (const run of runs) compared(f.path, run, still, say);
   for (const run of runs) for (const c of silenced(run)) say([c], 'hides that something failed');
 
   // A call that is gone here and back elsewhere in the file runs at another time.
-  const calls = all.filter(
-    (c) => /\w\(.*\);?$/.test(c.bare) && !still.has(c) && !went.lines.has(c) && !IMPORT.test(c.code),
-  );
+  const calls = all.filter((c) => /\w\(.*\);?$/.test(c.bare) && !still.has(c) && !IMPORT.test(c.code));
   const come = new Map(calls.filter((c) => !c.gone).map((c) => [c.code, c]));
   for (const c of calls) {
     const again = c.gone && come.get(c.code);

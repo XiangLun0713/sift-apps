@@ -2,7 +2,7 @@ import { codeOf } from '../fresh';
 import { BREAK, CODE, ORDER, read, type Token } from '../mechanical';
 import type { ChangedFile } from '../model';
 import { type Line, toLines } from '../patch';
-import { FOLLOWS, python, scan } from './scan';
+import { FOLLOWS, pythonComments, scan } from './scan';
 
 /** One changed line, with what the rule needs to know of it. */
 export type Changed = {
@@ -14,8 +14,6 @@ export type Changed = {
   bare: string;
   /** Surely a comment, and one that no tool obeys. */
   comment: boolean;
-  /** Words that stand on top of a Python function. A person reads them, and sometimes an AI obeys them. */
-  doc: boolean;
   tokens: Token[] | null;
   /** The line of the diff just above it, on its own side. */
   above: string | null;
@@ -60,7 +58,6 @@ type Side = {
   tokens: Map<Line, Token[]>;
   code: Map<Line, string>;
   bare: Map<Line, string>;
-  docs: Set<Line>;
   /** Lines that look like a comment and stand among words, so they may be none. */
   among: Set<Line>;
 };
@@ -69,7 +66,7 @@ const empty = (lines: Line[]): Side => ({
   tokens: new Map(),
   code: new Map(),
   bare: new Map(),
-  docs: new Set(),
+
   among: new Set(),
 });
 const blank = (t: Token, src: string) => {
@@ -83,7 +80,8 @@ function cutOff(lines: Line[]): boolean {
   return (
     at >= 0 &&
     /^\s*\/\*(?!.*\*\/)/.test(lines[at]!.text) &&
-    lines.slice(at + 1).every((l) => /^\s*\*(?!\/)/.test(l.text) && !l.text.includes('*/'))
+    lines.slice(at + 1).every((l) => /^\s*\*(?!\/)/.test(l.text)) &&
+    !lines.slice(at).some((l) => /\*\/|`|\$\{/.test(l.text))
   );
 }
 
@@ -148,15 +146,12 @@ function side(path: string, lines: Line[]): Side {
   const js = CODE.test(path) ? words(path, lines) : null;
   if (js) return js;
   const texts = lines.map((l) => l.text);
-  const read = FOLLOWS.test(path) ? scan(path, texts) : /\.pyi?$/.test(path) ? python(texts) : null;
+  const read = FOLLOWS.test(path) ? scan(path, texts) : null;
+  const comments = /\.pyi?$/.test(path) ? pythonComments(texts) : null;
   const doubt = CODE.test(path) || lines.some((l) => opens(path, l.text));
   const out = empty(lines);
   lines.forEach((l, n) => {
     if (!l.text.trim()) return;
-    if (read?.[n]?.doc) {
-      out.docs.add(l);
-      return;
-    }
     const r = read?.[n];
     if (r && !r.within && (r.code.trim() || !obeyed(l.text))) {
       if (r.code.trim()) {
@@ -165,7 +160,7 @@ function side(path: string, lines: Line[]): Side {
       }
       return;
     }
-    if (!r && plain(path, l.text, doubt)) return;
+    if (comments ? comments.has(n) && !obeyed(l.text) : !r && plain(path, l.text, doubt)) return;
     out.code.set(l, l.text);
     out.bare.set(l, /'"'|\\"/.test(l.text) ? l.text : l.text.replace(/"[^"]*"/g, '""'));
   });
@@ -173,7 +168,7 @@ function side(path: string, lines: Line[]): Side {
 }
 
 const CODELIKE =
-  /[;{}()[\]=]\s*(?:(?:\/\/|#).*)?$|^\s*[@})\]<#]|^\s*(?:import|from|export|return|const|let|var|def|class|if|elif|else|readonly|public|private|static|struct|impl|enum|trait|mod|where|match|assert|not|and|or|for|while|try|with|use|pub|fn|func|package|raise|throw|await|async|case|type|end|do|done|fi|then|pass|break|continue)\b|[\w)\]] ?(?::|[-+*|&]?=)(?:\s|$)|\w\(|=>|\w\?:|^\s*["'\w.[\]]+[,:]$|\w\.\w/;
+  /[;{}()[\]=]\s*(?:(?:\/\/|#).*)?$|^\s*[@})\]<#]|^\s*(?:import|from|export|return|const|let|var|def|class|if|elif|else|readonly|public|private|static|struct|impl|enum|trait|mod|where|match|assert|not|and|or|for|while|try|with|use|pub|fn|func|package|raise|throw|await|async|case|type|end|do|done|fi|then|pass|break|continue)\b|[\w)\]] ?(?::|[-+*|&]?=)(?:\s|$)|\w\(|=>|\w\?:|^\s*["'\w.[\]]+[,:]$|\w\.\w|"""|'''/;
 /**
  * What looks like a comment may be a line of a long text that opens above the diff: `# Rules` in a prompt. Nothing here
  * can tell, but the lines beside it can: words of a person stand beside words, and a comment beside code.
@@ -218,9 +213,9 @@ export function runsOf(f: ChangedFile): Run[] {
         continue;
       }
       const s = l.type === '-' ? was : is;
-      const doc = s.docs.has(l);
-      const silent = !doc && !s.code.has(l) && !!l.text.trim();
-      const doubt = silent && s.among.has(l);
+      const silent = !s.code.has(l) && !!l.text.trim();
+      // In a template that opens above the diff, this runs.
+      const doubt = silent && (s.among.has(l) || (CODE.test(f.path) && l.text.includes('${')));
       const code = doubt ? l.text : (s.code.get(l) ?? '');
       run.push({
         line: l,
@@ -228,7 +223,6 @@ export function runsOf(f: ChangedFile): Run[] {
         code: code.trim(),
         bare: (doubt ? l.text : (s.bare.get(l) ?? '')).trim(),
         comment: silent && !doubt,
-        doc,
         tokens: s.tokens.get(l) ?? null,
         above: above[l.type]!,
       });
