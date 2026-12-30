@@ -10,6 +10,10 @@
   <a href="LICENSE"><img src="https://img.shields.io/badge/licence-MIT-1b1b1d" alt="MIT licence"></a>
 </p>
 
+<p align="center">
+  <a href="https://xianglun0713.github.io/sift-apps/"><b>See Sift at work, and try it in your browser</b></a>
+</p>
+
 Sift is a Mac app for clearing your GitHub pull request queue. It lists what needs you, says how risky each change is and what to read first, and lets Claude draft review comments that you check before anything is posted.
 
 - **One list** of what waits for you, and one of your own pull requests, by whose move it is.
@@ -50,6 +54,7 @@ Sift works through your own GitHub login, and only in the repositories you choos
 
 | You want to            | Go to                                                   |
 | ---------------------- | ------------------------------------------------------- |
+| Look around first      | [The site](https://xianglun0713.github.io/sift-apps/), with its looks, marketplace and design |
 | Do something in Sift   | [The help cards](guide), one for each thing             |
 | See every key          | Press `?` in Sift                                       |
 | Know what is new       | [Releases](https://github.com/XiangLun0713/sift-apps/releases) |
