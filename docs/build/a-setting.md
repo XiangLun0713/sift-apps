@@ -16,4 +16,6 @@ First say who reads it.
 
 ## A page of its own
 
+Something you only try out has no setting on a page. Give its switch in `betas` of the feature, and it stands on the page Beta features, off at first.
+
 A feature brings its page in `pages`: an `id`, a name, a group and its place `at` in the group. Take `For your reviews` only when it changes how you review. All else is one of the `Extras`, and says in `about` what it is for. `brief` is the middle column and `code` the right one. `src/links/feature.tsx` has both. The test in `e2e/settings.spec.ts` lists every page, so add yours there.

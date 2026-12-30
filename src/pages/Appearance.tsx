@@ -9,7 +9,7 @@ import { SettingPage } from './SettingPage';
 
 /** How Sift looks on this Mac. */
 export const Appearance = ({ sift }: { sift: Sift }) => {
-  const { look, calm } = sift;
+  const { look } = sift;
   useLooks();
   const on = useAnimation();
   useStill();
@@ -53,12 +53,6 @@ export const Appearance = ({ sift }: { sift: Sift }) => {
             }
           >
             <Switch name="Animation" on={on && !less} disabled={less} onChange={animate} />
-          </Row>
-          <Row
-            name="Try the new page"
-            note={`Beta. On the calm screen a PR is one page with its questions beside the lines, and ${keyLabel('focus')} turns the window dark and lights one place at a time`}
-          >
-            <Switch name="Try the new page" on={calm.beta} onChange={calm.setBeta} />
           </Row>
           <WorldChoice />
           <Looks sift={sift} tell={tell} />

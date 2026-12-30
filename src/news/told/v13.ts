@@ -73,7 +73,7 @@ export const NOTE_13: Note = {
           says: 'Focus: one place at a time, and nothing else can reach you.',
         },
       ],
-      tag: 'A beta. Turn on Try the new page in Settings, Appearance.',
+      tag: 'A beta. Turn on Try the new page in Settings, Beta features.',
     },
     {
       id: 'code',

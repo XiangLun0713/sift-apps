@@ -31,9 +31,10 @@ export function useFeatures(sift: Sift, all = FEATURES) {
       .map((s) => ({ ...s, id: `${f.id}/${s.id}` }))
       .filter((s) => s.keep || !sift.shell.parts.isOff(s.id)),
   );
+  const betas = live.flatMap((f) => f.betas?.(sift, f.own) ?? []);
   const pages = withDoor(
     live.flatMap((f) =>
-      (f.pages?.(sift, f.own) ?? []).filter((p) => !!p).map((p) => ({ ...p, id: pageOf(f.id, p.id) })),
+      (f.pages?.(sift, f.own, betas) ?? []).filter((p) => !!p).map((p) => ({ ...p, id: pageOf(f.id, p.id) })),
     ),
     (id) => sift.moves.openPage(id),
   );

@@ -5,7 +5,16 @@ const names = (sift: Sift) => sift.page.locator('#rows .row');
 const title = (sift: Sift) => sift.brief.locator('h1');
 const setting = (sift: Sift, name: string) => sift.brief.locator(`[data-setting="${name}"]`);
 const PAGES = {
-  'For your reviews': ['Repositories', 'Claude', 'Sync and alerts', 'Risk', 'Comments', 'Keyboard', 'Appearance'],
+  'For your reviews': [
+    'Repositories',
+    'Claude',
+    'Sync and alerts',
+    'Risk',
+    'Comments',
+    'Keyboard',
+    'Appearance',
+    'Beta features',
+  ],
   Extras: [
     'Extras',
     'Your judgement',
@@ -95,12 +104,29 @@ test('⌘K finds a page, and a single setting by its words with the cursor on it
   await expect(setting(sift, 'Text size')).toContainText('13.5 px');
 });
 
+test('everything that is still being tried is on one page, off at first, and stays as you left it', async ({
+  sift,
+  page,
+}) => {
+  await sift.open();
+  await sift.settings('Beta features');
+  const all = sift.brief.getByRole('checkbox');
+  await expect(all).toHaveCount(3);
+  for (const one of await all.all()) await expect(one).not.toBeChecked();
+  await sift.brief.getByLabel('Try a second judgement of risk').click();
+  await sift.settings('Your judgement');
+  await expect(sift.brief).toContainText('What that costs is not known yet.');
+  await page.reload();
+  await sift.settings('Beta features');
+  await expect(sift.brief.getByLabel('Try a second judgement of risk')).toBeChecked();
+  await expect(sift.brief.getByLabel('Try the new page')).not.toBeChecked();
+});
+
 /** What you type, and the setting it finds, by page. */
 const FINDS = {
   Appearance: [
     ['text size', 'Text size'],
     ['theme', 'Theme'],
-    ['beta', 'Try the new page'],
     ['code size', 'Code size'],
     ['keep descriptions', 'Keep descriptions open'],
   ],
@@ -112,6 +138,11 @@ const FINDS = {
     ['notifications', 'Alerts for your own PRs'],
     ['hear sooner', 'Hear sooner from GitHub'],
     ['mailbox', 'Outlook rule'],
+  ],
+  'Beta features': [
+    ['one page', 'Try the new page'],
+    ['critical code', 'Show critical code first'],
+    ['second judgement', 'Try a second judgement of risk'],
   ],
   Risk: [['high risk rules', 'What makes a change high risk']],
   Comments: [

@@ -1,4 +1,5 @@
 import { feature } from '../feature';
+import { keyLabel } from '../keys';
 import { Appearance } from './Appearance';
 import { beside } from './Beside';
 import { Claude } from './Claude';
@@ -14,6 +15,15 @@ import { Sync } from './Sync';
 /** The settings that belong to no other feature. A feature with settings of its own brings its own page. */
 export const pages = feature({
   id: 'settings',
+  betas: ({ calm }) => [
+    {
+      name: 'Try the new page',
+      note: `On the calm screen a PR is one page with its questions beside the lines, and ${keyLabel('focus')} turns the window dark and lights one place at a time.`,
+      also: 'one page clean focus mode dark night calm lamp',
+      on: calm.beta,
+      turn: calm.setBeta,
+    },
+  ],
   pages: (sift) => [
     {
       id: 'appearance',
@@ -25,7 +35,6 @@ export const pages = feature({
         ['Animation', 'motion reduce motion movement moving still accessibility'],
         ['Light look', 'theme colours own day'],
         ['Dark look', 'theme colours own night'],
-        ['Try the new page', 'beta one page focus mode dark night calm lamp'],
         ['Density', 'compact comfortable space closer lines'],
         ['Text size', 'font larger smaller'],
         ['Code size', 'font larger smaller'],
@@ -62,10 +71,7 @@ export const pages = feature({
       name: 'Risk',
       group: 'For your reviews',
       at: 4,
-      finds: [
-        ['What makes a change high risk', 'rules paths'],
-        ['Show critical code first', 'trial important lines fold moved'],
-      ],
+      finds: [['What makes a change high risk', 'rules paths']],
       ...beside(
         sift,
         () => <Risk sift={sift} />,

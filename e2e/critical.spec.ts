@@ -68,13 +68,13 @@ const search = async (sift: Sift, words: string) => {
   await sift.press('Enter');
 };
 
-test('off, the code is as it always was, and one switch under Risk turns it on', async ({ sift }) => {
+test('off, the code is as it always was, and one switch under Beta features turns it on', async ({ sift }) => {
   await sift.open((w) => tell(w));
   await sift.pick('Add a long table');
   await expect(line(sift, 'upper3')).toBeVisible();
   await expect(sift.diff.locator('.levels, .closedcode, .whyfirst')).toHaveCount(0);
   await expect(approve(sift)).not.toContainText('not opened');
-  await sift.settings('Risk');
+  await sift.settings('Beta features');
   await sift.page.getByRole('checkbox', { name: 'Show critical code first' }).click();
   await sift.press('Escape');
   await expect(level(sift, 'Critical 2')).toHaveAttribute('aria-pressed', 'true');
@@ -264,7 +264,7 @@ test('the risk is the same with it on', async ({ sift }) => {
   await open(sift);
   const risk = () => sift.page.locator('#rows [aria-current=true] .grain').first().getAttribute('class');
   const before = await risk();
-  await sift.settings('Risk');
+  await sift.settings('Beta features');
   await sift.page.getByRole('checkbox', { name: 'Show critical code first' }).click();
   await sift.press('Escape');
   await expect(closed(sift)).toHaveCount(0);

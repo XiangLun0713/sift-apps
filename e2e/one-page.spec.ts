@@ -39,7 +39,7 @@ test('the new page is a beta that is off until you turn it on, and off again all
   };
   await before();
   const flip = async () => {
-    await sift.settings('Appearance');
+    await sift.settings('Beta features');
     await page.getByLabel('Try the new page').click();
     await sift.press('Escape');
     await expect(sift.brief.locator('h1')).toHaveText('Change sign-in');

@@ -39,6 +39,8 @@ export type Section = {
   enter?(): void;
   body?(): ReactNode;
 };
+/** Something that is still being tried. It is off until you turn it on, and its switch stands on the page Beta features. */
+export type Beta = { name: string; note: string; also: string; on: boolean; turn(on: boolean): void };
 /** What a review needs, and everything else behind one door. */
 export const PAGE_GROUPS = ['For your reviews', 'Extras'] as const;
 /** A page of settings, in the same three columns: the names in the list, then `brief` and `code`. */

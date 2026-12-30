@@ -81,7 +81,7 @@ export const NOTE_12: Note = {
       },
       points: [['The long table stays closed'], ['Each place says why'], ['One key opens more', 'whole']],
       text: 'Fixed rules pick where to start. They never say that the rest is safe.',
-      tag: 'A trial. Turn it on in Settings, Risk.',
+      tag: 'A trial. Turn it on in Settings, Beta features.',
     },
     {
       id: 'stack',
