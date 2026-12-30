@@ -3,17 +3,44 @@ import { BY_CLAUDE, Words } from '../bits';
 import { BY_RULE, byRule, OddPair } from '../gaps/OddPair';
 import { Key } from '../Key';
 import type { Stop } from '../reading';
-import type { Asked } from './useQuestions';
+import type { Doubt } from './doubts';
+import { type Answers, wordsOf } from './useAnswers';
 
-type Asking = { all: Asked[]; author: string; can: boolean; fine(id: string): void; ask(id: string): void };
-/** What a question on a line needs. Answering one draws the questions again, and not the diff around them. */
-export const AskContext = createContext<Asking>({ all: [], author: '', can: false, fine: () => {}, ask: () => {} });
+type Asking = {
+  all: Doubt[];
+  author: string;
+  /** Whether it is answered here, and not beside the code. */
+  can: boolean;
+  answers: Pick<Answers, 'tell' | 'letGo' | 'own'>;
+};
+const nothing = () => undefined;
+/** What a doubt on a line needs. Answering one draws the doubts again, and not the diff around them. */
+export const AskContext = createContext<Asking>({
+  all: [],
+  author: '',
+  can: false,
+  answers: { tell: nothing, letGo: nothing, own: () => false },
+});
 
-/** A question on its line, or the note at a place to read. `at` is put on its class from outside, so the class never changes here. */
+/** What the author would read, while nothing is decided. Not when it says no more than the doubt itself. */
+export function Would({ doubt, author }: { doubt: Doubt; author: string }) {
+  const words = wordsOf(doubt);
+  if (doubt.answer || !words || words === doubt.question) return null;
+  return (
+    <div className="would">
+      <p>{author} would read</p>
+      <blockquote>
+        <Words>{words}</Words>
+      </blockquote>
+    </div>
+  );
+}
+
+/** A doubt on its line, or the note at a place to read. `at` is put on its class from outside, so the class never changes here. */
 export function QuestionPin({ stop }: { stop: Stop }) {
-  const { all, author, can, fine, ask } = useContext(AskContext);
-  const q = all.find((x) => x.id === stop.id);
-  if (!q)
+  const { all, author, can, answers } = useContext(AskContext);
+  const d = all.find((x) => x.id === stop.id);
+  if (!d)
     return (
       <div {...BY_CLAUDE} className="pin why2" id={stop.id} data-stop>
         <Words>{stop.why}</Words>
@@ -21,36 +48,48 @@ export function QuestionPin({ stop }: { stop: Stop }) {
     );
   return (
     <div
-      {...(q.odd ? BY_RULE : BY_CLAUDE)}
-      className={`pin why2 qa${q.odd ? ' nor' : ''}`}
-      id={q.id}
+      {...(d.odd ? BY_RULE : BY_CLAUDE)}
+      className={`pin why2 qa${d.odd ? ' nor' : ''}`}
+      id={d.id}
       data-stop
-      data-answer={q.answer ?? undefined}
+      data-answer={d.answer ?? undefined}
     >
       <p>
         <b>
-          <Words>{q.question}</Words>
+          <Words>{d.question}</Words>
         </b>
+        {d.answer && <span className="was">{d.answer === 'told' ? 'In your review' : 'Let go'}</span>}
       </p>
-      {q.odd && <OddPair odd={q.odd} />}
-      {q.why && (
+      {d.odd && !d.answer && <OddPair odd={d.odd} />}
+      {/* Where the brief asks it, this only marks the line. Once it is answered, the comment under it says the rest. */}
+      {can && !d.answer && d.why && (
         <p>
-          <Words>{q.odd ? `${q.why} ${byRule}` : q.why}</Words>
+          <Words>{d.odd ? `${d.why} ${byRule}` : d.why}</Words>
         </p>
       )}
-      {q.unsure && (
+      {d.unsure && (
         <p className="own">
-          {author} is not sure: {q.unsure}
+          {author} is not sure: {d.unsure}
         </p>
       )}
+      {can && <Would doubt={d} author={author} />}
       {can && (
         <div className="bot">
-          <button type="button" className="btn sm" aria-pressed={q.answer === 'fine'} onClick={() => fine(q.id)}>
-            It's fine <Key id="keep" />
-          </button>
-          <button type="button" className="btn sm" aria-pressed={q.answer === 'asked'} onClick={() => ask(q.id)}>
-            Ask {author} <Key id="comment" />
-          </button>
+          {d.answer !== 'told' && (
+            <button type="button" className="btn sm" onClick={() => answers.tell(d.id)}>
+              Tell {author} <Key id="keep" />
+            </button>
+          )}
+          {d.answer !== 'gone' && (
+            <button type="button" className="btn sm" onClick={() => answers.letGo(d.id)}>
+              Let it go <Key id="drop" />
+            </button>
+          )}
+          {!d.answer && (
+            <button type="button" className="btn sm bare" onClick={() => answers.own(d.id)}>
+              Own words <Key id="comment" />
+            </button>
+          )}
         </div>
       )}
     </div>

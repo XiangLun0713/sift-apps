@@ -44,9 +44,9 @@ test('one place at a time is lit, and all of the code is back before you decide'
   await sift.press('Space');
   await expect(lit(page).locator('h2')).toHaveText('What happens when tokens never expire?');
   await expect(lit(page)).toContainText('const t0');
-  await sift.press('y');
+  await sift.press('x');
   await expect(lit(page).locator('h2')).toHaveText('Is three enough?');
-  await sift.press('y');
+  await sift.press('x');
   await expect(lit(page)).toHaveCount(0);
   await expect(sift.diff).toContainText('const t2');
   await expect(sift.diff.locator('h2', { hasText: 'Every changed line' })).toBeVisible();
@@ -159,8 +159,8 @@ for (const theme of ['light', 'dark'] as const)
       await sift.press('Space');
       await expect(lit(page)).toBeVisible();
       expect(await faults(page)).toEqual([]);
-      await sift.press('y');
-      await sift.press('y');
+      await sift.press('x');
+      await sift.press('x');
       await expect(lit(page)).toHaveCount(0);
       expect(await faults(page)).toEqual([]);
     });

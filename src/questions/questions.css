@@ -31,9 +31,24 @@
   border-left-color: var(--dim);
   color: var(--mid);
 }
-.why2.qa .btn[aria-pressed='true'] {
-  background: var(--ink);
-  color: var(--win);
+.why2.qa .was {
+  margin-inline-start: var(--space-2);
+  color: var(--dim);
+  font-family: var(--sans);
+}
+/* What Claude would say for you, in the way it stands in the review. */
+.would {
+  margin-top: var(--space-2);
+  color: var(--mid);
+  font-family: var(--sans);
+}
+.would blockquote {
+  margin: var(--space-1) 0 0;
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-medium);
+  background: var(--hover);
+  color: var(--ink);
+  font-family: var(--serif);
 }
 .ways p.seen {
   white-space: normal;

@@ -2,27 +2,34 @@ import type { ReactNode } from 'react';
 import { Chevron, Words } from './bits';
 import { keyed } from './keyed';
 import { inShort } from './several/span';
-import { type Draft, NoteCard, undecided, written } from './talk';
+import { type Draft, type Note, NoteCard, written } from './talk';
 
 type ListProps = {
   draft: Draft;
   stop: string;
+  /** The doubts you have not answered yet, each counted once. */
+  open: number;
+  /** Whether a comment about the whole PR is answered here, and not where you go through the doubts. */
+  answers: boolean;
   /** What Claude is still working on, in the place of its comments. */
   coming: ReactNode;
   onNote(id: string): void;
   onDiscard(): void;
 };
-/** The review you are putting together, above everything else in the brief. */
-export function ReviewList({ draft, stop, coming, onNote, onDiscard }: ListProps) {
-  const left = undecided(draft).length;
-  const lines = draft.notes.filter((n) => n.path);
+/** What your review says so far, above everything else in the brief. What Claude drafted is not in it until you say so. */
+export function ReviewList({ draft, stop, open, answers, coming, onNote, onDiscard }: ListProps) {
+  const posted = written(draft).length;
+  const isIn = (n: Note) => !n.by || !!n.keep;
+  const lines = draft.notes.filter((n) => n.path && isIn(n));
   const { claude } = draft;
   return (
     <div className="review">
       <h2>
         {claude ? 'Draft review' : 'Your review'}
         <span>
-          {left ? `${left} to check` : `${written(draft).length} to post`} ·{' '}
+          {posted || !open ? `${posted} to post` : ''}
+          {posted && open ? ', ' : ''}
+          {open ? `${open} to check` : ''} ·{' '}
           <button type="button" onClick={onDiscard}>
             Discard
           </button>
@@ -30,26 +37,23 @@ export function ReviewList({ draft, stop, coming, onNote, onDiscard }: ListProps
       </h2>
       {claude && !draft.notes.length && <p className="mid">Claude read the code and found nothing to raise.</p>}
       {draft.notes
-        .filter((n) => !n.path)
+        .filter((n) => !n.path && (answers || isIn(n)))
         .map((n) => (
           <NoteCard key={n.id} id={n.id} />
         ))}
-      <div className="reads marks">
-        {lines.map((n) => (
-          <button
-            type="button"
-            key={n.id}
-            className={`${stop === n.id ? 'at' : ''}${n.keep === false ? ' out' : ''}`}
-            onClick={() => onNote(n.id)}
-          >
-            <span className={`tick${n.keep === false ? ' x' : !n.by || n.keep ? ' on' : ''}`} />
-            <span>
-              {n.tag && <b className="mono">[{n.tag}] </b>}
-              {n.text ? <Words>{inShort(n.text)}</Words> : <span className="dim">Empty comment</span>}
-            </span>
-          </button>
-        ))}
-      </div>
+      {lines.length > 0 && (
+        <div className="reads marks">
+          {lines.map((n) => (
+            <button type="button" key={n.id} className={stop === n.id ? 'at' : ''} onClick={() => onNote(n.id)}>
+              <span className="tick on" />
+              <span>
+                {n.tag && <b className="mono">[{n.tag}] </b>}
+                {n.text ? <Words>{inShort(n.text)}</Words> : <span className="dim">Empty comment</span>}
+              </span>
+            </button>
+          ))}
+        </div>
+      )}
       {coming}
       {claude && claude.unread > 0 && (
         <p className="mid">

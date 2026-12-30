@@ -15,7 +15,7 @@ const KEY: Record<Verdict, KeyId> = { COMMENT: 'sayComment', REQUEST_CHANGES: 's
 
 /** The one door a draft goes out by: what is sent, what stays behind, and only then the verdict. */
 export function SendSheet({ sift, onClose }: { sift: Sift; onClose(): void }) {
-  const { rows, review, config, drafting } = sift;
+  const { rows, review, config, drafting, questions, reading } = sift;
   const { pr } = rows;
   const { draft } = review;
   if (!pr || !draft) return null;
@@ -36,7 +36,10 @@ export function SendSheet({ sift, onClose }: { sift: Sift; onClose(): void }) {
                 key={n.id}
                 onClick={() => {
                   onClose();
-                  review.goNote(n.id);
+                  // Until you answer it, it has no card of its own but only its place.
+                  const doubt = questions.all.find((d) => d.draft?.id === n.id);
+                  if (doubt) reading.goPlace(doubt.id);
+                  else review.goNote(n.id);
                 }}
               >
                 {n.tag && <b className="mono">[{n.tag}] </b>}

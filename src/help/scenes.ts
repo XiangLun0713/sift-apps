@@ -114,22 +114,22 @@ export const SCENES: Record<string, Scene> = {
     steps: [
       { says: 'You want a second pair of eyes.' },
       { says: 'Claude drafts comments on their lines.', press: 'draft' },
-      { says: 'Keep one.', press: 'keep' },
-      { says: 'Drop the other.', press: 'drop' },
-      { says: 'Only what you kept is posted.', press: 'confirm' },
+      { says: 'Tell the author one.', press: 'keep' },
+      { says: 'Let the other go.', press: 'drop' },
+      { says: 'Only what you chose is posted.', press: 'confirm' },
     ],
   },
   questions: {
     things: [
       ...CODE,
       { in: 'code', text: 'Is it fine to try five times?', as: 'claude', from: 1, at: [1, 2] },
-      { in: 'code', text: 'It is fine', as: 'button', from: 1, to: 1 },
+      { in: 'code', text: 'Let it go', as: 'button', from: 1, to: 1 },
       { in: 'foot', text: 'Every question is answered', from: 2 },
     ],
     steps: [
       { says: 'Some changes need a person to decide.' },
       { says: 'Claude puts a question on its line.', press: 'questions' },
-      { says: 'You answer. This approves nothing.', press: 'keep' },
+      { says: 'You answer. This approves nothing.', press: 'drop' },
     ],
   },
   'whole-stacks': {

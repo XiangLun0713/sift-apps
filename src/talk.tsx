@@ -25,8 +25,10 @@ export type Note = {
   keep?: boolean;
   was?: string;
   why?: string;
-  /** The question it answers. Asking was the choice, so there is nothing left to keep or drop. */
+  /** The question it answers, or the drafted comment that your own words here take the place of. */
   asks?: string;
+  /** The wording of the question that was answered together with this one of Claude. */
+  about?: string;
 };
 export type Verdict = 'APPROVE' | 'COMMENT' | 'REQUEST_CHANGES';
 /** `commit` is the code the notes were written on. */
@@ -53,7 +55,11 @@ export const posted = (n: Note, style: TagStyle) => {
 /** A comment as Claude knows it, whatever style you post in. */
 export const marked = (n: Note) => posted(n, 'letters');
 export const written = (d: Draft | undefined) => d?.notes.filter((n) => n.text.trim() && (!n.by || n.keep)) ?? [];
-export const undecided = (d: Draft | undefined) => d?.notes.filter((n) => n.by && n.keep === undefined) ?? [];
+/** What Claude drafted and you have not answered. Your own words in its place are an answer. */
+export const undecided = (d: Draft | undefined) =>
+  d?.notes.filter(
+    (n) => n.by && n.keep === undefined && !d.notes.some((own) => own.asks === n.id && own.text.trim()),
+  ) ?? [];
 /** What goes to GitHub for a draft. */
 export const toReview = (d: Draft, commit: string, style: TagStyle) => ({
   event: d.verdict,
@@ -169,7 +175,6 @@ export const useTalk = () => useContext(TalkContext);
 export function NoteCard({ id }: { id: string }) {
   const { notes, stop, tags, decide, edit, remove, codeOf } = useTalk();
   const n = notes.find((x) => x.id === id);
-  const choose = !!n?.by && !n.asks;
   const box = useRef<HTMLTextAreaElement>(null);
   const empty = useEffectEvent(() => !n?.text);
   useEffect(() => {
@@ -207,7 +212,7 @@ export function NoteCard({ id }: { id: string }) {
         ))}
         <span className="sp" />
         <span className="dim">
-          {n.asks ? 'To the author · ' : n.by ? 'Drafted · ' : ''}
+          {n.by ? 'Drafted · ' : ''}
           {n.path ? sayLines(n) : 'whole PR'}
         </span>
       </div>
@@ -221,7 +226,7 @@ export function NoteCard({ id }: { id: string }) {
           aria-label="Comment"
           onText={(text) => edit(id, { text, ...(n.by ? { keep: true } : {}) })}
           onBlur={() => {
-            if (!n.text.trim() && !choose) remove(id);
+            if (!n.text.trim() && (!n.by || n.asks)) remove(id);
           }}
         />
       </div>
@@ -231,19 +236,18 @@ export function NoteCard({ id }: { id: string }) {
         </p>
       )}
       <div className="bot">
-        {choose ? (
+        {n.by ? (
           <>
-            <button
-              type="button"
-              className={`btn sm${n.keep ? ' main' : ''}`}
-              aria-pressed={n.keep === true}
-              onClick={() => decide(true, id)}
-            >
-              Keep <Key id="keep" />
-            </button>
-            <button type="button" className="btn sm" aria-pressed={n.keep === false} onClick={() => decide(false, id)}>
-              Drop <Key id="drop" />
-            </button>
+            {!n.keep && (
+              <button type="button" className="btn sm" onClick={() => decide(true, id)}>
+                Tell the author <Key id="keep" />
+              </button>
+            )}
+            {n.keep !== false && (
+              <button type="button" className="btn sm" onClick={() => decide(false, id)}>
+                Let it go <Key id="drop" />
+              </button>
+            )}
             <button type="button" className="btn sm bare" onClick={() => box.current?.focus()}>
               Edit <Key id="edit" />
             </button>

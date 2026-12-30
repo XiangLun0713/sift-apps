@@ -1,5 +1,6 @@
 import type { Sift } from '../app/useSift';
 import { num } from '../bits';
+import { ComingPlaces } from '../brief/Coming';
 import { Ghosts } from '../Clamp';
 import type { Pr } from '../model';
 import { InTheWay } from './InTheWay';
@@ -7,7 +8,7 @@ import { Missing, NoQuestions, Reads, ReadsMore } from './Reads';
 
 /** The questions first, then the other places to read, and what is still in the way. */
 export function ToRead({ sift, pr }: { sift: Sift; pr: Pr }) {
-  const { claude, questions, reading: go } = sift;
+  const { claude, questions, drafting, reading: go } = sift;
   const { reading } = pr;
   const { all } = questions;
   const open = pr.raw.state === 'OPEN';
@@ -42,7 +43,7 @@ export function ToRead({ sift, pr }: { sift: Sift; pr: Pr }) {
             </>
           )}
           <NoQuestions sift={sift} />
-          <Reads sift={sift} />
+          <Reads sift={sift} coming={sift.review.writes && drafting.now && !drafting.now.again && <ComingPlaces />} />
           <ReadsMore sift={sift} pr={pr} />
         </>
       )}

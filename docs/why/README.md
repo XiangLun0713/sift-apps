@@ -13,3 +13,4 @@ One short page for each choice whose reason does not stand in the code. When you
 - [Words come last](words-come-last.md)
 - [Gaps are shown](gaps-are-shown.md)
 - [Approve shows what you skip](approve-shows-what-you-skip.md)
+- [One doubt, one answer](one-doubt-one-answer.md)

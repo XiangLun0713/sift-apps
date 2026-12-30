@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { Fragment, type ReactNode, useState } from 'react';
 import type { Sift } from '../app/useSift';
 import { num, Words } from '../bits';
 import { Key } from '../Key';
@@ -68,43 +68,54 @@ export const NoQuestions = ({ sift: { claude, questions } }: { sift: Sift }) =>
     </div>
   );
 
-/** The questions, then the other places to read, each with its line. */
-export function Reads({ sift, onGo }: { sift: Sift; onGo?(): void }) {
+type ReadsProps = {
+  sift: Sift;
+  /** Where Claude's comments will be while it drafts them. */ coming?: ReactNode;
+  onGo?(): void;
+};
+/** The doubts, then the other places to read, each with its line. */
+export function Reads({ sift, coming, onGo }: ReadsProps) {
   const { questions, answers, reading, pane } = sift;
   const { all, stops } = questions;
   const at = answers.at?.id ?? pane.stop;
+  // A doubt about the whole PR has its card in the review above.
+  const places = stops.filter((p) => p.path);
+  const doubts = places.filter((p) => all.some((d) => d.id === p.id)).length;
   return (
     <div className="reads">
-      {stops.map((p) => {
-        const q = all.find((x) => x.id === p.id);
+      {places.map((p, i) => {
+        const d = all.find((x) => x.id === p.id);
         return (
-          <button
-            type="button"
-            key={p.id}
-            className={at === p.id ? 'at' : ''}
-            onClick={() => {
-              reading.goPlace(p.id);
-              onGo?.();
-            }}
-          >
-            <span className="w">
-              <Words>{p.why}</Words>
-            </span>
-            <span className="dim">
-              {q?.answer === 'fine'
-                ? 'Fine'
-                : q?.answer === 'asked'
-                  ? 'Asked'
-                  : p.lines === 1
-                    ? '1 line'
-                    : `${p.lines} lines`}
-            </span>
-            <span className="p mono">
-              &lrm;{p.path}:{p.line}
-            </span>
-          </button>
+          <Fragment key={p.id}>
+            {i === doubts && coming}
+            <button
+              type="button"
+              className={at === p.id ? 'at' : ''}
+              onClick={() => {
+                reading.goPlace(p.id);
+                onGo?.();
+              }}
+            >
+              <span className="w">
+                <Words>{p.why}</Words>
+              </span>
+              <span className="dim">
+                {d?.answer === 'gone'
+                  ? 'Let go'
+                  : d?.answer === 'told'
+                    ? 'In your review'
+                    : p.lines === 1
+                      ? '1 line'
+                      : `${p.lines} lines`}
+              </span>
+              <span className="p mono">
+                &lrm;{p.path}:{p.line}
+              </span>
+            </button>
+          </Fragment>
         );
       })}
+      {doubts === places.length && coming}
     </div>
   );
 }
@@ -144,5 +155,23 @@ export function ReadsMore({ sift, pr }: { sift: Sift; pr: Pr }) {
         </button>
       )}
     </>
+  );
+}
+
+/** What you let go, once more before you decide. Going there is enough to change your mind. */
+export function LetGo({ sift: { questions, reading } }: { sift: Sift }) {
+  const gone = questions.all.filter((d) => d.answer === 'gone');
+  if (!gone.length) return null;
+  return (
+    <section className="reads letgo" aria-label="You let go">
+      <p className="mid">You let {gone.length === 1 ? 'this' : `these ${gone.length}`} go</p>
+      {gone.map((d) => (
+        <button type="button" key={d.id} onClick={() => reading.goPlace(d.id)}>
+          <span className="w">
+            <Words>{d.question}</Words>
+          </span>
+        </button>
+      ))}
+    </section>
   );
 }

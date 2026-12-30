@@ -88,7 +88,7 @@ export function useDrafting(
         commit,
       );
       return notes.length
-        ? `${notes.length} ${notes.length === 1 ? 'comment' : 'comments'} to check. ${lettersOn() ? `${keyLabel('keep')} or ${keyLabel('drop')} takes you to the first.` : 'They stand in the code.'}`
+        ? `${notes.length} ${notes.length === 1 ? 'comment' : 'comments'} drafted. ${lettersOn() ? `At each place, ${keyLabel('keep')} tells the author and ${keyLabel('drop')} lets it go.` : 'They stand in the code.'}`
         : 'Claude found nothing to raise';
     });
   };

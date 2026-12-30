@@ -66,7 +66,7 @@ test('a comment that stays behind leads to its line', async ({ sift, page }) => 
   await sift.press('Meta+Enter');
   await door(sift).getByRole('button', { name: 'this never expires' }).click();
   await expect(door(sift)).toHaveCount(0);
-  await expect(page.locator('#diff .card.at')).toContainText('Drafted · line 2');
+  await expect(page.locator('#diff .qa.at')).toContainText('this never expires');
 });
 
 test('a verdict you picked stays when a draft arrives', async ({ sift }) => {

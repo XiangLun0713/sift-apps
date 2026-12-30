@@ -1,31 +1,24 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { api } from '../api';
-import type { Question, Questions } from '../api/questions';
+import type { Questions } from '../api/questions';
 import type { Drafts } from '../app/useDrafts';
 import type { QueueState } from '../app/useQueue';
 import type { Rows } from '../app/useRows';
 import type { Scroll } from '../app/useScroll';
-import type { Odd } from '../gaps/odd';
 import { covers, useOdd } from '../gaps/useOdd';
 import { fileKey, type Pr, type RawPr } from '../model';
 import { useSetting } from '../settings';
 import type { Note } from '../talk';
+import { type Raised, toDoubts } from './doubts';
 import { inPlace } from './inPlace';
-import { doubtsOf, finesOf, nameOf, stopsOf } from './stops';
+import { doubtsOf, finesOf, stopsOf } from './stops';
 
 /** Passing a PR on the way to another should not cost a read. */
 const STAY = 1500;
 /** Answers are remembered for this many versions of PRs. */
 const KEPT = 200;
 
-export type Asked = Question & {
-  id: string;
-  name: string;
-  answer: 'fine' | 'asked' | null;
-  note: Note | undefined;
-  /** Asked by a fixed rule and not by Claude. */
-  odd?: Odd;
-};
+const NO_NOTES: Note[] = [];
 /** `since` is there while Claude writes. */
 type Known = { said?: Questions; since?: number; error?: string };
 
@@ -121,7 +114,7 @@ export function useQuestions(
 
   const ruled = useOdd(on, (change) => inPlace(diff.current, change));
   const claudes = said?.questions;
-  const asked = useMemo((): (Question & { id: string; odd?: Odd })[] => {
+  const asked = useMemo((): Raised[] => {
     const said = (claudes ?? []).map((q, i) => ({ ...q, id: `ask${i}` }));
     const mine = ruled
       .filter((r) => !said.some((q) => covers(q, r)))
@@ -129,20 +122,17 @@ export function useQuestions(
     // What is known at once comes first, and nothing comes in before the place where you are.
     return [...mine.filter((r) => !r.late), ...said, ...mine.filter((r) => r.late)];
   }, [claudes, ruled]);
-  const notes = pr && drafts[pr.key]?.notes;
-  const all = useMemo(
-    () =>
-      asked.map((q): Asked => {
-        const name = nameOf(q);
-        const note = notes?.find((n) => n.asks === name);
-        const answer = note ? 'asked' : fine[id]?.includes(name) ? 'fine' : null;
-        return { ...q, name, note, answer };
-      }),
-    [asked, notes, fine, id],
-  );
+  const notes = (pr && drafts[pr.key]?.notes) || NO_NOTES;
+  const commit = pr && drafts[pr.key]?.commit;
+  const stale = !!commit && commit !== pr.raw.headRefOid;
+  /** Everything to answer here, each thing once: what Claude or a rule asked, and what Claude drafted. */
+  const all = useMemo(() => toDoubts(asked, notes, fine[id] ?? [], stale), [asked, notes, fine, id, stale]);
   const places = pr?.reading?.places;
   // Kept while you answer, so that the diff is not drawn again for each answer.
-  const stops = useMemo(() => stopsOf(asked, places ?? []), [asked, places]);
+  const standing = JSON.stringify(
+    all.map(({ id, path, line, lines, question, asked }) => ({ id, path, line, lines, question, asked: !!asked })),
+  );
+  const stops = useMemo(() => stopsOf(JSON.parse(standing), places ?? []), [standing, places]);
   const setFine = (name: string, yes: boolean) =>
     setFines(({ [id]: old = [], ...rest }) => {
       const next = [...old.filter((x) => x !== name), ...(yes ? [name] : [])];
@@ -150,7 +140,7 @@ export function useQuestions(
     });
   const marks = finesOf(
     // What you think of a rule teaches Claude nothing.
-    all.filter((q) => !q.note && !q.odd),
+    all.flatMap((d) => (d.asked && !d.odd && !d.note && !d.draft ? [d.asked] : [])),
     fine[id] ?? [],
   );
   return {

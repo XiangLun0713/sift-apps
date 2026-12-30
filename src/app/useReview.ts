@@ -12,7 +12,7 @@ import { lessons } from '../review';
 import { going, picked } from '../send/words';
 import { codeOn, spanOf } from '../several/span';
 import { reviewSent } from '../start/kept';
-import { type Draft, type More, type Note, type Side, toReview, undecided, type Verdict, written } from '../talk';
+import { type Draft, type More, type Note, type Side, toReview, type Verdict, written } from '../talk';
 import { marksOf } from '../work';
 import type { Drafts } from './useDrafts';
 import type { Moves } from './useMoves';
@@ -33,7 +33,7 @@ export function useReview(
   { pr, setView, setFocus }: Rows,
   { turn }: LayoutState,
   { drafts, change: changeAny, remove: removeDraft, restore }: Drafts,
-  { stop, setStop }: Pane,
+  { setStop }: Pane,
   { marks: answers }: QuestionState,
   { reveal, unfold }: Reading,
   { own }: Own,
@@ -71,7 +71,8 @@ export function useReview(
     if (!path) turn('brief');
     const patch = pr.files?.find((f) => f.path === path)?.patch;
     const on = patch && line ? spanOf(patch, side, from, line) : { line };
-    const mine = draft?.notes.filter((n) => n.path === path && n.side === side) ?? [];
+    // What Claude drafted here is not yours, so your words never go into its comment.
+    const mine = draft?.notes.filter((n) => !n.by && n.path === path && n.side === side) ?? [];
     const here = mine.find((n) => n.line === on.line && n.start === on.start);
     const grows = grow && !here ? mine.find((n) => from >= (n.start ?? n.line) && from <= n.line) : undefined;
     if (grows) edit(grows.id, { start: on.start, line: on.line });
@@ -85,41 +86,25 @@ export function useReview(
     if (whole && id) goNote(id);
   };
   const codeOf = (n: Note) => {
-    const patch = n.side === 'RIGHT' && !!n.line && !n.asks && pr?.files?.find((f) => f.path === n.path)?.patch;
+    const patch =
+      n.side === 'RIGHT' && !!n.line && !(n.asks && n.by) && pr?.files?.find((f) => f.path === n.path)?.patch;
     return patch ? codeOn(patch, n) : null;
   };
   const edit = (id: string, c: Partial<Note>) =>
     change((d) => ({ ...d, notes: d.notes.map((n) => (n.id === id ? { ...n, ...c } : n)) }));
   const remove = (id: string) => change((d) => ({ ...d, notes: d.notes.filter((n) => n.id !== id) }));
   const setVerdict = (verdict: Verdict) => change((d) => ({ ...d, verdict, chosen: true }));
-  const goNote = (id: string) => {
+  /** `at` is the doubt that the comment answers, which stays the place you are at. */
+  const goNote = (id: string, at = id) => {
     unfold(draft?.notes.find((x) => x.id === id)?.path);
-    setStop(id);
+    setStop(at);
     reveal(id);
   };
-  /** Keeps or drops a comment Claude drafted, and goes on to the next one. */
-  const decide = (keep: boolean, id = stop) => {
-    if (!pr || !draft || !writes) return;
-    const at = draft.notes.findIndex((n) => n.by && n.id === id);
-    const open = undecided(draft).filter((n) => n.id !== id);
-    if (at >= 0) edit(id, { keep });
-    const next = open.find((n) => draft.notes.indexOf(n) > at) ?? open[0];
-    if (next) return goNote(next.id);
-    if (at < 0) return say('No drafted comments left to check');
-    const kept = written({ ...draft, notes: draft.notes.map((n) => (n.id === id ? { ...n, keep } : n)) }).length;
-    say(
-      kept
-        ? `All checked. ${keyLabel('confirm')} shows ${kept === 1 ? 'the comment' : `the ${kept} comments`} before you send.`
-        : 'All checked, nothing kept',
-    );
-  };
-  const editNote = (id = stop) => {
-    const n = draft?.notes.find((x) => x.id === id) ?? undecided(draft)[0];
-    if (!n) return;
-    goNote(n.id);
+  const editNote = (id: string, at = id) => {
+    goNote(id, at);
     onceDrawn(() =>
       requestAnimationFrame(() => {
-        const t = document.querySelector<HTMLTextAreaElement>(`#${n.id} textarea`);
+        const t = document.querySelector<HTMLTextAreaElement>(`#${id} textarea`);
         t?.focus({ preventScroll: true });
         t?.setSelectionRange(t.value.length, t.value.length);
       }),
@@ -181,10 +166,11 @@ export function useReview(
         draft.verdict === 'APPROVE' ? 'Approved' : draft.verdict === 'COMMENT' ? 'Commented' : 'Changes requested',
       );
   };
+  // Only what is in your review has a card in the code. What Claude drafted besides is a doubt, which marks its own line.
   // The same list for the same places, so that typing in a comment does not draw the diff again.
   const spotsKey = JSON.stringify(
     (draft?.notes ?? [])
-      .filter((n) => n.path)
+      .filter((n) => n.path && (!n.by || n.keep))
       .map(({ id, path, start, line, side }) => ({ id, path, start, line, side })),
   );
   const spots = useMemo<Spot[]>(() => JSON.parse(spotsKey), [spotsKey]);
@@ -196,13 +182,16 @@ export function useReview(
     canSend,
     spots,
     put,
+    /** In the place of what answered the same since. */
+    putBack: (note: Note) =>
+      change((d) => ({ ...d, notes: [...d.notes.filter((n) => !note.asks || n.asks !== note.asks), note] })),
+    oldCode,
     add,
     codeOf,
     edit,
     remove,
     setVerdict,
     goNote,
-    decide,
     editNote,
     discard,
     approve,
