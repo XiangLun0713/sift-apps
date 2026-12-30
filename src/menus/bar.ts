@@ -1,19 +1,24 @@
 import type { Sift } from '../app/useSift';
+import type { KeyId } from '../keys';
 import type { Command } from '../Palette';
 import { copy } from './copy';
 import type { Entries, Entry } from './model';
 
 export type Menu = { name: string; lines: Entries };
+type More = { as?: string; key?: KeyId; inside?: boolean; instead?(): void };
 /** The menus of Sift in the bar at the top of the screen. The same lines are always there, and grey when they can't do anything. */
 export function barOf(sift: Sift, all: Command[], undo: () => void): Menu[] {
-  const { rows, look, sheet, moves, calm } = sift;
-  /** An action of ⌘K, by the names it can have. The first one shows while there is none, and names it for Rust. */
-  const cmd = (names: string[], as?: string): Entry => {
+  const { rows, look, sheet, moves, calm, hold } = sift;
+  /**
+   * An action of ⌘K, by the names it can have. The first one shows while there is none, and names it for Rust. What can
+   * have a key or a menu inside always has it, because a line that changes its kind closes the menu you have open.
+   */
+  const cmd = (names: string[], { as, key, inside, instead }: More = {}): Entry => {
     const c = all.find((x) => names.includes(x.name));
-    const { key, menu, run } = c ?? {};
+    const run = c && !inside ? (instead ?? c.run) : undefined;
     return {
       ...{ id: names[0], name: as ?? c?.name ?? names[0]!, key },
-      menu: menu?.map((m) => ({ name: m.name, on: !!m.on, run: m.run })),
+      menu: inside ? (c?.menu ?? []).map((m) => ({ name: m.name, on: !!m.on, run: m.run })) : undefined,
       // As ⌘K does: a sheet that is open makes room first.
       run:
         run &&
@@ -39,7 +44,7 @@ export function barOf(sift: Sift, all: Command[], undo: () => void): Menu[] {
         '-',
         cmd(['Open on GitHub']),
         { name: 'Copy link', chord: '⇧⌘c', run: rows.pr && (() => copy(sift, rows.pr!.raw.url, 'The link')) },
-        cmd(['Sync with GitHub']),
+        cmd(['Sync with GitHub'], { key: 'sync' }),
         '-',
         { own: 'close' },
       ],
@@ -56,7 +61,7 @@ export function barOf(sift: Sift, all: Command[], undo: () => void): Menu[] {
         { own: 'paste' },
         { own: 'all' },
         '-',
-        cmd(['Find in the diff']),
+        cmd(['Find in the diff'], { key: 'find' }),
       ],
     },
     {
@@ -65,13 +70,13 @@ export function barOf(sift: Sift, all: Command[], undo: () => void): Menu[] {
         { name: 'PRs to review', key: 'queue', on: !mine, run: show('queue') },
         { name: 'Your PRs', key: 'mine', on: mine, run: show('mine') },
         '-',
-        cmd(['Show everything', 'Show only what you need now']),
+        cmd(['Show everything', 'Show only what you need now'], { key: 'everything' }),
         cmd(['Show the whole diff', 'Show less of the diff']),
-        cmd(['Sort the list'], 'Sort'),
-        cmd(['Layout']),
+        cmd(['Sort the list'], { as: 'Sort', inside: true }),
+        cmd(['Layout'], { inside: true }),
         '-',
-        cmd(['Fold the left side', 'Unfold the left side']),
-        cmd(['Fold the right side', 'Unfold the right side']),
+        cmd(['Fold the left side', 'Unfold the left side'], { key: 'foldLeft' }),
+        cmd(['Fold the right side', 'Unfold the right side'], { key: 'foldRight' }),
         '-',
         { name: 'Larger text', key: 'larger', run: () => look.resize(0.5) },
         { name: 'Smaller text', key: 'smaller', run: () => look.resize(-0.5) },
@@ -83,7 +88,7 @@ export function barOf(sift: Sift, all: Command[], undo: () => void): Menu[] {
     {
       name: 'Go',
       lines: [
-        cmd(['Go to Home'], 'Home'),
+        cmd(['Go to Home'], { as: 'Home' }),
         '-',
         cmd(['Next PR']),
         cmd(['Previous PR']),
@@ -93,23 +98,23 @@ export function barOf(sift: Sift, all: Command[], undo: () => void): Menu[] {
         cmd(['Back to the line you left']),
         '-',
         cmd(["Claude's take"]),
-        cmd(['Show the commits'], 'Commits'),
+        cmd(['Show the commits'], { as: 'Commits' }),
         cmd(['Log of the first failed check', 'Close the log']),
       ],
     },
     {
       name: 'Review',
       lines: [
-        cmd(['Approve'], 'Approve…'),
-        cmd(['Finish the review'], 'Finish the review…'),
+        cmd(['Approve'], { as: 'Approve…', instead: hold.onlyAsk }),
+        cmd(['Finish the review'], { as: 'Finish the review…', instead: hold.onlyAsk }),
         '-',
         cmd(['Comment on the whole PR']),
         cmd(['Draft a review with Claude', 'Check the draft against the new code']),
         cmd(['Mark the file viewed']),
-        cmd(['Snooze, or wake'], 'Snooze…'),
+        cmd(['Snooze, or wake'], { as: 'Snooze…' }),
         '-',
-        cmd(['Merge', 'Mark ready for review', 'Stop merging'], mine ? undefined : 'Merge…'),
-        cmd(['Update the branch from main'], 'Update the branch'),
+        cmd(['Merge', 'Mark ready for review', 'Stop merging'], { as: mine ? undefined : 'Merge…' }),
+        cmd(['Update the branch from main'], { as: 'Update the branch' }),
         cmd(['Fix in Claude Code']),
         '-',
         cmd(['Start focus mode', 'Leave focus mode']),

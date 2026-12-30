@@ -1,8 +1,8 @@
 import { api } from '../api';
 import type { Sift } from '../app/useSift';
 import type { Seen } from '../feature';
-import { ACTIVE, type Item } from '../groups';
-import { isOpen, isStack } from '../List';
+import type { Item } from '../groups';
+import { isOpen, isStack, needsYou, sections } from '../List';
 import type { Pr } from '../model';
 import { CORE } from '../panels/layouts';
 import { choicesOf } from '../panels/PanelMenu';
@@ -89,7 +89,8 @@ function ofLine(sift: Sift, row: HTMLElement, target: Element): Entries {
   const n = Number(cell?.dataset.line);
   const side = cell?.dataset.side as Side;
   const name = target.closest('.nm')?.textContent ?? '';
-  const several = marked && marked.to > marked.from;
+  // Lines marked in another file, or further down, are not the ones you point at.
+  const several = marked && marked.to > marked.from && marked.file.contains(row) && n >= marked.from && n <= marked.to;
   return [
     review.writes &&
       (several
@@ -198,19 +199,19 @@ export function rightOf(sift: Sift, seen: Seen, target: Element): Entries | null
 /** Sift's own menus need no wider line than this. */
 const WIDE = 60;
 /** The first few that need you, for the icon at the top of the screen and for the Dock. */
-export const waitingOf = ({ queue, moves, sheet }: Sift, most = 3): Entries =>
-  queue.items
-    .filter((i) => (ACTIVE as string[]).includes(i.group) && !i.prs.every((p) => queue.doneNow[p.key]))
+export function waitingOf({ queue, rows, moves, sheet }: Sift, most = 3): Entries {
+  const list = sections('queue', queue.items, rows.sorts.queue, rows.flats.queue, rows.known).filter(needsYou);
+  return list
+    .flatMap((s) => s.items)
+    .flatMap((i) => i.prs.find((p) => !queue.doneNow[p.key]) ?? [])
     .slice(0, most)
-    .map((i) => {
-      const { key, title } = i.prs[0]!;
-      return {
-        id: key,
-        name: title.length > WIDE ? `${title.slice(0, WIDE).trimEnd()}…` : title,
-        run: () => {
-          sheet.setPanel(null);
-          moves.show('queue');
-          moves.select(key);
-        },
-      };
-    });
+    .map(({ key, title }) => ({
+      id: key,
+      name: title.length > WIDE ? `${title.slice(0, WIDE).trimEnd()}…` : title,
+      run: () => {
+        sheet.setPanel(null);
+        moves.show('queue');
+        moves.select(key);
+      },
+    }));
+}

@@ -130,11 +130,44 @@ test('Approve in the menu only asks, and Undo there takes back what waits', asyn
   await sift.press('Escape');
   await sift.pick('Tidy the docs');
   await sift.allSeen();
+  // A press of A would send this one at once.
+  await choose(sift, 'Review', 'Approve…');
+  await expect(sift.dialog('Approve')).toBeVisible();
+  await sift.press('Escape');
   await sift.press('a');
   await expect(sift.toast).toContainText('Undo');
   await choose(sift, 'Edit', 'Undo');
   await sift.wait();
   expect(await sift.calls('review')).toEqual([]);
+});
+
+test('Finish the review only opens its sheet, also when that is open, and chosen with ⏎ it is no ⌘⏎', async ({
+  sift,
+}) => {
+  await sift.open();
+  await sift.pick('Change sign-in');
+  await sift.press('c');
+  await sift.type('Why this?');
+  for (const key of [false, false, true]) {
+    await choose(sift, 'Review', 'Finish the review…', key);
+    await expect(sift.dialog('Send your review')).toBeVisible();
+  }
+  await sift.wait();
+  expect(await sift.calls('review')).toEqual([]);
+});
+
+test('a line keeps its kind wherever you are, so an open menu can stay open', async ({ sift }) => {
+  await sift.open();
+  const kinds = async () =>
+    (await drawn(sift)).bar.map((m) =>
+      m.lines.map((l) => (l === '-' ? l : `${l.id} ${l.key} ${l.on !== undefined} ${!!l.menu}`)),
+    );
+  await sift.pick('Change sign-in');
+  const onPr = await kinds();
+  await sift.press('Escape');
+  expect(await kinds()).toEqual(onPr);
+  await sift.yours();
+  expect(await kinds()).toEqual(onPr);
 });
 
 test('lines turn grey and get other words, but are always there', async ({ sift }) => {
@@ -182,6 +215,8 @@ test('the icon and the Dock hold the first three that wait, and open them', asyn
   await sift.open();
   const { waiting } = await drawn(sift);
   expect(waiting).toHaveLength(3);
+  const listed = await sift.page.locator('#rows .row').allTextContents();
+  for (const [n, w] of waiting.entries()) expect(listed[n]).toContain(w.name);
   await sift.yours();
   await send(sift, waiting[2]!.id);
   await expect(sift.brief.locator('h1')).toHaveText(waiting[2]!.name);

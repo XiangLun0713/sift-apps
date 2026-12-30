@@ -4,9 +4,9 @@ import { api } from '../api';
 import { commandsOf } from '../app/actions';
 import type { Sift } from '../app/useSift';
 import type { Seen } from '../feature';
-import { type KeyId, pressed } from '../keys';
+import { pressed } from '../keys';
 import { barOf, helpOf, type Menu } from './bar';
-import { asKey, type Entries, found, linesOf } from './model';
+import { asKey, chordOf, type Entries, found, linesOf } from './model';
 import { rightOf, waitingOf } from './right';
 
 /** A line that was picked. With `key` its key was pressed, and with `again` that key is held. */
@@ -28,12 +28,10 @@ export function Menus({ sift, seen }: { sift: Sift; seen: Seen }) {
   const heard = useRef({ key: '', at: -RETURNS });
 
   /** Presses the key in the page, where its own rules decide. */
-  const press = (key: KeyId, held = false) => {
-    const e = asKey(key, held);
-    if (e) (document.activeElement ?? document.body).dispatchEvent(e);
-  };
+  const press = (chord: string, held = false) =>
+    void (document.activeElement ?? document.body).dispatchEvent(asKey(chord, held));
   // Only the browser knows what was typed, and this is its one way to take it back.
-  const undo = () => (inText() ? document.execCommand('undo') : press('undo'));
+  const undo = () => (inText() ? document.execCommand('undo') : press('⌘z'));
   const bar = (): Menu[] => {
     const all = sift.calm.focused ? commandsOf(sift) : [...commandsOf(sift), ...seen.actions()];
     return [...barOf(sift, all, undo), { name: 'Help', lines: helpOf(sift, all) }];
@@ -72,13 +70,15 @@ export function Menus({ sift, seen }: { sift: Sift; seen: Seen }) {
           : (bar().find((m) => m.name === under)?.lines ?? []);
     const line = found(lines, under, id);
     if (!line) return;
-    if (!line.key) return void (again || line.run?.());
+    const chord = chordOf(line);
+    // Also a line that was chosen with ⏎, which is a key, but not its own.
+    if (!line.key || !chord) return void (again || line.run?.());
     const back = heard.current.key === line.key && performance.now() - heard.current.at < RETURNS;
     if (!key && !back) return line.run?.();
     // The undo of a text box is the one key that the page leaves to macOS.
     if (line.key === 'undo' && inText()) return void undo();
     // What the page heard before the menu did, it has decided about already.
-    if (!back) press(line.key, again);
+    if (!back) press(chord, again);
   });
   useEffect(() => {
     const menu = (e: MouseEvent) => open(e);

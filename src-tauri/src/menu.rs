@@ -93,7 +93,9 @@ fn build(app: &AppHandle, line: &Line) -> tauri::Result<MenuItemKind<Wry>> {
     };
     let name = written(&i.name);
     if let Some(lines) = &i.menu {
-        let sub = SubmenuBuilder::with_id(app, &i.id, name).build()?;
+        let sub = SubmenuBuilder::with_id(app, &i.id, name)
+            .enabled(!i.off)
+            .build()?;
         fill(app, &sub, lines)?;
         return Ok(MenuItemKind::Submenu(sub));
     }
@@ -165,6 +167,7 @@ fn redraw(app: &AppHandle, menu: &Submenu<Wry>, was: &[Line], is: &[Line]) -> ta
             }
             MenuItemKind::Submenu(m) => {
                 m.set_text(name)?;
+                m.set_enabled(!b.off)?;
                 let lines = |i: &Item| i.menu.clone().unwrap_or_default();
                 redraw(app, &m, &lines(a), &lines(b))?;
             }
@@ -246,18 +249,30 @@ fn draw_menus(app: AppHandle, bar: Vec<Named>, waiting: Vec<Line>) -> Result<(),
     .map_err(|e| format!("The menus could not be drawn: {e}"))
 }
 
-/// Opens where the pointer is, also on another screen or beyond the edge of the window. Answers once it is closed.
+/// Opens where the pointer is, also on another screen or beyond the edge of the window.
 #[tauri::command(async)]
 fn pop_menu(window: WebviewWindow, lines: Vec<Line>) -> Result<(), String> {
+    let app = window.app_handle().clone();
+    app.run_on_main_thread(move || {
+        mac::alone(move || {
+            if let Err(e) = pop(&window, &lines) {
+                log(
+                    window.app_handle(),
+                    &format!("a menu could not be opened: {e}"),
+                );
+            }
+        });
+    })
+    .map_err(|e| format!("The menu could not be opened: {e}"))
+}
+
+fn pop(window: &WebviewWindow, lines: &[Line]) -> tauri::Result<()> {
     let app = window.app_handle();
-    let show = || {
-        let menu = Menu::new(app)?;
-        for line in &lines {
-            menu.append(&build(app, line)?)?;
-        }
-        window.popup_menu(&menu)
-    };
-    show().map_err(|e| format!("The menu could not be opened: {e}"))
+    let menu = Menu::new(app)?;
+    for line in lines {
+        menu.append(&build(app, line)?)?;
+    }
+    window.popup_menu(&menu)
 }
 
 /// Says what was picked. The page knows what it does, and whether it still can.
@@ -267,7 +282,7 @@ fn pick(app: &AppHandle, id: &str) {
         .get_webview_window("main")
         .is_some_and(|w| w.is_focused().unwrap_or(false));
     // In the terminal and in other windows a key is not about the PR.
-    if held.is_some() && !front {
+    if held.is_some() && !front && !id.starts_with(WAITING) {
         return;
     }
     if held.is_none() || id.starts_with(WAITING) {

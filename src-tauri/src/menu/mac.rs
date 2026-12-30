@@ -1,23 +1,41 @@
 //! What Tauri leaves out: the menu of the icon in the Dock, and whether a line was picked with its key.
 
+use block2::RcBlock;
 use muda::{ContextMenu, Menu, MenuItem, PredefinedMenuItem};
 use objc2::{
     MainThreadMarker, ffi,
     runtime::{AnyObject, Imp, Sel},
     sel,
 };
-use objc2_app_kit::{NSApplication, NSEventType};
-use std::{cell::RefCell, ptr::null_mut, sync::Once};
+use objc2_app_kit::{NSApplication, NSEventModifierFlags, NSEventType};
+use objc2_foundation::NSTimer;
+use std::{
+    cell::RefCell,
+    ptr::{NonNull, null_mut},
+    sync::Once,
+};
 
 thread_local! {
     /// Kept for as long as the Dock may ask for it. Only the main thread has one.
     static DOCK: RefCell<Option<Menu>> = const { RefCell::new(None) };
 }
 
-/// Whether the key of a line was held, or none when it was picked with the pointer.
+/// Whether the key of a line was held, or none when it was picked in the menu. There ⏎ picks too, which has no ⌘.
 pub fn key_held() -> Option<bool> {
     let event = NSApplication::sharedApplication(MainThreadMarker::new()?).currentEvent()?;
-    (event.r#type() == NSEventType::KeyDown).then(|| event.isARepeat())
+    let own = event.r#type() == NSEventType::KeyDown
+        && event
+            .modifierFlags()
+            .contains(NSEventModifierFlags::Command);
+    own.then(|| event.isARepeat())
+}
+
+/// Runs this on the main thread, once the loop of Tauri has let go. It holds a lock for as long as it runs something, and
+/// a menu stays open for as long as you look at it. A link or another window would then wait for that lock for ever.
+pub fn alone(f: impl Fn() + 'static) {
+    let block = RcBlock::new(move |_: NonNull<NSTimer>| f());
+    // SAFETY: The timer is made on the main thread, and so the block stays there.
+    unsafe { NSTimer::scheduledTimerWithTimeInterval_repeats_block(0.0, false, &block) };
 }
 
 /// The PRs that wait, by what a pick is called and by their title. macOS adds its own lines below.

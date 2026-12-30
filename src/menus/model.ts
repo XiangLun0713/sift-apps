@@ -27,7 +27,7 @@ type Item = Extract<Entry, { name: string }>;
  * The key a line shows. Only one with ⌘: a letter by itself would count twice, once in the page and once in the menu.
  * ⌘⏎ sends what you wrote, and a menu never does.
  */
-const chordOf = ({ key, chord }: Item) =>
+export const chordOf = ({ key, chord }: Item) =>
   chord ?? (key && key !== 'confirm' ? KEYS[key].press.find((p) => p.includes('⌘')) : undefined);
 
 /** `+` stands on the key of `=`, and only that one has a name there. */
@@ -47,7 +47,7 @@ export function linesOf(all: Entries, under: string, grey: boolean): Line[] {
     } else if ('own' in e) out.push(e);
     else {
       const id = idOf(e, under);
-      const off = !e.run && !e.menu;
+      const off = !e.run && !e.menu?.length;
       if (off && !grey) continue;
       const chord = grey ? chordOf(e) : undefined;
       out.push({
@@ -73,9 +73,7 @@ export function found(all: Entries, under: string, id: string): Item | undefined
 }
 
 /** The key as if you had pressed it in the page, so that the same rules decide what it does there. */
-export function asKey(id: KeyId, repeat: boolean): KeyboardEvent | undefined {
-  const press = KEYS[id].press.find((p) => p.includes('⌘'));
-  if (!press) return undefined;
+export function asKey(press: string, repeat: boolean): KeyboardEvent {
   const key = press.replace(/[⌃⌥⇧⌘]/g, '');
   return new KeyboardEvent('keydown', {
     ...{ key, repeat, bubbles: true, cancelable: true, metaKey: true },
