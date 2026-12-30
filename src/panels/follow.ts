@@ -7,7 +7,11 @@ export const panelId = (id: string) => `panel ${id}`;
 export const sectionId = (id: string) => `section ${id}`;
 /** What was pressed can go away with a move, so the cursor follows the panel to its name. */
 export const follow = (id: string) =>
-  onceDrawn(() => (document.getElementById(panelId(id)) ?? document.getElementById(sectionId(id)))?.focus());
+  onceDrawn(() => {
+    // You can be in ⌘K again by now, and the cursor stays where you are.
+    if (document.activeElement?.closest('.sheet')) return;
+    (document.getElementById(panelId(id)) ?? document.getElementById(sectionId(id)))?.focus();
+  });
 
 /** On one page the brief is no panel but the top of the code. */
 export const panelOf = (id: string) =>
