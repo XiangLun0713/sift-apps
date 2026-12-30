@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import type { Sift } from '../app/useSift';
 import { Chevron, num } from '../bits';
 import { FileList } from '../Contents';
+import { AndTheRest, UnaskedList } from '../gaps/UnaskedList';
 import { Key } from '../Key';
 import type { Pr } from '../model';
 import { InTheWay } from '../questions/InTheWay';
@@ -60,6 +61,7 @@ export function Now({
           <Chevron />
         </button>
       )}
+      {!bare && step && <AndTheRest sift={sift} pr={pr} />}
       {open && <Places sift={sift} pr={pr} onGo={() => setOpen(false)} />}
       {step ? <Asking key={step.id} sift={sift} pr={pr} step={step} there={at >= 0} /> : <Decide sift={sift} pr={pr} />}
       {questions.writing && pr.reading && (
@@ -112,6 +114,7 @@ function Decide({ sift, pr }: { sift: Sift; pr: Pr }) {
             : `${num(on)} of ${num(total)} changed ${total === 1 ? 'line' : 'lines'} seen`}
       </h2>
       <InTheWay sift={sift} pr={pr} bare />
+      <UnaskedList sift={sift} pr={pr} />
       {generated > 0 && (
         <p className="mid">
           {generated === 1 ? '1 generated file is' : `${generated} generated files are`} not counted.

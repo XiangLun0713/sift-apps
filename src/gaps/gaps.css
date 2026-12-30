@@ -1,0 +1,68 @@
+.oddpair {
+  margin: var(--space-2) 0;
+  font-size: var(--type-note-size);
+}
+.oddpair p {
+  display: flex;
+  gap: var(--space-3);
+}
+.oddpair i {
+  flex: none;
+  min-width: 3ch;
+  color: var(--mid);
+  font-style: normal;
+  text-align: right;
+}
+.oddpair span {
+  overflow-wrap: anywhere;
+}
+.oddpair mark {
+  background: var(--med-bg);
+  color: inherit;
+  font-weight: 600;
+}
+.unasked {
+  margin: var(--space-4) 0;
+}
+.unasked > button {
+  display: block;
+  width: 100%;
+  padding: var(--space-1) 0;
+  text-align: start;
+}
+.unasked > button:hover code {
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+.unasked code {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.unasked .more {
+  color: var(--mid);
+}
+.unasked .look {
+  margin-top: var(--space-3);
+}
+.unasked .look .btn {
+  margin-top: var(--space-2);
+}
+.andrest {
+  margin-left: var(--space-2);
+  color: var(--mid);
+  font-size: var(--type-note-size);
+}
+.focusing .bars i.rest {
+  background: repeating-linear-gradient(90deg, var(--dim) 0 2px, transparent 2px 5px);
+}
+.focusing .andrest {
+  margin-left: 0;
+}
+/* The bar itself says it too, and in a narrow window there is only room for one. */
+@media (max-width: 700px) {
+  .focusing .andrest {
+    display: none;
+  }
+}

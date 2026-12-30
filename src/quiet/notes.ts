@@ -1,15 +1,10 @@
 import type { ChangedFile } from '../model';
-import type { Row, RowNote } from '../patch';
+import type { Row } from '../patch';
 import { madeIn } from '../reading-aids/names';
 import { kindOf } from '../risk';
-import { content, freeIndent, hasNames, isName, parts } from './words';
+import { type Full, full, put, sayLoops, span } from './loops';
+import { freeIndent, hasNames, isName, parts } from './words';
 
-type Full = Exclude<Row, { gap: string }>;
-const full = (r: Row | undefined): r is Full => !!r && !('gap' in r);
-const put = (r: Full, note: RowNote) => {
-  (r.notes ??= []).push(note);
-};
-const span = (a: number, b: number) => (a === b ? `line ${a}` : `lines ${a} to ${b}`);
 /** Rows this close belong to one piece. */
 const CLOSE = 4;
 
@@ -32,28 +27,6 @@ function sayMoved(path: string, rows: Row[]) {
     const where = `${span(Math.min(...mates), Math.max(...mates))} of ${from === path ? 'this file' : from}`;
     put(first, { text: `Moved ${way} ${where}`, to: { path: from, at: first.mate!.line.at } });
   }
-}
-
-const LOOP = /^\s*(?:for|while|loop)\b/;
-const deep = (text: string) => /^\s*/.exec(text)![0].length;
-/** Code that was here before, and that a new loop now goes round. What it does may happen more than once. */
-function sayLoops(rows: Row[]) {
-  rows.forEach((r, i) => {
-    if (!full(r) || r.quiet || r.right?.type !== '+' || !LOOP.test(r.right.text)) return;
-    if (r.left && LOOP.test(r.left.text)) return;
-    const at = deep(r.right.text);
-    const inner: number[] = [];
-    for (const x of rows.slice(i + 1)) {
-      if (!full(x)) break;
-      if (!x.right?.text.trim()) continue;
-      if (deep(x.right.text) <= at) break;
-      if (x.quiet === 'indent' && deep(x.right.text) > deep(x.left!.text) && content(x.right.text))
-        inner.push(x.right.new);
-    }
-    if (!inner.length) return;
-    const lines = inner.length === 1 ? '1 older line is' : `${inner.length} older lines are`;
-    put(r, { text: `${lines} now inside this loop: ${span(inner[0]!, inner.at(-1)!)}` });
-  });
 }
 
 /** An unchanged line that uses a name whose code this PR changes. */
@@ -103,7 +76,7 @@ function findCallers(files: ChangedFile[], rows: Row[][]): Caller[] {
 export function addNotes(files: ChangedFile[], rows: Row[][]): Caller[] {
   files.forEach((f, i) => {
     sayMoved(f.path, rows[i]!);
-    if (freeIndent(f.path)) sayLoops(rows[i]!);
+    if (freeIndent(f.path)) sayLoops(f.path, rows[i]!);
   });
   return findCallers(files, rows);
 }

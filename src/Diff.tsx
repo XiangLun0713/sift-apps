@@ -171,7 +171,7 @@ export function Diff({
         </span>
         {note && <span>{note}</span>}
         {seen > 0 && <span>{seen} viewed</span>}
-        {!since && <Louder files={pr.files} />}
+        {!since && <Louder files={pr.files} stops={stops} />}
         <span className="sp" />
         <FoldAll files={shown.map(([f]) => f)} isShut={folded} onAll={onFoldAll} scroll={scroll} />
         {flip}

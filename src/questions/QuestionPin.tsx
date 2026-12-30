@@ -1,5 +1,6 @@
 import { createContext, useContext } from 'react';
 import { BY_CLAUDE, Words } from '../bits';
+import { BY_RULE, byRule, OddPair } from '../gaps/OddPair';
 import { Key } from '../Key';
 import type { Stop } from '../reading';
 import type { Asked } from './useQuestions';
@@ -19,15 +20,22 @@ export function QuestionPin({ stop }: { stop: Stop }) {
       </div>
     );
   return (
-    <div {...BY_CLAUDE} className="pin why2 qa" id={q.id} data-stop data-answer={q.answer ?? undefined}>
+    <div
+      {...(q.odd ? BY_RULE : BY_CLAUDE)}
+      className={`pin why2 qa${q.odd ? ' nor' : ''}`}
+      id={q.id}
+      data-stop
+      data-answer={q.answer ?? undefined}
+    >
       <p>
         <b>
           <Words>{q.question}</Words>
         </b>
       </p>
+      {q.odd && <OddPair odd={q.odd} />}
       {q.why && (
         <p>
-          <Words>{q.why}</Words>
+          <Words>{q.odd ? `${q.why} ${byRule}` : q.why}</Words>
         </p>
       )}
       {q.unsure && (
