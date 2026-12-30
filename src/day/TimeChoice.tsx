@@ -39,6 +39,7 @@ export const day = feature({
         name: 'Fit the list into your time',
         tool: 'time',
         group: 'act',
+        again: true,
         also: 'minutes 10 20 day',
         note: rows.fitted ? `${rows.fitted.time} min` : 'all',
         menu: [0, ...TIMES].map((t) => ({

@@ -1,3 +1,4 @@
+import { Code, List, Question, Sketch, Summary } from '../betas/Sketch';
 import { feature } from '../feature';
 import { keyLabel } from '../keys';
 import { Appearance } from './Appearance';
@@ -12,6 +13,26 @@ import { Rated } from './shows/Rated';
 import { SmallSift } from './shows/SmallSift';
 import { Sync } from './Sync';
 
+const THREE = (
+  <Sketch cols="2fr 3fr 4fr">
+    <List />
+    <span>
+      <Summary />
+      <Question />
+    </span>
+    <Code />
+  </Sketch>
+);
+const ONE = (
+  <Sketch cols="7fr 3fr">
+    <span>
+      <Summary />
+      <Code />
+    </span>
+    <Question />
+  </Sketch>
+);
+
 /** The settings that belong to no other feature. A feature with settings of its own brings its own page. */
 export const pages = feature({
   id: 'settings',
@@ -22,6 +43,26 @@ export const pages = feature({
       also: 'one page clean focus mode dark night calm lamp',
       on: calm.beta,
       turn: calm.setBeta,
+      more: {
+        draws: [
+          { name: 'Now', draw: THREE },
+          { name: 'With it', draw: ONE },
+          {
+            name: 'With it, in focus mode',
+            draw: (
+              <Sketch cols="1fr 2fr 1fr" dark>
+                <span />
+                <Question />
+              </Sketch>
+            ),
+          },
+        ],
+        points: [
+          ['The question stays beside the lines it is about.'],
+          ['The list is away until you ask for it.', 'list'],
+          ['In focus mode only this PR can reach you.', 'focus'],
+        ],
+      },
     },
     {
       name: 'Put the code first',
@@ -29,6 +70,28 @@ export const pages = feature({
       also: 'new page one page summary beside wide code width layout',
       on: calm.beside,
       turn: calm.setBeside,
+      more: {
+        draws: [
+          { name: 'The new page', draw: ONE },
+          {
+            name: 'With it',
+            draw: (
+              <Sketch cols="3fr 7fr">
+                <span>
+                  <Summary />
+                  <Question />
+                </span>
+                <Code />
+              </Sketch>
+            ),
+          },
+        ],
+        points: [
+          ['It is a way to lay out the new page, so it turns that on too.'],
+          ['The next PR has its name at the foot.', 'nextPr'],
+          ['In a narrow window all of it is one column.'],
+        ],
+      },
     },
   ],
   pages: (sift) => [

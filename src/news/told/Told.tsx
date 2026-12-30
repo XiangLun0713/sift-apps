@@ -1,4 +1,6 @@
-import { type CSSProperties, useEffect, useRef } from 'react';
+import { type CSSProperties, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { flushSync } from 'react-dom';
+import { isStill } from '../../still';
 import { RELEASES } from '../useNews';
 import { Entries } from './Entries';
 import { Heap } from './Heap';
@@ -97,26 +99,43 @@ function Front({ of }: { of: Note }) {
   );
 }
 
-function Whole({ of }: { of: Note }) {
+/** Older notes come from below, as they stand in the list, and newer ones from above. In pixels. */
+const FAR = 32;
+const [OUT, IN] = [130, 280];
+
+type WholeProps = { of: Note; /** Where it comes from: 1 is below, -1 above, 0 for the first one. */ from: number };
+function Whole({ of, from }: WholeProps) {
   const box = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const top = box.current!;
+    // Another version starts at its top, also when you were far down in the last one. It cannot be seen yet.
+    if (top.getBoundingClientRect().top < 0) top.scrollIntoView();
+    if (!from || isStill()) return;
+    const come = top.animate(
+      [
+        { opacity: 0, transform: `translateY(${from * FAR}px)` },
+        { opacity: 1, transform: 'none' },
+      ],
+      { duration: IN, easing: 'cubic-bezier(0.2, 0, 0, 1)' },
+    );
+    return () => come.cancel();
+  }, [from]);
   useEffect(() => {
     const top = box.current!;
-    // Another version starts at its top, also when you were far down in the last one.
-    if (top.getBoundingClientRect().top < 0) top.scrollIntoView();
     const at = new IntersectionObserver(
       (seen) => {
-        for (const { isIntersecting, target } of seen) if (isIntersecting) reach(target.id.slice(idOf('').length));
+        for (const { isIntersecting, target } of seen) if (isIntersecting) reach(of, target.id.slice(idOf('').length));
       },
       { rootMargin: '-20% 0px -75%' },
     );
     for (const s of top.querySelectorAll('section')) at.observe(s);
     return () => at.disconnect();
-  }, []);
+  }, [of]);
   const at = NOTES.indexOf(of);
   const newer = NOTES[at - 1];
   const older = NOTES[at + 1];
   return (
-    <article className="told" ref={box} aria-label={`Sift ${of.version}`}>
+    <article className="told" ref={box} tabIndex={-1} aria-label={`Sift ${of.version}`}>
       <Front of={of} />
       {of.parts.map((p) => (
         <section key={p.id} id={idOf(p.id)} aria-label={p.title} data-kind={p.kind} style={skinOf(p.skin)}>
@@ -156,8 +175,47 @@ function Whole({ of }: { of: Note }) {
     </article>
   );
 }
-/** The note of the version that is open. */
+/** The note of the version that is open. The last one goes first, so nothing jumps while you look at it. */
 export function Told() {
   const { note } = useOpen();
-  return <Whole key={note.version} of={note} />;
+  const [{ shown, from }, show] = useState({ shown: note, from: 0 });
+  const box = useRef<HTMLDivElement>(null);
+  const newest = useRef(note);
+  newest.current = note;
+  useEffect(() => {
+    if (note === shown) return;
+    const old = box.current!.firstElementChild!;
+    const swap = () => {
+      const next = newest.current;
+      if (next === shown) return;
+      const had = old.contains(document.activeElement);
+      flushSync(() => show({ shown: next, from: NOTES.indexOf(next) > NOTES.indexOf(shown) ? 1 : -1 }));
+      // The button you pressed is gone, and the keyboard goes on from the new note.
+      if (had) box.current?.querySelector('article')?.focus({ preventScroll: true });
+    };
+    // Not while this runs, because React cannot draw in the middle of it.
+    if (isStill()) return queueMicrotask(swap);
+    // Another press while it goes only changes which one comes.
+    if (old.getAnimations().some((a) => a.id === 'go')) return;
+    const way = NOTES.indexOf(note) > NOTES.indexOf(shown) ? -1 : 1;
+    const go = old.animate([{}, { opacity: 0, transform: `translateY(${way * FAR}px)` }], {
+      id: 'go',
+      duration: OUT,
+      easing: 'ease-in',
+      fill: 'forwards',
+    });
+    go.finished.then(
+      () => {
+        swap();
+        // For when you went back to the same one meanwhile.
+        go.cancel();
+      },
+      () => {},
+    );
+  }, [note, shown]);
+  return (
+    <div ref={box}>
+      <Whole key={shown.version} of={shown} from={from} />
+    </div>
+  );
 }

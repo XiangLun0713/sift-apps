@@ -7,6 +7,8 @@ export type Group = keyof typeof TITLES;
 export type Part = { title: string | null; rows: Command[] };
 
 type Found = {
+  /** Only while nothing is typed. */
+  recent: Command[];
   first: Command[];
   prs: Command[];
   commands: Command[];
@@ -15,8 +17,9 @@ type Found = {
   far: Command[];
 };
 /** What was found, under its headings. GitHub answers last, so it stands last and nothing moves. */
-export function inGroups({ first, prs, commands, lines, asks, far }: Found): Part[] {
+export function inGroups({ recent, first, prs, commands, lines, asks, far }: Found): Part[] {
   const parts: Part[] = [
+    { title: 'Recent', rows: recent },
     { title: null, rows: first },
     { title: 'Pull requests', rows: prs },
     ...(Object.keys(TITLES) as Group[]).map((g) => ({

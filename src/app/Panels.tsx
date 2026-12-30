@@ -2,6 +2,7 @@ import { api, refOf } from '../api';
 import { EditPanel } from '../EditPanel';
 import { FocusEnd, FocusStart } from '../FocusBar';
 import { Help } from '../help/Help';
+import { owned } from '../links/owned';
 import { called } from '../model';
 import { OwnPanel } from '../OwnPanel';
 import { Palette } from '../Palette';
@@ -27,6 +28,7 @@ export function Panels({ sift, features }: Props) {
           commands={focused ? commandsOf(sift) : [...commandsOf(sift), ...features.actions()]}
           prs={focused ? [] : everyPr(sift)}
           start={sheet.typed}
+          opens={(p) => !focused && owned(config, p)}
           onPr={(p) => {
             notices.say(`Opening ${p.repo} #${p.number}`);
             moves.openRef(p, p.spot);

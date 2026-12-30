@@ -4,6 +4,9 @@
   container-type: inline-size;
   background: var(--win);
 }
+.told:focus {
+  outline: 0;
+}
 #brief .told {
   margin: var(--space-6) calc(var(--space-5) * -1) 0;
 }

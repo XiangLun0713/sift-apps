@@ -15,6 +15,7 @@ export const market = feature<MarketState & { sending: SendState }>({
     {
       name: 'Browse the marketplace',
       group: 'act',
+      again: true,
       also: 'plugins layouts looks themes pets workspaces others add share',
       run: () => moves.openPage(PAGE),
     },

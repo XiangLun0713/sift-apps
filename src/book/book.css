@@ -1,0 +1,29 @@
+.opensbook {
+  margin-top: var(--space-4);
+}
+.veil:has(> .book) {
+  align-items: center;
+  padding: 0;
+}
+.sheet.book {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  width: 96vw;
+  height: 94vh;
+}
+.book > header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: var(--space-2) var(--space-3) var(--space-2) var(--space-5);
+  border-bottom: 1px solid var(--line);
+}
+.book > header h3 {
+  margin: 0;
+}
+.book > iframe {
+  width: 100%;
+  height: 100%;
+  border: 0;
+  background: var(--win);
+}

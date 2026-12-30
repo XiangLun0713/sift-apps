@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
+import { inSift } from './apart';
 import '../src/tokens/tokens.css';
 import { BUILT, OWN } from '../src/themes/built';
 import './book.css';
@@ -97,6 +98,16 @@ function Book() {
   useLayoutEffect(() => {
     document.documentElement.dataset.theme = at.theme;
   }, [at.theme]);
+  useEffect(() => {
+    if (!inSift) return;
+    // The first esc empties the search.
+    const key = (e: KeyboardEvent) => {
+      const typed = e.target instanceof HTMLInputElement && e.target.type === 'search' && e.target.value;
+      if (e.key === 'Escape' && !typed) parent.postMessage('close', '*');
+    };
+    addEventListener('keydown', key);
+    return () => removeEventListener('keydown', key);
+  }, []);
   /** How it looks belongs to the address, but it is not a step to go back to. */
   const look = (part: Partial<At>) => {
     const next = { ...at, ...part };
@@ -108,7 +119,7 @@ function Book() {
   return (
     <>
       <header>
-        <b>Sift design book</b>
+        {!inSift && <b>Sift design book</b>}
         <label>
           Theme
           <select value={at.theme} onChange={(e) => look({ theme: e.target.value as At['theme'] })}>

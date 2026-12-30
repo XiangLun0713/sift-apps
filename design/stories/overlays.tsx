@@ -47,7 +47,15 @@ const COMMANDS: Command[] = [
   { name: LONG, note: 'web #482', risk: 'high', group: 'go', often: true },
 ];
 const Search = () => (
-  <Palette commands={COMMANDS} prs={[]} onPr={nothing} onAsk={null as never} onClose={nothing} onHelp={nothing} />
+  <Palette
+    commands={COMMANDS}
+    prs={[]}
+    opens={() => true}
+    onPr={nothing}
+    onAsk={null as never}
+    onClose={nothing}
+    onHelp={nothing}
+  />
 );
 const menu = (stage: HTMLElement) =>
   [...stage.querySelectorAll<HTMLElement>('.o')].find((o) => o.textContent.includes('Sort the list'))?.click();

@@ -1,7 +1,9 @@
+import { refFrom } from '../api';
 import { called, type Pr } from '../model';
 import type { Command } from '../Palette';
 import { findCode, type Spot } from './code';
 import { allows, holds, type Query } from './filters';
+import type { Named } from './recent';
 
 /** A PR in your lists, and how to go to it or to a line in it. */
 export type Here = {
@@ -11,6 +13,7 @@ export type Here = {
   go(spot?: Spot): void;
 };
 const MOST = 30;
+const named = ({ key, title, author }: Pr): Named => ({ ...refFrom(key), title, author });
 
 /** The PRs in your lists that fit, and the lines of code in them. `shown` holds the keys of the first. */
 export function look(all: Here[], q: Query): { prs: Command[]; lines: Command[]; shown: Set<string> } {
@@ -33,12 +36,14 @@ export function look(all: Here[], q: Query): { prs: Command[]; lines: Command[];
       name: pr.title,
       note: `${called(pr.key)} · ${pr.author}`,
       risk: pr.risk,
+      pr: named(pr),
       run: () => go(),
     })),
     lines: findCode([...goes.keys()], q).map(({ pr, line, words, text, more }) => ({
       id: `${pr.key}/${line.path}/${line.side}${line.n}`,
       name: text,
       code: true,
+      pr: named(pr),
       note: `${called(pr.key)} · ${line.path.slice(line.path.lastIndexOf('/') + 1)}, ${line.side === 'old' ? 'removed ' : ''}line ${line.n}${more ? `, ${more} more` : ''}`,
       run: () => goes.get(pr)!({ line, words }),
     })),
