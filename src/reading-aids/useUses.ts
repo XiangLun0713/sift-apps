@@ -29,8 +29,8 @@ export function useUses({ parts }: Shell, { pr }: Rows, { show }: LayoutState, {
   const off = parts.isOff(USES);
   const [picked, setPicked] = useState<{ pr: string; name: string } | null>(null);
   const [answers, setAnswers] = useState<Record<string, Answer>>({});
-  /** The versions of PRs whose code is on its way. */
-  const [getting, setGetting] = useState<string[]>([]);
+  /** The versions of PRs whose code is on its way, and since when. */
+  const [getting, setGetting] = useState<Record<string, number>>({});
   const names = useMemo(() => (pr?.files && !off ? namesOf(pr.files) : NONE), [pr?.files, off]);
   const code = pr ? fileKey(pr.raw) : '';
   const name = picked && picked.pr === pr?.key ? picked.name : names[0];
@@ -71,12 +71,12 @@ export function useUses({ parts }: Shell, { pr }: Rows, { show }: LayoutState, {
   };
   const getCode = () => {
     if (!pr) return;
-    setGetting((o) => [...o, code]);
+    setGetting((o) => ({ ...o, [code]: Date.now() }));
     api
       .getCode(pr.raw)
       .then(() => setAnswers((o) => Object.fromEntries(Object.entries(o).filter(([k]) => !k.startsWith(`${code} `)))))
       .catch((e) => say(`The code did not come. ${e}`))
-      .finally(() => setGetting((o) => o.filter((c) => c !== code)));
+      .finally(() => setGetting(({ [code]: _, ...rest }) => rest));
   };
   return {
     names,
@@ -85,8 +85,8 @@ export function useUses({ parts }: Shell, { pr }: Rows, { show }: LayoutState, {
     outside,
     inside,
     count: answer?.found ? `${outside.length}${answer.found.more ? '+' : ''}` : undefined,
-    state: stateOf(answer, getting.includes(code), outside.length + inside.length),
-    getting: getting.includes(code),
+    state: stateOf(answer, !!getting[code], outside.length + inside.length),
+    getting: getting[code],
     ask,
     pick,
     show: open,

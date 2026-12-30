@@ -135,3 +135,51 @@ test('checking a draft against new code says so, and keeps your comments in view
   await expect(places(sift)).toHaveCount(0);
   await expect(rows(sift).filter({ hasText: /this never expires|shorter name/ })).toHaveCount(2);
 });
+
+test('a draft says how long it takes, and Stop ends it and lets nothing of it in', async ({ sift, page }) => {
+  await open(sift);
+  await sift.press('d');
+  await page.clock.runFor(12_000);
+  await expect(review(sift).locator('.coming')).toContainText('12s');
+  await review(sift).getByRole('button', { name: 'Stop' }).click();
+  await expect(review(sift)).toHaveCount(0);
+  await expect(places(sift)).toHaveCount(0);
+  await expect(sift.toast).toContainText('Stopped. No comment was drafted');
+  expect((await sift.calls('stop_draft')).map((a) => (a.pr as { number: number }).number)).toEqual([13]);
+  // One that you start again is not ended by what comes from the first.
+  await sift.press('d');
+  await page.clock.runFor(50_000);
+  await expect(review(sift).locator('.coming')).toBeVisible();
+  await page.clock.runFor(12_000);
+  await expect(review(sift)).toContainText('2 to check');
+  expect(await sift.calls('draft_review')).toHaveLength(2);
+});
+
+test('a stopped draft that ends with an error says nothing more', async ({ sift, page }) => {
+  await open(sift);
+  await page.evaluate(() => {
+    window.__fake.world.fails.draft_review = 'It was stopped';
+  });
+  await sift.press('d');
+  await review(sift).getByRole('button', { name: 'Stop' }).click();
+  await page.clock.runFor(61_000);
+  await expect(page.locator('#problem')).toHaveCount(0);
+  await expect(review(sift)).toHaveCount(0);
+});
+
+test('stopping the second look leaves your draft as it was', async ({ sift, page }) => {
+  await open(sift);
+  await sift.press('d');
+  await page.clock.runFor(61_000);
+  await page.evaluate(() => {
+    window.__fake.world.slow.recheck = 60_000;
+    window.__fake.world.queue.queue.asked.find((p) => p.number === 13)!.headRefOid = 'b'.repeat(40);
+    window.__fake.fire('changed');
+  });
+  await sift.actions.getByRole('button', { name: 'Check it again' }).click();
+  await review(sift).getByRole('button', { name: 'Stop' }).click();
+  await expect(sift.toast).toContainText('Your draft is as it was');
+  await page.clock.runFor(61_000);
+  await expect(rows(sift).filter({ hasText: /this never expires|shorter name/ })).toHaveCount(2);
+  await expect(sift.actions.getByRole('button', { name: 'Check it again' })).toBeEnabled();
+});

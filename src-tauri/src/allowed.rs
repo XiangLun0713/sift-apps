@@ -130,6 +130,7 @@ mod tests {
         "left",
         "draft_review",
         "recheck",
+        "stop_draft",
         "get_code",
         "files",
         "files_at",

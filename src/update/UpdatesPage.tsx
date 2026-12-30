@@ -15,7 +15,7 @@ function placeWords({ place, folder }: Updates): string {
 
 /** What Sift is doing about new versions, in one or two sentences. */
 export function stateWords(u: Updates, now: Date): string {
-  if (u.loading) return `Loading Sift ${u.loading}`;
+  if (u.loading) return `Loading Sift ${u.loading}${u.far === null ? '' : `, ${u.far}%`}`;
   if (u.looking) return 'Looking for a new version';
   const next = u.next ? ` Next: ${nextWords(u.next, now)}.` : '';
   if (u.problem) return `The last look failed.${next} ${u.problem}`;

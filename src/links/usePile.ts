@@ -1,7 +1,7 @@
 import { useEffect, useRef } from 'react';
 import type { Sift } from '../app/useSift';
 import { sheetOf } from '../feature';
-import { called, nameOf } from '../model';
+import { nameOf } from '../model';
 import { useSetting } from '../settings';
 import { type Address, pasted } from './address';
 import { owned } from './owned';
@@ -15,10 +15,7 @@ const same = (a: Address, b: Address) => nameOf(a.owner, a.repo, a.number) === n
  */
 export function usePile({ config, moves, sheet, notices, queue: { status } }: Sift) {
   const [pile, setPile] = useSetting<Address[]>('pile', []);
-  const open = (at: Address) => {
-    notices.say(`Opening ${called(nameOf(at.owner, at.repo, at.number))}`);
-    moves.openRef(at, at.spot);
-  };
+  const open = (at: Address) => moves.openRef(at, at.spot);
   const show = () => sheet.setPanel(sheetOf('links'));
   const add = (all: Address[]) => {
     setPile((old) => [...all, ...old.filter((o) => !all.some((a) => same(a, o)))]);

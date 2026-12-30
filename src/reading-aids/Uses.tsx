@@ -2,6 +2,7 @@ import { type KeyboardEvent, useEffect } from 'react';
 import type { Use } from '../api';
 import type { Sift } from '../app/useSift';
 import { age } from '../bits';
+import { Lasts } from '../Lasts';
 import { Waits } from '../Waits';
 import { goLine } from './goLine';
 
@@ -48,9 +49,12 @@ export function Uses({ sift }: { sift: Sift }) {
   );
   const found = answer?.found;
   const get = (
-    <button type="button" className="btn sm" disabled={getting} onClick={uses.getCode}>
-      {getting ? 'Getting the code' : 'Get the code of this PR'}
-    </button>
+    <>
+      <button type="button" className="btn sm" disabled={!!getting} onClick={uses.getCode}>
+        {getting ? 'Getting the code' : 'Get the code of this PR'}
+      </button>{' '}
+      {getting && <Lasts since={getting} />}
+    </>
   );
   return (
     <div className="uses">

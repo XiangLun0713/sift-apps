@@ -1,0 +1,6 @@
+{
+  "kind": "new",
+  "what": "Stop a draft that takes too long. It says how long it has been going on.",
+  "where": "In the brief, beside the steps",
+  "key": "draft"
+}

@@ -1,8 +1,10 @@
 import { type ReactNode, useState } from 'react';
 import { Still } from '../../src/bits';
+import { Coming } from '../../src/brief/Coming';
 import { Take } from '../../src/brief/Take';
 import { Clamp, Ghosts } from '../../src/Clamp';
 import type { Item } from '../../src/groups';
+import { Lasts } from '../../src/Lasts';
 import { List, sections } from '../../src/List';
 import { BotRemarks } from '../../src/Remarks';
 import { Waits } from '../../src/Waits';
@@ -11,6 +13,7 @@ import type { Part, State, Story } from '../story';
 import { Talking } from '../Talking';
 
 const nothing = () => {};
+const drafts = (step: string) => ({ step, again: false, since: Date.now() - 72_000 });
 const few = () => [
   ...items(
     pr(482, 'Refuse old refunds', 'medium'),
@@ -145,7 +148,47 @@ export const LISTS: Part[] = [
       { id: 'rows', name: 'Rows', show: () => <Waits says="Getting the commits" shape="rows" /> },
       { id: 'code', name: 'Code', show: () => <Waits says="Reading the files" shape="code" rows={8} /> },
       { id: 'brief', name: 'A PR', show: () => <Waits says="Reading your queue" shape="brief" rows={6} /> },
+      {
+        id: 'far',
+        name: 'With how many are here',
+        show: () => <Waits says="Getting the code of 12 PRs" far={[7, 12]} />,
+      },
       { id: 'long', name: 'Very long text', show: () => <Waits says={LONG} /> },
+    ],
+  },
+  {
+    id: 'lasts',
+    name: 'How long it has been',
+    group: 'Lists and sections',
+    use: 'Beside work that takes more than about ten seconds, such as that of an AI.',
+    not: 'For what is mostly there within a few seconds.',
+    stories: [
+      { id: 'secs', name: 'Seconds', show: () => <Lasts since={Date.now() - 12_000} /> },
+      { id: 'mins', name: 'Minutes', show: () => <Lasts since={Date.now() - 125_000} /> },
+    ],
+  },
+  {
+    id: 'coming',
+    name: 'A draft on its way',
+    group: 'Lists and sections',
+    use: 'For work in steps that you asked an AI for. It says the step and the time, and stops it.',
+    not: 'For work without steps.',
+    stories: [
+      {
+        id: 'draft',
+        name: 'A draft',
+        show: () => <Coming work={drafts('Checking each finding')} own={false} onStop={nothing} />,
+      },
+      {
+        id: 'own',
+        name: 'Under your comments',
+        show: () => <Coming work={drafts('Reading the code')} own onStop={nothing} />,
+      },
+      {
+        id: 'again',
+        name: 'Checked again',
+        show: () => <Coming work={{ ...drafts('Checking your draft again'), again: true }} own onStop={nothing} />,
+      },
     ],
   },
 ];

@@ -115,6 +115,10 @@ test('you can look now, and what goes wrong stands on the page only', async ({ s
     w.updates.now.loading = '1.3';
   });
   await expect(row(sift, 'New version')).toContainText('Loading Sift 1.3');
+  await told(sift, (w) => {
+    w.updates.now.far = 40;
+  });
+  await expect(row(sift, 'New version')).toContainText('Loading Sift 1.3, 40%');
 });
 
 test('it is your choice when Sift looks, and betas are off until there are any', async ({ sift }) => {

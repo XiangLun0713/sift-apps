@@ -2,6 +2,7 @@ import { by } from '../ai/services';
 import type { Pushed } from '../api';
 import { ago, num, Words } from '../bits';
 import { Key } from '../Key';
+import { Lasts } from '../Lasts';
 import type { Pr } from '../model';
 import { Waits } from '../Waits';
 import { priceOf } from './branch';
@@ -52,7 +53,13 @@ function Check({ own, branch, onGo }: CheckProps) {
         )}
       </>
     );
-  if ('busy' in check) return <p className="mid">{by('read')} is reading it. This can take a minute.</p>;
+  if ('busy' in check)
+    return (
+      <p className="mid">
+        <output>{by('read')} is reading it. This can take a minute, and you can go on.</output>{' '}
+        <Lasts since={check.since} />
+      </p>
+    );
   const { questions } = check.said;
   if (!questions.length) return <p className="mid">{by('read')} has nothing to ask about it. Only you see this.</p>;
   return (

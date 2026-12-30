@@ -16,7 +16,7 @@ type Words = { title: string; body: string };
 /** What you wrote and chose. What you left alone is missing. */
 type Yours = Partial<Words> & { asked?: Reviewer[]; ready?: boolean; images?: Image[] };
 /** Something Claude was asked for: on its way, there, or refused. */
-export type Said<T> = { busy: true } | { said: T } | { error: string };
+export type Said<T> = { busy: true; since: number } | { said: T } | { error: string };
 type By<T> = Record<string, T>;
 
 export type Open = ReturnType<typeof useOpen>;
@@ -110,7 +110,7 @@ export function useOpen({ config, queue, rows, moves, sheet, notices, pane }: Si
     const id = saidOf(job, b);
     const before = known[id];
     if (!asks(config, job) || !lookOf(b)?.files?.length || (before && !('error' in before))) return;
-    put(id, { busy: true });
+    put(id, { busy: true, since: Date.now() });
     ask().then(
       (said) => put(id, { said }),
       (e) => put(id, { error: String(e) }),
