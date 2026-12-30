@@ -91,3 +91,51 @@ export function scan(path: string, lines: string[]): Read[] | null {
   }
   return out;
 }
+
+/** What stands before a text that opens. */
+const BEGINS = /(?:[=(,[{:]|\b(?:return|yield|in|not|and|or|raise|assert))\s*(?:[rbfut]{1,2})?$/i;
+/** Few words can follow the end of a text, and any word can follow its start. */
+const FOLLOWS_START = /^(?!(?:if|else|in|is|not|and|or|for|as)\b)\w/;
+/**
+ * Which lines of Python are surely only a comment. A long text can open above the diff, and then its end looks like a
+ * start. So each start and each end has to look like one, or the answer is null.
+ */
+export function pythonComments(lines: string[]): Set<number> | null {
+  if (lines.some((l) => BREAK.test(l))) return null;
+  const out = new Set<number>();
+  let open: string | null = null;
+  for (const [n, text] of lines.entries()) {
+    if (!open && /^\s*#/.test(text)) {
+      out.add(n);
+      continue;
+    }
+    // Newer Python takes quotes of every kind inside the braces of such a text.
+    if (/(?<!\w)(?:[ft]r?|r[ft])["']/i.test(text) && text.includes('{') && (text.includes('#') || /"""|'''/.test(text)))
+      return null;
+    let i = 0;
+    while (i < text.length) {
+      const c = text[i]!;
+      if (open) {
+        if (c === '\\') i += 2;
+        else if (!text.startsWith(open, i)) i++;
+        else {
+          if (!text.slice(i + 3).trim() && BEGINS.test(text.slice(0, i))) return null;
+          open = null;
+          i += 3;
+        }
+      } else if (c === '#') break;
+      else if (c !== '"' && c !== "'") i++;
+      else if (text.startsWith(c.repeat(3), i)) {
+        if (!FOLLOWS_START.test(text.slice(i + 3)) && !BEGINS.test(text.slice(0, i))) return null;
+        open = c.repeat(3);
+        i += 3;
+      } else {
+        let end = i + 1;
+        while (end < text.length && text[end] !== c) end += text[end] === '\\' ? 2 : 1;
+        if (text[end] !== c) return null;
+        i = end + 1;
+      }
+    }
+  }
+  return out;
+}

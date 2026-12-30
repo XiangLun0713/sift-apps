@@ -1,0 +1,5 @@
+{
+  "kind": "better",
+  "what": "Critical code opens fewer lines and names more dangers, such as hidden letters or personal details in a log.",
+  "where": "Beta features, Show critical code first"
+}

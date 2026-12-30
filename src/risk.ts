@@ -43,7 +43,7 @@ const RELEASE = /^\.github\/workflows\/.*(build|release|deploy|merge-queue|submi
 
 export const kindOf = (path: string): Kind =>
   LOCK.test(path) || GENERATED.test(path) ? 'generated' : TEST.test(path) ? 'test' : DOC.test(path) ? 'doc' : 'code';
-const ships = (f: ChangedFile) => kindOf(f.path) === 'code' && !TOOLING.test(f.path);
+export const ships = (f: ChangedFile) => kindOf(f.path) === 'code' && !TOOLING.test(f.path);
 const count = (files: ChangedFile[]) => files.reduce((sum, f) => sum + f.add + f.del, 0);
 
 /** What the files that do not ship are, in words that stay true for each of them. */
