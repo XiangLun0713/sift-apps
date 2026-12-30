@@ -32,16 +32,9 @@ feature![
 
 type Bundled = (&'static str, &'static str, &'static [Place]);
 
-/// Come with Sift, with the places they fill. They are off until you turn them on.
-const EXAMPLES: [Bundled; 1] = [(
-    "Tagging",
-    include_str!("../plugins/tagging.js"),
-    &[Place::List, Place::Panel],
-)];
-
-/// Came with Sift until 1.1, and are in the marketplace since. Whoever uses one gets it from here as a plugin of their
-/// own, because that must also work without GitHub.
-const MOVED: [Bundled; 8] = [
+/// Came with Sift once, and are in the marketplace since. No plugin comes with Sift now. Whoever uses one of these gets
+/// it from here as a plugin of their own, because that must also work without GitHub.
+const MOVED: [Bundled; 9] = [
     (
         "Missing tests",
         include_str!("../../marketplace/plugins/missing-tests/plugin.ts"),
@@ -82,6 +75,11 @@ const MOVED: [Bundled; 8] = [
         include_str!("../../marketplace/plugins/what-the-checks-run-on/plugin.ts"),
         &[Place::Log],
     ),
+    (
+        "Tagging",
+        include_str!("../../marketplace/plugins/tagging/plugin.ts"),
+        &[Place::List, Place::Panel],
+    ),
 ];
 
 #[derive(Debug, PartialEq, Serialize)]
@@ -101,7 +99,6 @@ struct Plugin {
 #[derive(Serialize)]
 struct Plugins {
     yours: Vec<Plugin>,
-    examples: Vec<Plugin>,
     moved: Vec<Plugin>,
 }
 
@@ -113,7 +110,7 @@ fn folder(app: &AppHandle) -> Result<PathBuf, String> {
 
 #[tauri::command(async)]
 fn plugins(app: AppHandle, store: State<'_, Store>) -> Result<Plugins, String> {
-    let example = |(name, source, fills): Bundled| Plugin {
+    let bundled = |(name, source, fills): Bundled| Plugin {
         name: name.into(),
         source: source.trim_end().into(),
         // Written without types, so it runs as it is.
@@ -137,8 +134,7 @@ fn plugins(app: AppHandle, store: State<'_, Store>) -> Result<Plugins, String> {
     let yours = folder::all(&folder(&app)?)?.into_iter().map(mine).collect();
     Ok(Plugins {
         yours,
-        examples: EXAMPLES.map(example).into(),
-        moved: MOVED.map(example).into(),
+        moved: MOVED.map(bundled).into(),
     })
 }
 

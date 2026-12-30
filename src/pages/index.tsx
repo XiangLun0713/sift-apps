@@ -5,6 +5,7 @@ import { Appearance } from './Appearance';
 import { beside } from './Beside';
 import { Claude } from './Claude';
 import { Comments } from './Comments';
+import { PANELS } from './Panels';
 import { Risk } from './Risk';
 import { Asked } from './shows/Asked';
 import { Day } from './shows/Day';
@@ -109,6 +110,7 @@ export const pages = feature({
         ['Text size', 'font larger smaller'],
         ['Code size', 'font larger smaller'],
         ['Keep descriptions open'],
+        [PANELS, 'part section turn off nudge pictures comments who else uses it your own service'],
       ],
       ...beside(
         sift,

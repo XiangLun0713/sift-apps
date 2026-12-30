@@ -66,6 +66,29 @@ test('⌘K and ⌘B work where one panel shows at a time', async ({ sift, page }
   await expect(sift.diff).toBeVisible();
 });
 
+test('⌘K keeps the cursor when you open it right after the list came over the code', async ({ sift, page }) => {
+  await page.setViewportSize({ width: 720, height: 640 });
+  await layout(page, RIGHT);
+  await sift.open();
+  await goTo(sift, 'Pull requests');
+  const list = sift.panel('list');
+  await list.locator('.row', { hasText: 'Change sign-in' }).click();
+  await expect(list).toBeHidden();
+  // Both keys at once, before the list has taken the cursor.
+  await page.evaluate(async () => {
+    const press = (key: string, code: string) =>
+      dispatchEvent(new KeyboardEvent('keydown', { key, code, metaKey: true, bubbles: true }));
+    press('b', 'KeyB');
+    while (!document.querySelector('.aside')) await Promise.resolve();
+    press('k', 'KeyK');
+  });
+  const search = sift.dialog('Search').locator('input');
+  await expect(search).toBeVisible();
+  await expect(list).toBeVisible();
+  await page.clock.runFor(100);
+  await expect(search).toBeFocused();
+});
+
 test('⌘K brings a panel under a tab to the front, and folding the side changes nothing', async ({ sift, page }) => {
   await page.setViewportSize({ width: 1000, height: 640 });
   await layout(page, RIGHT);

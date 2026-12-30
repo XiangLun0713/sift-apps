@@ -1,5 +1,6 @@
 import type { Page } from '@playwright/test';
 import { faults } from './faults';
+import { added } from './plugged';
 import { expect, type Sift, test } from './sift';
 
 const line = (sift: Sift, id: string) => sift.brief.locator(`[data-plugin="${id}"]`);
@@ -8,9 +9,7 @@ const group = (sift: Sift, name: string) => sift.brief.getByRole('list', { name,
 const section = (sift: Sift, id: string) => sift.brief.locator(`.sec[data-sec="${id}"]`);
 /** The plugins of yours in the list, from the top. */
 const mine = (sift: Sift) =>
-  sift.brief
-    .locator('[data-plugin]:not([data-plugin^="sift/"])')
-    .evaluateAll((all) => all.map((e) => (e as HTMLElement).dataset.plugin));
+  sift.brief.locator('[data-plugin]').evaluateAll((all) => all.map((e) => (e as HTMLElement).dataset.plugin));
 const sections = (sift: Sift) =>
   sift.brief.locator('.sec').evaluateAll((all) => all.map((e) => (e as HTMLElement).dataset.sec));
 /** Puts plugins of yours in the folder, all of them on, and settings beside them, before Sift starts the first time. */
@@ -32,17 +31,16 @@ const out = async (sift: Sift, title = 'Change sign-in') => {
   await sift.pick(title);
 };
 
-test('what you installed stands first, and then only what comes with Sift and can be off', async ({ sift, page }) => {
+test('the page has only what you installed, and the panels of Sift are switched off with the looks', async ({
+  sift,
+  page,
+}) => {
   await start(page, ['Check log']);
   await sift.open();
   await sift.settings('Plugins');
-  // A name can't make a plugin look as if it came with Sift.
-  await expect(group(sift, 'Installed').locator('b')).toHaveText(['Check log']);
-  await expect(group(sift, 'Comes with Sift').locator('b')).toHaveText([
-    ...['Count files', 'Stay quiet', 'Nudge', 'Pictures', 'Comments', 'Who else uses it', 'Your own service'],
-  ]);
-  await expect(group(sift, 'Comes with Sift').locator('.switch')).toHaveCount(7);
-  // Where it works, its place and its code are behind its name.
+  await expect(sift.brief.locator('.plugs b')).toHaveText(['Check log']);
+  await expect(sift.brief).not.toContainText('Comes with Sift');
+  // One alone has no place to go to.
   await expect(line(sift, 'Check log').getByRole('button')).toHaveCount(1);
   await expect(sift.diff).toContainText('Press a plugin to see its code, or write your own.');
   await line(sift, 'Check log').getByRole('button').click();
@@ -50,15 +48,19 @@ test('what you installed stands first, and then only what comes with Sift and ca
   await expect(sift.diff.getByLabel('Code of the plugin')).toHaveValue('pr => [{ big: 1 }] // Check log');
   await line(sift, 'Check log').getByRole('button', { name: 'Check log', exact: true }).click();
   await expect(sift.diff.getByLabel('Code of the plugin')).toHaveCount(0);
-  // What comes with Sift can't be removed.
-  await line(sift, 'sift/Count files').getByRole('button').click();
-  await expect(sift.brief.getByRole('button', { name: /^Remove/ })).toHaveCount(0);
+  await sift.settings('Appearance');
+  const own = sift.brief.getByRole('region', { name: 'Panels of Sift' });
+  for (const name of ['Nudge', 'Pictures', 'Comments', 'Who else uses it', 'Your own service'])
+    await expect(own.getByLabel(`Turn on ${name}`, { exact: true })).toBeChecked();
+  await expect(own.locator('.switch')).toHaveCount(5);
 });
 
 test('with nothing installed there is one sentence, and both ways to get one', async ({ sift }) => {
   await sift.open();
   await sift.settings('Plugins');
-  await expect(sift.brief).toContainText('Nothing is installed yet. Get one that others made, or write your own.');
+  await expect(sift.brief).toContainText(
+    'Nothing is installed. Sift works without any. Get one that others made, or write your own.',
+  );
   await expect(group(sift, 'Installed')).toHaveCount(0);
   await sift.brief.getByRole('button', { name: 'Write your own' }).click();
   await expect(sift.diff.getByLabel('Name of the plugin')).toHaveValue('My plugin');
@@ -79,7 +81,7 @@ test('a part of Sift that is off is gone everywhere, and comes back to its place
   await sift.pick('Change sign-in');
   await sift.choose('Comments', 'Right');
   await expect(sift.in('right')).toContainText('Fine');
-  await sift.settings('Plugins');
+  await sift.settings('Appearance');
   await part(sift, 'panels/comments').getByLabel('Turn on Comments').uncheck();
   await part(sift, 'reading-aids/uses').getByLabel('Turn on Who else uses it').uncheck();
   await page.reload();
@@ -104,7 +106,7 @@ test('a part of Sift that is off is gone everywhere, and comes back to its place
   await sift.toast.getByRole('button', { name: 'Turn it on' }).click();
   await expect(section(sift, 'reading-aids/uses')).toBeVisible();
   // The layouts have not changed meanwhile.
-  await sift.settings('Plugins');
+  await sift.settings('Appearance');
   await part(sift, 'panels/comments').getByLabel('Turn on Comments').check();
   await out(sift);
   await expect(sift.in('right')).toContainText('Fine');
@@ -113,7 +115,7 @@ test('a part of Sift that is off is gone everywhere, and comes back to its place
 test('a comment you are writing shows also while the comments are off, and is not lost', async ({ sift }) => {
   const box = sift.brief.getByLabel('Comment on the whole PR');
   const turn = async (to: boolean) => {
-    await sift.settings('Plugins');
+    await sift.settings('Appearance');
     await part(sift, 'panels/comments').getByLabel('Turn on Comments').setChecked(to);
     await sift.press('Escape');
   };
@@ -136,15 +138,14 @@ test('a comment you are writing shows also while the comments are off, and is no
   await expect(box).toHaveValue('Half a thought');
 });
 
-/** Comments and a plugin that comes with Sift stand on the right, and both are off. */
+/** Comments and a plugin stand on the right, and both are off. */
 const offOnTheRight = (page: Page) =>
   start(page, [], {
     off: ['panels/comments'],
     panels: {
       at: 'today',
       own: {
-        today:
-          'left=list|middle=brief,code|right=panels%2Fcomments,plugins%2Fsift%2FCount files|way=beside|size=300,450,450,',
+        today: 'left=list|middle=brief,code|right=panels%2Fcomments,plugins%2FCount files|way=beside|size=300,450,450,',
       },
       names: {},
       saved: [],
@@ -222,7 +223,6 @@ test('what you had before stays: the same plugins, in the same order and places'
   await sift.settings('Plugins');
   await expect(line(sift, 'Off').locator('.switch')).not.toBeChecked();
   for (const name of ['Alpha', 'Beta', 'Gamma']) await expect(line(sift, name).locator('.switch')).toBeChecked();
-  await expect(sift.brief.locator('[data-plugin^="sift/"] .switch:checked')).toHaveCount(0);
   for (const [name, value] of Object.entries(before)) expect(await kept(page, name)).toEqual(value);
 });
 
@@ -259,19 +259,153 @@ test('plugins are sorted with ⌥ and the arrows, and the brief has the same ord
   await expect.poll(() => mine(sift)).toEqual(['Gamma', 'Beta', 'Alpha']);
 });
 
-test('a plugin is moved with the buttons behind its name too', async ({ sift, page }) => {
+/** Where the middle of the grip of this one is. */
+const gripOf = async (sift: Sift, name: string) => {
+  const box = (await line(sift, name)
+    .getByRole('button', { name: `Move ${name}` })
+    .boundingBox())!;
+  return { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+};
+
+test('a plugin is dragged to its place, the others make room, and Esc puts it back', async ({ sift, page }) => {
   await start(page, ['Alpha', 'Beta', 'Gamma']);
   await sift.open();
   await sift.settings('Plugins');
-  await line(sift, 'Alpha').getByRole('button', { name: 'Alpha', exact: true }).click();
-  const down = line(sift, 'Alpha').getByRole('button', { name: 'Move down' });
-  await down.click();
-  await expect.poll(() => mine(sift)).toEqual(['Beta', 'Alpha', 'Gamma']);
-  await expect(down).toBeFocused();
-  await sift.press('Enter');
+  const drag = async (name: string, to: string) => {
+    const [from, end] = [await gripOf(sift, name), await gripOf(sift, to)];
+    await page.mouse.move(from.x, from.y);
+    await page.mouse.down();
+    await page.mouse.move(from.x, (from.y + end.y) / 2);
+    await page.mouse.move(from.x, end.y + Math.sign(end.y - from.y) * 6);
+  };
+  await drag('Alpha', 'Gamma');
+  // Before you let go it stands there already, and nothing is kept.
   await expect.poll(() => mine(sift)).toEqual(['Beta', 'Gamma', 'Alpha']);
-  await line(sift, 'Alpha').getByRole('button', { name: 'Move up' }).click();
+  expect(await kept(page, 'order')).toBeNull();
+  await sift.press('Escape');
+  await expect.poll(() => mine(sift)).toEqual(['Alpha', 'Beta', 'Gamma']);
+  await expect(sift.brief.locator('h1')).toHaveText('Plugins');
+  await page.mouse.up();
+  await drag('Gamma', 'Alpha');
+  await page.mouse.up();
+  await expect(sift.toast).toContainText('Gamma is now 1 of 3 plugins');
+  await expect.poll(() => mine(sift)).toEqual(['Gamma', 'Alpha', 'Beta']);
+  // A press on the name still opens it, and a drag by the name does not.
+  const name = (await line(sift, 'Beta').locator('b').boundingBox())!;
+  await page.mouse.move(name.x + 5, name.y + 5);
+  await page.mouse.down();
+  await page.mouse.move(name.x + 5, (await gripOf(sift, 'Gamma')).y - 6, { steps: 4 });
+  await page.mouse.up();
+  await expect.poll(() => mine(sift)).toEqual(['Beta', 'Gamma', 'Alpha']);
+  await expect(sift.diff.getByLabel('Code of the plugin')).toHaveCount(0);
+  await line(sift, 'Beta').locator('b').click();
+  await expect(sift.diff.getByLabel('Code of the plugin')).toBeVisible();
+});
+
+test('the arrows move a plugin from its grip, without ⌥', async ({ sift, page }) => {
+  await start(page, ['Alpha', 'Beta', 'Gamma']);
+  await sift.open();
+  await sift.settings('Plugins');
+  const grip = line(sift, 'Alpha').getByRole('button', { name: 'Move Alpha' });
+  await grip.focus();
+  await sift.press('ArrowDown');
   await expect.poll(() => mine(sift)).toEqual(['Beta', 'Alpha', 'Gamma']);
+  await expect(grip).toBeFocused();
+  await sift.press('End');
+  await expect.poll(() => mine(sift)).toEqual(['Beta', 'Gamma', 'Alpha']);
+  await sift.press('Home');
+  await expect.poll(() => mine(sift)).toEqual(['Alpha', 'Beta', 'Gamma']);
+});
+
+test('the panel of a plugin goes to another side from its page', async ({ sift, page }) => {
+  await start(page, ['Alpha']);
+  await sift.open();
+  await sift.settings('Plugins');
+  await line(sift, 'Alpha').getByRole('button', { name: 'Alpha', exact: true }).click();
+  const at = line(sift, 'Alpha').getByRole('group', { name: 'Where the panel of Alpha stands' });
+  await expect(at.getByRole('button', { name: 'In the brief' })).toHaveAttribute('aria-pressed', 'true');
+  await at.getByRole('button', { name: 'Right' }).click();
+  await expect(at.getByRole('button', { name: 'Right' })).toHaveAttribute('aria-pressed', 'true');
+  await out(sift);
+  await expect(sift.in('right')).toContainText('Alpha');
+});
+
+test('a repository gets a list of its own with the first change, and follows the others again', async ({
+  sift,
+  page,
+}) => {
+  await start(page, ['Alpha', 'Beta', 'Gamma'], { plugins: ['Alpha', 'Beta'] });
+  await sift.open();
+  await sift.settings('Plugins');
+  const which = sift.brief.getByLabel('Repository', { exact: true });
+  await which.selectOption('globex/web');
+  await expect(sift.brief).toContainText('The same as in all repositories');
+  await expect(line(sift, 'Alpha').locator('.switch')).toBeChecked();
+  await expect(line(sift, 'Gamma').locator('.switch')).not.toBeChecked();
+  expect(await kept(page, 'repo-plugins')).toBeNull();
+  await line(sift, 'Alpha').locator('.switch').uncheck();
+  await line(sift, 'Gamma').locator('.switch').check();
+  await expect(sift.brief).toContainText('This repository has a list of its own.');
+  await line(sift, 'Gamma').getByRole('button', { name: 'Move Gamma' }).focus();
+  await sift.press('Home');
+  // The list for all of them is as it was.
+  await which.selectOption('');
+  await expect(line(sift, 'Alpha').locator('.switch')).toBeChecked();
+  await expect(line(sift, 'Gamma').locator('.switch')).not.toBeChecked();
+  await expect.poll(() => mine(sift)).toEqual(['Alpha', 'Beta', 'Gamma']);
+  await page.reload();
+  const plugged = async () => (await sections(sift)).filter((id) => id?.startsWith('plugins/'));
+  await sift.pick('Same number elsewhere');
+  await expect.poll(plugged).toEqual(['plugins/Gamma', 'plugins/Beta']);
+  // What you sort in one of its PRs is sorted there alone.
+  await section(sift, 'plugins/Beta').locator('.st').focus();
+  await sift.press('Alt+ArrowUp');
+  await expect.poll(plugged).toEqual(['plugins/Beta', 'plugins/Gamma']);
+  await sift.pick('Change sign-in');
+  await expect.poll(plugged).toEqual(['plugins/Alpha', 'plugins/Beta']);
+  await sift.settings('Plugins');
+  await which.selectOption('globex/web');
+  await sift.brief.getByRole('button', { name: 'Use the one for all again' }).click();
+  await expect(line(sift, 'Alpha').locator('.switch')).toBeChecked();
+  await sift.toast.getByRole('button', { name: 'Undo' }).click();
+  await expect(line(sift, 'Alpha').locator('.switch')).not.toBeChecked();
+  expect(Object.keys((await kept(page, 'repo-plugins')) as object)).toEqual(['globex/web']);
+});
+
+test('a plugin runs only on the PRs of the repositories whose list has it on', async ({ sift, page }) => {
+  await start(page, ['Alpha'], {
+    'repo-plugins': { 'Acme/Web': { on: [], order: [] } },
+    sections: ['plugins/Alpha'],
+  });
+  await sift.open();
+  await page.clock.runFor(1_000);
+  await sift.pick('Same number elsewhere');
+  await expect(section(sift, 'plugins/Alpha')).toBeVisible();
+  await page.clock.runFor(1_000);
+  await sift.pick('Change sign-in');
+  await expect(section(sift, 'panels/comments')).toBeVisible();
+  await expect(section(sift, 'plugins/Alpha')).toHaveCount(0);
+  await page.clock.runFor(1_000);
+  const asked = [
+    ...(await sift.calls('run_plugin')).map((a) => a.pr as { owner: string }),
+    ...(await sift.calls('run_plugin_on_all')).flatMap((a) => a.prs as { owner: string }[]),
+  ];
+  expect([...new Set(asked.map((p) => p.owner))]).toEqual(['globex']);
+});
+
+test('one you remove is off in every list, and Undo brings it back to each', async ({ sift, page }) => {
+  const own = { 'globex/web': { on: ['Beta', 'Alpha'], order: [] } };
+  await start(page, ['Alpha', 'Beta'], { plugins: ['Beta'], 'repo-plugins': own });
+  await sift.open();
+  await sift.settings('Plugins');
+  await line(sift, 'Beta').getByRole('button', { name: 'Beta', exact: true }).click();
+  await line(sift, 'Beta').getByRole('button', { name: 'Remove Beta' }).click();
+  await expect(line(sift, 'Beta')).toContainText('Beta is removed');
+  expect(await kept(page, 'plugins')).toEqual([]);
+  expect(await kept(page, 'repo-plugins')).toEqual({ 'globex/web': { on: ['Alpha'], order: [] } });
+  await line(sift, 'Beta').getByRole('button', { name: 'Undo, Beta' }).click();
+  await expect(line(sift, 'Beta').locator('.switch')).toBeChecked();
+  expect(await kept(page, 'repo-plugins')).toEqual({ 'globex/web': { on: ['Alpha', 'Beta'], order: [] } });
 });
 
 test('one you remove comes back whole with Undo, until you leave the page', async ({ sift, page }) => {
@@ -311,10 +445,11 @@ test('one you remove comes back whole with Undo, until you leave the page', asyn
 });
 
 test('the list stays where it is when the preview below it gets shorter', async ({ sift, page }) => {
+  await added(page);
   await sift.open();
   await sift.settings('Plugins');
-  const quiet = line(sift, 'sift/Stay quiet');
-  await line(sift, 'sift/Count files').locator('button.what').click();
+  const quiet = line(sift, 'Stay quiet');
+  await line(sift, 'Count files').locator('button.what').click();
   await expect(sift.brief).toContainText('And 3 more');
   await quiet.locator('button.what').click();
   // At the end of the page, where a shorter page has less to scroll.
@@ -376,7 +511,7 @@ test('thirty plugins fit the smallest window with the largest text, and the keyb
   await start(page, names, { text: 18, only: { [names[29]!]: ['acme/web', 'globex/web'] } });
   await sift.open();
   await sift.settings('Plugins');
-  await expect(sift.brief.locator('[data-plugin]')).toHaveCount(32);
+  await expect(sift.brief.locator('[data-plugin]')).toHaveCount(30);
   const last = line(sift, names[29]!);
   await last.locator('button.what').click();
   await expect(last.getByRole('button', { name: `Remove ${names[29]}` })).toBeVisible();

@@ -73,7 +73,7 @@ test('what an AI may never set is left out and named, one by one', () => {
     [{ reading: 'all' }, 'Claude'],
     [{ claude: true }, 'Claude'],
     [{ terminal: true }, 'The terminal'],
-    [{ p: { on: ['sift/Count files'], off: [], order: [] } }, 'Plugins and parts of Sift'],
+    [{ p: { on: ['Count files'], off: [], order: [] } }, 'Plugins and parts of Sift'],
     [{ plugins: ['x'] }, 'Plugins and parts of Sift'],
     [{ doors: [{ name: 'x' }] }, 'AI sessions'],
     [{ a: { shown: true, out: true, looks: [] } }, 'The pet'],

@@ -3,7 +3,7 @@ import { SECTIONS } from './places';
 
 type Part = { does: string; always?: true; page?: string };
 /**
- * What Sift is made of, in the order of the page of plugins, which is also the order in the brief of someone who never
+ * What Sift is made of, in the order of the page Appearance, which is also the order in the brief of someone who never
  * moved a section. A part is `always` on when it can hold a PR back or warns you of harm. One with a `page` is turned on
  * there, where it says what that means.
  */

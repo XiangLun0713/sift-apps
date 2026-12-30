@@ -9,7 +9,7 @@ type Said = { list: string[]; panel: { text: string; at?: { path: string; line: 
 const dir = mkdtempSync(join(tmpdir(), 'sift-tagging-'));
 afterAll(() => rmSync(dir, { recursive: true }));
 // A plugin is one expression, so it is loaded as what a file gives.
-const code = readFileSync(join(import.meta.dir, '../src-tauri/plugins/tagging.js'), 'utf8');
+const code = readFileSync(join(import.meta.dir, '../marketplace/plugins/tagging/plugin.ts'), 'utf8');
 writeFileSync(join(dir, 'tagging.mjs'), `export default ${code}`);
 const { default: tagging } = (await import(join(dir, 'tagging.mjs'))) as {
   default: { fills: string[]; run(pr: object): Said };

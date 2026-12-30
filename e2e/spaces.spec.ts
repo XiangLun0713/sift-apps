@@ -4,6 +4,7 @@ import { preset, toLine } from '../src/panels/layouts';
 import { type Look, STARTERS } from '../src/pet/look';
 import { fromCode, START, toCode } from '../src/spaces/code';
 import { START as QUICK, type Times, weekOf } from '../src/times/times';
+import { added } from './plugged';
 import { expect, type Sift, test } from './sift';
 
 const sheet = (sift: Sift) => sift.dialog('Workspaces');
@@ -67,6 +68,7 @@ test('a workspace holds layout, plugins, times, density and pet, and the way bac
   sift,
   page,
 }) => {
+  await added(sift.page);
   await sift.open();
   await sift.press('p');
   await expect(page.locator('.pet').first()).toBeVisible();
@@ -273,12 +275,13 @@ const quick = { ...QUICK, every: 30 };
 const late = toCode({
   name: 'Late',
   layout: { name: 'Mine', line: toLine({ ...preset('deep'), folded: ['left'] }), names: {} },
-  plugins: { on: ['sift/Count files', 'Never seen'], off: [], order: [] },
+  plugins: { on: ['Count files', 'Never seen'], off: [], order: [] },
   sync: { by: 'schedule', quick, week: weekOf(quick), away: 60, fresh: 5 },
   density: 'compact',
 });
 
 test('one from a code says what you do not have, changes nothing yet, and works without it', async ({ sift, page }) => {
+  await added(sift.page);
   await sift.open();
   await act(sift, 'Save as a workspace');
   await button(sift, 'Add one from a code').click();
@@ -299,7 +302,7 @@ test('one from a code says what you do not have, changes nothing yet, and works 
 
   await button(sift, 'Copy its code').click();
   const code = await sheet(sift).getByLabel('Code of this workspace').inputValue();
-  expect(fromCode(code)).toMatchObject({ name: 'Late', density: 'compact', plugins: { on: ['sift/Count files'] } });
+  expect(fromCode(code)).toMatchObject({ name: 'Late', density: 'compact', plugins: { on: ['Count files'] } });
   await sift.press('Escape');
   await sift.press('Escape');
   // A plugin of that name that comes later starts off.
@@ -312,8 +315,9 @@ test('one from a code says what you do not have, changes nothing yet, and works 
 });
 
 test('a plugin that a code turns on works only where you let it', async ({ sift, page }) => {
+  await added(sift.page);
   await sift.open();
-  await page.evaluate(() => localStorage.setItem('sift.only', '{"sift/Count files":["acme/web"]}'));
+  await page.evaluate(() => localStorage.setItem('sift.only', '{"Count files":["acme/web"]}'));
   await restart(page);
   await act(sift, 'Save as a workspace');
   await button(sift, 'Add one from a code').click();
@@ -321,8 +325,8 @@ test('a plugin that a code turns on works only where you let it', async ({ sift,
   await button(sift, 'Add').click();
   await line(sift, 'Late').click();
   await expect(line(sift, 'Late')).toHaveAttribute('aria-pressed', 'true');
-  expect(await isOn(page, 'plugins')).toEqual(['sift/Count files']);
-  expect(await isOn(page, 'only')).toEqual({ 'sift/Count files': ['acme/web'] });
+  expect(await isOn(page, 'plugins')).toEqual(['Count files']);
+  expect(await isOn(page, 'only')).toEqual({ 'Count files': ['acme/web'] });
 });
 
 test('a code never holds a repository or the code of a plugin', async ({ sift, page }) => {

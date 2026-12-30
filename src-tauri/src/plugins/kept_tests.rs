@@ -204,7 +204,7 @@ fn eighty_prs_are_tagged_in_one_round_and_only_a_changed_one_again() {
         put(&store, a, &json!(files));
     }
     let round = Round::on(&store);
-    let code = include_str!("../../plugins/tagging.js");
+    let code = include_str!("../../../marketplace/plugins/tagging/plugin.ts");
     let tags = |said: &Option<Said>| match said {
         Some(Said::Adds { adds }) => adds.list.clone(),
         other => panic!("{other:?}"),

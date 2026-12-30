@@ -53,7 +53,7 @@ export function Holds({ layout }: { layout: Shared }) {
   const called = (ids: string[]) => ids.map((id) => layout.names[id]).join(', ');
   const needs = Object.keys(layout.names).filter((id) => !hasPanel(id));
   const toGet = needs.filter((id) => MOVED.includes(layout.names[id]!));
-  const hides = l.hidden.filter(hasPanel);
+  const hides = l.hidden.filter((id) => hasPanel(id));
   return (
     <>
       <Mini layout={l} />

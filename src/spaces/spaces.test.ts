@@ -3,7 +3,7 @@ import { type Kept, preset, toKept, toLine } from '../panels/layouts';
 import { STARTERS } from '../pet/look';
 import { START as QUICK, weekOf } from '../times/times';
 import { fromCode, LONGEST_CODE, pluginsIn, type Shared, START, toCode, words } from './code';
-import { copyInto, dropPlugins, index, limitsFor, load, setIndex, store, takeAway, USUAL } from './kept';
+import { copyInto, dropPlugins, index, limitsFor, listsFor, load, setIndex, store, takeAway, USUAL } from './kept';
 import { KEYS, PART_IDS, type PartId, STARTS } from './parts';
 
 const kept = new Map<string, string>();
@@ -45,6 +45,7 @@ test('only these settings belong to a workspace, and none of them lets Sift do m
       'pets.kept',
       'plugins',
       'repo-layouts',
+      'repo-plugins',
     ],
   ]);
 });
@@ -238,4 +239,15 @@ test('a part that cannot be read is left out, and a code without any is refused'
   for (const x of [{ n: 'N' }, { n: 'N', l: 'layout1-x' }, [], null, 7]) expect(fromCode(code(x))).toBeNull();
   for (const text of ['', 'space1-', 'layout1-abc', `${START}!!`, START + 'A'.repeat(LONGEST_CODE)])
     expect(fromCode(text)).toBeNull();
+});
+
+test('a list of one repository goes along to a new workspace, and never names a plugin that is gone', () => {
+  const list = (...on: string[]) => ({ on, order: [] });
+  store('repo-plugins', { 'acme/web': list('One', 'Two') });
+  night();
+  store('repo-plugins', { 'acme/web': list('Two'), 'acme/api': list('One') });
+  // The one you are in counts before the others.
+  expect(listsFor('new')).toEqual({ 'acme/web': list('Two'), 'acme/api': list('One') });
+  dropPlugins(['One']);
+  expect(load('repo-plugins', USUAL)).toEqual({ 'acme/web': list('One') });
 });

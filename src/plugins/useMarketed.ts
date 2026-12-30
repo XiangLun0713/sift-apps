@@ -17,7 +17,7 @@ async function make(text: string): Promise<Made> {
 }
 
 type Props = {
-  files: { yours: Plugin[]; examples: Plugin[] };
+  files: Plugin[];
   /** Forgets whatever was known under this name, so that a new one starts off. Comes before its file. */
   fresh(name: string): void;
   /** Takes what you once wrote under this name out of the box. Comes after its file, so a refusal costs nothing. */
@@ -29,12 +29,12 @@ type Props = {
 /** Lets the marketplace add and remove plugins. Only their source comes from it. */
 export function useMarketed({ files, fresh, isNew, load, take, go }: Props) {
   const yours = useMemo(
-    () => files.yours.filter((p) => !p.problem).map((p): Mine => ({ id: p.name, name: p.name, text: p.source })),
-    [files.yours],
+    () => files.filter((p) => !p.problem).map((p): Mine => ({ id: p.name, name: p.name, text: p.source })),
+    [files],
   );
   useShelf('plugins', {
     yours,
-    taken: [...files.yours, ...files.examples].map((p) => p.name),
+    taken: files.map((p) => p.name),
     go,
     add: async (name, text) => {
       const { source, code } = await make(text);

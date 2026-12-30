@@ -4,7 +4,7 @@ import type { Shared as Space } from '../spaces/code';
 import { folderOf } from './item';
 import { idsFrom } from './store';
 
-/** Came with Sift until 1.1, and are in the marketplace since. A test holds this against `plugins.rs`. */
+/** Came with Sift once, and are in the marketplace since. A test holds this against `plugins.rs`. */
 export const MOVED = [
   'Missing tests',
   'Clock watch',
@@ -14,6 +14,7 @@ export const MOVED = [
   'Largest file',
   'Worth asking',
   'What the checks run on',
+  'Tagging',
 ];
 export const OLD_IDS = MOVED.map((name) => SHIPPED + name);
 export const itemOf = (name: string) => `plugins/${folderOf(name)}`;

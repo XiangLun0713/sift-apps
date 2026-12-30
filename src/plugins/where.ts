@@ -1,6 +1,6 @@
-import { known } from '../allowed/repos';
 import type { Pr } from '../model';
+import { type Works, worksIn } from '../shell/lists';
 
-/** Whether a plugin that is on works in the repository of this PR. Elsewhere it shows nothing and does not run. */
-export const worksOn = ({ only }: { only?: string[] }, { raw: { repository } }: Pr) =>
-  !only || !!known(only, `${repository.owner.login}/${repository.name}`);
+/** Whether a plugin works in the repository of this PR. Elsewhere it shows nothing and does not run. */
+export const worksOn = (works: Works, { raw: { repository } }: Pr) =>
+  worksIn(works, `${repository.owner.login}/${repository.name}`);

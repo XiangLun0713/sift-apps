@@ -9,7 +9,7 @@ words: [extension, add-on, script, customise, javascript]
 ---
 When you want to see something about a pull request that Sift does not say.
 
-1. Press [settings] and open **Plugins**. Yours are under **Installed**, and what Sift brings is under **Comes with Sift**.
-2. Turn one on or off with its switch. Press its name for where it works, its place in the order, and **Remove**.
-3. Press **Get more** for the marketplace, or **Write your own** to start from a small one.
-4. It has no network, no files, and no way to act.
+1. Press [settings] and open **Plugins**. Sift brings none: press **Get more** for the marketplace, or **Write your own**.
+2. Turn one on with its switch. Drag it by its dots, or press ↑ and ↓ there, to change the order.
+3. Press its name for the side its panel stands on, and for **Remove**.
+4. Choose a repository above the list to give it a list of its own.

@@ -21,7 +21,6 @@ import {
   toKept,
   toLine,
 } from '../panels/layouts';
-import { SHIPPED } from '../panels/places';
 import { toCode as fromPet } from '../pet/code';
 import { cleanAlong } from '../pet/company';
 import { cleanKept, type Look, STARTERS } from '../pet/look';
@@ -37,11 +36,8 @@ import * as kept from './kept';
 import { index, MOST, type Space, USUAL } from './kept';
 import { KEYS, PART_IDS, type PartId } from './parts';
 
-/** The plugins there are, by id: your files, and those that come with Sift. */
-export const pluginsNow = async () => {
-  const { yours, examples } = await api.plugins();
-  return [...yours.map((p) => p.name), ...examples.map((p) => SHIPPED + p.name)];
-};
+/** The plugins there are, by id. */
+export const pluginsNow = async () => (await api.plugins()).yours.map((p) => p.name);
 const newId = () => `space-${crypto.getRandomValues(new Uint32Array(2)).join('-')}`;
 const texts = (x: unknown) => (Array.isArray(x) ? x.filter((t) => typeof t === 'string') : []);
 /** Rust gives the fields back in an order of its own. */
@@ -222,7 +218,8 @@ export function useSpaces({ config, chosen, onConfig }: Choices, { suggest, setP
     }
     if (plugins) {
       const { on, off, order } = plugins;
-      Object.assign(values, { plugins: on.filter((p) => there.includes(p)), off, order, only: kept.limitsFor(id) });
+      Object.assign(values, { plugins: on.filter((p) => there.includes(p)), off, order });
+      Object.assign(values, { only: kept.limitsFor(id), 'repo-plugins': kept.listsFor(id) });
     }
     if (tools) values.everything = tools === 'all';
     if (density) values.density = density;

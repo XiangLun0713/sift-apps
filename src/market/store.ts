@@ -19,7 +19,7 @@ export type Taken = { fell?: string; undo(): Promise<Mine> };
  */
 export type Shelf = {
   yours: Mine[];
-  /** Names that are in use, also by what comes with Sift. */
+  /** Names that are in use, also by what comes with Sift, for the kinds that have that. */
   taken: string[];
   /** The page or sheet where you turn it on or choose it. */
   go(): void;

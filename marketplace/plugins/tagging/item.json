@@ -1,0 +1,6 @@
+{
+  "name": "Tagging",
+  "line": "Puts short tags such as “big” or “no tests” on each PR.",
+  "owner": "XiangLun0713",
+  "icon": "🏷️"
+}

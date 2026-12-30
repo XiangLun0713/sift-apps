@@ -6,7 +6,7 @@ export const LOG = 'panels/log';
 export const COMMENTS = 'panels/comments';
 /** In front of the name of a plugin, in the id of its panel. */
 export const PLUGIN = 'plugins/';
-/** In front of the name of a plugin that comes with Sift. No file of yours can have it in its name, so none can pass for one. */
+/** In front of the name of a plugin that came with Sift once. No file of yours can have it in its name, so none can pass for one. */
 export const SHIPPED = 'sift/';
 /** What a plugin is called, from the id of its panel. */
 export const pluginName = (id: string) =>
@@ -40,6 +40,14 @@ export function moveBeside(order: string[], id: string, to: string, below: boole
   const rest = order.filter((x) => x !== id);
   rest.splice(rest.indexOf(to) + (below ? 1 : 0), 0, id);
   return rest;
+}
+
+/** Puts one of these at another place among them. Everything else in the order stays where it is. */
+export function moveAmong(order: string[], ids: string[], id: string, to: number): string[] {
+  const next = ids.filter((x) => x !== id);
+  next.splice(to, 0, id);
+  let i = 0;
+  return order.map((x) => (ids.includes(x) ? next[i++]! : x));
 }
 
 /** The sections that stand folded in the brief: all but those that have a place of their own or are hidden. */

@@ -1,6 +1,18 @@
+import { known } from '../allowed/repos';
 import type { Focus } from '../focus';
 import { isPage, isRow } from '../shell/slots';
-import { isLayout, type Kept, type Layout, layoutOf, type Place, placeOf, PLACES, toBrief, toLine } from './layouts';
+import {
+  isLayout,
+  type Kept,
+  type Layout,
+  layoutOf,
+  move,
+  type Place,
+  placeOf,
+  PLACES,
+  toBrief,
+  toLine,
+} from './layouts';
 
 /** How you left a repository: the layout you were in, and the line of each one you changed there. */
 export type Left = { at: string; own: Record<string, string> };
@@ -51,10 +63,10 @@ export function startWith(m: Memory, who: string, id: string): Memory {
   return { ...m, first: id ? { ...first, [who]: id } : first };
 }
 
-const known = (kept: Kept, id: string | undefined) => !!id && (isLayout(id) || kept.saved.some((s) => s.id === id));
+const isThere = (kept: Kept, id: string | undefined) => !!id && (isLayout(id) || kept.saved.some((s) => s.id === id));
 /** The rule for a first visit: that of the repository, or else that of its owner. */
 const firstOf = (kept: Kept, { first }: Memory, repo: string) =>
-  [first[repo], first[repo.slice(0, repo.indexOf('/'))]].find((id) => known(kept, id));
+  [first[repo], first[repo.slice(0, repo.indexOf('/'))]].find((id) => isThere(kept, id));
 /** Whether a repository has something of its own: you left it that way, or gave it a first layout. */
 export const hasOwn = (kept: Kept, m: Memory, repo: string | null): repo is string =>
   !!repo && (Object.hasOwn(m.left, repo) || !!firstOf(kept, m, repo));
@@ -66,7 +78,7 @@ export function seenFrom(kept: Kept, m: Memory, repo: string | null): Kept {
   return {
     ...kept,
     // A layout that was removed gives Today.
-    at: known(kept, at) ? at : 'today',
+    at: isThere(kept, at) ? at : 'today',
     own: { ...kept.own, ...own },
     saved: kept.saved.map((s) => (Object.hasOwn(own, s.id) ? { ...s, line: own[s.id]! } : s)),
   };
@@ -124,6 +136,35 @@ export function bring(l: Layout, id: string, draw: Draw): Layout {
 /** The panels that Sift brought to the front, without those in a place that you fold now. */
 export const withoutPlace = (l: Layout, ids: string[], place: Place, draw: Draw) =>
   ids.filter((id) => !needs(draw(l), id).includes(place));
+
+/** Where a panel can stand. Null when you hid it. */
+export type Stand = Place | 'brief';
+export const standsAt = (l: Layout, id: string): Stand | null =>
+  placeOf(l, id) ?? (l.hidden.includes(id) ? null : 'brief');
+const standing = (l: Layout, id: string, to: Stand) =>
+  standsAt(l, id) === to ? l : to === 'brief' ? toBrief(l, id) : move(l, id, to);
+/** The layout with this id as it stands now, and you in it. */
+export const keptAs = (kept: Kept, at: string, l: Layout): Kept =>
+  isLayout(at)
+    ? { ...kept, at, own: { ...kept.own, [at]: toLine(l) } }
+    : { ...kept, at, saved: kept.saved.map((s) => (s.id === at ? { ...s, line: toLine(l) } : s)) };
+/**
+ * Has a panel stand somewhere, said from the settings and not from a PR. In one repository it changes only that one.
+ * Without one it is the usual layout, and with it every repository that remembers a layout but those in `not`, or it
+ * would not move where you look next.
+ */
+export function standIn(kept: Kept, m: Memory, id: string, to: Stand, repo: string | null, not: string[]) {
+  const inOne = (all: Memory, name: string) => {
+    const { at } = seenFrom(kept, all, name);
+    const line = toLine(standing(layoutFor(kept, all, name), id, to));
+    return leave(all, name, { at, own: { ...all.left[name]?.own, [at]: line } });
+  };
+  if (repo) return { kept, memory: inOne(m, repo) };
+  const memory = Object.keys(m.left)
+    .filter((name) => !known(not, name))
+    .reduce(inOne, m);
+  return { kept: keptAs(kept, kept.at, standing(layoutOf(kept), id, to)), memory };
+}
 
 type At = {
   selected: string | null;
