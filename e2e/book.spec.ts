@@ -75,3 +75,27 @@ test('what you try there never touches your own settings', async ({ sift, page }
   await expect(book(sift).frameLocator('iframe').first().locator('#stage')).toContainText('newer');
   expect(await kept()).toBe(before);
 });
+
+test('Tab goes from Close into its page, and comes back to Close instead of to what lies behind', async ({
+  sift,
+  page,
+}) => {
+  await sift.open();
+  await find(sift);
+  const close = sift.dialog('Design system').getByRole('button', { name: /^Close/ });
+  await close.focus();
+  await sift.press('Tab');
+  await expect(close).not.toBeFocused();
+  await expect(page.locator(`iframe[title="${TITLE}"]`)).toBeFocused();
+  await page.evaluate(() => document.querySelector<HTMLElement>('#rows button')!.focus());
+  await expect(close).toBeFocused();
+});
+
+test('esc closes it with the cursor in one of its stories too', async ({ sift }) => {
+  await sift.open();
+  await find(sift);
+  await book(sift).getByRole('link', { name: 'Switch', exact: true }).click();
+  await book(sift).frameLocator('iframe').first().getByRole('checkbox').first().focus();
+  await sift.press('Escape');
+  await expect(sift.dialog('Design system')).toHaveCount(0);
+});

@@ -145,6 +145,9 @@ export function toWhole(layers: Layer[]): Whole {
     const fresh = !old || (f.status === 'added' && old.status !== 'removed');
     if (fresh) {
       const pieces = [{ layers: [n], lines: only ? [] : lines, over: [] }];
+      // Another file can take the name of one that a lower layer took away, and that one still shows.
+      const gone = files.get(f.path);
+      if (gone?.status === 'removed') files.set(`${f.path} removed in ${gone.layers.at(-1)}`, gone);
       files.set(f.path, { path: f.path, was, status: f.status, layers: [n], pieces });
       return;
     }

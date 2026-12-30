@@ -228,3 +228,32 @@ test('the icon and the Dock hold the first three that wait, and open them', asyn
   await send(sift, waiting[2]!.id);
   await expect(sift.brief.locator('h1')).toHaveText(waiting[2]!.name);
 });
+
+test('in one commit, whose files are others, ⌘K opens and a right-click only copies', async ({ sift }) => {
+  await sift.open((w) => {
+    const about = { body: '', who: 'kim', at: '2026-01-06T08:00:00Z', merge: false, ci: '' };
+    w.answers.commits = [{ ...about, oid: 'c'.repeat(40), title: 'First step' }];
+    // More files than the PR has.
+    w.answers.commit_files = Array.from({ length: 12 }, (_, i) => ({
+      path: `src/other${i}.ts`,
+      status: 'modified',
+      add: 40,
+      del: 0,
+      patch: `@@ -0,0 +1,40 @@\n${Array.from({ length: 40 }, (_, n) => `+const n${n} = ${n};`).join('\n')}`,
+    }));
+  });
+  await sift.pick('Change sign-in');
+  await sift.brief.locator('summary', { hasText: 'Commits' }).click();
+  await sift.brief.getByText('First step').click();
+  await expect(sift.diff).toContainText('Commit ccccccc');
+  const last = sift.diff.locator('.f').last();
+  await last.scrollIntoViewIfNeeded();
+  expect(names(await right(sift, last.locator('.l2').last()))).toEqual(['Copy the line']);
+  await sift.press('v');
+  await sift.press('Meta+k');
+  await expect(sift.dialog('Search')).toBeVisible();
+  await sift.type('copy');
+  await expect(sift.dialog('Search')).toContainText('Copy branch name');
+  await expect(sift.dialog('Search')).not.toContainText('Copy the path of the file');
+  expect(await sift.calls('set_viewed')).toEqual([]);
+});

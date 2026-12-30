@@ -25,6 +25,14 @@ function Framed({ at, name, tall }: { at: At; name: string; tall: number | undef
     return () => removeEventListener('message', hear);
   }, [tall]);
   useEffect(() => {
+    if (!inSift) return;
+    const close = (e: MessageEvent<unknown>) => {
+      if (e.source === frame.current?.contentWindow && e.data === 'close') parent.postMessage('close', '*');
+    };
+    addEventListener('message', close);
+    return () => removeEventListener('message', close);
+  }, []);
+  useEffect(() => {
     if (first.current === address) return;
     first.current = '';
     // `replace`, or each step of a slider would be one more page to go back through.

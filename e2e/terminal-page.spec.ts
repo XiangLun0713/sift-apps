@@ -454,3 +454,12 @@ test('a line does not start a shell in the folder of the PR you went to while th
   expect(await sift.calls('terminal_start')).toHaveLength(1);
   expect(await typed(sift)).toBe('x');
 });
+
+test('a shell that only got answers of the terminal still takes a line of Sift', async ({ sift, page }) => {
+  await started(sift, page);
+  await page.evaluate(() => window.__fake.world.terminal.says?.('\u001b[c\u001b[6n'));
+  await expect.poll(() => typed(sift)).toMatch(/R$/);
+  await line(page);
+  await expect.poll(() => typed(sift)).toMatch(/gh stack rebase$/);
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+});
