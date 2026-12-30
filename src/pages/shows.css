@@ -248,7 +248,8 @@
 .asks[data-off] {
   color: var(--dim);
 }
-/* Off says less, and the rows stay where they are. */
+/* Off says less, or more, and the rows stay where they are. */
+.shows > p:has(+ .asks),
 .asks small {
   min-height: 2lh;
 }
