@@ -500,7 +500,7 @@ for (const text of [10, 18])
 
 test('a workspace has its own two looks, and one you make is there in all of them', async ({ sift, page }) => {
   const ground = () => page.evaluate(() => getComputedStyle(document.body).backgroundColor);
-  const usual = 'rgb(25, 25, 27)';
+  const usual = 'rgb(13, 13, 14)';
   const pandan = 'rgb(18, 32, 26)';
   const tile = (name: string) => sift.brief.locator('.looks .tiles').getByRole('button', { name });
   await sift.open();
@@ -541,5 +541,5 @@ test('the looks of a workspace from a code are added once, and used when you go 
   await expect.poll(() => page.evaluate(() => getComputedStyle(document.body).backgroundColor)).toBe('rgb(16, 32, 48)');
   const kept = await page.evaluate(() => JSON.parse(localStorage.getItem('sift.looks')!));
   expect(kept.own.map((l: { name: string }) => l.name)).toEqual(['Sea', 'Sea 2']);
-  expect(kept.dark).toBe('sift-dark');
+  expect(kept.dark).toBe('white-sand-dark');
 });

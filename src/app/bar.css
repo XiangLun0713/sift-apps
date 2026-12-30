@@ -75,7 +75,7 @@
   opacity: 0;
 }
 .lists.keyed kbd {
-  opacity: 0.9;
+  opacity: 1;
   transform: none;
   /* The slide of the short messages. */
   transition-duration: var(--motion-fast), var(--motion-slow);

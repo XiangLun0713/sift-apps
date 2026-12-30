@@ -1,14 +1,18 @@
 import type { Saved } from './look';
 import type { Theme } from './theme';
+import { WHITE_SAND } from './whiteSand';
 
-/** Sift's own two. They set nothing, so what you see is exactly tokens.css. */
-export const OWN: Record<Theme, Saved> = {
+/** What Sift wears until you choose, and what "Back to Sift's own" gives. For another one, put it here. */
+export const OWN: Record<Theme, Saved> = { light: WHITE_SAND.light, dark: WHITE_SAND.dark };
+/** The two that Sift wore up to 1.3. They set nothing, so what you see is exactly tokens.css. */
+const PLAIN: Record<Theme, Saved> = {
   light: { id: 'sift-light', name: 'Sift light', for: 'light', colours: {} },
   dark: { id: 'sift-dark', name: 'Sift dark', for: 'dark', colours: {} },
 };
 /** Made with the same data as one of yours. */
 export const BUILT: Saved[] = [
-  OWN.light,
+  WHITE_SAND.light,
+  PLAIN.light,
   {
     id: 'kopi',
     name: 'Kopi',
@@ -17,7 +21,8 @@ export const BUILT: Saved[] = [
     corners: [3, 6, 10],
     fonts: { claude: 'charter' },
   },
-  OWN.dark,
+  WHITE_SAND.dark,
+  PLAIN.dark,
   {
     id: 'pandan',
     name: 'Pandan',

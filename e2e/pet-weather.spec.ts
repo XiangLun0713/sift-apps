@@ -104,6 +104,10 @@ test('from clear to snow the clouds come before the first flake', async ({ sift,
 });
 
 test('another theme is there at once, also behind the clouds', async ({ sift, page }) => {
+  // This look alone has both sides in the page at once, so the attribute below is enough to change it.
+  await page.addInitScript(() =>
+    localStorage.setItem('sift.looks', '{"own":[],"light":"sift-light","dark":"sift-dark"}'),
+  );
   await page.clock.setSystemTime(before('clear', 'cloudy'));
   await show(sift);
   await page.clock.runFor(61_000);

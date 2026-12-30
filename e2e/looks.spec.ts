@@ -10,7 +10,9 @@ const field = (sift: Sift, name: string) => sift.brief.getByRole('textbox', { na
 const value = (page: Page, name: string) =>
   page.evaluate((n) => getComputedStyle(document.documentElement).getPropertyValue(n), name);
 const ground = (page: Page) => page.evaluate(() => getComputedStyle(document.body).backgroundColor);
-const DARK = 'rgb(25, 25, 27)';
+const DARK = 'rgb(13, 13, 14)';
+const PLAIN = 'rgb(25, 25, 27)';
+const SAND = 'rgb(248, 247, 244)';
 const KOPI = 'rgb(248, 241, 229)';
 const start = (page: Page, looks: unknown, theme = 'dark') =>
   page.addInitScript(
@@ -28,10 +30,32 @@ const mine = (more: object) => ({
   dark: ID,
 });
 
-test("Sift's own look sets nothing, and no backdrop is there", async ({ sift, page }) => {
+test('White sand is what Sift starts in, by night and by day', async ({ sift, page }) => {
+  await page.emulateMedia({ colorScheme: 'dark' });
+  await start(page, null, 'system');
+  await sift.open();
+  expect(await ground(page)).toBe(DARK);
+  await page.emulateMedia({ colorScheme: 'light' });
+  await expect.poll(() => ground(page)).toBe(SAND);
+  await sift.settings('Appearance');
+  await expect(tile(sift, 'White sand light')).toHaveAttribute('aria-pressed', 'true');
+  await expect(tile(sift, 'White sand dark')).toHaveAttribute('aria-pressed', 'true');
+});
+
+test('the look Sift had before is one press away, and stays for who chose it', async ({ sift, page }) => {
+  await sift.open();
+  await sift.settings('Appearance');
+  await tile(sift, 'Sift dark').click();
+  await expect.poll(() => ground(page)).toBe(PLAIN);
+  await page.reload();
+  await expect.poll(() => ground(page)).toBe(PLAIN);
+});
+
+test('the look Sift had before sets nothing, and no backdrop is there', async ({ sift, page }) => {
+  await start(page, { own: [], light: 'sift-light', dark: 'sift-dark' });
   await sift.open();
   await sift.pick('Change sign-in');
-  expect(await ground(page)).toBe(DARK);
+  expect(await ground(page)).toBe(PLAIN);
   expect(await page.evaluate(() => [...document.adoptedStyleSheets].map((s) => s.cssRules[0]!.cssText))).toEqual([
     ':root { }',
   ]);
@@ -66,18 +90,18 @@ test('all of Sift changes while you make a look, and cancel puts everything back
   await sift.settings('Appearance');
   await press(sift, 'Make your own');
   await expect(field(sift, 'Name of the look')).toBeFocused();
-  await expect(field(sift, 'Name of the look')).toHaveValue('My Sift dark');
+  await expect(field(sift, 'Name of the look')).toHaveValue('My White sand dark');
   await field(sift, 'Ground').fill('#102030');
   expect(await ground(page)).toBe('rgb(16, 32, 48)');
   await sift.brief.getByRole('slider', { name: 'Corners' }).fill('0');
   expect(await value(page, '--radius-medium')).toBe('0px');
   // A half-typed colour is not used.
   await field(sift, 'Text').fill('#ff');
-  expect(await value(page, '--ink')).toBe('#ededee');
+  expect(await value(page, '--ink')).toBe('#f0efea');
   await press(sift, 'Cancel');
   expect(await ground(page)).toBe(DARK);
-  expect(await value(page, '--radius-medium')).toBe('8px');
-  await expect(tile(sift, 'Sift dark')).toBeFocused();
+  expect(await value(page, '--radius-medium')).toBe('14px');
+  await expect(tile(sift, 'White sand dark')).toBeFocused();
   await sift.toast.getByRole('button', { name: 'Undo' }).click();
   await expect(field(sift, 'Ground')).toHaveValue('#102030');
   // Esc closes this one thing, and the page stays.
@@ -105,14 +129,14 @@ test('a look is saved, changed, removed and brought back', async ({ sift, page }
   await press(sift, 'Change');
   await field(sift, 'Ground').fill('#201030');
   await press(sift, 'Save');
-  await expect(tile(sift, 'My Sift dark')).toHaveCount(1);
+  await expect(tile(sift, 'My White sand dark')).toHaveCount(1);
   await page.reload();
   await expect.poll(() => ground(page)).toBe('rgb(32, 16, 48)');
   await sift.settings('Appearance');
   await press(sift, 'Remove');
-  await expect(tile(sift, 'Sift dark')).toHaveAttribute('aria-pressed', 'true');
+  await expect(tile(sift, 'White sand dark')).toHaveAttribute('aria-pressed', 'true');
   await sift.toast.getByRole('button', { name: 'Undo' }).click();
-  await expect(tile(sift, 'My Sift dark')).toHaveAttribute('aria-pressed', 'true');
+  await expect(tile(sift, 'My White sand dark')).toHaveAttribute('aria-pressed', 'true');
   expect(await ground(page)).toBe('rgb(32, 16, 48)');
 });
 
@@ -167,7 +191,7 @@ test('⌘K wears a look, also one for the other side, and goes back to the one o
   await sift.press('Meta+k');
   await sift.type("back to sift's own");
   await sift.press('Enter');
-  expect(await ground(page)).toBe('rgb(251, 251, 250)');
+  expect(await ground(page)).toBe(SAND);
 });
 
 /** A picture of noise, which gets no smaller by being packed. */
@@ -204,10 +228,11 @@ test('a large picture is made small, stays after a restart, and never goes into 
   expect((await shown()).length * 0.75).toBeLessThan((350 << 10) + 100);
   await page.reload();
   await expect.poll(async () => (await shown()).length).toBeGreaterThan(50_000);
-  expect(await page.evaluate(() => localStorage.getItem('sift.looks')!.length)).toBeLessThan(500);
+  expect(await page.evaluate(() => localStorage.getItem('sift.looks')!.length)).toBeLessThan(1000);
 });
 
 test('a file that is no picture says so, and nothing changes', async ({ sift, page }) => {
+  await start(page, { own: [], light: 'sift-light', dark: 'sift-dark' });
   await sift.open();
   await sift.settings('Appearance');
   await press(sift, 'Make your own');
@@ -344,7 +369,7 @@ test('a look you are making stays when one from the marketplace is added', async
   expect(await ground(page)).toBe('rgb(16, 32, 48)');
   await press(sift, 'Save');
   await expect(tile(sift, 'Hujan')).toBeVisible();
-  await expect(tile(sift, 'My Sift dark')).toHaveAttribute('aria-pressed', 'true');
+  await expect(tile(sift, 'My White sand dark')).toHaveAttribute('aria-pressed', 'true');
 });
 
 test('a look you are making can be brought back when another choice took its place', async ({ sift, page }) => {
