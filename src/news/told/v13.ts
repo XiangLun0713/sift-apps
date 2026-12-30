@@ -8,6 +8,7 @@ export const NOTE_13: Note = {
     '1.3 does that to code. Lines that only moved turn grey, and what you need to read keeps its colour.',
   ],
   grain: ['#e2b04a', '#f0cc78', '#c98f2c', '#f7e0a3'],
+  date: 'December 2026',
   ground: {
     win: '#33240a',
     ink: '#fff6e4',
