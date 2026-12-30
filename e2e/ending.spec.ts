@@ -63,6 +63,11 @@ test('when your minutes are over it says what did not fit, and shows it only whe
   await sift.open();
   await page.getByRole('combobox', { name: 'Time:' }).selectOption('10 min');
   await expect(page.locator('#rows .row')).toHaveCount(3);
+  // Which one that is depends on how many minutes each takes, and the lines behind that come a moment later.
+  const both = ['Add a long table', 'Same number elsewhere'];
+  const fits = (await page.locator('#rows').textContent())!;
+  const out = both.find((name) => !fits.includes(name))!;
+  expect(both.filter((name) => fits.includes(name))).toHaveLength(1);
   await sift.pick('Tidy the docs');
   for (const n of [2, 1, 0]) {
     await sift.press('c');
@@ -73,10 +78,10 @@ test('when your minutes are over it says what did not fit, and shows it only whe
     await page.clock.runFor(1_500);
   }
   await expect(title(sift)).toHaveText('Those were your 10 minutes');
-  await expect(end(sift)).toContainText('“Add a long table” did not fit.');
+  await expect(end(sift)).toContainText(`“${out}” did not fit.`);
   await expect(end(sift)).toContainText('Commented, 1 comment');
   await end(sift).getByRole('button', { name: 'Show the rest' }).click();
-  await expect(title(sift)).toHaveText('Start with “Add a long table”');
+  await expect(title(sift)).toHaveText(`Start with “${out}”`);
 });
 
 for (const theme of ['light', 'dark'] as const)
