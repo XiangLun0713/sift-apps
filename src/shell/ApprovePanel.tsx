@@ -6,9 +6,11 @@ import { Sheet } from '../Sheet';
 import { StillOpen } from './StillOpen';
 
 /** Asks once more, for a riskier PR that is approved without holding A or the button. */
-export const ApprovePanel = ({ sift }: { sift: Sift }) => sift.rows.pr && <Ask sift={sift} pr={sift.rows.pr} />;
+type Props = { sift: Sift; /** What the approval says by itself. */ says?: string };
+export const ApprovePanel = ({ sift, says }: Props) =>
+  sift.rows.pr && <Ask sift={sift} pr={sift.rows.pr} says={says} />;
 
-function Ask({ sift, pr }: { sift: Sift; pr: Pr }) {
+function Ask({ sift, pr, says }: Props & { pr: Pr }) {
   const { hold, sheet } = sift;
   const { unread } = useProgress(sift, pr);
   const close = () => sheet.setPanel(null);
@@ -18,6 +20,7 @@ function Ask({ sift, pr }: { sift: Sift; pr: Pr }) {
       <p className="mid">
         {called(pr.key)}, {pr.title}
       </p>
+      {says && <p className="mid">It says: {says}</p>}
       <StillOpen sift={sift} pr={pr} />
       <div className="go">
         <button type="button" className="btn bare" onClick={close}>

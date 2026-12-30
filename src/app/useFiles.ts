@@ -6,8 +6,6 @@ import { reviewedAt } from '../since';
 /** The changed files of every PR on hand, now and as you last reviewed them. */
 export function useFiles(wanted: RawPr[], me: string, say: (m: unknown) => void) {
   const [files, setFiles] = useState<Record<string, ChangedFile[]>>({});
-  /** The files of a PR as you reviewed them. Null when GitHub no longer has them. */
-  const [pasts, setPasts] = useState<Record<string, ChangedFile[] | null>>({});
   const asking = useRef(new Set<string>());
   useEffect(() => {
     let live = true;
@@ -28,6 +26,13 @@ export function useFiles(wanted: RawPr[], me: string, say: (m: unknown) => void)
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps -- the same
   }, [wanted]);
+  return { files, pasts: usePasts(wanted, me) };
+}
+
+/** The files of each PR as you last reviewed them. Null when GitHub no longer has them. */
+export function usePasts(wanted: RawPr[], me: string) {
+  const [pasts, setPasts] = useState<Record<string, ChangedFile[] | null>>({});
+  const asking = useRef(new Set<string>());
   useEffect(() => {
     if (!me) return;
     for (const r of wanted) {
@@ -39,5 +44,5 @@ export function useFiles(wanted: RawPr[], me: string, say: (m: unknown) => void)
       api.filesAt(r, oid).then(put, () => put(null));
     }
   }, [wanted, me]);
-  return { files, pasts };
+  return pasts;
 }

@@ -43,11 +43,15 @@ mod tests {
             .filter(|c| !may_use("main", c))
             .collect();
         assert_eq!(kept, SHELL);
-        // All that it may say about the terminal: where its box is, and that you want to type there.
+        // All that it may say about the terminal: where its box is, that you want to type there, and which of
+        // the lines that Rust knows should stand there for you.
         let about: Vec<&str> = (given("main").into_iter())
             .filter(|c| c.contains("terminal"))
             .collect();
-        assert_eq!(about, ["stand_terminal", "go_to_terminal"]);
+        assert_eq!(
+            about,
+            ["stand_terminal", "go_to_terminal", "type_in_terminal"]
+        );
     }
 
     #[test]

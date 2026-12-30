@@ -8,11 +8,11 @@ import type { Pr } from '../model';
 import './hold.css';
 import { questionsLeft } from './useHold';
 
-type Props = { sift: Sift; quiet?: boolean };
+type Props = { sift: Sift; quiet?: boolean; /** Names the PR, where more than one could be meant. */ what?: string };
 /** Approves. It fills while you hold it. A click asks once more, or is enough where nothing has to be held. It is `quiet` while something else comes first. */
 export const HoldButton = (props: Props) => props.sift.rows.pr && <Button {...props} pr={props.sift.rows.pr} />;
 
-function Button({ sift, quiet, pr }: Props & { pr: Pr }) {
+function Button({ sift, quiet, what, pr }: Props & { pr: Pr }) {
   const { hold, rows, answers, questions } = sift;
   const { unread, total } = useProgress(sift, pr);
   const open = answers.left.length;
@@ -58,7 +58,8 @@ function Button({ sift, quiet, pr }: Props & { pr: Pr }) {
       }}
     >
       <span className={most && !left ? 'spread' : undefined}>
-        Approve {holds && <span className="how">Hold </span>}
+        Approve {what && `${what} `}
+        {holds && <span className="how">Hold </span>}
         <Key id="approve" />
         {hold.unopened > 0 && !open && <span className="unopened"> {notOpened(hold.unopened)}</span>}
         {most && (

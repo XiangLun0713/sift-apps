@@ -361,3 +361,88 @@ test('it follows the look of Sift, and fits its box', async ({ sift, page }) => 
   await expect.poll(cols).toBeLessThan(before);
   await expect(page.locator('html')).toHaveCSS('color-scheme', 'light');
 });
+
+const line = (page: Page, over: object = {}) =>
+  page.evaluate((detail) => void dispatchEvent(new CustomEvent('made-up line', { detail })), {
+    n: 1,
+    own: false,
+    text: 'gh stack rebase',
+    ...over,
+  });
+
+test('a line from Sift is only typed, and you press Enter', async ({ sift, page }) => {
+  await sift.openTerminal();
+  await line(page, { text: 'gh stack rebase\r\n' });
+  await expect(text(page)).toContainText('% gh stack rebase');
+  expect(await typed(sift)).toBe('gh stack rebase ');
+  await expect(text(page)).not.toContainText('made-up answer');
+  await sift.press('Enter');
+  await expect(text(page)).toContainText('made-up answer');
+});
+
+test('it goes into a shell that nobody typed in, and in any other one it asks for a new one', async ({
+  sift,
+  page,
+}) => {
+  await started(sift, page);
+  await line(page);
+  await expect(text(page)).toContainText('% gh stack rebase');
+  expect(await sift.calls('terminal_start')).toHaveLength(1);
+  // The shell may stand in another folder by now, or have half a command in it.
+  const before = await typed(sift);
+  await line(page);
+  const ask = page.getByRole('dialog');
+  await expect(ask).toContainText('Start a new one in ~/code/web');
+  await sift.press('Escape');
+  expect(await typed(sift)).toBe(before);
+  await line(page);
+  await sift.press('Meta+Enter');
+  await expect.poll(() => sift.calls('terminal_start')).toHaveLength(2);
+  await expect.poll(() => typed(sift)).toBe(`${before}gh stack rebase`);
+});
+
+test('a line for a PR you have left is not typed', async ({ sift, page }) => {
+  await started(sift, page);
+  await line(page, { n: 7 });
+  await page.clock.runFor(500);
+  expect(await typed(sift)).toBe('');
+});
+
+test('a program that still runs is not called ended when you leave the question about it', async ({ sift, page }) => {
+  await started(sift, page);
+  await page.keyboard.type('sleep 100');
+  await sift.press('Enter');
+  await line(page);
+  await expect(page.getByRole('dialog')).toContainText('Start a new one');
+  await sift.press('Meta+Enter');
+  await expect(page.getByRole('dialog')).toContainText('This still runs');
+  await change(page, { shows: false });
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  await change(page, { shows: true });
+  await expect(text(page)).not.toContainText('The shell has ended');
+  await expect(page.getByRole('button', { name: 'Start again' })).toBeHidden();
+  expect(await sift.calls('terminal_start')).toHaveLength(1);
+});
+
+test('a line does not start a shell in the folder of the PR you went to while the old one ended', async ({
+  sift,
+  page,
+}) => {
+  await started(sift, page);
+  await page.keyboard.type('x');
+  await line(page);
+  await page.evaluate(() => {
+    window.__fake.world.slow.terminal_end = 1_000;
+  });
+  await sift.press('Meta+Enter');
+  await expect.poll(() => sift.calls('terminal_end')).toHaveLength(1);
+  await page.evaluate(() => {
+    const { terminal } = window.__fake.world;
+    terminal.here = { ...terminal.here!, n: 7, number: 77 };
+    dispatchEvent(new Event('made-up terminal'));
+  });
+  await page.clock.runFor(3_000);
+  await expect(text(page)).toContainText('The shell has ended');
+  expect(await sift.calls('terminal_start')).toHaveLength(1);
+  expect(await typed(sift)).toBe('x');
+});

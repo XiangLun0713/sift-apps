@@ -18,7 +18,11 @@ export type Here = {
   problem: string | null;
 };
 export type Look = { dark: boolean; code: number; text: number };
-export type ShellNews = { kind: 'now'; shows: boolean; look: Look; here: Here | null } | { kind: 'ended'; id: number };
+export type ShellNews =
+  | { kind: 'now'; shows: boolean; look: Look; here: Here | null }
+  | { kind: 'ended'; id: number }
+  /** A line for you to run, in the folder of the PR `n` or in its own one. */
+  | { kind: 'type'; n: number; own: boolean; text: string };
 /** `author` is who wrote the code in the folder, when it has the branch of a PR that is not yours. `known` is whether Sift knows that. */
 export type Started = ShellPlace & { id: number; repo: string; author: string | null; known: boolean };
 export type Pass = 'back' | 'search' | 'settings' | 'fold';

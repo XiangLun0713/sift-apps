@@ -1,4 +1,4 @@
-import { type RefObject, useEffect } from 'react';
+import { type RefObject, useEffect, useEffectEvent } from 'react';
 import { PARTS } from '../diff/held';
 import { fileKey, type Pr } from '../model';
 import { allRows, covered } from '../reading-aids/rows';
@@ -8,10 +8,12 @@ import { see } from './seen';
 const LOOK = 400;
 /** How long a line has to stay on screen before it counts, in milliseconds. In less, nobody has read a screen of code. */
 const STAY = 2_000;
-type Line = { path: string; line: string };
+/** `of` is the version of the PR it is in. */
+export type Line = { of: string; path: string; line: string };
+type FileOf = (index: number) => { of: string; path: string } | undefined;
 
 /** The changed lines you can see now, each with its file. One that is not drawn has no row, so it never counts. A line counts when its middle is in view, because a long one may never fit. */
-function look(pane: HTMLElement, pr: Pr): Line[] {
+export function look(pane: HTMLElement, fileOf: FileOf): Line[] {
   const all: Line[] = [];
   const box = pane.getBoundingClientRect();
   const top = box.top + covered(pane);
@@ -19,8 +21,8 @@ function look(pane: HTMLElement, pr: Pr): Line[] {
     const at = f.getBoundingClientRect();
     if (at.bottom < top) continue;
     if (at.top > box.bottom) break;
-    const path = pr.files?.[Number(f.id.slice(1))]?.path;
-    if (!path) continue;
+    const file = fileOf(Number(f.id.slice(1)));
+    if (!file) continue;
     const lines: string[] = [];
     for (const row of allRows(f)) {
       const r = row.getBoundingClientRect();
@@ -38,51 +40,62 @@ function look(pane: HTMLElement, pr: Pr): Line[] {
       if (inView > 0 && inView >= Math.min(r.height, box.bottom - top) / 2)
         lines.push(...part.dataset.lines!.split(' ').filter(Boolean));
     }
-    for (const line of lines) all.push({ path, line });
+    for (const line of lines) all.push({ ...file, line });
   }
   return all;
 }
-
-/** Since when each line has stood on the screen without a break, for the version of the PR that shows. */
-const stays = { of: '', since: new Map<string, Line & { at: number }>() };
-/** Notes what stands on the screen. What went out of sight begins again. */
-function note(pane: HTMLElement, pr: Pr, now: number) {
+const ofPr = (pr: Pr): FileOf => {
   const of = fileKey(pr.raw);
-  const had = stays.of === of ? stays.since : new Map<string, Line & { at: number }>();
-  stays.of = of;
-  stays.since = new Map(
-    look(pane, pr).map(({ path, line }) => {
-      const name = `${path}|${line}`;
-      return [name, had.get(name) ?? { path, line, at: now }];
+  return (index) => {
+    const path = pr.files?.[index]?.path;
+    return path ? { of, path } : undefined;
+  };
+};
+
+/** Since when each line has stood on the screen without a break. */
+let since = new Map<string, Line & { at: number }>();
+/** Notes what stands on the screen. What went out of sight begins again. */
+function note(lines: Line[], now: number) {
+  const had = since;
+  since = new Map(
+    lines.map((l) => {
+      const name = `${l.of}|${l.path}|${l.line}`;
+      return [name, had.get(name) ?? { ...l, at: now }];
     }),
   );
 }
 /** Counts what has stood there long enough. */
-function count(of: string, now: number) {
-  const done = new Map<string, string[]>();
-  for (const { path, line, at } of stays.of === of ? stays.since.values() : [])
-    if (now - at >= STAY) done.set(path, [...(done.get(path) ?? []), line]);
-  for (const [path, lines] of done) see(of, path, lines);
+function count(now: number) {
+  const done = [...since.values()].filter((l) => now - l.at >= STAY);
+  for (const all of Map.groupBy(done, (l) => `${l.of}|${l.path}`).values())
+    see(
+      all[0]!.of,
+      all[0]!.path,
+      all.map((l) => l.line),
+    );
 }
 
+type Look = (pane: HTMLElement) => Line[];
 /** Counts what has stayed until this moment, for a press that asks what you have seen. */
-export function lookNow(pane: HTMLElement | null, pr: Pr) {
+export function stayedNow(pane: HTMLElement | null, look: Look) {
   if (!pane?.checkVisibility({ visibilityProperty: true })) return;
   const now = Date.now();
-  note(pane, pr, now);
-  count(fileKey(pr.raw), now);
+  note(look(pane), now);
+  count(now);
 }
+export const lookNow = (pane: HTMLElement | null, pr: Pr) => stayedNow(pane, (d) => look(d, ofPr(pr)));
 
-/** Notes which changed lines stayed on screen. What only flies past does not count. A single commit is not the PR. */
-export function useSeen(pr: Pr, pane: RefObject<HTMLElement | null>, off: boolean) {
+/** Notes which changed lines stayed on screen. What only flies past does not count. `what` is the code that shows, and nothing is noted without it. */
+export function useStay(pane: RefObject<HTMLElement | null>, what: unknown, look: Look) {
+  const lookAt = useEffectEvent(look);
   useEffect(() => {
-    if (off) return stays.since.clear();
+    if (!what) return since.clear();
     let done = '';
     const t = setInterval(() => {
       const d = pane.current;
       // A layout can hide the code, or a sheet can lie over it, and then nobody reads it.
       if (!d?.checkVisibility({ visibilityProperty: true }) || document.querySelector('dialog[open]')) {
-        stays.since.clear();
+        since.clear();
         done = '';
         return;
       }
@@ -94,12 +107,15 @@ export function useSeen(pr: Pr, pane: RefObject<HTMLElement | null>, off: boolea
       const parts = d.querySelectorAll(`.${PARTS}`).length;
       const place = `${d.scrollTop} ${d.scrollHeight} ${d.clientHeight} ${rows.length} ${parts} ${first}`;
       // Measuring the lines is the slow part, so it is done only when something moved.
-      if (place !== done) note(d, pr, now);
+      if (place !== done) note(lookAt(d), now);
       done = place;
-      count(fileKey(pr.raw), now);
+      count(now);
     }, LOOK);
     return () => clearInterval(t);
-  }, [pr, pane, off]);
+  }, [what, pane]);
   // Another page may stand there next, and coming back begins again.
-  useEffect(() => () => stays.since.clear(), []);
+  useEffect(() => () => since.clear(), []);
 }
+/** The same for one PR. A single commit is not the PR. */
+export const useSeen = (pr: Pr, pane: RefObject<HTMLElement | null>, off: boolean) =>
+  useStay(pane, off ? null : pr, (d) => look(d, ofPr(pr)));

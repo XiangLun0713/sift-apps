@@ -29,16 +29,16 @@ export type Review = ReturnType<typeof useReview>;
 /** Your review of the PR you are on: its comments, the verdict, and posting it. */
 export function useReview(
   config: Config,
-  { mine, doneNow, setDone }: QueueState,
-  { pr, setView, setFocus }: Rows,
-  { turn }: LayoutState,
+  { mine, doneNow, setDone }: Pick<QueueState, 'mine' | 'doneNow' | 'setDone'>,
+  { pr, setView, setFocus }: Pick<Rows, 'pr' | 'setView' | 'setFocus'>,
+  { turn }: Pick<LayoutState, 'turn'>,
   { drafts, change: changeAny, remove: removeDraft, restore }: Drafts,
-  { setStop }: Pane,
-  { marks: answers }: QuestionState,
-  { reveal, unfold }: Reading,
-  { own }: Own,
-  { select, advance }: Moves,
-  { setPanel }: PanelState,
+  { setStop }: Pick<Pane, 'setStop'>,
+  { marks: answers }: Pick<QuestionState, 'marks'>,
+  { reveal, unfold }: Pick<Reading, 'reveal' | 'unfold'>,
+  { own }: Pick<Own, 'own'>,
+  { select, advance }: Pick<Moves, 'select' | 'advance'>,
+  { setPanel }: Pick<PanelState, 'setPanel'>,
   { say, setProblem, outbox }: Notices,
   { decided }: Guess,
   { add: sent, takeBack }: Ending,
@@ -154,10 +154,13 @@ export function useReview(
     send(pr, d, what, answers, again);
     advance(pr.key);
   };
-  /** `again` asks once more after it failed. It says false when you are somewhere else by then. */
-  const approve = (again: () => boolean) => {
+  /**
+   * `again` asks once more after it failed. It says false when you are somewhere else by then. `notes` are the words that
+   * go along, which stood beside the button.
+   */
+  const approve = (again: () => boolean, notes: Note[] = []) => {
     if (!pr || !writes || draft) return;
-    post({ verdict: 'APPROVE', notes: [] }, 'Approved', () => {
+    post({ verdict: 'APPROVE', notes }, 'Approved', () => {
       if (again()) return;
       select(pr.key);
       say('Look at it once more, and then approve.');
