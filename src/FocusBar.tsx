@@ -1,5 +1,5 @@
 import { type Focus, minutes, plan } from './focus';
-import type { Item } from './groups';
+import type { Item, Known } from './groups';
 import { Key } from './Key';
 import type { Pr } from './model';
 
@@ -9,8 +9,14 @@ const Close = ({ onClose }: { onClose(): void }) => (
   </button>
 );
 
-type StartProps = { items: Item[]; done: Record<string, string>; onStart(set: string[]): void; onClose(): void };
-export const FocusStart = ({ items, done, onStart, onClose }: StartProps) => (
+type StartProps = {
+  items: Item[];
+  known: Known;
+  done: Record<string, string>;
+  onStart(set: string[]): void;
+  onClose(): void;
+};
+export const FocusStart = ({ items, known, done, onStart, onClose }: StartProps) => (
   <dialog open id="focus" aria-label="Focus mode">
     <div className="ft" data-tauri-drag-region>
       <span className="sp" />
@@ -25,7 +31,7 @@ export const FocusStart = ({ items, done, onStart, onClose }: StartProps) => (
       </p>
       <div className="times">
         {[10, 20, 30, 45].map((m) => {
-          const set = plan(items, m, done);
+          const set = plan(items, m, done, known);
           return (
             <button type="button" key={m} disabled={!set.length} onClick={() => onStart(set)}>
               <b>{m} min</b>

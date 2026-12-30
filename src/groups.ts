@@ -64,23 +64,29 @@ export const SORTS = {
 export type Sort = keyof typeof SORTS;
 /**
  * What a sort needs that is not in the PRs themselves, by the id of the item. `sure` is how sure Sift is of what you
- * will decide, from 0 to 1. Without it that sort is not offered.
+ * will decide, from 0 to 1. Without it that sort is not offered. `unseen` is since when nobody has looked at one that
+ * waits for a day, and `overdue` holds those of them that wait too long.
  */
-export type Known = { unblocks: Record<string, number>; sure?: Record<string, number> };
+export type Known = Record<'unblocks', Record<string, number>> &
+  Partial<Record<'sure' | 'unseen' | 'overdue', Record<string, number>>>;
 /** The sorts a list offers. Nobody waits for you to review your own PRs, and there is nothing to guess about them. */
 export const sortsOf = (view: 'queue' | 'mine', known: Known) =>
   (Object.entries(SORTS) as [Sort, string][]).filter(([s]) =>
     s === 'unblocks' ? view === 'queue' : s === 'unsure' ? view === 'queue' && !!known.sure : true,
   );
 const at = (iso: string) => Date.parse(iso);
+const NEVER = Number.MAX_SAFE_INTEGER;
 export const opened = (i: Item) => Math.min(...i.prs.map((p) => at(p.raw.createdAt)));
 export const updated = (i: Item) => Math.max(...i.prs.map((p) => at(p.raw.updatedAt)));
 export const size = (i: Item) => i.prs.reduce((sum, p) => sum + p.lines, 0);
 
 export function sortItems(items: Item[], sort: Sort, known: Known = { unblocks: {} }): Item[] {
+  const waited = (i: Item) => known.overdue?.[i.id] ?? NEVER;
   const by: Record<Sort, (a: Item, b: Item) => number> = {
     suggested: (a, b) =>
       ACTIVE.indexOf(a.group) - ACTIVE.indexOf(b.group) ||
+      // Sorted by risk alone, a small one could wait for ever behind newer ones.
+      waited(a) - waited(b) ||
       (a.group === 'read'
         ? rank(b.risk) - rank(a.risk)
         : a.group === 'again'

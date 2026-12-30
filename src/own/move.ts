@@ -1,8 +1,10 @@
 import type { Pr, RawPr } from '../model';
 
 export type MoveGroup = 'you' | 'ready' | 'reviewer' | 'wait';
-/** Whose turn it is on a PR of yours, and the one thing that comes next. */
-export type Move = { group: MoveGroup; step: string };
+/** What Sift can do about the next step. `fix` is work on the code, and `below` goes to the PR this one sits on. */
+export type Does = 'merge' | 'fix' | 'log' | 'changes' | 'reply' | 'ask' | 'nudge' | 'below';
+/** Whose turn it is on a PR of yours, the one thing that comes next, and what does it when Sift can. */
+export type Move = { group: MoveGroup; step: string; does?: Does };
 export const MOVES: [MoveGroup, string][] = [
   ['you', 'Your move'],
   ['ready', 'Ready to merge'],
@@ -31,14 +33,14 @@ const asked = (raw: RawPr) =>
     .filter((x) => !!x) as string[];
 
 /** Threads where someone else, and not a bot, had the last word. */
-const unanswered = (raw: RawPr, me: string) =>
+export const unanswered = (raw: RawPr, me: string) =>
   raw.reviewThreads.nodes
     .filter((t) => !t.isResolved)
-    .map((t) => t.comments.nodes.at(-1)?.author)
-    .filter((a) => a?.__typename !== 'Bot' && a?.login !== me)
-    .map((a) => a?.login ?? 'ghost');
+    .map((t) => ({ id: t.id, last: t.comments.nodes.at(-1)?.author }))
+    .filter(({ last }) => last?.__typename !== 'Bot' && last?.login !== me)
+    .map(({ id, last }) => ({ id, who: last?.login ?? 'ghost' }));
 
-const you = (step: string): Move => ({ group: 'you', step });
+const you = (step: string, does?: Does): Move => ({ group: 'you', step, ...(does && { does }) });
 const wait = (step: string): Move => ({ group: 'wait', step });
 
 /** Sift merges and changes only what you opened, so for an agent's PR your part is the review. */
@@ -59,23 +61,23 @@ export function moveOf(p: Pr): Move {
   const { raw, author: me } = p;
   if (!p.own) return agentMove(p);
   if (raw.isInMergeQueue) return wait('In the merge queue');
-  if (raw.mergeable === 'CONFLICTING') return you(`Resolve the conflicts with ${raw.baseRefName}`);
-  if (p.ci === 'failing') return you('Fix the failed checks');
+  if (raw.mergeable === 'CONFLICTING') return you(`Resolve the conflicts with ${raw.baseRefName}`, 'fix');
+  if (p.ci === 'failing') return you('Fix the failed checks', 'log');
   const who = asked(raw);
   const against = raw.latestReviews.nodes
     .filter((r) => r.state === 'CHANGES_REQUESTED')
     .map((r) => r.author?.login ?? 'ghost')
     .filter((x) => !who.includes(x));
-  if (against.length) return you(`Make the changes ${names(against)} asked for`);
-  const open = [...new Set(unanswered(raw, me))];
-  if (open.length) return you(`Reply to ${names(open)}`);
+  if (against.length) return you(`Make the changes ${names(against)} asked for`, 'changes');
+  const open = [...new Set(unanswered(raw, me).map((t) => t.who))];
+  if (open.length) return you(`Reply to ${names(open)}`, 'reply');
 
   const running = p.ci === 'running' && wait('Checks are running');
-  if (raw.isDraft) return running || you('Mark it ready for review');
+  if (raw.isDraft) return running || you('Mark it ready for review', 'merge');
   if (raw.reviewDecision === 'APPROVED' || (!raw.reviewDecision && p.approvals > 0)) {
-    if (p.parent) return wait(`Merge #${p.parent.split('#')[1]} first`);
+    if (p.parent) return { ...wait(`Merge #${p.parent.split('#')[1]} first`), does: 'below' };
     if (raw.autoMergeRequest) return wait('GitHub merges it when ready');
-    return running || { group: 'ready', step: 'Merge it' };
+    return running || { group: 'ready', step: 'Merge it', does: 'merge' };
   }
   if (who.length) return { group: 'reviewer', step: `Waiting for ${names(who)}` };
   if (running) return running;
@@ -83,7 +85,7 @@ export function moveOf(p: Pr): Move {
   const before = raw.latestReviews.nodes
     .filter((r) => r.author?.__typename !== 'Bot' && r.author?.login !== me && r.state !== 'APPROVED')
     .map((r) => r.author?.login ?? 'ghost');
-  return you(before.length ? `Ask ${names(before)} to look again` : 'Ask someone to review it');
+  return you(before.length ? `Ask ${names(before)} to look again` : 'Ask someone to review it', 'ask');
 }
 
 /** Since when each reviewer has had it: the last time they were asked, but not before it left draft. */
@@ -97,7 +99,7 @@ export function waits(raw: RawPr): { who: string; since: number }[] {
   });
 }
 
-const DAY = 864e5;
+export const DAY = 864e5;
 /** Reviewers who have had it for a day or longer, the longest first. */
 export const late = (raw: RawPr, now: number) =>
   waits(raw)
@@ -107,3 +109,7 @@ export const daysOf = (since: number, now: number) => {
   const n = Math.floor((now - since) / DAY);
   return n === 1 ? '1 day' : `${n} days`;
 };
+
+/** Whether a person other than the author has looked at it. An answer of the author counts as a review at GitHub. */
+export const isLookedAt = (raw: RawPr) =>
+  raw.latestReviews.nodes.some((r) => r.author?.__typename !== 'Bot' && r.author?.login !== raw.author?.login);

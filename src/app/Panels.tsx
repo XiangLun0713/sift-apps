@@ -42,6 +42,7 @@ export function Panels({ sift, features }: Props) {
       )}
       {focus === 'asking' && (
         <FocusStart
+          known={rows.known}
           items={queue.items}
           done={queue.doneNow}
           onStart={(set) => {
@@ -79,7 +80,14 @@ export function Panels({ sift, features }: Props) {
         />
       )}
       {panel === 'edit' && pr && own.acts && (
-        <EditPanel pr={refOf(pr.raw)} name={called(pr.key)} onClose={close} onSay={notices.say} onSave={own.save} />
+        <EditPanel
+          asking={own.asking}
+          pr={refOf(pr.raw)}
+          name={called(pr.key)}
+          onClose={close}
+          onSay={notices.say}
+          onSave={own.save}
+        />
       )}
       {panel === 'approve' && <ApprovePanel sift={sift} />}
       {panel === 'snooze' && <SnoozePanel snooze={sift.snooze} onClose={close} />}

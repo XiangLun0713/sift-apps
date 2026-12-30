@@ -16,6 +16,7 @@ import { market } from './market';
 import { news } from './news';
 import { open } from './open';
 import { own } from './own';
+import { nudging } from './own/NudgeSheet';
 import { pages } from './pages';
 import { panels } from './panels/feature';
 import { pet } from './pet';
@@ -46,6 +47,7 @@ export const FEATURES: Feature[] = [
   stack,
   clash,
   own,
+  nudging,
   open,
   plans,
   questions,
