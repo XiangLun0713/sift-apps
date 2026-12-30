@@ -89,6 +89,23 @@ test('the Outlook rule names your repositories only, fits a narrow window, and n
   await expect(rule(sift).locator('pre')).toHaveCount(0);
 });
 
+test('the Outlook rule goes to the folder you name, or to a smart folder you have already', async ({ sift }) => {
+  await sift.open();
+  await sift.settings('Sync and alerts');
+  await rule(sift).getByRole('button', { name: 'Show the rule' }).click();
+  await expect(rule(sift).locator('pre')).toContainText('a folder you make first');
+  await rule(sift).getByLabel('Name of the folder').fill('Reviews');
+  await sift.press('Enter');
+  await expect(rule(sift).locator('pre')).toContainText('Reviews');
+  await rule(sift).getByRole('button', { name: 'Smart folder' }).click();
+  await expect(rule(sift).locator('pre')).toContainText('Category: Reviews');
+  await expect(rule(sift).locator('pre')).not.toContainText('Move to');
+  // It is still there the next time.
+  await sift.settings('Risk');
+  await sift.settings('Sync and alerts');
+  await expect(rule(sift).getByLabel('Category')).toHaveValue('Reviews');
+});
+
 test('without a repository there is no Outlook rule', async ({ sift }) => {
   await sift.open((w) => {
     w.settings.repos = [];

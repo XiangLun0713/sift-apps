@@ -1,0 +1,5 @@
+{
+  "kind": "new",
+  "what": "Choose how many minutes must pass after a check before coming back to Sift checks again.",
+  "where": "Settings, Sync and alerts"
+}

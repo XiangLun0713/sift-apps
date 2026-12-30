@@ -17,8 +17,19 @@ test('before you chose repositories it names your owners, and without any there 
 
 test('it listens only on a schedule with at least one hour', () => {
   const week = weekOf(START).map((day) => day.map(() => 0));
-  expect(checksItself({ by: 'schedule', quick: null, week, away: 15 })).toBe(false);
+  expect(checksItself({ by: 'schedule', quick: null, week, away: 15, fresh: 5 })).toBe(false);
   week[2]![9] = 30;
-  expect(checksItself({ by: 'schedule', quick: null, week, away: 15 })).toBe(true);
-  for (const by of ['back', 'off'] as const) expect(checksItself({ by, quick: null, week, away: 15 })).toBe(false);
+  expect(checksItself({ by: 'schedule', quick: null, week, away: 15, fresh: 5 })).toBe(true);
+  for (const by of ['back', 'off'] as const)
+    expect(checksItself({ by, quick: null, week, away: 15, fresh: 5 })).toBe(false);
+});
+
+test('it moves the mails to the folder you name, or gives them the category that your smart folder looks for', () => {
+  const of = (way: 'folder' | 'smart', name: string) =>
+    outlookRule({ owners: ['acme'], repos: ['acme/web'] }, { way, name });
+  expect(of('folder', '')).toContain('Move to\n  GitHub (a folder you make first)');
+  expect(of('folder', 'Reviews')).toContain('Move to\n  Reviews\n');
+  expect(of('smart', 'Code')).toContain('Categorise\n  Code\n');
+  expect(of('smart', 'Code')).toContain('Category: Code');
+  expect(of('smart', 'Code')).not.toContain('Move to');
 });

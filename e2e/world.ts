@@ -144,7 +144,7 @@ export const config: Config = {
   risk: null,
   terminal: false,
   service: '',
-  sync: { by: 'schedule', quick: START, week: weekOf(START), away: 15 },
+  sync: { by: 'schedule', quick: START, week: weekOf(START), away: 15, fresh: 5 },
   hear: { on: false, asked: true, mentioned: true, failed: true },
   send: false,
   stacks: false,

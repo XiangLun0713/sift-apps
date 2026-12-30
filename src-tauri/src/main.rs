@@ -176,6 +176,7 @@ fn main() {
             }
             // Nothing that was started in the terminal outlives Sift.
             if let tauri::RunEvent::Exit = event {
+                closing::quit(app);
                 terminal::end_all(app);
             }
         });

@@ -58,6 +58,7 @@ export function toCode({ name, layout, plugins, tools, sync, density, looks, pet
       quick: sync.quick,
       week: quick?.on && sync.quick ? undefined : sync.week,
       away: sync.away,
+      fresh: sync.fresh,
     },
     d: density,
     c: looks && [fromTheme(looks.light), fromTheme(looks.dark)],
@@ -85,7 +86,7 @@ export function cleanShared(raw: unknown): Shared | null {
   if (tools) space.tools = tools;
   if (isRecord(t)) {
     const quick = quickOf({ quick: t.quick, week: [] });
-    const sync = toTimes({ by: t.by, quick: t.quick, week: t.week ?? weekOf(quick), away: t.away });
+    const sync = toTimes({ by: t.by, quick: t.quick, week: t.week ?? weekOf(quick), away: t.away, fresh: t.fresh });
     if (sync && (sync.quick || t.week)) space.sync = sync;
   }
   if (d === 'comfortable' || d === 'compact') space.density = d;
