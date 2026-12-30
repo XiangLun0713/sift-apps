@@ -64,3 +64,5 @@ export const remark = (id: string, who: string, html: string, bot = false): Rema
 });
 export const HTML =
   '<h3>What changed</h3><p>Refunds now stop after <code>90</code> days.</p><ul><li>A new error</li><li>A test for it</li></ul><pre>refund(order)</pre>';
+export const QUOTES =
+  '<blockquote><blockquote><p>Why ninety days?</p></blockquote><p>The law asks for it.</p></blockquote><p>Then let us name the law here.</p><blockquote><p>Is there a test for day ninety?</p></blockquote><p>Yes, a new one.</p>';
