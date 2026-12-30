@@ -34,7 +34,7 @@ test('a whole review with the keys: one question is fine, one goes to the author
   await expect(sift.diff.getByRole('textbox', { name: 'Comment' })).toHaveValue('Why three?');
   await expect(sift.brief.locator('h2').first()).toContainText('Your review');
   await expect(rows(sift).filter({ hasText: 'Is three enough?' })).toContainText('Asked');
-  await sift.press('Meta+Enter');
+  await sift.send();
   await sift.wait();
   await expect.poll(() => sift.calls('review')).toHaveLength(1);
   const [sent] = await sift.calls('review');
@@ -101,8 +101,12 @@ test('a draft that approves is not posted past an open question', async ({ sift,
   await sift.pick('Change sign-in');
   await sift.press('c');
   await sift.type('fine by me');
-  await sift.actions.getByRole('button', { name: 'Approve', exact: true }).click();
-  await sift.actions.getByRole('button', { name: /^Post/ }).click();
+  await sift.press('Meta+Enter');
+  await sift.press('a');
+  await sift
+    .dialog('Send your review')
+    .getByRole('button', { name: /^Approve/ })
+    .click();
   await expect(pin(page)).toBeVisible();
   await sift.wait();
   expect(await sift.calls('review')).toEqual([]);

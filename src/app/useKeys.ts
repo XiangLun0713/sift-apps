@@ -2,7 +2,9 @@ import { useEffect, useLayoutEffect, useRef } from 'react';
 import { type KeyId, pressed } from '../keys';
 import { TYPES } from '../panels/follow';
 import { foldSide } from '../panels/go';
+import { canSay } from '../send/words';
 import { isPage } from '../shell/slots';
+import type { Verdict } from '../talk';
 import { keysOf } from './actions';
 import type { Features } from './useFeatures';
 import { ONLY_THIS } from './useMoves';
@@ -40,6 +42,13 @@ const NOT_IN_FOCUS: KeyId[] = [
   'pet',
   'help',
 ];
+
+/** The keys of the sheet that sends a review. They pick, and never send. */
+const SAYS: Partial<Record<KeyId, Verdict>> = {
+  sayComment: 'COMMENT',
+  sayChanges: 'REQUEST_CHANGES',
+  sayApprove: 'APPROVE',
+};
 
 /** Decides who gets a key: a text box, the sheet that is open, focus mode, or the PR. */
 function press(e: KeyboardEvent, s: Sift, features: Features) {
@@ -122,6 +131,14 @@ function press(e: KeyboardEvent, s: Sift, features: Features) {
     if (!until) return;
     e.preventDefault();
     return s.snooze.snooze(until === 'untilPush');
+  }
+  if (panel === 'send') {
+    const { draft, setVerdict } = s.review;
+    const say = pressed(e, 'send');
+    const v = say && SAYS[say];
+    if (!v || !draft || !canSay(draft, v)) return;
+    e.preventDefault();
+    return held ? undefined : setVerdict(v);
   }
   if (panel || !id || e.metaKey || e.ctrlKey || e.altKey) return;
   if (on(e, TYPES)) return;

@@ -102,6 +102,13 @@ export class Sift {
     await this.page.clock.runFor(ms);
     await this.page.keyboard.up(key);
   }
+  /** Sends your draft: opens its sheet, picks the verdict with its key, and sends. */
+  async send(verdict: 'c' | 'r' | 'a' = 'c') {
+    await this.press('Meta+Enter');
+    await expect(this.dialog('Send your review')).toBeVisible();
+    await this.press(verdict);
+    await this.press('Meta+Enter');
+  }
   /** Types as you would: once the cursor is in a text box. */
   async type(text: string) {
     await expect(this.page.locator('input:focus, textarea:focus')).toHaveCount(1);

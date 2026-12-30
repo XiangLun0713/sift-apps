@@ -1,5 +1,5 @@
 /** `press` is the key as the browser names it, in lower case, behind ⇧, ⌥ and ⌘ when it needs them. `in` is where it counts, apart from the other keys. */
-type Key = { label: string; press: string[]; in?: 'snooze' };
+type Key = { label: string; press: string[]; in?: 'snooze' | 'send' };
 const key = (label: string, ...press: string[]): Key => ({ label, press });
 
 /**
@@ -71,6 +71,9 @@ const TABLE = {
 
   untilMorning: { ...key('1', '1'), in: 'snooze' },
   untilPush: { ...key('2', '2'), in: 'snooze' },
+  sayComment: { ...key('C', 'c'), in: 'send' },
+  sayChanges: { ...key('R', 'r'), in: 'send' },
+  sayApprove: { ...key('A', 'a'), in: 'send' },
 } satisfies Record<string, Key>;
 
 export type KeyId = keyof typeof TABLE;
@@ -100,7 +103,7 @@ export const written = (press: string) => (press.toUpperCase().length === 1 ? pr
 /** The key that does this now, as people read it. Empty when there is none, because single letters are off. */
 export function ownKey(id: KeyId) {
   const { label, press, in: place } = KEYS[id];
-  if (place) return label;
+  if (place) return letters || place === 'snooze' ? label : '';
   const own = letters && chosen[id];
   if (own) return written(own);
   if (letters || !press.some(isLetter)) return label;
@@ -114,7 +117,7 @@ export const isYours = (id: KeyId) => letters && !KEYS[id].in && chosen[id] !== 
 
 type Press = Pick<KeyboardEvent, 'key' | 'metaKey' | 'shiftKey'> &
   Partial<Pick<KeyboardEvent, 'altKey' | 'code' | 'ctrlKey'>>;
-/** The key that was pressed. The snooze question has keys of its own. */
+/** The key that was pressed. The questions of snooze and of sending a review have keys of their own. */
 export function pressed(e: Press, place?: Key['in']): KeyId | undefined {
   // With both, a key belongs to macOS, such as ⌃⌘F for full screen.
   if (e.metaKey && e.ctrlKey) return;
@@ -122,7 +125,7 @@ export function pressed(e: Press, place?: Key['in']): KeyId | undefined {
   const has = (id: KeyId, k: Key, p: string) =>
     !place && isPlain(p) ? chosen[id] === p : k.in === place && k.press.includes(p);
   const find = (p: string) =>
-    !letters && !place && isLetter(p) ? undefined : ALL.find(([id, k]) => has(id, k, p))?.[0];
+    !letters && place !== 'snooze' && isLetter(p) ? undefined : ALL.find(([id, k]) => has(id, k, p))?.[0];
   // On a Mac ⌥ changes the letter that comes, so only then the key itself counts.
   const letter = e.altKey && /^Key([A-Z])$/.exec(e.code ?? '')?.[1];
   if (letter) return find(`⌥${e.metaKey ? '⌘' : ''}${letter.toLowerCase()}`);
@@ -166,6 +169,7 @@ export const HELP: [string, [string, ...KeyId[]][]][] = [
       ['Never say it again: a comment becomes a script', 'script'],
       ['Snooze, or wake', 'snooze'],
       ['When it asks: until morning, or until the next push', 'untilMorning', 'untilPush'],
+      ['Before a review is sent: pick the verdict', 'sayComment', 'sayChanges', 'sayApprove'],
       ['Focus mode', 'focus'],
     ],
   ],

@@ -3,10 +3,9 @@ import { merging } from '../groups';
 import { Key } from '../Key';
 import type { Pr } from '../model';
 import type { Arranged } from '../panels/arrange';
-import { VERDICTS } from '../ReviewPanel';
+import { goes } from '../send/words';
 import { nameOf, reviewedNow } from '../service/said';
 import { HoldButton } from '../shell/HoldButton';
-import { type Verdict, written } from '../talk';
 import type { Features } from './useFeatures';
 import type { Sift } from './useSift';
 import './act.css';
@@ -57,17 +56,11 @@ export function ActionBar({ sift, features, start }: Props) {
       )}
       {writes && draft && !stale && (
         <>
-          <div className="seg">
-            {(Object.entries(VERDICTS) as [Verdict, string][]).map(([v, name]) => (
-              <button type="button" key={v} aria-pressed={draft.verdict === v} onClick={() => review.setVerdict(v)}>
-                {name}
-              </button>
-            ))}
-          </div>
+          <span className="mid">{review.canSend && goes(draft)}</span>
           <span className="sp" />
-          <HoldButton sift={sift} off={!review.canPost}>
-            Post {written(draft).length || ''} <Key id="confirm" />
-          </HoldButton>
+          <button type="button" className="btn main" disabled={!review.canSend} onClick={sift.hold.ask}>
+            Finish review <Key id="confirm" />
+          </button>
         </>
       )}
       {pr && !draft && (

@@ -40,7 +40,7 @@ test('the keys are searched by words and by a key, and also knows the mouse', as
   await expect(keys(sift).locator('h4')).toHaveText(['Review', 'With the mouse']);
   const box = keys(sift).getByRole('textbox');
   await box.fill('r');
-  await expect(rows).toHaveText([/Run failed checks again/]);
+  await expect(rows).toHaveText([/Run failed checks again/, /pick the verdict/]);
   await box.fill('nothing like it');
   await expect(keys(sift)).toContainText('No key fits this.');
   await sift.press('Escape');

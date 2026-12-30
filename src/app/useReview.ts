@@ -9,6 +9,7 @@ import { called, fileKey, type Pr } from '../model';
 import type { LayoutState } from '../panels/useLayout';
 import type { QuestionState } from '../questions/useQuestions';
 import { lessons } from '../review';
+import { going, picked } from '../send/words';
 import { codeOn, spanOf } from '../several/span';
 import { reviewSent } from '../start/kept';
 import { type Draft, type More, type Note, type Side, toReview, undecided, type Verdict, written } from '../talk';
@@ -45,7 +46,9 @@ export function useReview(
   const draft = pr && drafts[pr.key];
   const writes = !!pr && !own && !doneNow[pr.key] && pr.raw.state === 'OPEN';
   const stale = !!draft?.commit && !!pr && draft.commit !== pr.raw.headRefOid;
-  const canPost = !!draft && !stale && (draft.verdict === 'APPROVE' || written(draft).length > 0);
+  const canPost = !!draft && !stale && !!picked(draft);
+  /** There is something to look at before it goes out. A comment without words is nothing yet. */
+  const canSend = writes && !!draft && !stale && (!!draft.claude || written(draft).length > 0);
   const change = (f: (d: Draft) => Draft) => {
     if (pr) changeAny(pr.key, f, pr.raw.headRefOid);
   };
@@ -88,7 +91,7 @@ export function useReview(
   const edit = (id: string, c: Partial<Note>) =>
     change((d) => ({ ...d, notes: d.notes.map((n) => (n.id === id ? { ...n, ...c } : n)) }));
   const remove = (id: string) => change((d) => ({ ...d, notes: d.notes.filter((n) => n.id !== id) }));
-  const setVerdict = (verdict: Verdict) => change((d) => ({ ...d, verdict }));
+  const setVerdict = (verdict: Verdict) => change((d) => ({ ...d, verdict, chosen: true }));
   const goNote = (id: string) => {
     unfold(draft?.notes.find((x) => x.id === id)?.path);
     setStop(id);
@@ -106,7 +109,7 @@ export function useReview(
     const kept = written({ ...draft, notes: draft.notes.map((n) => (n.id === id ? { ...n, keep } : n)) }).length;
     say(
       kept
-        ? `All checked. ${keyLabel('confirm')} posts ${kept} ${kept === 1 ? 'comment' : 'comments'}.`
+        ? `All checked. ${keyLabel('confirm')} shows ${kept === 1 ? 'the comment' : `the ${kept} comments`} before you send.`
         : 'All checked, nothing kept',
     );
   };
@@ -139,7 +142,7 @@ export function useReview(
     setDone((o) => ({ ...o, [id]: what }));
     sent(raw, d);
     outbox.queue({
-      label: `${what === 'Approved' ? 'Approving' : 'Reviewing'} ${called(key)}`,
+      label: going(d, called(key)),
       send: () =>
         api.review(refOf(raw), toReview(d, raw.headRefOid, config.tags)).then(() => {
           removeDraft(key);
@@ -170,9 +173,13 @@ export function useReview(
   };
   const postDraft = () => {
     if (stale) return oldCode();
+    if (!canPost) return say(canSend ? 'First choose a verdict.' : 'Nothing to post yet. Write your comment first.');
     setPanel(null);
-    if (!canPost) return say('Nothing to post yet. Write a comment, or choose Approve.');
-    if (draft) post(draft, draft.verdict === 'APPROVE' ? 'Approved' : 'Reviewed');
+    if (draft)
+      post(
+        draft,
+        draft.verdict === 'APPROVE' ? 'Approved' : draft.verdict === 'COMMENT' ? 'Commented' : 'Changes requested',
+      );
   };
   // The same list for the same places, so that typing in a comment does not draw the diff again.
   const spotsKey = JSON.stringify(
@@ -186,6 +193,7 @@ export function useReview(
     writes,
     stale,
     canPost,
+    canSend,
     spots,
     put,
     add,

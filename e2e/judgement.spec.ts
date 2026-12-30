@@ -72,7 +72,7 @@ test('what a script found goes to its line and brings your comment, which only y
   await expect(sift.brief.getByRole('button', { name: 'Has a comment' })).toBeDisabled();
   await sift.wait();
   expect(await sift.calls('review')).toEqual([]);
-  await sift.press('Meta+Enter');
+  await sift.send();
   await sift.wait();
   await expect.poll(async () => (await sift.calls('review')).length).toBe(1);
   expect((await sift.calls('review'))[0]).toMatchObject({

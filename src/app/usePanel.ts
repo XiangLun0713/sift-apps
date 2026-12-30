@@ -1,8 +1,7 @@
 import { type SetStateAction, useCallback, useState } from 'react';
 
 /** One of Sift's own, or the sheet of a feature. */
-export type Panel =
-  `feature:${string}` | 'search' | 'help' | 'keys' | 'preview' | 'own' | 'approve' | 'snooze' | 'edit';
+export type Panel = `feature:${string}` | 'search' | 'help' | 'keys' | 'send' | 'own' | 'approve' | 'snooze' | 'edit';
 export type PanelState = ReturnType<typeof usePanel>;
 /** The one sheet that can be open over the window. */
 export function usePanel() {

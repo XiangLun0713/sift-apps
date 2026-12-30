@@ -86,28 +86,26 @@ test('another key, another PR or a sheet ends the hold', async ({ sift, page }) 
   }
 });
 
-/** Leaves one comment with the verdict Approve on a high-risk PR. */
+/** Leaves one comment on a high-risk PR, and picks Approve in the sheet that sends it. */
 async function draftApproval(sift: Sift) {
   await sift.open();
   await sift.pick('Change sign-in');
   await sift.press('c');
   await sift.type('fine by me');
-  await sift.actions.getByRole('button', { name: 'Approve', exact: true }).click();
+  await sift.press('Meta+Enter');
+  await sift.press('a');
 }
+const door = (sift: Sift) => sift.dialog('Send your review');
+const yes = (sift: Sift) => door(sift).getByRole('button', { name: /^Approve, 1 comment/ });
 
-test('a draft that approves takes the same hold on its button, also in the preview', async ({ sift, page }) => {
+test('a draft that approves takes the same hold on the button that sends it', async ({ sift, page }) => {
   await draftApproval(sift);
-  await sift.actions.getByRole('button', { name: /^Post/ }).click();
+  await yes(sift).click();
   await expect(sift.dialog('Approve')).toContainText('with 1 comment');
-  await sift.press('Escape');
-  await page.locator('.review').getByRole('button', { name: 'Preview' }).click();
-  const post = sift.dialog('Preview').getByRole('button', { name: /^Post/ });
-  await post.click();
-  await expect(sift.dialog('Approve')).toBeVisible();
   expect(await sent(sift)).toEqual([]);
   await sift.press('Escape');
-  await page.locator('.review').getByRole('button', { name: 'Preview' }).click();
-  await post.hover();
+  await sift.press('Meta+Enter');
+  await yes(sift).hover();
   await page.mouse.down();
   await page.clock.runFor(1_500);
   await page.mouse.up();
@@ -116,16 +114,16 @@ test('a draft that approves takes the same hold on its button, also in the previ
 
 test('a double-click where the question opens under the mouse is no answer to it', async ({ sift, page }) => {
   await draftApproval(sift);
-  await sift.actions.getByRole('button', { name: /^Post/ }).click();
-  const yes = sift.dialog('Approve').getByRole('button', { name: /^Post|^Approve/ });
-  const at = (await yes.boundingBox())!;
+  await yes(sift).click();
+  const answer = sift.dialog('Approve').getByRole('button', { name: /^Approve/ });
+  const at = (await answer.boundingBox())!;
   // The rest of a double-click, when that button came under the mouse with the first half.
   await page.mouse.move(at.x + at.width / 2, at.y + at.height / 2);
   await page.mouse.down({ clickCount: 2 });
   await page.mouse.up({ clickCount: 2 });
   await sift.wait();
   expect(await sent(sift)).toEqual([]);
-  await yes.click();
+  await answer.click();
   await sift.wait();
   await expect.poll(() => sent(sift)).toEqual([13]);
 });
@@ -144,18 +142,9 @@ test('⌘⏎ on a draft that approves asks first, and only a second press answer
   await expect.poll(() => sent(sift)).toEqual([13]);
 });
 
-test('⌘⏎ in the preview asks too', async ({ sift, page }) => {
+test('a draft with another verdict needs no hold', async ({ sift }) => {
   await draftApproval(sift);
-  await page.locator('.review').getByRole('button', { name: 'Preview' }).click();
-  await sift.press('Meta+Enter');
-  await expect(sift.dialog('Preview')).toHaveCount(0);
-  await expect(sift.dialog('Approve')).toBeVisible();
-  expect(await sent(sift)).toEqual([]);
-});
-
-test('a draft with another verdict posts at once', async ({ sift }) => {
-  await draftApproval(sift);
-  await sift.actions.getByRole('button', { name: 'Comment', exact: true }).click();
+  await sift.press('c');
   await sift.press('Meta+Enter');
   await expect.poll(() => sent(sift)).toEqual([13]);
 });
@@ -185,7 +174,8 @@ test('without holding, ⌘K asks once more and ⌘⏎ approves', async ({ sift }
 test('⌘K asks the same about a draft that approves', async ({ sift }) => {
   await draftApproval(sift);
   await sift.press('Escape');
-  await fromSearch(sift, 'Post the review');
+  await fromSearch(sift, 'Finish the review');
+  await yes(sift).click();
   await expect(sift.dialog('Approve')).toContainText('with 1 comment');
   await sift
     .dialog('Approve')
