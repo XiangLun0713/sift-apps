@@ -26,6 +26,7 @@ import { plans } from './plans';
 import { plugins } from './plugins';
 import { pointed } from './pointed';
 import { practice, pretend } from './practice';
+import { puzzle } from './puzzle';
 import { questions } from './questions/feature';
 import { readingAids } from './reading-aids/feature';
 import { report } from './report';
@@ -61,6 +62,7 @@ export const FEATURES: Feature[] = [
   why,
   panels,
   pet,
+  puzzle,
   plugins,
   market,
   spaces,

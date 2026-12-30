@@ -45,6 +45,7 @@ mod plans;
 mod plugins;
 mod poll;
 mod pr;
+mod puzzle;
 mod questions;
 mod quiet;
 mod read;
