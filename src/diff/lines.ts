@@ -76,6 +76,46 @@ export function sideOf(rows: Row[]): 'old' | 'new' | null {
   return lines.every((r) => !r.right) ? 'old' : null;
 }
 
+/** The same rows with one line in each, for one column: what a change takes out stands above what comes in its place. */
+export function oneBelow(shown: Shown[]): Shown[] {
+  const out: Shown[] = [];
+  /** The new lines of this change, which wait until its last old one has been. */
+  let after: Shown[] = [];
+  const flush = () => {
+    out.push(...after);
+    after = [];
+  };
+  for (const s of shown) {
+    const { row } = s;
+    if ('gap' in row || !row.left || row.left.type === ' ') {
+      if (after.length && !('gap' in row) && !row.left) {
+        after.push(s);
+        continue;
+      }
+      flush();
+      out.push(s);
+      continue;
+    }
+    const { left, right } = row;
+    // Another change can start right below, with nothing in between.
+    if (after.some((a) => !('gap' in a.row) && a.row.at < left.at)) flush();
+    if (!right) {
+      out.push(s);
+      continue;
+    }
+    const old = { left, right: null, at: left.at, extra: row.extra, quiet: row.quiet };
+    const notes = s.notes.filter((n) => n.side === 'LEFT');
+    out.push({ ...s, row: old, key: `was${s.key}`, stops: [], threads: [], notes });
+    after.push({
+      ...s,
+      ...{ row: { ...row, left: null }, id: undefined, why: undefined },
+      notes: s.notes.filter((n) => n.side !== 'LEFT'),
+    });
+  }
+  flush();
+  return out;
+}
+
 /** What people wrote or have to answer is always on the page, so that it can be found and no text is ever lost. */
 const stays = (s: Shown) => s.stops.length + s.threads.length + s.notes.length > 0;
 

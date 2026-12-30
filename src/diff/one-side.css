@@ -3,6 +3,11 @@
 .code[data-only='old'] > .l2 > :nth-child(n + 3):not(.pmark) {
   display: none;
 }
+/* Without room for two columns each row has one line, new or old, and an unchanged one stands there once. */
+.code[data-only='each'] > .l2[data-now] > :nth-child(-n + 2),
+.code[data-only='each'] > .l2:not([data-now]) > :nth-child(n + 3):not(.pmark) {
+  display: none;
+}
 .code[data-only] > .l2 > span {
   width: calc(100% - 4em);
 }

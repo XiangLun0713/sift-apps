@@ -1,6 +1,6 @@
 import { expect, test } from 'bun:test';
 import { type Row, toRows } from '../patch';
-import { PIECE, type Shown, sideOf, tallness, toPieces, toShown } from './lines';
+import { oneBelow, PIECE, type Shown, sideOf, tallness, toPieces, toShown } from './lines';
 
 const NONE = { threads: [], spots: [], places: [], steps: false };
 const added = (n: number) => `@@ -0,0 +1,${n} @@\n${Array.from({ length: n }, (_, i) => `+line ${i + 1}`).join('\n')}`;
@@ -39,6 +39,18 @@ test('a line with a comment, a question or a note of yours is always drawn', () 
 test('a change is a stop where it starts, also when it only removes', () => {
   const patch = '@@ -1,5 +1,4 @@\n same\n-gone\n same too\n-old\n+new\n+more';
   expect(toShown(toRows(patch), 3, NONE).flatMap((s) => s.id ?? [])).toEqual(['h3-o2', 'h3-3']);
+});
+
+test('in one column what a change takes out stands above what comes in, and each keeps its own', () => {
+  const patch = '@@ -1,4 +1,5 @@\n same\n-a\n-b\n+c\n+d\n+e\n same too\n-f\n+g';
+  const spot = (side: 'LEFT' | 'RIGHT', line: number) => ({ id: `${side}${line}`, path: 'a.ts', line, side });
+  const all = oneBelow(toShown(toRows(patch), 0, { ...NONE, spots: [spot('LEFT', 3), spot('RIGHT', 3)] }));
+  const words = all.map(({ row }) => ('gap' in row ? '' : `${row.left?.text ?? ''}|${row.right?.text ?? ''}`));
+  expect(words).toEqual(['', 'same|same', 'a|', 'b|', '|c', '|d', '|e', 'same too|same too', 'f|', '|g']);
+  // A change is still one stop, and a note stands under its own line.
+  expect(all.flatMap((s, i) => (s.id ? i : []))).toEqual([2, 8]);
+  expect(all.flatMap((s, i) => s.notes.map((n) => `${i} ${n.id}`))).toEqual(['3 LEFT3', '5 RIGHT3']);
+  expect(new Set(all.map((s) => s.key)).size).toBe(all.length);
 });
 
 test('the height of a place grows with the lines that wrap', () => {

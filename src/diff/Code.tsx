@@ -8,8 +8,8 @@ import type { Aids, Spot } from './File';
 type Props = {
   path: string;
   aids: Aids | null;
-  /** The only side with lines on it, which then has the whole width. */
-  side: 'old' | 'new' | null;
+  /** The only side with lines on it, which then has the whole width. `each` is one line in a row, whichever it is. */
+  side: 'old' | 'new' | 'each' | null;
   children: ReactNode;
 };
 /** The lines of a file. It alone asks who may comment, because that is told again at every key, and the file is not drawn for it. */
