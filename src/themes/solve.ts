@@ -227,14 +227,18 @@ export function holds(c: Colours, theme: Theme, lit: Lit): boolean {
 /** What shines through asks for paler or darker text. It stops where the three risks would lose their colour. */
 const LIVELY = 0.09;
 const lively = (c: Colours) => [c.low, c.med, c.high].every((x) => chroma(toLab(x)) >= LIVELY);
+/** Its colours with so much shining through, in percent, when all of it can still be read. */
+function borne(look: Look, percent: number): Colours | null {
+  const lit = litBy(percent / 100);
+  const c = solved(look, lit);
+  return lively(c) && holds(c, look.for, lit) ? c : null;
+}
 /** How much can shine through this theme, in percent. Worked out with white and with black behind it, never from a picture. */
 export function limitOf(look: Look): number {
   let [ok, not] = [0, SHINE + 1];
   while (not - ok > 1) {
     const half = (ok + not) >> 1;
-    const lit = litBy(half / 100);
-    const c = solved(look, lit);
-    if (lively(c) && holds(c, look.for, lit)) ok = half;
+    if (borne(look, half)) ok = half;
     else not = half;
   }
   return ok;
@@ -245,13 +249,20 @@ export type Solved = {
   /** Those you picked that Sift made lighter, darker or of another hue. */
   changed: Name[];
   shine: Lit;
-  limit: number;
 };
+/** A look is never changed in place, so each is worked out once. Sift asks for the one it wears twice before it is open. */
+const known = new WeakMap<Look, Solved>();
 /** All the colours of a theme, each of which can be read where it stands. The same theme always gives the same. */
 export function solve(look: Look): Solved {
-  const limit = look.back ? limitOf(look) : 0;
-  const shine = litBy(Math.min(look.shine ?? 0, limit) / 100);
-  const colours = solved(look, shine);
+  const before = known.get(look);
+  if (before) return before;
+  const asked = look.back ? Math.min(look.shine ?? 0, SHINE) : 0;
+  // Finding the limit takes several times as long, and most looks ask for less.
+  const fits = asked ? borne(look, asked) : null;
+  const shine = litBy((asked && !fits ? Math.min(asked, limitOf(look)) : asked) / 100);
+  const colours = fits ?? solved(look, shine);
   const changed = NAMES.filter((n) => look.colours[n] && look.colours[n] !== colours[n]);
-  return { colours, changed, shine, limit };
+  const now = { colours, changed, shine };
+  known.set(look, now);
+  return now;
 }
