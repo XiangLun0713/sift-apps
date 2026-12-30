@@ -1,9 +1,11 @@
 import type { Saved } from './look';
+import { keep } from './solve';
 import type { Theme } from './theme';
-import { WHITE_SAND } from './whiteSand';
+import { SOLVED, WHITE_SAND } from './whiteSand';
 
 /** What Sift wears until you choose, and what "Back to Sift's own" gives. For another one, put it here. */
 export const OWN: Record<Theme, Saved> = { light: WHITE_SAND.light, dark: WHITE_SAND.dark };
+for (const theme of ['light', 'dark'] as const) keep(WHITE_SAND[theme], SOLVED[theme]);
 /** The two that Sift wore up to 1.3. They set nothing, so what you see is exactly tokens.css. */
 const PLAIN: Record<Theme, Saved> = {
   light: { id: 'sift-light', name: 'Sift light', for: 'light', colours: {} },

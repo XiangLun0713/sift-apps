@@ -23,6 +23,8 @@ const facts = (sift: Sift) => sift.brief.locator('.factline');
 const approve = (sift: Sift) => sift.actions.getByRole('button', { name: /^Approve/ });
 const more = (sift: Sift, name: string) => sift.page.getByRole('button', { name, exact: true });
 const less = (sift: Sift) => sift.brief.getByText('Sift shows one thing at a time now.');
+/** The PR has opened at its first question. An X before that only goes there. */
+const atFirst = (sift: Sift) => expect(now(sift).getByRole('button', { name: /^Let it go/ })).toBeVisible();
 const files = (sift: Sift) => sift.brief.locator('[data-part=files]');
 /** Goes to something by its name in ⌘K. */
 async function find(sift: Sift, name: string) {
@@ -69,6 +71,7 @@ test('a PR from a link opens at its first question once its files are there', as
 test('X goes from question to question, and only at the end Approve stands out', async ({ sift }) => {
   await sift.start(two);
   await sift.pick('Change sign-in');
+  await atFirst(sift);
   await sift.press('x');
   await expect(title(sift)).toHaveText('Is three enough?');
   await expect(approve(sift)).not.toHaveClass(/main/);
@@ -357,6 +360,7 @@ test('someone new gets the calm screen without a word about before', async ({ si
 test('a push at the end brings you back, because the code is not what you saw', async ({ sift }) => {
   await sift.start(two);
   await sift.pick('Change sign-in');
+  await atFirst(sift);
   await sift.press('x');
   await sift.press('x');
   await expect(place(sift)).toHaveText('Decide');

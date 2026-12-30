@@ -4,6 +4,7 @@ import { type Colours, NAMES, SIFT } from '../tokens/own';
 import { apart, hue, toLab } from './colour';
 import { clean, type Look, THIN } from './look';
 import { holds, limitOf, RISKS_APART, solve } from './solve';
+import { SOLVED, WHITE_SAND } from './whiteSand';
 
 const look = (more: Partial<Look>): Look => ({ name: 'Try', for: 'dark', colours: {}, ...more });
 /** The same made-up themes at each run: some are sensible, most are not. */
@@ -104,4 +105,9 @@ test('what shines through is worked out with white and with black behind it', ()
     }
   }
   expect(solve(look({ shine: 40 })).shine.plain).toBe(0);
+});
+
+test('the colours that Sift starts with are the ones it would work out', () => {
+  // A copy, because the look itself already has its answer.
+  for (const theme of ['light', 'dark'] as const) expect(SOLVED[theme]).toEqual(solve({ ...WHITE_SAND[theme] }));
 });

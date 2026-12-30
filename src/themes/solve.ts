@@ -252,6 +252,8 @@ export type Solved = {
 };
 /** A look is never changed in place, so each is worked out once. Sift asks for the one it wears twice before it is open. */
 const known = new WeakMap<Look, Solved>();
+/** For the look Sift starts in, whose colours were worked out beforehand. A test holds them to what `solve` says. */
+export const keep = (look: Look, solved: Solved) => void known.set(look, solved);
 /** All the colours of a theme, each of which can be read where it stands. The same theme always gives the same. */
 export function solve(look: Look): Solved {
   const before = known.get(look);
