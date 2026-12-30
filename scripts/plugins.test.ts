@@ -6,14 +6,10 @@ import { files } from '../src/typed/files';
 import { PLACES } from '../src/typed/whole';
 
 const root = join(import.meta.dir, '..');
-const from = 'src-tauri/plugins';
 const read = (path: string) => readFileSync(join(root, path), 'utf8');
 const TYPES = 'src-tauri/plugins/plugin.d.ts';
-/** What comes with Sift, and all plugins of the marketplace. Some of those came with Sift before. */
-const names = [
-  ...readdirSync(join(root, from)).flatMap((f) => (f.endsWith('.js') ? [`${from}/${f}`] : [])),
-  ...readdirSync(join(root, 'marketplace/plugins')).map((folder) => `marketplace/plugins/${folder}/plugin.ts`),
-];
+/** All plugins of the marketplace. Some of them came with Sift before. */
+const names = readdirSync(join(root, 'marketplace/plugins')).map((f) => `marketplace/plugins/${f}/plugin.ts`);
 const checker = makeChecker(files());
 const all = (text: string, find: RegExp) => [...new Set([...text.matchAll(find)].map((m) => m[1]!))].toSorted();
 

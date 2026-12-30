@@ -85,3 +85,9 @@
 .extras button:hover b {
   text-decoration: underline;
 }
+.ownpanels {
+  margin-top: var(--space-6);
+}
+.ownpanels > p {
+  margin: 0 0 var(--space-2);
+}

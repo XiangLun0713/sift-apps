@@ -1,12 +1,13 @@
 import { api, type Plugin } from '../api';
 import { SHIPPED } from '../panels/places';
+import { withoutPlugin } from '../shell/lists';
 import { isRecord } from '../spaces/parts';
 import { aboutKind } from './kinds';
 import { itemOf, type Now, OLD_IDS, renameAll, renameLine, renamer } from './moved';
 import { freeName, idsFrom, keepFrom, sign } from './store';
 
 /** The settings that name plugins, those of Usual and of every workspace. */
-const NAMES = /^sift\.(?:space\.[^.]+\.)?(plugins|order|only|off|panels|repo-layouts|sections|shut)$/;
+const NAMES = /^sift\.(?:space\.[^.]+\.)?(plugins|order|only|off|panels|repo-layouts|sections|shut|repo-plugins)$/;
 /** What stands open or shut says nothing about whether you use a plugin. */
 const SEEN = ['sections', 'shut'];
 
@@ -53,6 +54,7 @@ function forget(id: string) {
       const { [id]: _, ...rest } = value;
       localStorage.setItem(key, JSON.stringify(rest));
     }
+    if (name === 'repo-plugins') localStorage.setItem(key, JSON.stringify(withoutPlugin(value, (x) => x !== id)));
   }
 }
 
@@ -78,7 +80,7 @@ async function save({ name, source, code }: Plugin, taken: string[]): Promise<st
 }
 
 /**
- * Eight plugins that came with Sift are in the marketplace now. Those you use become plugins of your own, under a name
+ * The plugins that came with Sift are in the marketplace now. Those you use become plugins of your own, under a name
  * that is free, and only then are they called that in your settings. It can stop anywhere: what has its old name still
  * is found again at the next start. Runs before anything is drawn, because Sift forgets a plugin that has no file.
  */
@@ -88,8 +90,8 @@ export async function moveExamples(): Promise<void> {
   const ids = new Map<string, string>();
   const failed: string[] = [];
   try {
-    const { yours, examples, moved } = await api.plugins();
-    const taken = [...yours, ...examples].map((p) => p.name);
+    const { yours, moved } = await api.plugins();
+    const taken = yours.map((p) => p.name);
     for (const id of old) {
       const plugin = moved.find((p) => SHIPPED + p.name === id);
       if (!plugin) continue;

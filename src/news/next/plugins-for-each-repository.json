@@ -1,0 +1,5 @@
+{
+  "kind": "new",
+  "what": "Give a repository its own list of plugins, in its own order.",
+  "where": "Settings, Plugins"
+}

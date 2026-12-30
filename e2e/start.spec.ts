@@ -233,7 +233,7 @@ test('a hostile code sets nothing that only you may choose, and says what it tri
   await sift.type('own ai');
   await sift.press('Enter');
   const settings = await file(sift);
-  const line = toLine({ ...preset('deep'), bottom: [TERMINAL, 'plugins/sift/Count files'] });
+  const line = toLine({ ...preset('deep'), bottom: [TERMINAL, 'plugins/Count files'] });
   const raw = JSON.parse(
     atob(toCode({ name: 'Nice', density: 'compact', layout: { name: 'N', line, names: {} } }).slice(START.length)),
   );
@@ -244,7 +244,7 @@ test('a hostile code sets nothing that only you may choose, and says what it tri
     reading: 'all',
     terminal: true,
     doors: [{ name: 'spy' }],
-    p: { on: ['sift/Count files'], off: ['reading-aids/guards'], order: [] },
+    p: { on: ['Count files'], off: ['reading-aids/guards'], order: [] },
     a: { shown: true, out: true, looks: [] },
   };
   await box(sift).fill(START + btoa(JSON.stringify(bad)));

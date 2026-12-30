@@ -41,7 +41,7 @@ export type Asked = PrRef & { commit: string; title: string; by: string; risk: s
 /** Plugins only read. None of these can be called by one. */
 export const plugins = {
   /** `moved` came with Sift once, and are only for whoever used them then. */
-  plugins: () => invoke<{ yours: Plugin[]; examples: Plugin[]; moved: Plugin[] }>('plugins'),
+  plugins: () => invoke<{ yours: Plugin[]; moved: Plugin[] }>('plugins'),
   /** `code` is what the type checker made of `source`. `was` is the source you started from, or null for a new plugin. */
   savePlugin: (name: string, source: string, code: string, was: string | null) =>
     invoke<void>('save_plugin', { name, source, code, was }),

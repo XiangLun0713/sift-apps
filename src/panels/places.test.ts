@@ -1,6 +1,6 @@
 import { expect, test } from 'bun:test';
 import type { Section } from '../shell/slots';
-import { COMMENTS, inBrief, lineUp, LOG, moveBeside } from './places';
+import { COMMENTS, inBrief, lineUp, LOG, moveAmong, moveBeside } from './places';
 
 const section = (id: string): Section => ({ id, title: id, body: () => null });
 
@@ -25,4 +25,10 @@ test('the brief has the sections that stand nowhere else, in your order', () => 
   const names = (order: string[], elsewhere: string[]) => inBrief(all, order, elsewhere).map((s) => s.id);
   expect(names([], [])).toEqual([LOG, 'plugin', COMMENTS]);
   expect(names([COMMENTS, LOG], ['plugin'])).toEqual([COMMENTS, LOG]);
+});
+
+test('sorting some of them leaves all others where they are', () => {
+  const order = ['log', 'a', 'talk', 'b', 'c'];
+  expect(moveAmong(order, ['a', 'b', 'c'], 'c', 0)).toEqual(['log', 'c', 'talk', 'a', 'b']);
+  expect(moveAmong(order, ['a', 'b', 'c'], 'a', 2)).toEqual(['log', 'b', 'talk', 'c', 'a']);
 });

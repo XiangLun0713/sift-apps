@@ -3,6 +3,7 @@ import type { Notices } from '../app/useNotices';
 import type { RemarkState } from '../app/useRemarks';
 import type { Rows } from '../app/useRows';
 import { read, useSetting } from '../settings';
+import { listOf, repoIn, toLists } from '../shell/lists';
 import { isPage, pageOf } from '../shell/slots';
 import type { Shell } from '../shell/useShell';
 import {
@@ -42,10 +43,17 @@ const isIn = (setting: 'plugins' | 'off', id: string) => {
   const all = read<unknown>(setting, []);
   return Array.isArray(all) && all.includes(id);
 };
-/** Whether this Sift can fill a panel, as far as the switches in the list of parts and plugins say. */
-export const hasPanel = (id: string) =>
+/** Whether a plugin is on in this repository, or without one in any of them. */
+function isPluginOn(id: string, repo: string | null) {
+  const lists = toLists(read<unknown>('repo-plugins', {}));
+  const own = listOf(lists, repo);
+  if (own) return own.on.includes(id);
+  return isIn('plugins', id) || (repo === null && Object.values(lists).some((l) => l.on.includes(id)));
+}
+/** Whether this Sift can fill a panel, as far as the switches of the parts and the plugins say. */
+export const hasPanel = (id: string, repo: string | null = null) =>
   id.startsWith(PLUGIN)
-    ? isIn('plugins', id.slice(PLUGIN.length))
+    ? isPluginOn(id.slice(PLUGIN.length), repo)
     : NAMES.has(id) && !(canTurnOff(id) && isIn('off', id));
 const newId = () => `own-${crypto.getRandomValues(new Uint32Array(2)).join('-')}`;
 
@@ -69,7 +77,7 @@ export function useLayout(
   off: string[],
   sheet: boolean,
 ) {
-  const has = (id: string) => !off.includes(id) && hasPanel(id);
+  const has = (id: string) => !off.includes(id) && hasPanel(id, repoIn(rows));
   /** Whether you turned a panel off, or never turned it on. */
   const isOff = (id: string) => (id.startsWith(PLUGIN) || NAMES.has(id)) && !has(id);
   const { selected, running } = rows;
@@ -244,6 +252,10 @@ export function useLayout(
     /** What a panel is called, also on a PR that does not have it. Undefined for one that Sift does not know. */
     nameOf,
     isOff,
+    /** Where a panel stands in your usual layout, or in the one of a repository. */
+    standsIn: all.standsIn,
+    /** Has it stand elsewhere in one repository, or in your usual layout and in all repositories but `not`. */
+    stand: all.stand,
     move: (id: string, name: string, to: Place, near?: { id: string; after: boolean }) => {
       // The list has the room that is left when the code is beside it.
       const shares = id === 'code' && [to, placeOf(mine, id)].includes(home);

@@ -4,6 +4,7 @@ import { Pick, Row, Size, Switch } from '../settingParts';
 import { animate, macWantsLess, useAnimation, useStill } from '../still';
 import { Looks } from '../themes/Looks';
 import { draftNow, useLooks } from '../themes/store';
+import { Panels } from './Panels';
 import { SettingPage } from './SettingPage';
 
 /** How Sift looks on this Mac. */
@@ -54,6 +55,7 @@ export const Appearance = ({ sift }: { sift: Sift }) => {
             <Switch name="Animation" on={on && !less} disabled={less} onChange={animate} />
           </Row>
           <Looks sift={sift} tell={tell} />
+          <Panels parts={sift.shell.parts} />
         </>
       )}
     </SettingPage>

@@ -13,6 +13,39 @@
 .plugs .line > :last-child {
   flex: none;
 }
+/* The line you drag stands out, and the others make room. */
+.plugs > li[data-held] {
+  border-radius: var(--radius-medium);
+  background: var(--raise);
+  box-shadow: var(--shadow);
+}
+.pgrip {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 1.5rem;
+  height: 2rem;
+  border-radius: var(--radius-small);
+  color: var(--dim);
+  cursor: grab;
+  touch-action: none;
+}
+.pgrip:hover {
+  background: var(--hover);
+  color: var(--ink);
+}
+.dragging .pgrip,
+.dragging .plugs .what {
+  cursor: grabbing;
+}
+.plist p {
+  margin: 0;
+}
+.pstands {
+  display: grid;
+  gap: var(--space-1);
+  justify-items: start;
+}
 .plugs .what {
   flex: 1;
   min-width: 0;
@@ -38,6 +71,9 @@
   gap: var(--space-2);
   padding: var(--space-1) 10px var(--space-3) calc(var(--space-1) + var(--space-2));
 }
+.plugs .line:has(.pgrip) ~ .pset {
+  padding-left: calc(var(--space-6) + var(--space-1) + var(--space-2) * 2);
+}
 .plugs .pset p {
   margin: 0;
 }
@@ -57,13 +93,15 @@
   color: var(--high);
   overflow-wrap: anywhere;
 }
-.tryon {
+.tryon,
+.pfor {
   display: flex;
   align-items: center;
   gap: var(--space-2);
   margin-bottom: var(--space-2);
 }
-.tryon > select {
+.tryon > select,
+.pfor > select {
   flex: 1;
   min-width: 0;
   padding: 0.35em 0.6em;
