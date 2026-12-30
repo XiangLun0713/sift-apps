@@ -64,7 +64,7 @@ test('the drawings are out of the way of the keyboard, the mouse and a screen re
     await expect(drawing).toBeVisible();
     await expect(drawing).toHaveJSProperty('inert', true);
     for (let i = 0; i < 40; i++) {
-      await sift.press('Tab');
+      await sift.tab();
       expect(await page.evaluate(() => !!document.activeElement?.closest('.drawing'))).toBe(false);
     }
   }
