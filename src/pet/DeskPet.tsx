@@ -188,6 +188,7 @@ export function DeskPet() {
             stays={now.stays}
             watch={watch}
             land={land}
+            sky={now.sky}
             waits={at === id || speaks}
             job={job}
             sign={tells?.sign}

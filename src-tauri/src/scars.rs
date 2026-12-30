@@ -97,7 +97,7 @@ fn says_it_undoes(body: &str, pr: &PrRef) -> bool {
     })
 }
 
-fn is_a_fix(title: &str) -> bool {
+pub fn is_a_fix(title: &str) -> bool {
     let first = title.trim_start_matches(|c: char| !c.is_alphanumeric());
     let word = first.split(|c: char| !c.is_alphanumeric()).next();
     let word = word.unwrap_or_default().to_lowercase();

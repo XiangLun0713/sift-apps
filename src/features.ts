@@ -8,6 +8,7 @@ import { doors } from './doors';
 import type { Feature } from './feature';
 import { foldAll } from './fold-all';
 import { help } from './help';
+import { here } from './here';
 import { judgement } from './judgement';
 import { keyboard } from './keyboard';
 import { links, why } from './links/feature';
@@ -23,7 +24,9 @@ import { panels } from './panels/feature';
 import { pet } from './pet';
 import { plans } from './plans';
 import { plugins } from './plugins';
+import { pointed } from './pointed';
 import { practice, pretend } from './practice';
+import { puzzle } from './puzzle';
 import { questions } from './questions/feature';
 import { readingAids } from './reading-aids/feature';
 import { report } from './report';
@@ -39,7 +42,7 @@ import { worlds } from './worlds';
 
 /**
  * One line for each feature. A feature itself imports from `feature.ts`, never from here, or neither could load.
- * The stack comes before the other sections. Reading aids and your own service are last:
+ * The stack comes before the other sections. Reading aids, your own service and the lines you pointed at are last:
  * their sections come with the files and the comments, and then push nothing down.
  */
 export const FEATURES: Feature[] = [
@@ -59,6 +62,7 @@ export const FEATURES: Feature[] = [
   why,
   panels,
   pet,
+  puzzle,
   plugins,
   market,
   spaces,
@@ -81,4 +85,6 @@ export const FEATURES: Feature[] = [
   foldAll,
   readingAids,
   service,
+  here,
+  pointed,
 ];

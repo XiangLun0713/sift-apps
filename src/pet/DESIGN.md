@@ -55,12 +55,14 @@ A movement that must add to a pose, and not replace it, uses `scale` or `transla
 
 ## The weather
 
-A sky behind the pet in its window, for who turns it on. Never on the desktop, where it would lie over your work.
+A sky behind the pet in its window, for who turns it on. On the desktop a sky would lie over your work, so there it is only a patch at the feet: a sunny spot, the shadow of clouds, a puddle or a drift of snow, and stars at night.
 
 - **It is made up.** `weather.ts` works it out from the date and the hour, and it stays for three hours. Nobody is asked where you are, and nothing goes over the network.
 - **The sun is nearly true.** `sun.ts` knows the city that names your time zone, from `zone.tab` of the time zone database, in `cities.json`. A zone without a city has a day from 7 to 19. The pet asks it for the night too, with or without the sky.
 - **One weather turns into the next in 20 seconds.** The drops get fewer, then the clouds go one by one. The other way round the clouds come first. `sky.css` gives each part its share of that time.
 - **Only what falls keeps moving,** and nothing else may. macOS draws that by itself, for 5 to 6% of a processor core on a screen of 120 Hz, and not while Sift is covered or hidden. Two sheets in place of five, or fewer pictures a second with `steps()`, were not cheaper.
+- **The patch stands still.** It lies inside the box that glides with the pet, so it costs nothing more, and it is gone while the pet is in the air or in your hand. It has an edge, because what lies under it can be light or dark. The main window tells the desktop its weather, so both have the same, and nothing there needs a clock.
+- **It falls only when you shake the pet,** close around it and for three seconds. Clouds alone let nothing fall. With less motion nothing falls and the patch stays.
 - **It is quiet.** The sky has no colour of its own, because it stands beside your work all day. With less motion the drops hang still, and the weather changes at once.
 
 ## How it sounds

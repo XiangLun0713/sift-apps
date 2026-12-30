@@ -25,6 +25,7 @@ const PAGES = {
     'Plugins',
     'Marketplace',
     'Pet',
+    'Find the fault',
     "What's new",
     'Updates',
     'Check Sift',
@@ -111,7 +112,7 @@ test('everything that is still being tried is on one page, off at first, and sta
   await sift.open();
   await sift.settings('Beta features');
   const all = sift.brief.getByRole('checkbox');
-  await expect(all).toHaveCount(3);
+  await expect(all).toHaveCount(4);
   for (const one of await all.all()) await expect(one).not.toBeChecked();
   await sift.brief.getByLabel('Try a second judgement of risk').click();
   await sift.settings('Your judgement');
@@ -141,6 +142,7 @@ const FINDS = {
   ],
   'Beta features': [
     ['one page', 'Try the new page'],
+    ['summary beside', 'Put the code first'],
     ['critical code', 'Show critical code first'],
     ['second judgement', 'Try a second judgement of risk'],
   ],

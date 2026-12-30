@@ -6,6 +6,9 @@ import type { Stop } from '../reading';
 
 /** Where you are once every place is behind you. */
 export const DECIDE = 'decide';
+/** In this many milliseconds after a PR opens, what comes in late may still move you to its first question. */
+const MOMENT = 1000;
+const scrolled = () => !!document.getElementById('diff')?.scrollTop;
 export type Step = { id: string; path: string; stop?: Stop };
 
 /**
@@ -17,6 +20,8 @@ export function useSteps(
   me: string,
   stops: Stop[],
   { stop, setStop }: Pane,
+  /** The stored questions are known. They come first, so a PR that just opened still goes to them. */
+  looked: boolean,
   goTo: ((id: string) => void) | null,
 ) {
   const steps = useMemo((): Step[] => {
@@ -27,20 +32,33 @@ export function useSteps(
       ...(pr.files ?? []).flatMap((f, n) => (missing.has(f.path) ? [{ id: `unread${n}`, path: f.path }] : [])),
     ];
   }, [pr, me, stops]);
+  const ready = looked && !!pr?.files;
   const was = useRef<string>(undefined);
+  /** The PR that is opening, since when, and the place it opened at. */
+  const opening = useRef<{ key: string; since: number; at?: string }>(undefined);
   const start = useEffectEvent(() => {
     const again = was.current === pr?.key;
     was.current = pr?.key;
     // The author pushed, so what you were done with is not what is here now.
     if (again) return stop === DECIDE ? setStop('') : undefined;
-    if (!goTo) return;
-    const first = steps[0];
-    if (!first || stop) return;
-    setStop(first.id);
-    onceDrawn(() => goTo(first.id));
+    opening.current = pr && { key: pr.key, since: Date.now() };
+  });
+  const open = useEffectEvent(() => {
+    const now = opening.current;
+    if (!now || now.key !== pr?.key) return;
+    if (ready) opening.current = undefined;
+    const first = steps[0]?.id;
+    // You can have gone on by yourself in the meantime, or be reading here already.
+    const gone = now.at ? stop !== now.at || Date.now() - now.since > MOMENT : stop || scrolled();
+    if (!goTo || !first || first === now.at || gone) return;
+    now.at = first;
+    setStop(first);
+    onceDrawn(() => goTo(first));
   });
   const version = pr ? fileKey(pr.raw) : '';
   // eslint-disable-next-line react-hooks/exhaustive-effect-dependencies -- once for each version of a PR
   useEffect(() => start(), [version]);
+  // eslint-disable-next-line react-hooks/exhaustive-effect-dependencies -- the same, as soon as its files and its questions are there
+  useEffect(() => open(), [version, ready]);
   return steps;
 }

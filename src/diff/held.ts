@@ -9,6 +9,8 @@ import type { Shown } from './lines';
 export type Held = {
   path: string;
   shown: Shown[];
+  /** Its lines have the whole width, because the other side is empty. */
+  wide: boolean;
   draw(keys: string[]): void;
   open(lines: Shown[]): void;
   /** Shows the lines instead of the page. Null when they already show. */
