@@ -21,7 +21,7 @@ export const criticalCode = feature({
       more: {
         draws: DRAWS,
         points: [
-          ['Fixed rules choose the lines, not Claude, and each place says why it is open.'],
+          ['Fixed rules choose the lines, not an AI, and each place says why it is open.'],
           ['One key opens more, up to every changed line.', 'whole'],
           ['A tap on Approve opens the rest first.', 'approve'],
         ],

@@ -78,7 +78,7 @@ export const judgement = feature({
           },
         ],
         points: [
-          ['Claude answers five questions about what the change can do, each with the line that proves it.'],
+          ['Your AI answers five questions about what the change can do, each with the line that proves it.'],
           ['Where the two differ, you say which one was right.'],
           ['You can try it on past PRs first.'],
         ],
