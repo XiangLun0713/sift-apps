@@ -1,6 +1,6 @@
 import { expect, test } from 'bun:test';
 import { type Row, toRows } from '../patch';
-import { PIECE, type Shown, tallness, toPieces, toShown } from './lines';
+import { oneBelow, PIECE, type Shown, sideOf, tallness, toPieces, toShown } from './lines';
 
 const NONE = { threads: [], spots: [], places: [], steps: false };
 const added = (n: number) => `@@ -0,0 +1,${n} @@\n${Array.from({ length: n }, (_, i) => `+line ${i + 1}`).join('\n')}`;
@@ -41,6 +41,18 @@ test('a change is a stop where it starts, also when it only removes', () => {
   expect(toShown(toRows(patch), 3, NONE).flatMap((s) => s.id ?? [])).toEqual(['h3-o2', 'h3-3']);
 });
 
+test('in one column what a change takes out stands above what comes in, and each keeps its own', () => {
+  const patch = '@@ -1,4 +1,5 @@\n same\n-a\n-b\n+c\n+d\n+e\n same too\n-f\n+g';
+  const spot = (side: 'LEFT' | 'RIGHT', line: number) => ({ id: `${side}${line}`, path: 'a.ts', line, side });
+  const all = oneBelow(toShown(toRows(patch), 0, { ...NONE, spots: [spot('LEFT', 3), spot('RIGHT', 3)] }));
+  const words = all.map(({ row }) => ('gap' in row ? '' : `${row.left?.text ?? ''}|${row.right?.text ?? ''}`));
+  expect(words).toEqual(['', 'same|same', 'a|', 'b|', '|c', '|d', '|e', 'same too|same too', 'f|', '|g']);
+  // A change is still one stop, and a note stands under its own line.
+  expect(all.flatMap((s, i) => (s.id ? i : []))).toEqual([2, 8]);
+  expect(all.flatMap((s, i) => s.notes.map((n) => `${i} ${n.id}`))).toEqual(['3 LEFT3', '5 RIGHT3']);
+  expect(new Set(all.map((s) => s.key)).size).toBe(all.length);
+});
+
 test('the height of a place grows with the lines that wrap', () => {
   const sizes = { side: 300, end: 12, letter: 7, text: 12 };
   const high = (words: string) => tallness(toShown(toRows(`@@ -0,0 +1 @@\n+${words}`), 0, NONE).slice(1), sizes);
@@ -64,4 +76,20 @@ test('a removed line without a number keeps its name when lines are opened above
   const two = [gone('one'), gone('two')];
   expect(new Set(names(two)).size).toBe(2);
   expect(names([{ left: same, right: same, at: 1 }, ...two])).toEqual(names(two));
+});
+
+const line = (type: '+' | '-' | ' ') => ({ type, old: 1, new: 1, text: 'x', at: 0 });
+const both = { left: line(' '), right: line(' '), at: 0 };
+test('one side has all the lines only while nothing stands on the other', () => {
+  const [added, removed] = [
+    { left: null, right: line('+'), at: 0 },
+    { left: line('-'), right: null, at: 0 },
+  ];
+  expect(sideOf([added, both])).toBe('new');
+  expect(sideOf([removed])).toBe('old');
+  expect(sideOf([removed, both])).toBeNull();
+  expect(sideOf([added, removed])).toBeNull();
+  // Moved code shows the line it was, on the other side.
+  expect(sideOf([{ ...added, mate: { path: 'a.ts', line: line('-') } }])).toBeNull();
+  expect(sideOf([])).toBeNull();
 });

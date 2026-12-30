@@ -168,6 +168,7 @@ mod tests {
         "set_reviewing",
         "close_window",
         "clashes",
+        "puzzles",
         "market",
         "market_picture",
         "may_send",

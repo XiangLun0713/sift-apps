@@ -1,15 +1,16 @@
 import { box, done } from '../box';
 
-/** The themes that you added, each with its own text and picture. They are far too large for where the settings are. */
+/** What makes the themes that you added move, each with its own text and picture. It is far too large for where the settings are. */
 const [THEMES, PICTURES] = ['themes', 'pictures'];
 const work = box('sift-moving', [THEMES, PICTURES]);
-/** The name is your own, when you had one with that name already. */
 export type Kept = { id: string; name: string; text: string };
 
 const isKept = (x: unknown): x is Kept =>
   !!x && typeof x === 'object' && ['id', 'name', 'text'].every((k) => typeof (x as never)[k] === 'string');
 const isId = (id: string) => /^moving-[\da-f-]{36}$/.test(id);
-export const newId = () => `moving-${crypto.randomUUID()}`;
+/** The two looks of the theme have the same `pair`, and that is how they are found. */
+export const idFor = (pair: string) => `moving-${pair}`;
+export const pairOf = ({ id }: Kept) => id.slice(idFor('').length);
 
 export async function readKept(): Promise<Kept[]> {
   const all: unknown[] = await done((await work('readonly')).objectStore(THEMES).getAll());

@@ -59,27 +59,34 @@ pub fn branch(folder: &Path) -> String {
         .unwrap_or_default()
 }
 
-/// Your own checkout of the repository of a PR.
-pub fn checkout(store: &Store, folder: &Path, pr: &PrRef) -> Result<PathBuf, String> {
+/// Every checkout in your folder, each with the owner and the name that it says it has.
+pub fn remotes(folder: &Path) -> Result<Vec<(PathBuf, String, String)>, String> {
     let dirs = fs::read_dir(folder).map_err(|e| format!("{}: {e}", folder.display()))?;
-    let mut all: Vec<(PathBuf, String)> = dirs
+    let mut all: Vec<_> = dirs
         .flatten()
         .map(|d| d.path())
         // A worktree has a file here, and only the main checkout has a folder.
         .filter(|d| d.join(".git").is_dir())
         .filter_map(|d| {
             let (owner, repo) = slug(&git(&d, &["config", "remote.origin.url"]).ok()?)?;
-            owner.eq_ignore_ascii_case(&pr.owner).then_some((d, repo))
+            Some((d, owner, repo))
         })
         .collect();
     all.sort();
+    Ok(all)
+}
+
+/// Your own checkout of the repository of a PR.
+pub fn checkout(store: &Store, folder: &Path, pr: &PrRef) -> Result<PathBuf, String> {
+    let mut all = remotes(folder)?;
+    all.retain(|(_, owner, _)| owner.eq_ignore_ascii_case(&pr.owner));
     let same = |name: &str| name.eq_ignore_ascii_case(&pr.repo);
-    if let Some((dir, _)) = all.iter().find(|(_, name)| same(name)) {
+    if let Some((dir, ..)) = all.iter().find(|(.., name)| same(name)) {
         return Ok(dir.clone());
     }
     all.iter()
-        .find(|(_, name)| now_called(store, &pr.owner, name).is_some_and(|n| same(&n)))
-        .map(|(dir, _)| dir.clone())
+        .find(|(.., name)| now_called(store, &pr.owner, name).is_some_and(|n| same(&n)))
+        .map(|(dir, ..)| dir.clone())
         .ok_or_else(|| format!("{} is not checked out in {}", pr.repo, folder.display()))
 }
 

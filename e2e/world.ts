@@ -11,6 +11,7 @@ import type {
   PetGround,
   PetNow,
   Pushed,
+  Puzzles,
   Score,
   Suggestion,
   Updates,
@@ -260,6 +261,7 @@ export const world = {
   merged: [] as Merged[],
   /** Pairs of PRs that the Mac could not merge one after the other. */
   clashes: [] as Clash[],
+  puzzles: { folder: false, looked: [], puzzles: [] } as Puzzles,
   taste: [] as string[],
   /** How many of Claude's comments you kept, changed or dropped. */
   decided: 8,

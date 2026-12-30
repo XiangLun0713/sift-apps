@@ -32,7 +32,8 @@ export function useNotices() {
   }, [held, quiet, message]);
   useEffect(() => {
     if (!message) return;
-    const t = setTimeout(() => setMessage(''), offer ? 8000 : 3000);
+    // A newer one may be on its way when the time of this one is up. It would go unseen, with its Undo.
+    const t = setTimeout(() => setMessage((now) => (now === message ? '' : now)), offer ? 8000 : 3000);
     return () => clearTimeout(t);
   }, [message, offer]);
   return { message, say, tell, quiet, setQuiet, offer, suggest, problem, setProblem, outbox };

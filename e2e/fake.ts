@@ -13,6 +13,7 @@ import { own } from './fake/own';
 import { pet } from './fake/pet';
 import { plans } from './fake/plans';
 import { plugins } from './fake/plugins';
+import { puzzle } from './fake/puzzle';
 import { questions } from './fake/questions';
 import { queue } from './fake/queue';
 import { reading } from './fake/reading';
@@ -59,6 +60,7 @@ const PARTS: Part[] = [
   pet,
   plans,
   plugins,
+  puzzle,
   questions,
   queue,
   reading,

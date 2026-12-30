@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { idOf, type Item } from './item';
-import { aboutKind } from './kinds';
+import { aboutKind, oneOf } from './kinds';
 import { Differs, Look } from './Look';
 import { Icon } from './MarketPage';
 import { shelfOf, standing } from './store';
@@ -11,7 +11,6 @@ const WHERE = {
   plugins: 'It is off. Turn it on in Plugins',
   layouts: 'Choose it in Layout',
   themes: 'Choose it in Appearance',
-  moving: 'Choose it in Appearance',
   pets: 'Choose it in Pet',
   workspaces: 'Choose it in Workspaces',
 };
@@ -135,7 +134,7 @@ export function ItemPage({ own }: { own: MarketState }) {
           </h1>
           <p>{picked.line}</p>
           <p className="mid">
-            A {aboutKind(picked.kind).one} by {picked.owner}
+            A {oneOf(picked)} by {picked.owner}
           </p>
         </div>
       </header>

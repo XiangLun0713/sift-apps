@@ -1,4 +1,4 @@
-//! The picture of a theme that moves. It is no text, so the one question for the whole marketplace leaves it out, and it
+//! The picture of a theme that can move. It is no text, so the one question for the whole marketplace leaves it out, and it
 //! is read when you add the theme. The theme names it by its SHA-256, so no other picture is ever taken for it.
 
 use super::{BRANCH, names::SIFT};
@@ -20,7 +20,7 @@ fn place(folder: &str) -> Result<String, String> {
         return Err("This is no theme of the marketplace".into());
     }
     Ok(format!(
-        "repos/{}/{}/contents/marketplace/moving/{folder}/picture.webp?ref={}",
+        "repos/{}/{}/contents/marketplace/themes/{folder}/picture.webp?ref={}",
         SIFT.0,
         SIFT.1,
         github::encode(BRANCH)
@@ -97,7 +97,7 @@ mod tests {
     #[test]
     fn only_a_folder_of_the_one_repository_can_be_named() {
         let (owner, name) = SIFT;
-        let folder = format!("repos/{owner}/{name}/contents/marketplace/moving/golden-age/");
+        let folder = format!("repos/{owner}/{name}/contents/marketplace/themes/golden-age/");
         assert!(place("golden-age").unwrap().starts_with(&folder));
         for folder in ["", "..", "a/b", "A", "a?ref=x", "é", &"a".repeat(61)] {
             assert!(place(folder).is_err(), "{folder}");

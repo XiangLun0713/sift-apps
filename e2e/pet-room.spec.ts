@@ -60,6 +60,18 @@ test('it never takes the whole column, nor less than it needs, also in a lower w
   await expect(page.locator('#strip')).toBeInViewport({ ratio: 1 });
 });
 
+test('the list keeps its rows in sight when its head needs a second line', async ({ sift, page }) => {
+  await sift.open();
+  const head = async () => (await page.locator('#lhead').boundingBox())!.height;
+  const one = await head();
+  // Some fonts are wider than others.
+  await page.addStyleTag({ content: '#lhead *{letter-spacing:.6px}' });
+  expect(await head()).toBeGreaterThan(one + 20);
+  await show(sift);
+  await drag(sift, -900);
+  await expect.poll(async () => (await page.locator('#rows').boundingBox())!.height).toBeGreaterThan(80);
+});
+
 test('the arrow keys make its room higher and lower, and go to no other PR', async ({ sift }) => {
   await sift.open();
   await show(sift);

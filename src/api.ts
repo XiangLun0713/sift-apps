@@ -14,6 +14,7 @@ import { own } from './api/own';
 import { pet } from './api/pet';
 import { plans } from './api/plans';
 import { plugins } from './api/plugins';
+import { puzzle } from './api/puzzle';
 import { questions } from './api/questions';
 import { queue } from './api/queue';
 import { reading } from './api/reading';
@@ -42,6 +43,7 @@ export type { Behind, EditNow, Given, Label, Plan, Reviewer, Way } from './api/o
 export type { PetAsk, PetGround, PetNow, PetTells } from './api/pet';
 export type { Issue, Place } from './api/plans';
 export type { Adds, Asked, At, Part, Plugin, PluginPlace, Round, Said } from './api/plugins';
+export type { Puzzle, Puzzles } from './api/puzzle';
 export type { Question, Questions, Unsure } from './api/questions';
 export type { FoundPr, Queue } from './api/queue';
 export type { Commit, Left } from './api/reading';
@@ -70,6 +72,7 @@ export const api = {
   ...pet,
   ...plans,
   ...plugins,
+  ...puzzle,
   ...questions,
   ...queue,
   ...reading,

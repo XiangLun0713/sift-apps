@@ -5,6 +5,15 @@ import { letGo, type Place, placeIn, putBack, settle } from '../diff/settle';
 /** Runs once the page has been drawn with the latest change. */
 export const onceDrawn = (then: () => void) => requestAnimationFrame(() => requestAnimationFrame(then));
 
+/** How far down the code a place comes to stand, as a part of its height: level with the question, where that is beside it. */
+function besideNow(pane: HTMLElement): number | undefined {
+  const now = pane.querySelector('.beside > .margin > .now');
+  if (!now || !pane.clientHeight) return undefined;
+  const down = (now.getBoundingClientRect().top - pane.getBoundingClientRect().top) / pane.clientHeight;
+  // At the foot of a narrow window it is not beside anything.
+  return down > 0.6 ? undefined : Math.min(0.45, down);
+}
+
 export type Scroll = ReturnType<typeof useScroll>;
 /** The column with the code, and going to a place in it. */
 export function useScroll() {
@@ -51,7 +60,7 @@ export function useScroll() {
       if (!pane || !e) return false;
       for (const x of pane.querySelectorAll('.at')) x.classList.remove('at');
       e.classList.add('at');
-      if (pane.contains(e)) glideTo(pane, e);
+      if (pane.contains(e)) glideTo(pane, e, besideNow(pane));
       else e.scrollIntoView({ block: 'nearest' });
       return true;
     },
