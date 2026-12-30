@@ -105,6 +105,15 @@ test('a protection that is turned off is found, and only one that surely opens a
   expect(says("+res.header('Access-Control-Allow-Origin', 'https://acme.example');")).toEqual([]);
 });
 
+test('a protection is found in whatever letters its language writes it', () => {
+  for (const line of [
+    "+process.env.NODE_TLS_REJECT_UNAUTHORIZED = '0';",
+    '+conf := &tls.Config{InsecureSkipVerify: true}',
+    "+headers.set('ACCESS-CONTROL-ALLOW-ORIGIN', '*');",
+  ])
+    expect(says(line), line).toHaveLength(1);
+});
+
 test('tests, scripts and lines written by a machine are not looked at', () => {
   const line = '+console.log(user.email);';
   expect(of(diff('scripts/a.ts', [line]))).toEqual({ risk: 'low', why: ['Only scripts changed'] });

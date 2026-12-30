@@ -102,6 +102,19 @@ test('an export that is still there is never called removed', () => {
   expect(of(...moved, tested).risk).toBe('low');
 });
 
+test('an export that moves to a file the PR adds is not gone, and beside it another one still is', () => {
+  const from = diff('src/a.ts', ['-export const total = 1;', '-export const sum = 2;']);
+  const to = { ...diff('src/b.ts', ['+export const total = 1;']), status: 'added' };
+  expect(of(from, to).why[0]).toBe('Removes 1 public export: sum');
+});
+
+test('nothing is said of an export when another piece of its file cannot be read', () => {
+  const [one, other] = ['@@ -1,1 +1,0 @@\n-export const total = 1;', '@@ -50,1 +49,1 @@\n'];
+  const why = (line: string) => of({ ...diff('src/a.ts', []), del: 1, patch: `${one}\n${other}${line}` }).why;
+  expect(why(' const a = 1;')).toContain('Removes 1 public export: total');
+  expect(why(' const a = `open')).not.toContain('Removes 1 public export: total');
+});
+
 test('exports of scripts and tests are nobody else’s business', () => {
   expect(of(diff('scripts/a.ts', ['-export const a = 1;'])).risk).toBe('low');
   expect(of(diff('vite.config.ts', ['-export default {};'])).why).toEqual(['1 line of shipped code, without tests']);

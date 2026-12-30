@@ -6,7 +6,9 @@ const esc = (s: string) => s.replace(/\$/g, '\\$&');
 /** Whether the line gives this name to something. */
 const makes = (text: string, name: string) =>
   new RegExp(`(?<![\\w$])${MADE}\\s+${esc(name)}(?![\\w$])|(?<![\\w$.?])${esc(name)}\\??:(?!:)`).test(text);
-const namesIn = (texts: string[]) => new Set(texts.flatMap((t) => parts(t).flatMap((p) => (isName(p.t) ? [p.t] : []))));
+/** Whether the name stands in one of these lines. Few lines have it, so the others are not taken apart. */
+const isIn = (texts: string[], name: string) =>
+  texts.some((t) => t.includes(name) && parts(t).some((p) => p.t === name));
 
 /** The lines of one file, with those that stand in one another's place. */
 export type Changed = { old: string[]; now: string[]; blocks: { olds: string[]; news: string[] }[] };
@@ -41,8 +43,5 @@ export function renamesIn(files: Changed[]): Map<string, string>[] {
     return v.made && v.n >= 2 && v.to.size === 1 && taken.get(to)?.length === 1 ? [[a, to] as const] : [];
   });
   if (!found.length) return files.map(() => new Map());
-  return files.map((f) => {
-    const [o, n] = [namesIn(f.old), namesIn(f.now)];
-    return new Map(found.filter(([a, b]) => o.has(a) && !n.has(a) && !o.has(b)));
-  });
+  return files.map(({ old, now }) => new Map(found.filter(([a, b]) => isIn(old, a) && !isIn(now, a) && !isIn(old, b))));
 }

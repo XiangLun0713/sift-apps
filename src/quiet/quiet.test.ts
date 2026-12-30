@@ -125,3 +125,16 @@ test('code that moved into a function which a new loop calls is not quiet, becau
     '3 older lines now run in this loop, through tryOnce: lines 7 to 9',
   );
 });
+
+test('a name counts as renamed only when the old one is gone and the new one was not there', () => {
+  const lines = ['-const count = first();', '-send(count);', '+const total = first();', '+send(total);'];
+  const quiet = (...more: string[]) => {
+    const f = file('src/a.ts', [...lines, ...more]);
+    lay([f]);
+    return kinds(f).filter((k) => k === 'name').length;
+  };
+  expect(quiet()).toBe(2);
+  expect(quiet(' log(count);')).toBe(0);
+  expect(quiet(' log(accounts);')).toBe(2);
+  expect(quiet('-log(total);')).toBe(0);
+});

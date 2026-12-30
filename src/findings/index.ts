@@ -10,9 +10,12 @@ import { turnedOff } from './open';
  */
 export type Finding = { path: string; line: number; says: string; loud: boolean };
 
-/** Every rule needs one of these words. Without them a patch is never taken apart, because this runs for each PR when Sift opens. */
+/**
+ * Every rule needs one of these words. Without them a patch is never taken apart, because this runs for each PR when Sift
+ * opens. It is asked of the text in small letters: to look for both at once takes WebKit more than twice as long.
+ */
 const WORTH =
-  /console|log|analytics|amplitude|posthog|mixpanel|segment|gtag|track|identify|capture|Storage|cookie|csv|attachment|download|\b(?:res|response|reply|ctx|context)\.|rejectUnauthorized|TLS|verify|InsecureSkip|InnerHTML|innerHTML|eval|Function\(|Allow-Origin/i;
+  /console|log|analytics|amplitude|posthog|mixpanel|segment|gtag|track|identify|capture|storage|cookie|csv|attachment|download|\b(?:res|response|reply|ctx|context)\.|rejectunauthorized|tls|verify|insecureskip|innerhtml|eval|function\(|allow-origin/;
 const COMMENT = /^\s*(?:\/\/|\/?\*|#)/;
 /** A longer line was written by a machine. */
 const LONGEST = 400;
@@ -43,7 +46,7 @@ export function findingsOf(files: ChangedFile[], ships: (f: ChangedFile) => bool
   const had = known.get(files);
   if (had) return had;
   const parts = files
-    .filter((f) => ships(f) && f.patch && WORTH.test(f.patch))
+    .filter((f) => ships(f) && f.patch && WORTH.test(f.patch.toLowerCase()))
     .map((f) => ({ path: f.path, lines: toLines(f.patch!).flatMap((l) => ('gap' in l ? [] : [l])) }));
   const gone = new Set(parts.flatMap((p) => p.lines.filter((l) => l.type === '-').map((l) => l.text.trim())));
   const out: Finding[] = oddOnes(files.filter(ships)).map(({ path, line, says }) => ({ path, line, says, loud: true }));

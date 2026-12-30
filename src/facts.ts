@@ -69,29 +69,41 @@ function exportsOf(t: Token[]): { names: string[]; partly: string[]; unsure: boo
   return { names, partly, unsure };
 }
 
+/** The names one file no longer exports, and those it did not export before. */
+function exportsIn(patch: string): { gone: string[]; come: string[] } {
+  const [was, is] = [new Set<string>(), new Set<string>()];
+  const all = pieces(patch);
+  const holds = ([a, b]: [string, string]) => a.includes('export') || b.includes('export');
+  let unsure = false;
+  for (const [a, b] of all.filter(holds)) {
+    const [x, y] = [read(a), read(b)];
+    if (!x || !y) {
+      unsure = true;
+      continue;
+    }
+    const now = exportsOf(y);
+    unsure ||= now.unsure;
+    for (const n of exportsOf(x).names) was.add(n);
+    for (const n of [...now.names, ...now.partly]) is.add(n);
+  }
+  const lost = [...was].filter((n) => !is.has(n));
+  // A piece without an export says nothing, but one that can't be read leaves a doubt about the whole file.
+  const sure = lost.length && !unsure && all.every((p) => holds(p) || (read(p[0]) && read(p[1])));
+  return { gone: sure ? lost : [], come: [...is].filter((n) => !was.has(n)) };
+}
+
 /** Exports that go away and come back nowhere in the PR. When the diff leaves a doubt, nothing is said. */
 function exportsGone(files: ChangedFile[]): string[] {
-  const gone: string[] = [];
-  const come = new Set<string>();
-  for (const f of files) {
-    // Reading a piece takes long, and without this word none can hold an export.
-    if (!f.patch?.includes('export') || !JS.test(f.path) || CONFIG.test(f.path)) continue;
-    const [was, is] = [new Set<string>(), new Set<string>()];
-    let unsure = false;
-    for (const [a, b] of pieces(f.patch)) {
-      const [x, y] = [read(a), read(b)];
-      if (!x || !y) {
-        unsure = true;
-        continue;
-      }
-      const now = exportsOf(y);
-      unsure ||= now.unsure;
-      for (const n of exportsOf(x).names) was.add(n);
-      for (const n of [...now.names, ...now.partly]) is.add(n);
-    }
-    for (const n of is) if (!was.has(n)) come.add(n);
-    if (!unsure) for (const n of was) if (!is.has(n)) gone.push(n);
-  }
+  // Reading a piece takes long, and without this word none can hold an export.
+  const some = files.flatMap((f) =>
+    f.patch?.includes('export') && JS.test(f.path) && !CONFIG.test(f.path) ? [f.patch] : [],
+  );
+  // Nothing can go from a file that had none, and most changes only add. Then nobody has to know what came.
+  const had = (patch: string) => patch.split('\n').some((l) => l[0] !== '+' && l.includes('export'));
+  const [before, fresh] = [some.filter(had).map(exportsIn), some.filter((p) => !had(p))];
+  const gone = before.flatMap((x) => x.gone);
+  if (!gone.length) return [];
+  const come = new Set([...before, ...fresh.map(exportsIn)].flatMap((x) => x.come));
   return gone.filter((n) => !come.has(n));
 }
 

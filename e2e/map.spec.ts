@@ -81,3 +81,23 @@ for (const width of [820, 1500])
     expect(bar.x + bar.width).toBeLessThanOrEqual(column.x + column.width + 1);
     expect(await sift.diff.evaluate((e) => e.scrollWidth - e.clientWidth)).toBeLessThanOrEqual(0);
   });
+
+test('the map is as wide as its place in the next PR too, also after the window changed', async ({ sift, page }) => {
+  await open(sift);
+  const fits = () =>
+    expect
+      .poll(() =>
+        map(sift)
+          .locator('.sieve')
+          .evaluate((e) => e.querySelector('svg')!.viewBox.baseVal.width - e.clientWidth),
+      )
+      .toBe(0);
+  await fits();
+  await sift.press('ArrowDown');
+  await expect(sift.brief.locator('h1')).not.toHaveText(TITLE);
+  await fits();
+  await page.setViewportSize({ width: 1300, height: 800 });
+  await fits();
+  await sift.pick(TITLE);
+  await fits();
+});
