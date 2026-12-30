@@ -292,6 +292,15 @@ export function useLayers(sift: Sift, own: StackState) {
   // eslint-disable-next-line react-hooks/exhaustive-effect-dependencies -- another stack starts at its own lowest PR
   useEffect(() => setPicked(undefined), [own.open?.raw]);
 
+  const { setStop } = pane;
+  const front = useRef<string>(undefined);
+  // The questions of each PR have the same names, so the one you were at would be one of the next PR, never gone to.
+  useEffect(() => {
+    if (!pr || front.current === pr.key) return;
+    if (front.current) setStop((s) => (lights.some((l) => l.id === s) ? s : ''));
+    front.current = pr.key;
+  }, [pr, lights, setStop]);
+
   /** Sift as the parts of a single PR see it, with the PR you decide about now. */
   const alone: Sift = {
     ...sift,

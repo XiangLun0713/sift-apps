@@ -198,14 +198,14 @@ export function useReading(
       goTo(row?.id ?? `f${i}`);
     });
   };
-  /** The file at the top of the code. */
+  /** The file at the top of the code. None in the view of a commit, which numbers files of its own. */
   const fileHere = () => {
     const column = diff.current;
-    if (!pr?.files || !column) return;
+    if (!pr?.files || !column || commit) return;
     const top = column.getBoundingClientRect().top + 90;
     const all = [...column.querySelectorAll('.f')];
     const at = all.findLast((f) => f.getBoundingClientRect().top <= top) ?? all[0];
-    return at && pr.files[Number(at.id.slice(1))]!.path;
+    return at && pr.files[Number(at.id.slice(1))]?.path;
   };
   const viewFile = () => {
     const path = fileHere();

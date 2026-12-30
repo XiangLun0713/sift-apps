@@ -46,7 +46,7 @@ export const danger = (c: Changed): string | null =>
     ? null
     : (DANGERS.find(([find]) => (Array.isArray(find) ? inOrder(find, c.code) : find.test(c.code)))?.[1] ?? null);
 
-const CATCHES = /\bcatch\b[^{]*\{|\bexcept\b[^:]*:|\brescue\b/;
+const CATCHES = /\bcatch\b[^{]{0,200}\{|\bexcept\b[^:]{0,200}:|\brescue\b/;
 /** New lines that take an error and do nothing with it. */
 export function silenced(run: Run): Changed[] {
   const lines = run.filter((c) => !c.gone && c.code);

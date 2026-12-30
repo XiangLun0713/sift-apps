@@ -284,6 +284,7 @@ test('all of a statement stands open with the line that counts', () => {
 
 test('a line made to hold Sift up does not', () => {
   const lines = ["'select from'".repeat(76), 'env get('.repeat(120)].flatMap((l) => Array(500).fill(`+${l}`));
+  lines.push(`+${'catch '.repeat(32_000)}`, `+${'except '.repeat(32_000)}`);
   const from = performance.now();
   critical([diff('src/a.ts', lines.join('\n'))]);
   expect(performance.now() - from).toBeLessThan(1500);
