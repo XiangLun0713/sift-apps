@@ -1,0 +1,5 @@
+{
+  "kind": "fixed",
+  "what": "In a narrow window, search keeps the cursor when you open it right after the list.",
+  "key": "search"
+}
