@@ -1,6 +1,8 @@
 import { type Weather, weatherAt } from '../src/pet/weather';
 import { expect, type Sift, test } from './sift';
 
+test.use({ timezoneId: 'UTC' });
+
 const HOURS = 3_600_000;
 const room = (sift: Sift) => sift.page.getByRole('region', { name: 'Pet' }).locator('.petroom');
 const sky = (sift: Sift) => room(sift).locator('.petsky');

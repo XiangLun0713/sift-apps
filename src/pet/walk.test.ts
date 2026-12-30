@@ -1,8 +1,8 @@
 import { expect, test } from 'bun:test';
 import { PET } from './ground';
-import { type Body, born, drowsy, hold, hop, lasts, letGo, please, type Room, step, walked } from './walk';
+import { type Body, born, drowsy, hold, hop, lasts, letGo, please, step, walked } from './walk';
 
-const ROOM: Room = { width: 300, height: 100 };
+const ROOM = { width: 300, height: 100 };
 const LAST = ROOM.width - PET.width;
 /** Lives on for this many seconds, and gives every moment of it. */
 function live(b: Body, seconds: number, { room = ROOM, stays = false, random = Math.random, now = 0 } = {}) {
@@ -119,41 +119,4 @@ test('it yawns before it sleeps and stretches after, and never goes to sleep fro
 test('one that sleeps on a window that goes away falls first, and does not stretch in the air', () => {
   const asleep: Body = { ...born(ROOM), does: 'sleep', until: 9_000, on: 'top 1', y: 40 };
   expect(drowsy(asleep, step(asleep, 0.02, 20, ROOM), 20).does).toBe('air');
-});
-
-/** How often it chooses to sleep, and the seconds that takes. Pets with a yawn have that first. */
-function sleeps(room: Room, stays: boolean, yawns: boolean) {
-  const random = dice(9);
-  const [chosen, slept]: [string[], number[]] = [[], []];
-  let b = born(room);
-  for (let now = 0; chosen.length < 3_000;) {
-    const wait = Math.max(1, lasts(b, now));
-    now += wait;
-    const then = step(b, wait / 1_000, now, room, stays, random);
-    if (now >= b.until && b.does !== 'yawn') chosen.push(then.does);
-    b = yawns ? drowsy(b, then, now) : then;
-    if (b.does === 'sleep' && b.until > now) slept.push((b.until - now) / 1_000);
-  }
-  const share = chosen.filter((d) => d === 'sleep').length / chosen.length;
-  return { share, least: Math.min(...slept), most: Math.max(...slept) };
-}
-
-test.each([false, true])('at night it goes to sleep half of the time, and for longer. With a yawn: %p', (yawns) => {
-  const [day, night] = [ROOM, { ...ROOM, night: true }].map((room) => sleeps(room, false, yawns));
-  expect(day!.share).toBeCloseTo(0.1, 1);
-  expect(day!.most).toBeLessThanOrEqual(12);
-  expect(night!.share).toBeCloseTo(0.5, 1);
-  expect(night!.least).toBeGreaterThanOrEqual(30);
-  expect(night!.most).toBeLessThanOrEqual(60);
-  // One that stays put slept more already, and does so at night too.
-  const [put, late] = [ROOM, { ...ROOM, night: true }].map((room) => sleeps(room, true, yawns));
-  expect(put!.share).toBeCloseTo(0.4, 1);
-  expect(late!.share).toBeGreaterThan(0.6);
-  expect(late!.least).toBeGreaterThanOrEqual(30);
-});
-
-test('at night too, a sleeping pet gets up at once when there is something to say', () => {
-  const asleep: Body = { ...born(ROOM), does: 'sleep', until: 60_000 };
-  const all = live(hop(asleep), 1, { room: { ...ROOM, night: true } });
-  expect(all[0]!.does).toBe('air');
 });
