@@ -20,7 +20,14 @@ const feet = async (sift: Sift) => {
   const b = (await pet(sift).boundingBox())!;
   return { x: Math.round(b.x), y: Math.round(b.y + b.height) };
 };
-async function openDesk(sift: Sift, ground: Partial<PetGround>, now: Partial<PetNow> = {}, dice = 0.7, fails = '') {
+async function openDesk(
+  sift: Sift,
+  ground: Partial<PetGround>,
+  now: Partial<PetNow> = {},
+  dice = 0.7,
+  fails = '',
+  slow = 0,
+) {
   // The same dice each time: it sits when it could wander off, and sleeps when it has to stay.
   await sift.page.addInitScript((n) => {
     Math.random = () => n;
@@ -28,6 +35,7 @@ async function openDesk(sift: Sift, ground: Partial<PetGround>, now: Partial<Pet
   await sift.openPet((w) => {
     w.pet.now = { ...MADE_UP, ...now };
     if (fails) w.fails.pet_ground = fails;
+    w.slow.pet_ground = slow;
     w.pet.pointer = [1400, 60];
     Object.assign(w.pet.ground, ground);
   });
@@ -127,8 +135,8 @@ test('while you are on another screen it takes no step and stays where it is', a
 });
 
 test('until it knows which screen you use it takes no step, so two never walk at once', async ({ sift, page }) => {
-  // With these dice it walks at the first chance.
-  await openDesk(sift, {}, {}, 0.5, 'Not yet.');
+  // With these dice it walks at the first chance, and the first answer takes long enough for that.
+  await openDesk(sift, {}, {}, 0.5, 'Not yet.', 500);
   await page.clock.runFor(2_000);
   expect((await feet(sift)).x).toBe(20);
   await page.evaluate(() => {
