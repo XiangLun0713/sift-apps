@@ -40,7 +40,7 @@ test('nothing is asked while it is off', async ({ sift, page }) => {
   expect(await sift.calls('weigh')).toEqual([]);
   await sift.settings('Your judgement');
   await expect(sift.brief).not.toContainText('second judgement');
-  await expect(sift.diff).not.toContainText('Where the two judgements of risk differ');
+  await expect(sift.brief.locator('aside')).not.toContainText('Where the two judgements of risk differ');
 });
 
 test('with Claude off, the switch asks nothing', async ({ sift, page }) => {
@@ -121,7 +121,7 @@ test('a difference shows both reasons and the proof, and nothing of it leaves th
   expect(await seen()).toEqual(before);
   await expect(sift.brief).not.toContainText('judgement');
   await sift.settings('Your judgement');
-  const one = sift.diff.getByRole('article', { name: 'Same number elsewhere' });
+  const one = sift.brief.locator('aside').getByRole('article', { name: 'Same number elsewhere' });
   await expect(one).toContainText('No proof of who can reach it');
   await expect(one).toContainText('No line shows it');
   await expect(one).toContainText('Taken together it would be high.');
@@ -141,14 +141,15 @@ test('you say which one was right, and the page counts it', async ({ sift, page 
   await sift.settings('Your judgement');
   await expect(sift.brief).toContainText('The two agree on 1 of 3 PRs.');
   await expect(sift.brief).toContainText('So far that cost US$0.040 on average.');
-  await expect(sift.diff.getByRole('article', { name: 'A small fix' })).toHaveCount(0);
-  const one = sift.diff.getByRole('article', { name: 'A new sign-in label' });
+  await expect(sift.brief.locator('aside').getByRole('article', { name: 'A small fix' })).toHaveCount(0);
+  const one = sift.brief.locator('aside').getByRole('article', { name: 'A new sign-in label' });
   await expect(one).toContainText('Sign-in and permissions');
   await expect(one).toContainText('src/small.ts, line 2');
   await expect(one).toContainText('Taken together it would stay high, because Claude can never lower a risk.');
   const second = one.getByRole('button', { name: 'The second one was right' });
   await second.click();
-  await sift.diff
+  await sift.brief
+    .locator('aside')
     .getByRole('article', { name: 'Rename it' })
     .getByRole('button', { name: 'Sift’s rules were right' })
     .click();
@@ -170,7 +171,7 @@ test('past PRs are asked about only when you name them and press the button', as
   await expect(sift.brief).toContainText('2 of 2 done');
   await expect(sift.brief).toContainText('secret #9: not in a repository you allow');
   expect(await asked(sift)).toEqual(['acme#13']);
-  await expect(sift.diff.getByRole('article', { name: 'Change sign-in' })).toHaveCount(0);
+  await expect(sift.brief.locator('aside').getByRole('article', { name: 'Change sign-in' })).toHaveCount(0);
 });
 
 test('a question that fails says so on the page and nowhere else', async ({ sift, page }) => {
@@ -206,8 +207,8 @@ test('nothing on the page is cut off, at every text size', async ({ sift, page }
     await page.reload();
     await expect(page.locator('#app')).toBeVisible();
     await sift.settings('Your judgement');
-    await expect(sift.diff.getByRole('article', { name: 'A new sign-in label' })).toBeVisible();
-    expect(await sift.diff.evaluate(wide)).toBe(0);
+    await expect(sift.brief.locator('aside').getByRole('article', { name: 'A new sign-in label' })).toBeVisible();
+    expect(await sift.brief.locator('aside').evaluate(wide)).toBe(0);
     expect(await sift.brief.evaluate(wide)).toBe(0);
   }
 });

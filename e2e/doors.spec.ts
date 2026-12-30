@@ -21,7 +21,7 @@ const row = (sift: Sift) => sift.page.locator('#rows .row', { hasText: 'Codex' }
 const group = (sift: Sift) => sift.page.getByRole('button', { name: /^Waiting for your yes/ });
 const ai = (sift: Sift, name: string) => sift.brief.getByRole('region', { name: `Let ${name} look into Sift` });
 const page = async (sift: Sift) => {
-  await sift.settings('AI services');
+  await sift.settings('Connections');
 };
 
 test('what another AI suggests waits in the list, and only what you keep is posted', async ({ sift }) => {
@@ -136,7 +136,7 @@ test('every AI is off until you let it in, by name and organisation', async ({ s
   await sift.open();
   await page(sift);
   for (const name of ['Claude', 'Codex', 'Gemini', 'Grok'])
-    await sift.brief.locator('details.ai > summary', { hasText: name }).click();
+    await sift.brief.locator('details.conn > summary', { hasText: name }).click();
   for (const name of ['Claude Code', 'Codex', 'Gemini CLI', 'Grok']) {
     await sift.brief.getByText(`Let ${name} look into Sift`).click();
     await expect(ai(sift, name)).toContainText('Off');
@@ -154,6 +154,7 @@ test('every AI is off until you let it in, by name and organisation', async ({ s
   expect(await sift.calls('save_door')).toEqual([{ name: 'Codex', owners: ['acme'], code: false }]);
   // To let it look in is not to connect it, so Sift still asks it nothing.
   expect(await sift.calls('save_settings')).toEqual([]);
+  await sift.brief.locator('details[data-setting="Another AI"] > summary').click();
   await p.getByRole('textbox', { name: 'Name of another AI' }).fill('Zed');
   await sift.press('Enter');
   const zed = sift.brief.getByRole('region', { name: 'Zed', exact: true });

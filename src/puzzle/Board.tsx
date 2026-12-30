@@ -1,8 +1,8 @@
 import { Fragment, useEffect, useRef } from 'react';
-import { AI_PAGE } from '../ai/page';
 import type { Puzzle } from '../api';
 import type { Sift } from '../app/useSift';
 import { SettingPage } from '../pages/SettingPage';
+import { PLACES_PAGE } from '../places/places';
 import { Code } from '../reading-aids/CodeRow';
 import { supply } from './play';
 import type { Playing } from './usePuzzle';
@@ -32,12 +32,8 @@ export function About({ sift, own }: { sift: Sift; own: Playing }) {
           </p>
           <p className="found">{error || (found ? supply(found) : 'Looking through old fixes')}</p>
           {found && !found.folder && (
-            <button
-              type="button"
-              className="btn"
-              onClick={() => sift.moves.openPage(AI_PAGE, 'Folder with your checkouts')}
-            >
-              Choose the folder
+            <button type="button" className="btn" onClick={() => sift.moves.openPage(PLACES_PAGE)}>
+              Say where your projects are
             </button>
           )}
           {!!found?.looked.length && (

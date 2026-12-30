@@ -20,9 +20,7 @@ export function Opens({ on, layout, code }: Props) {
         <dt>Where</dt>
         <dd>In your layout, beside the PR you are on. You can move it like any panel.</dd>
         <dt>Folder</dt>
-        <dd>
-          Your own copy of the repository of that PR, looked for in <span className="mono">{code}</span>
-        </dd>
+        <dd>Your own copy of the repository of that PR, found by its address on GitHub</dd>
         <dt>Shell</dt>
         <dd>Your login shell, with your own setup</dd>
         <dt>Now</dt>

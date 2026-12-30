@@ -18,4 +18,4 @@ First say who reads it.
 
 Something you only try out has no setting on a page. Give its switch in `betas` of the feature, and it stands on the page Beta features, off at first. `more` shows there what it does before anyone turns it on: a sketch of now and of then, made with `src/betas/Sketch.tsx`, and two or three facts.
 
-A feature brings its page in `pages`: an `id`, a name, a group and its place `at` in the group. Take `For your reviews` only when it changes how you review. All else is one of the `Extras`, and says in `about` what it is for. `brief` is the middle column and `code` the right one. `src/links/feature.tsx` has both. The test in `e2e/settings.spec.ts` lists every page, so add yours there.
+A feature brings its page in `pages`: an `id`, a name, and in `about` other words for what it is for. `brief` is the page and `code` what stands beside it. `src/links/feature.tsx` has both. Where it stands in the list is one line in `src/shell/rooms.ts`. Put it behind a tab of a line that is there before you add one, because a short list is found faster. Without a line it comes last. The test in `e2e/settings.spec.ts` lists every page, so add yours there.

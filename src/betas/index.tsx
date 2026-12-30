@@ -16,8 +16,6 @@ export const betas = feature({
       {
         id: 'all',
         name: 'Beta features',
-        group: 'For your reviews',
-        at: 8,
         finds: all.map(({ name, also }) => [name, `beta flag trial ${also}`]),
         brief: () => (
           <Betas

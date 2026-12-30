@@ -14,11 +14,14 @@ const both = (w: World) => {
   const all = { review: 'claude', search: 'claude', write: 'claude', learn: 'claude', fix: 'claude' } as const;
   w.settings.ai = { connected: ['claude', 'codex'], by: { read: 'claude', ...all }, models: {} };
 };
-const page = (sift: Sift) => sift.settings('AI services');
+const page = (sift: Sift) => sift.settings('Connections');
+/** Who does what, and when. */
+const work = (sift: Sift) => sift.settings('What your AI does');
+const services = (sift: Sift) => sift.brief.getByRole('region', { name: 'AI services' });
 const card = (sift: Sift, name: string) => sift.brief.locator(`details[data-setting="${name}"]`);
 const unfold = (sift: Sift, name: string) => card(sift, name).locator('> summary').click();
 const row = (sift: Sift, name: string) => sift.brief.locator(`.setrow[data-setting="${name}"]`);
-const goes = (sift: Sift) => sift.diff.locator('.shows');
+const goes = (sift: Sift) => sift.brief.locator('aside .shows');
 const saved = async (sift: Sift) => (await sift.calls('save_settings')).map((c) => (c.next as { ai: Ai }).ai);
 /** What was asked of an AI, and not only looked up. */
 const asked = async (sift: Sift) => {
@@ -38,15 +41,16 @@ test('nothing is asked before you connect one, and it says first who gets what',
   await sift.wait();
   expect(await asked(sift)).toEqual([]);
 
-  await page(sift);
+  await work(sift);
   await expect(goes(sift)).toContainText('Nothing goes to an AI.');
-  await expect(sift.brief.locator('details.ai > summary')).toHaveText([
+  await expect(sift.brief.getByRole('heading', { name: 'Who does what' })).toHaveCount(0);
+  await sift.brief.getByRole('button', { name: 'Connect one' }).click();
+  await expect(services(sift).locator('details.conn > summary')).toHaveText([
     /Claude.*Not on this Mac/,
     /Codex.*Not connected/,
     /Gemini.*Not on this Mac/,
     /Grok.*Signed out/,
   ]);
-  await expect(sift.brief.getByRole('heading', { name: 'Who does what' })).toHaveCount(0);
   await unfold(sift, 'Grok');
   await expect(card(sift, 'Grok')).toContainText('grok login');
   await expect(card(sift, 'Grok').getByRole('button', { name: 'Connect Grok' })).toBeDisabled();
@@ -64,6 +68,7 @@ test('nothing is asked before you connect one, and it says first who gets what',
   const jobs = { read: 'codex', search: 'codex', write: 'codex', learn: 'codex', fix: 'codex' };
   await expect.poll(() => saved(sift)).toEqual([{ connected: ['codex'], by: jobs, models: {} }]);
   await expect(card(sift, 'Codex').locator('> summary')).toContainText('Connected');
+  await services(sift).getByRole('button', { name: 'Who does what' }).click();
   await expect(row(sift, 'Draft a review')).toContainText('Needs Claude');
   await expect(goes(sift)).toContainText('OpenAI gets the text and the changed code');
   await expect(goes(sift)).not.toContainText('Anthropic');
@@ -77,7 +82,7 @@ test('nothing is asked before you connect one, and it says first who gets what',
 
 test('you say who does what, and the names on screen follow', async ({ sift }) => {
   await sift.open(both);
-  await page(sift);
+  await work(sift);
   await row(sift, 'Search in your words').getByRole('combobox').selectOption('Codex');
   await row(sift, 'Fix it with you').getByRole('combobox').selectOption('Codex');
   await expect(row(sift, 'Draft a review').getByRole('combobox')).toHaveCount(0);
@@ -189,12 +194,15 @@ test('disconnecting gives its work to nobody else, and you pick who takes it', a
   await unfold(sift, 'Claude');
   await card(sift, 'Claude').getByRole('button', { name: 'Disconnect Claude' }).click();
   await expect.poll(async () => (await saved(sift)).at(-1)).toEqual({ connected: ['codex'], by: {}, models: {} });
+  await work(sift);
   await expect(goes(sift)).not.toContainText('OpenAI');
   await row(sift, 'Search in your words').getByRole('combobox').selectOption('Codex');
   await expect.poll(async () => (await saved(sift)).at(-1)?.by).toEqual({ search: 'codex' });
+  await page(sift);
   await unfold(sift, 'Codex');
   await card(sift, 'Codex').getByRole('button', { name: 'Disconnect Codex' }).click();
   await expect.poll(async () => (await saved(sift)).at(-1)).toEqual(NONE);
+  await work(sift);
   await expect(goes(sift)).toContainText('Nothing goes to an AI.');
 });
 

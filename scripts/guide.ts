@@ -6,6 +6,7 @@ import { join } from 'node:path';
 import { type Card, GROUPS } from '../src/help/card';
 import { KEYS } from '../src/keys';
 import { PARTS } from '../src/panels/parts';
+import { ROOMS } from '../src/shell/rooms';
 import type { Source } from './rules';
 
 export const CARDS = 'src/help/cards.json';
@@ -20,6 +21,7 @@ const NAMED: Record<string, string> = {
   worlds: 'moving-themes',
   nudge: 'remind-a-reviewer',
   open: 'open-a-pr',
+  report: 'check-sift',
   spaces: 'workspaces',
   themes: 'looks',
   why: 'links',
@@ -52,16 +54,15 @@ export function known(files: Source[]): { features: string[]; places: string[]; 
       .filter(({ path }) => path.startsWith(folder))
       .flatMap(({ text }) => /\bconst ID = '([\w-]+)'/.exec(text)?.[1] ?? [])[0];
   const features: string[] = [];
-  const places = ['none', ...Object.keys(PARTS)];
-  const find =
-    /\bfeature(?:<[^(]*>)?\(\{\s*id: (?:'([\w-]+)'|ID\b)|\{\s*id: '([\w-]+)',\s*(?:name: (?:'[^']*'|"[^"]*"),\s*group: '(?:For your reviews|Extras)'|(title): ')/g;
+  const places = ['none', ...Object.keys(PARTS), ...ROOMS.flatMap((r) => r.pages)];
+  const find = /\bfeature(?:<[^(]*>)?\(\{\s*id: (?:'([\w-]+)'|ID\b)|\{\s*id: '([\w-]+)',\s*title: '/g;
   for (const { path, text } of code) {
     let at: string | undefined;
-    for (const [whole, name, inside, section] of text.matchAll(find)) {
+    for (const [whole, name, inside] of text.matchAll(find)) {
       if (whole.startsWith('feature')) {
         at = name ?? idIn(path.slice(0, path.lastIndexOf('/') + 1));
         if (at) features.push(at);
-      } else if (at) places.push(`${section ? '' : 'page:'}${at}/${inside}`);
+      } else if (at) places.push(`${at}/${inside}`);
     }
   }
   return { features, places, words: code.map(({ text }) => text.replace(/\s+/g, ' ')).join('\n') };

@@ -1,12 +1,13 @@
 import { listen } from '@tauri-apps/api/event';
 import { useCallback, useEffect, useLayoutEffect, useRef } from 'react';
-import { AI_PAGE } from '../ai/page';
 import { api, refOf } from '../api';
 import type { Box } from '../api/terminal';
 import type { Sift } from '../app/useSift';
 import { pressed } from '../keys';
 import { TYPES } from '../panels/follow';
 import { placeOf } from '../panels/layouts';
+import { PLACES_PAGE } from '../places/places';
+import { repoOf } from '../reading-aids/guard';
 import { isPage } from '../shell/slots';
 import { NOT_NOW } from './open';
 import { isCovered } from './over';
@@ -142,7 +143,7 @@ export function useTerminal(sift: Sift) {
     }
     left.current = performance.now();
     if (what === 'search') sheet.setPanel('search');
-    if (what === 'settings') moves.openPage(AI_PAGE, 'Folder with your checkouts');
+    if (what === 'settings') moves.openPage(PLACES_PAGE, rows.pr ? repoOf(rows.pr) : undefined);
   };
   const hears = useRef(heard);
   hears.current = heard;

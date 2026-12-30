@@ -5,24 +5,14 @@ import './shows.css';
 
 /**
  * A page with its settings, and beside them what they do. Where the window has room for one panel only, that stands
- * under the settings, because nobody looks for it behind a tab.
+ * under the settings, because nobody looks for it behind a tab. `Frame` puts it in its place.
  */
 export function beside(
-  sift: Pick<Sift, 'layout'>,
+  _sift: Pick<Sift, 'layout'>,
   settings: () => ReactNode,
   shows: () => ReactNode,
 ): Pick<Page, 'brief' | 'code'> {
-  const under = sift.layout.form === 'one';
-  return {
-    // The settings stay the same ones when the window changes, with what you are typing in them.
-    brief: () => (
-      <>
-        {settings()}
-        {under && shows()}
-      </>
-    ),
-    ...(!under && { code: shows }),
-  };
+  return { brief: settings, code: shows };
 }
 
 type Props = { name: string; children: ReactNode };

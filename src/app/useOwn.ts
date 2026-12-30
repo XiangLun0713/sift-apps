@@ -4,6 +4,7 @@ import { api, type Behind, type Plan, refOf } from '../api';
 import { blockers } from '../groups';
 import { keyLabel } from '../keys';
 import { called, fileKey, keyOf, type RawPr } from '../model';
+import { repoOf } from '../reading-aids/guard';
 import { keep } from '../same';
 import type { Checked } from './useChecked';
 import type { Notices } from './useNotices';
@@ -148,6 +149,8 @@ export function useOwn(
       api.updateBranch(refOf(mineOpen), mineOpen.headRefName, mineOpen.headRefOid),
     );
   };
+  /** Why a hand-over did not start. The feature `places` says it, because it knows whether you can mend it there. */
+  const [unopened, setUnopened] = useState<{ repo: string; why: string }>();
   const handing = useRef(false);
   const handOff = () => {
     if (!pr || !acts || handing.current) return;
@@ -162,7 +165,7 @@ export function useOwn(
       )
       .then(
         (where) => say(`Opened in ${where}`),
-        (e) => setProblem(`${fixer()} did not open. ${e}`),
+        (e) => setUnopened({ repo: repoOf(pr), why: `${fixer()} did not open. ${e}` }),
       )
       .finally(() =>
         setTimeout(() => {
@@ -171,6 +174,7 @@ export function useOwn(
       );
   };
   return {
+    unopened,
     own,
     acted,
     acts,

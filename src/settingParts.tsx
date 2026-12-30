@@ -55,31 +55,58 @@ type SizeProps = {
   name: string;
   onSize(n: number): void;
 };
-/** Changes something while the slider stays where it is, because a larger text would push it away from the mouse. */
-function holding(slider: HTMLElement, change: () => void) {
-  const { top } = slider.getBoundingClientRect();
-  flushSync(change);
-  const pane = document.getElementById('brief');
-  if (pane?.contains(slider)) pane.scrollTop += slider.getBoundingClientRect().top - top;
+/**
+ * Changes something while the slider stays where it was when you took it, because a larger text would push it away from
+ * the mouse. It looks once more after the next drawing, for what finds its size only then.
+ */
+function useHolding() {
+  const taken = useRef<number>(undefined);
+  const next = useRef(0);
+  useEffect(() => () => cancelAnimationFrame(next.current), []);
+  return {
+    take: (slider: HTMLElement) => {
+      taken.current = slider.getBoundingClientRect().top;
+    },
+    letGo: () => {
+      taken.current = undefined;
+    },
+    change: (slider: HTMLElement, change: () => void) => {
+      const top = taken.current ?? slider.getBoundingClientRect().top;
+      const back = () => {
+        const pane = document.getElementById('brief');
+        if (pane?.contains(slider)) pane.scrollTop += Math.round(slider.getBoundingClientRect().top - top);
+      };
+      flushSync(change);
+      back();
+      cancelAnimationFrame(next.current);
+      next.current = requestAnimationFrame(back);
+    },
+  };
 }
 
-export const Size = ({ value, min, max = 18, step = 0.5, unit = 'px', name, onSize }: SizeProps) => (
-  <>
-    <input
-      type="range"
-      aria-label={name}
-      min={min}
-      max={max}
-      step={step}
-      value={value}
-      style={{ '--p': `${((value - min) / (max - min || 1)) * 100}%` } as React.CSSProperties}
-      onChange={(e) => holding(e.currentTarget, () => onSize(Number(e.target.value)))}
-    />
-    <output>
-      {value} {unit}
-    </output>
-  </>
-);
+export const Size = ({ value, min, max = 18, step = 0.5, unit = 'px', name, onSize }: SizeProps) => {
+  const hold = useHolding();
+  return (
+    <>
+      <input
+        type="range"
+        aria-label={name}
+        min={min}
+        max={max}
+        step={step}
+        value={value}
+        style={{ '--p': `${((value - min) / (max - min || 1)) * 100}%` } as React.CSSProperties}
+        onPointerDown={(e) => hold.take(e.currentTarget)}
+        onPointerUp={hold.letGo}
+        onPointerCancel={hold.letGo}
+        onChange={(e) => hold.change(e.currentTarget, () => onSize(Number(e.target.value)))}
+      />
+      <output>
+        {value} {unit}
+      </output>
+    </>
+  );
+};
 
 type FieldProps = { name: string; value: string; placeholder: string; onSave(v: string): void };
 /**

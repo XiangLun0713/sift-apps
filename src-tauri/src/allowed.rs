@@ -87,6 +87,7 @@ mod tests {
         "check_log",
         "rerun",
         "commits",
+        "copies",
         "commit_files",
         "viewed",
         "set_viewed",

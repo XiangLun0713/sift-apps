@@ -21,7 +21,6 @@ export const book = feature({
     {
       id: 'design',
       name: 'Design system',
-      group: 'Extras',
       about: 'For developers: every part of Sift, in each state it has',
       brief: () => (
         <div className="setpage">

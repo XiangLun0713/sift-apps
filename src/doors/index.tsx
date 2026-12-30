@@ -2,8 +2,9 @@ import { Asked } from '../ai/Asked';
 import { swaps } from '../ai/commands';
 import { WHEN } from '../ai/page';
 import { EACH, EVERY, JOBS, SERVICES } from '../ai/services';
-import { ServicesPage } from '../ai/ServicesPage';
+import { WorkPage } from '../ai/WorkPage';
 import type { Permission } from '../api';
+import { ConnectionsPage } from '../connections/ConnectionsPage';
 import { feature } from '../feature';
 import { called } from '../model';
 import { beside } from '../pages/Beside';
@@ -52,24 +53,38 @@ export const doors = feature<Doors>({
   pages: (sift, own) => [
     {
       id: 'services',
-      name: 'AI services',
-      group: 'For your reviews',
-      at: 2,
+      name: 'Connections',
+      about: 'What Sift works through, and whether all of it works',
       finds: [
+        ['Check all', 'check sift works health broken'],
+        ['GitHub', 'signed in login account'],
+        ['GitHub CLI', 'gh version'],
+        ['Last sync', 'failed'],
+        ['Git', 'version'],
         ...EVERY.map((id): [string, string] => {
           const { name, program, company } = SERVICES[id];
           return [name, `${program} ${company} ai service connect connector session mcp model`];
         }),
-        ...EACH.map((job): [string, string] => [JOBS[job].name, 'ai who does what default swap']),
+        ['Another AI', 'session mcp acp chatgpt cursor'],
+        ['Your own service', 'ai bot account reviews'],
+        ['Outlook', 'mail email rule folder'],
+        ['What Sift remembers', 'database drafts'],
+        ['Disk space', 'room full'],
+      ],
+      brief: () => <ConnectionsPage sift={sift} own={own} />,
+    },
+    {
+      id: 'work',
+      name: 'What your AI does',
+      finds: [
         [WHEN, 'off every opened'],
+        ...EACH.map((job): [string, string] => [JOBS[job].name, 'ai who does what default swap']),
         ['About you'],
         ['Language', 'english'],
-        ['Folder with your checkouts', 'code path'],
-        ['Your own service', 'ai bot account reviews'],
       ],
       ...beside(
         sift,
-        () => <ServicesPage sift={sift} own={own} />,
+        () => <WorkPage sift={sift} />,
         () => <Asked config={sift.chosen} />,
       ),
     },

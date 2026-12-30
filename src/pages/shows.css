@@ -248,6 +248,11 @@
 .asks[data-off] {
   color: var(--dim);
 }
+/* Off says less, or more, and the rows stay where they are. */
+.shows > p:has(+ .asks),
+.asks small {
+  min-height: 2lh;
+}
 
 /* where a terminal stands */
 .opens .mini {

@@ -20,9 +20,7 @@ export const puzzle = feature({
     {
       id: 'find',
       name: 'Find the fault',
-      group: 'Extras',
       about: 'Old fixes from your own repositories, as puzzles',
-      at: 8,
       brief: () => <About sift={sift} own={own} />,
       code: () => <Board own={own} />,
     },

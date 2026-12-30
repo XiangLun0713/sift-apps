@@ -54,37 +54,6 @@
 .setpage > .said {
   overflow-wrap: anywhere;
 }
-/* The one door for everything that a review can do without. */
-.row.door {
-  grid-template-columns: 1fr auto;
-  align-items: center;
-  margin-top: var(--space-4);
-}
-.row.door[aria-expanded='true'] .chev {
-  transform: rotate(90deg);
-}
-.row.extra {
-  padding-left: var(--space-6);
-}
-.extras li {
-  border-top: 1px solid var(--hair);
-}
-.extras button {
-  display: grid;
-  gap: var(--space-half);
-  width: 100%;
-  padding: var(--space-3) 0;
-  text-align: left;
-}
-.extras b {
-  font-weight: 550;
-}
-.extras span {
-  color: var(--mid);
-}
-.extras button:hover b {
-  text-decoration: underline;
-}
 .ownpanels {
   margin-top: var(--space-6);
 }

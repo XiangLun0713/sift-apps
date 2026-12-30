@@ -10,11 +10,11 @@ const PAGES = {
   Risk: 'How a change is rated',
   Comments: 'As others read it on GitHub',
   'Asked and given': 'Still open',
-  'AI services': 'What goes where',
+  'What your AI does': 'What goes where',
   Terminal: 'What it would open',
 };
 const ALL = Object.entries(PAGES);
-const beside = (sift: Sift) => sift.diff.locator('.shows');
+const beside = (sift: Sift) => sift.brief.locator('.shows');
 const button = (sift: Sift, name: string) => sift.brief.getByRole('button', { name, exact: true });
 const tick = (sift: Sift, name: string) => sift.brief.getByRole('checkbox', { name, exact: true });
 const style = (sift: Sift, at: string, name: string) =>
@@ -33,7 +33,6 @@ for (const wide of [1100, 1512, 2200])
     for (const [name, title] of ALL) {
       await sift.settings(name);
       await expect(beside(sift).getByRole('heading', { level: 2 })).toHaveText(title);
-      await expect(sift.brief.locator('.shows')).toHaveCount(0);
       expect(await faults(page), name).toEqual([]);
     }
   });
@@ -44,12 +43,8 @@ test('in a narrow window it stands below the settings, and there is no second ta
   await sift.press('Meta+,');
   for (const [name, title] of ALL) {
     await page.locator('.rail[data-place=left]').click();
-    const row = page.locator('#list').getByRole('button', { name, exact: true });
-    await expect(page.locator('#rows [aria-current=true]')).toBeVisible();
-    if (!(await row.isVisible())) {
-      await sift.extras().click();
-      await page.locator('.rail[data-place=left]').click();
-    }
+    const row = page.locator('#list').getByRole('button', { name: `${name} Page`, exact: true });
+    await page.getByRole('textbox', { name: 'Find a setting' }).fill(name);
     await row.click();
     await expect(sift.brief.locator('h1')).toHaveText(name);
     await expect(sift.brief.locator('.shows > h2')).toHaveText(title);
@@ -82,8 +77,8 @@ test('looking at the pages asks nothing of GitHub or Claude', async ({ sift, pag
   const before = (await commands(page)).length;
   for (const [name] of ALL) await sift.settings(name);
   await expect(beside(sift)).toBeVisible();
-  // The settings themselves have always asked for these. The last one stays in Rust.
-  const known = ['asked_and_given', 'guesses', 'setup_state', 'who_does_what'];
+  // The settings themselves have always asked for these. The last two stay in Rust.
+  const known = ['asked_and_given', 'guesses', 'setup_state', 'who_does_what', 'draw_menus'];
   expect((await commands(page)).slice(before).filter((c) => !known.includes(c))).toEqual([]);
 });
 
@@ -212,7 +207,7 @@ test('the open reviews name who waits for whom', async ({ sift }) => {
 
 test('with reading off the list says that only a fix you start goes to an AI', async ({ sift }) => {
   await sift.open();
-  await sift.settings('AI services');
+  await sift.settings('What your AI does');
   const rows = beside(sift).getByRole('listitem');
   await expect(rows.first()).toContainText('Sonnet');
   const before = await rows.first().boundingBox();
@@ -239,14 +234,15 @@ test('the settings have a width of their own, and a PR keeps its own', async ({ 
   await sift.open();
   await sift.pick('Tidy the docs');
   const pr = await width(page, '#mid');
-  await sift.settings('Risk');
+  await sift.settings('Pet');
   const was = await width(page, '#mid');
   const edge = page.getByRole('separator').last();
   await edge.focus();
   await sift.press('ArrowRight');
   await expect.poll(() => width(page, '#mid')).toBeGreaterThan(was);
   const now = await width(page, '#mid');
-  await sift.settings('AI services');
+  await sift.settings('Risk');
+  await sift.settings('Pet');
   expect(await width(page, '#mid')).toBe(now);
   await sift.press('Escape');
   await expect(sift.actions).toBeVisible();

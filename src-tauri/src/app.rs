@@ -103,14 +103,9 @@ pub fn follow_link(app: &AppHandle, link: &str) {
     }
 }
 
-/// The folder that holds your checkouts, when you chose one.
-pub fn checkouts(app: &AppHandle) -> Result<Option<PathBuf>, String> {
-    let folder = config(app)?.code;
-    Ok(match folder.strip_prefix("~/") {
-        _ if folder.is_empty() => None,
-        Some(rest) => Some(app.path().home_dir().map_err(|e| e.to_string())?.join(rest)),
-        None => Some(folder.into()),
-    })
+/// Your own folder on this Mac.
+pub fn home(app: &AppHandle) -> Result<PathBuf, String> {
+    app.path().home_dir().map_err(|e| e.to_string())
 }
 
 /// Where Sift keeps its own copies of code.

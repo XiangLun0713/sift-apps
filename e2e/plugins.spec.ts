@@ -201,7 +201,8 @@ test('one you added is changed, switched off, removed and brought back, and a ta
   await openPlugins(sift);
   await sift.brief.getByRole('button', { name: 'Remove Stay quiet' }).click();
   await expect(shown).toHaveCount(0);
-  await expect(sift.diff).toContainText('Press a plugin to see its code');
+  // Nothing is chosen, so there is no empty column beside the list.
+  await expect(sift.page.locator('#code')).toBeHidden();
   await sift.brief.getByRole('button', { name: 'Undo, Stay quiet' }).click();
   await expect(shown).not.toBeChecked();
   await write(sift);

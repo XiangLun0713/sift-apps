@@ -27,9 +27,7 @@ export const links = feature({
     {
       id: 'page',
       name: 'Links',
-      group: 'Extras',
       about: 'Open links to PRs in Sift',
-      at: 4,
       finds: [
         ['Open PR links from other apps here', 'default browser'],
         ['Ask what for before opening GitHub', 'count reasons'],

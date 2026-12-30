@@ -48,9 +48,7 @@ export const pet = feature<PetState>({
     {
       id: 'pet',
       name: 'Pet',
-      group: 'Extras',
       about: 'An animal that keeps an eye on your queue',
-      at: 8,
       finds: [
         ['On the desktop', 'pet'],
         ['Where it shows', 'pet screen'],

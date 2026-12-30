@@ -42,7 +42,8 @@ test('the page has only what you installed, and the panels of Sift are switched 
   await expect(sift.brief).not.toContainText('Comes with Sift');
   // One alone has no place to go to.
   await expect(line(sift, 'Check log').getByRole('button')).toHaveCount(1);
-  await expect(sift.diff).toContainText('Press a plugin to see its code, or write your own.');
+  // Nothing is chosen, so there is no empty column beside the list.
+  await expect(sift.page.locator('#code')).toBeHidden();
   await line(sift, 'Check log').getByRole('button').click();
   await expect(line(sift, 'Check log').getByRole('button', { name: 'Only some' })).toBeVisible();
   await expect(sift.diff.getByLabel('Code of the plugin')).toHaveValue('pr => [{ big: 1 }] // Check log');

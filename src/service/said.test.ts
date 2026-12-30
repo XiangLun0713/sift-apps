@@ -121,9 +121,9 @@ test('nothing that rates, sorts, holds, approves or asks Claude knows your own s
       .sort();
   const uses = /['"][./\w]*\/service(?:\/\w+)?['"]|config\.service\b/;
   expect(naming('src', uses)).toEqual([
-    'src/ai/ServicesPage.tsx',
     'src/app/ActionBar.tsx',
     'src/app/actions.ts',
+    'src/connections/ConnectionsPage.tsx',
     'src/features.ts',
   ]);
   expect(naming('src-tauri/src', /\.service\b/)).toEqual(['src-tauri/src/config.rs']);

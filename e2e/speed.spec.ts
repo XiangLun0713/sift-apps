@@ -187,7 +187,8 @@ test('speed: Sift draws no more and takes no longer than quality/speed.json allo
   now['Opening Sift: time up to the code, against the fixed work'] = median(opening) / median(idle);
   spent.push(`Opening Sift: ${opening.map(Math.round).join(', ')} ms`);
   await expect(page.locator('#rows .pwords')).toHaveCount(ROWS);
-  await look('Opening the large PR', { row: LARGE }, { before: { row: small(1) }, tries: 3, more: 1 });
+  // Counted more than once, because the news of a sync can fall into one of them and draws all once more.
+  await look('Opening the large PR', { row: LARGE }, { before: { row: small(1) }, tries: 3, more: 3 });
   await expect(sift.brief.locator('h1')).toHaveText(LARGE);
   now['The large PR: elements on the page'] = await page.locator('*').count();
   now['The large PR: lines on the page'] = await page.locator('.l2').count();

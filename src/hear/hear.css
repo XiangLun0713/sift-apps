@@ -9,7 +9,7 @@
 .hear + .hear {
   margin-top: var(--space-3);
 }
-.setrow .hear .field {
+.inconn .hear .field {
   width: 14em;
 }
 .hear fieldset {
@@ -26,7 +26,7 @@
   align-items: center;
   gap: var(--space-2);
 }
-.setrow .outlook {
+.inconn .outlook {
   max-height: 24em;
   margin: var(--space-2) 0 0;
   overflow: auto;

@@ -4,8 +4,8 @@
 use crate::{
     about::about,
     ai::{self, Id},
+    places::Places,
     pr::PrRef,
-    repos,
     store::Store,
 };
 use serde_json::Value;
@@ -31,30 +31,7 @@ fn run(program: &Path, args: &[&str]) -> Result<String, String> {
 }
 
 pub fn git(dir: &Path, args: &[&str]) -> Result<String, String> {
-    let dir = dir.to_string_lossy();
-    run(Path::new("/usr/bin/git"), &[&["-C", &*dir], args].concat())
-}
-
-/// `owner/repo` from any form of a GitHub address.
-fn slug(url: &str) -> Option<(String, String)> {
-    let path = url.trim().trim_end_matches('/').trim_end_matches(".git");
-    let path = path
-        .strip_prefix("git@github.com:")
-        .or(path.strip_prefix("https://github.com/"))
-        .or(path.strip_prefix("ssh://git@github.com/"))?;
-    let (owner, repo) = path.split_once('/')?;
-    (!repo.contains('/')).then(|| (owner.into(), repo.into()))
-}
-
-/// A checkout can still carry the name the repository had before it was renamed.
-fn now_called(store: &Store, owner: &str, repo: &str) -> Option<String> {
-    let key = format!("renamed:{owner}/{repo}");
-    if let Some(known) = store.get(&key) {
-        return Some(known);
-    }
-    let name = repos::repo_name(owner, repo).ok()?;
-    let _ = store.put(&key, &name);
-    Some(name)
+    crate::git::say(dir, args)
 }
 
 /// The branch a folder is on, or the commit when it is on none.
@@ -63,37 +40,6 @@ pub fn branch(folder: &Path) -> String {
     said(&["symbolic-ref", "--short", "-q", "HEAD"])
         .or_else(|_| said(&["rev-parse", "--short", "HEAD"]).map(|c| format!("commit {c}")))
         .unwrap_or_default()
-}
-
-/// Every checkout in your folder, each with the owner and the name that it says it has.
-pub fn remotes(folder: &Path) -> Result<Vec<(PathBuf, String, String)>, String> {
-    let dirs = fs::read_dir(folder).map_err(|e| format!("{}: {e}", folder.display()))?;
-    let mut all: Vec<_> = dirs
-        .flatten()
-        .map(|d| d.path())
-        // A worktree has a file here, and only the main checkout has a folder.
-        .filter(|d| d.join(".git").is_dir())
-        .filter_map(|d| {
-            let (owner, repo) = slug(&git(&d, &["config", "remote.origin.url"]).ok()?)?;
-            Some((d, owner, repo))
-        })
-        .collect();
-    all.sort();
-    Ok(all)
-}
-
-/// Your own checkout of the repository of a PR.
-pub fn checkout(store: &Store, folder: &Path, pr: &PrRef) -> Result<PathBuf, String> {
-    let mut all = remotes(folder)?;
-    all.retain(|(_, owner, _)| owner.eq_ignore_ascii_case(&pr.owner));
-    let same = |name: &str| name.eq_ignore_ascii_case(&pr.repo);
-    if let Some((dir, ..)) = all.iter().find(|(.., name)| same(name)) {
-        return Ok(dir.clone());
-    }
-    all.iter()
-        .find(|(.., name)| now_called(store, &pr.owner, name).is_some_and(|n| same(&n)))
-        .map(|(dir, ..)| dir.clone())
-        .ok_or_else(|| format!("{} is not checked out in {}", pr.repo, folder.display()))
 }
 
 /// The folder that already has this branch, from `git worktree list --porcelain`.
@@ -144,7 +90,7 @@ fn terminal(folder: &str, work: &[&str]) -> Result<(), String> {
 /// Says where it opened.
 pub fn open(
     store: &Store,
-    folder: &Path,
+    places: &Places,
     pr: &PrRef,
     blockers: &[String],
     id: Id,
@@ -156,7 +102,7 @@ pub fn open(
         Id::Gemini => "-i",
         Id::Codex | Id::Grok => "",
     };
-    let repo = checkout(store, folder, pr)?;
+    let repo = places.checkout(store, pr)?;
     let start = Start::of(&repo, pr, &about(store, pr))?;
     let label = repo.file_name().unwrap_or_default().to_string_lossy();
     let tab = format!("#{}", pr.number);
@@ -202,19 +148,6 @@ pub fn open(
 #[cfg(test)]
 mod tests {
     use super::*;
-
-    #[test]
-    fn knows_every_form_of_an_address() {
-        for url in [
-            "git@github.com:acme/web.git\n",
-            "https://github.com/acme/web",
-            "https://github.com/acme/web.git",
-            "ssh://git@github.com/acme/web.git",
-        ] {
-            assert_eq!(slug(url), Some(("acme".into(), "web".into())), "{url}");
-        }
-        assert_eq!(slug("https://example.com/acme/web"), None);
-    }
 
     #[test]
     fn finds_the_folder_with_the_branch_and_not_a_similar_one() {

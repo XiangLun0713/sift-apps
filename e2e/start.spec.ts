@@ -91,8 +91,8 @@ test('the four facts follow what is true, and the page goes once all are', async
   await expect(title(sift)).toHaveText('Repositories');
   await sift.settings('Getting started');
   await fact(sift, 'AI services').getByRole('button').click();
-  await expect(title(sift)).toHaveText('AI services');
-  await sift.brief.getByRole('button', { name: 'Off', exact: true }).click();
+  await expect(title(sift)).toHaveText('Connections');
+  await sift.brief.getByRole('button', { name: 'Go without an AI' }).click();
   await sift.settings('Getting started');
   await isDone(sift, 'AI services');
   await expect(fact(sift, 'AI services')).toContainText('None is connected.');

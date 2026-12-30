@@ -1,8 +1,9 @@
 //! Who else uses a name in the code of a PR.
 
 use crate::{
-    app::{checkouts, code_folder, log, ours},
-    claude, code, feature, github, handoff,
+    app::{code_folder, log, ours},
+    claude, code, feature, github,
+    places::places,
     pr::PrRef,
     store::Store,
     uses,
@@ -27,7 +28,7 @@ fn who_uses(
         return Err("This is not a name in the code".into());
     }
     let sifts = code::store_of(&code_folder(&app)?, &pr.owner, &pr.repo);
-    let yours = checkouts(&app)?.and_then(|dir| handoff::checkout(&store, &dir, &pr).ok());
+    let yours = places(&app)?.any(&store, &pr);
     Ok(uses::find(&sifts, yours.as_deref(), &commit, &base, &name))
 }
 

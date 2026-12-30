@@ -2,16 +2,16 @@
 //! checkouts on this Mac of repositories you allow. Nothing is fetched, written or asked of GitHub.
 
 use crate::{
-    app::{checkouts, config},
-    feature,
-    handoff::remotes,
+    app::config,
+    feature, git,
+    places::{Copy, places},
     scars::is_a_fix,
 };
 use serde::Serialize;
 use std::{
-    io::Write,
+    io::{Read, Write},
     path::Path,
-    process::{Command, Stdio},
+    process::Stdio,
     time::{SystemTime, UNIX_EPOCH},
 };
 use tauri::AppHandle;
@@ -59,7 +59,7 @@ pub struct Looked {
 
 #[derive(Debug, Default, Serialize)]
 pub struct Found {
-    /// You chose a folder with your checkouts.
+    /// You said where your projects are.
     folder: bool,
     looked: Vec<Looked>,
     puzzles: Vec<Puzzle>,
@@ -69,23 +69,27 @@ pub struct Found {
 #[tauri::command(async)]
 fn puzzles(app: AppHandle) -> Result<Found, String> {
     let config = config(&app)?;
-    let Some(folder) = checkouts(&app)? else {
+    let places = places(&app)?;
+    if places.is_empty() {
         return Ok(Found::default());
-    };
+    }
     let now = SystemTime::now().duration_since(UNIX_EPOCH);
     let now = now.map_or(0, |d| d.as_secs());
-    find(&folder, |owner, name| config.has(owner, name), now)
+    Ok(find(
+        &places.all(),
+        |owner, name| config.has(owner, name),
+        now,
+    ))
 }
 
-fn find(folder: &Path, has: impl Fn(&str, &str) -> bool, now: u64) -> Result<Found, String> {
+fn find(all: &[Copy], has: impl Fn(&str, &str) -> bool, now: u64) -> Found {
     let mut found = Found {
         folder: true,
         ..Found::default()
     };
     let mut names: Vec<String> = Vec::new();
-    let all = remotes(folder)?;
-    let ours = all.iter().filter(|(_, owner, name)| has(owner, name));
-    for (dir, owner, name) in ours {
+    let ours = all.iter().filter(|c| has(&c.owner, &c.name));
+    for Copy { dir, owner, name } in ours {
         let repo = format!("{owner}/{name}");
         // Two checkouts of one repository have the same old fixes.
         if names.len() == REPOS || names.contains(&repo) {
@@ -102,28 +106,11 @@ fn find(folder: &Path, has: impl Fn(&str, &str) -> bool, now: u64) -> Result<Fou
     }
     // A commit is a random number, so this mixes them, and in the same way each time.
     found.puzzles.sort_by(|a, b| a.id.cmp(&b.id));
-    Ok(found)
-}
-
-/// Git as it is without the settings of the repository that run a program, and without a way out.
-fn git(dir: &Path, args: &[&str]) -> Command {
-    let mut git = Command::new("/usr/bin/git");
-    git.current_dir(dir)
-        .env("GIT_TERMINAL_PROMPT", "0")
-        .env("GIT_OPTIONAL_LOCKS", "0")
-        // Git would fetch what a partial copy misses, one file at a time.
-        .args(["-c", "protocol.allow=never", "-c", "core.quotePath=false"])
-        .args(["-c", "core.fsmonitor=false"])
-        .args(args)
-        .stdin(Stdio::null())
-        .stderr(Stdio::null());
-    git
+    found
 }
 
 fn say(dir: &Path, args: &[&str]) -> Option<String> {
-    let out = git(dir, args).output().ok()?;
-    let said = String::from_utf8_lossy(&out.stdout).into_owned();
-    out.status.success().then_some(said)
+    git::say(dir, args).ok()
 }
 
 /// What the commits changed, each after a line with its number. A copy that misses some gives those before it.
@@ -142,7 +129,8 @@ fn changes(dir: &Path, commits: &[&str]) -> String {
         "--src-prefix=a/",
         "--dst-prefix=b/",
     ];
-    let child = git(dir, &args)
+    let child = git::command(dir)
+        .args(args)
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())
         .spawn();
@@ -153,10 +141,14 @@ fn changes(dir: &Path, commits: &[&str]) -> String {
     let to = child.stdin.take();
     // From a thread of its own, because git answers before it has heard all of a long list.
     let told = std::thread::spawn(move || to.map(|mut to| to.write_all(list.as_bytes())));
-    let out = child.wait_with_output();
+    let said = git::take(git::LONG, &mut child, |mut from| {
+        let mut said = Vec::new();
+        let _ = from.read_to_end(&mut said);
+        said
+    });
+    let _ = child.wait();
     let _ = told.join();
-    out.map(|o| String::from_utf8_lossy(&o.stdout).into_owned())
-        .unwrap_or_default()
+    String::from_utf8_lossy(&said.unwrap_or_default()).into_owned()
 }
 
 /// How many fixes there were to look at, and the puzzles they gave.

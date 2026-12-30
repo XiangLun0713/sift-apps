@@ -24,6 +24,7 @@ import { nudging } from './own/NudgeSheet';
 import { pages } from './pages';
 import { panels } from './panels/feature';
 import { pet } from './pet';
+import { places } from './places';
 import { plans } from './plans';
 import { plugins } from './plugins';
 import { pointed } from './pointed';
@@ -70,6 +71,7 @@ export const FEATURES: Feature[] = [
   spaces,
   doors,
   allowed,
+  places,
   start,
   pages,
   betas,

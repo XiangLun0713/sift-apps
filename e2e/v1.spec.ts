@@ -87,10 +87,16 @@ for (const [text, theme] of [
     }
     await sift.settings('Plugins');
     const names = await page.locator('#list .row').allTextContents();
+    /** The page that a line with tabs opens on. */
+    const FIRST: Record<string, string> = {
+      AI: 'Claude',
+      'You as a reviewer': 'Your judgement',
+      'Updates and beta': 'Updates',
+    };
     expect(names).toContain('Plugins');
     for (const name of names) {
       await page.locator('#rows').getByRole('button', { name, exact: true }).click();
-      await expect(sift.brief.locator('h1')).toHaveText(name);
+      await expect(sift.brief.locator('h1')).toHaveText(FIRST[name] ?? name);
       await look(name);
     }
     expect(found).toEqual({});

@@ -87,15 +87,18 @@ for (const density of ['comfortable', 'compact'])
         await expect(page.getByRole('dialog')).toHaveCount(0);
       }
       await sift.press('Meta+,');
-      for (const name of ['Appearance', 'Sync and alerts', 'AI services', 'Extras', 'Plugins']) {
+      for (const name of ['Appearance', 'Sync and alerts', 'Connections', 'Plugins', 'Pet']) {
         if (narrow) {
           await strip(page).click();
           // The cursor goes there once it is drawn, and the scroll with it would take a press off its row.
           await expect(list(page).locator('[aria-current=true]')).toBeFocused();
         }
-        await list(page).getByRole('button', { name, exact: true }).click();
+        await sift.room(name).click();
         await expect(sift.brief.locator('h1')).toHaveText(name);
         await look(name);
+        if (name !== 'Connections') continue;
+        await sift.brief.getByRole('button', { name: 'What your AI does' }).click();
+        await look('What your AI does');
       }
       await sift.press('Escape');
       expect(found).toEqual({});
@@ -308,13 +311,11 @@ test('a settings page with something beside it has it under a tab', async ({ sif
   await sift.press('Meta+,');
   await expect(page.locator('#tabs')).toHaveCount(0);
   await strip(page).click();
-  await sift.extras().click();
-  await strip(page).click();
-  await list(page).getByRole('button', { name: 'Updates', exact: true }).click();
+  await sift.room('Pet').click();
   await expect(sift.brief).toBeVisible();
   await tab(page, 'Details').click();
   await expect(sift.diff).toBeVisible();
-  await tab(page, 'Updates').click();
+  await tab(page, 'Pet').click();
   await expect(sift.brief).toBeVisible();
 });
 

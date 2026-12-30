@@ -63,8 +63,8 @@ test('it says honestly how many there are, and asks for the folder when it has n
 test('without a folder it leads to where you choose one', async ({ sift }) => {
   await sift.open();
   await sift.settings('Find the fault');
-  await sift.brief.getByRole('button', { name: 'Choose the folder' }).click();
-  await expect(sift.brief.locator('h1')).toHaveText('AI services');
+  await sift.brief.getByRole('button', { name: 'Say where your projects are' }).click();
+  await expect(sift.brief.locator('h1')).toHaveText('Your projects');
 });
 
 test('it fits in a narrow window', async ({ sift, page }) => {

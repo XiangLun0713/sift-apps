@@ -1,4 +1,4 @@
-//! "Check Sift", which looks at what Sift needs, and the few facts that a report of a problem can hold.
+//! What the page Connections checks: whether all that Sift needs is there, and the few facts that a report of a problem can hold.
 //! Nothing here reads `sift.log` or passes on an error: both can name a repository.
 
 use crate::{ai, app::config, feature, github, store::Store};

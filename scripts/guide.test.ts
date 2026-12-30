@@ -9,7 +9,6 @@ const CODE = {
 export const nap = feature<State & { more: More }>({
   id: ID,
   sections: () => [{ id: 'bed', title: 'Bed' }],
-  pages: () => [{ id: 'times', name: 'Times', group: 'Extras' }],
 });`,
 };
 const text = (change: Record<string, string> = {}, body = 'When you are tired.\n\n1. Press [snooze].\n2. Sleep.\n') => {
@@ -47,10 +46,10 @@ test('a good card reaches the app in parts, with the names of its keys', () => {
 });
 
 test('a card can only go to a place, and name a key, that the code has', () => {
-  expect(wrong(text({ place: 'page:nap/times' }))).toEqual([]);
+  expect(wrong(text({ place: 'page:settings/sync' }))).toEqual([]);
   expect(wrong(text({ place: 'none' }))).toEqual([]);
   expect(wrong(text({ place: 'find:snooze' }))).toEqual([]);
-  expect(wrong(text({ place: 'find:Times' }))).toEqual([]);
+  expect(wrong(text({ place: 'find:Bed' }))).toEqual([]);
   expect(wrong(text({ place: 'find:Attic' }))[0]).toContain('names the place find:Attic');
   expect(wrong(text({ place: 'nap/attic' }))[0]).toContain('names the place nap/attic');
   expect(wrong(text({ keys: '[snooze, doze]' }))[0]).toContain('names the key doze');

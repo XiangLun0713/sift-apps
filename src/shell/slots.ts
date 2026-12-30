@@ -50,28 +50,19 @@ export type Beta = {
   /** For who wants to know more first: sketches of how it looks, and a few facts, each with its key when it has one. */
   more: { draws: { name: string; draw: ReactNode }[]; points: [text: string, key?: KeyId][] };
 };
-/** What a review needs, and everything else behind one door. */
-export const PAGE_GROUPS = ['For your reviews', 'Extras'] as const;
-/** A page of settings, in the same three columns: the names in the list, then `brief` and `code`. */
+/** A page of settings. Where it stands in the list is in `rooms.ts`. `brief` holds the settings, and `code` what they do. */
 export type Page = {
   id: string;
   name: string;
-  group: (typeof PAGE_GROUPS)[number];
-  /** Its place in the group. Without one it comes last. */
-  at?: number;
-  /** What it is for, in a few words. One of the extras needs this, because its door says it. */
+  /** What it is for, in a few words. The box above the list looks in them too. */
   about?: string;
   /** The settings on it that ⌘K finds by name, each with other words for it. The name is that of its `Row`. */
   finds?: [name: string, also?: string][];
   brief(): ReactNode;
   code?(): ReactNode;
+  /** Nothing is chosen on it yet, so its right side has nothing to show. */
+  empty?: boolean;
 };
-/** In the order they stand in the list. */
-export const inOrder = <P extends Pick<Page, 'group' | 'at'>>(pages: P[]) =>
-  PAGE_GROUPS.flatMap((g) =>
-    pages.filter((p) => p.group === g).sort((a, b) => (a.at ?? Infinity) - (b.at ?? Infinity) || 0),
-  );
-
 /** What is selected when it is not a PR or a stack. Two features may use the same name, so theirs is in front. */
 export const rowOf = (feature: string, id: string) => `row:${feature}/${id}`;
 export const pageOf = (feature: string, id: string) => `page:${feature}/${id}`;

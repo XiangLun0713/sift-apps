@@ -359,5 +359,5 @@ test('how long coming back waits after the last check is yours to choose', async
   await minutes.fill('30');
   await minutes.press('Enter');
   await expect.poll(async () => (await saved(sift)).fresh).toBe(30);
-  await expect(sift.page.locator('#code')).toContainText('more than 30 minutes old');
+  await expect(sift.brief.locator('aside')).toContainText('more than 30 minutes old');
 });

@@ -49,9 +49,7 @@ export const own = feature({
     {
       id: 'given',
       name: 'Asked and given',
-      group: 'Extras',
       about: 'The reviews you wait for, and those you gave',
-      at: 2,
       ...beside(
         sift,
         () => <Given />,
