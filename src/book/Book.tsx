@@ -7,7 +7,6 @@ import { useTheme } from '../themes/store';
 export function Book({ onClose }: { onClose(): void }) {
   const { theme } = useTheme();
   const frame = useRef<HTMLIFrameElement>(null);
-  // Another address would load it again, and you would be back at its start.
   const close = useRef<HTMLButtonElement>(null);
   // Tab at the end of the page in the frame goes to what lies behind the sheet, which never hears that key.
   useEffect(() => {
@@ -17,6 +16,7 @@ export function Book({ onClose }: { onClose(): void }) {
     document.addEventListener('focusin', back);
     return () => document.removeEventListener('focusin', back);
   }, []);
+  // Another address would load it again, and you would be back at its start.
   const [address] = useState(`/design/index.html#&theme=${theme}`);
   useEffect(() => {
     const hear = (e: MessageEvent<unknown>) => {
