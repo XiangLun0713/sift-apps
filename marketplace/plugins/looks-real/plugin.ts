@@ -5,7 +5,7 @@
     const TESTS = /(^|\/)(__\w+__|tests?|e2e|fixtures?)\/|[._](test|spec)\.\w+$|_tests?\.\w+$/;
     // It never says what it found, only what it looks like, so nothing gets copied from here.
     const KEYS = [
-      { is: /-----BEGIN [A-Z ]*PRIVATE KEY-----/, says: 'a private key' },
+      { is: /-{5}BEGIN [A-Z ]*PRIVATE KEY-----/, says: 'a private key' },
       { is: /\b(gh[pousr]_[A-Za-z0-9]{36}|github_pat_\w{60,})/, says: 'a GitHub token' },
       { is: /\b(AKIA|ASIA)[A-Z0-9]{16}\b(?<!EXAMPLE)/, says: 'an AWS key' },
       { is: /\bxox[abprs]-[A-Za-z0-9-]{20,}/, says: 'a Slack token' },
