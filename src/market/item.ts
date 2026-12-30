@@ -21,6 +21,8 @@ export type Item = {
 /** All files of an item together. */
 export const LONGEST_ITEM = 40 << 10;
 const LONGEST_LINE = 120;
+/** What stands beside a theme that moves, when it has one. */
+export const PICTURE = 'picture.webp';
 const NAME = /^[A-Za-z0-9](?:[A-Za-z0-9 -]*[A-Za-z0-9])?$/;
 const LOGIN = /^[a-z\d](?:-?[a-z\d]){0,38}$/i;
 /** Letters that nobody sees, or that turn the order of the others around. Two of them only join letters or emoji. */
@@ -32,12 +34,15 @@ export const folderOf = (name: string) => name.toLowerCase().replace(/[ -]+/g, '
 /** What is wrong with an item, in words for who made it, and the item itself once nothing is. */
 export function readItem({ kind, folder, files }: Raw): { item: Item | null; faults: string[] } {
   if (!isKind(kind)) return { item: null, faults: [`Sift knows no kind called “${kind}”`] };
-  const { one, file, longestName, named } = aboutKind(kind);
+  const { one, file, longestName, named, wrong, picture } = aboutKind(kind);
+  const thing = (files[file] ?? '').trim();
+  const sha = picture?.(thing) ?? null;
   const faults: string[] = [];
   const size = Object.values(files).reduce((n, text) => n + new TextEncoder().encode(text).length, 0);
   if (size > LONGEST_ITEM) faults.push('All of it together is over 40 KB');
   for (const [path, text] of Object.entries(files)) {
-    if (!['item.json', 'about.md', 'icon.svg', file].includes(path)) faults.push(`${path} does not belong to a ${one}`);
+    if (!['item.json', 'about.md', 'icon.svg', file, ...(sha ? [PICTURE] : [])].includes(path))
+      faults.push(`${path} does not belong to a ${one}`);
     const hidden = text.split('\n').findIndex((l) => HIDDEN.test(l.replace(/\r$/, '')));
     if (hidden >= 0) faults.push(`${path}, line ${hidden + 1}: there is a letter that nobody can see`);
   }
@@ -68,8 +73,11 @@ export function readItem({ kind, folder, files }: Raw): { item: Item | null; fau
 
   const about = files['about.md'] ?? '';
   if (!about.trim()) faults.push('about.md is missing or empty');
-  const thing = (files[file] ?? '').trim();
+  const wrongs = thing ? (wrong?.(thing) ?? []) : [];
+  // It is no text, so only its name is seen here. Rust looks at the picture itself.
+  if (sha && files[PICTURE] === undefined) faults.push(`${PICTURE} is missing`);
   if (!thing) faults.push(`${file} is missing or empty`);
+  else if (wrongs.length) faults.push(...wrongs.map((w) => `${file}: ${w}`));
   else if (named) {
     const inside = named(thing);
     if (inside === null) faults.push(`${file} is not the code of a ${one}. Copy all of it`);

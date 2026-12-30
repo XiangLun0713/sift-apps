@@ -75,7 +75,7 @@ export function useSend({ queue, rows, notices, chosen, onConfig }: Sift) {
   }, [here]);
 
   const me = queue.me;
-  const yours: Yours[] = KIND_IDS.flatMap((kind) =>
+  const yours: Yours[] = KIND_IDS.filter((k) => !aboutKind(k).picture).flatMap((kind) =>
     (shelfOf(kind)?.yours ?? []).map((mine) => ({ key: `${kind}/${mine.id}`, kind, mine })),
   );
   const picked = yours.find((y) => y.key === draft.which) ?? null;

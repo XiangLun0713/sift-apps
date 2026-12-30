@@ -167,6 +167,7 @@ mod tests {
         "set_waiting",
         "clashes",
         "market",
+        "market_picture",
         "may_send",
         "look_over",
         "send_in",

@@ -38,7 +38,7 @@ export const Appearance = ({ sift }: { sift: Sift }) => {
           >
             <Switch name="Animation" on={on && !less} disabled={less} onChange={animate} />
           </Row>
-          <WorldChoice />
+          <WorldChoice sift={sift} tell={tell} />
           <Looks sift={sift} tell={tell} />
           <Row
             name="Try the new page"

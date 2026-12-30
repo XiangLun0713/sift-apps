@@ -14,6 +14,7 @@ use std::{
 use tauri::State;
 
 mod names;
+pub mod picture;
 mod secrets;
 pub mod send;
 

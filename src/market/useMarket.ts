@@ -113,7 +113,7 @@ export function useMarket({ rows, notices: { say, suggest }, layout }: Sift) {
         const shelf = shelfOf(item.kind);
         if (!shelf) throw new Error('Sift cannot add this');
         if (standing(item)) return `You have ${item.name} already`;
-        const mine = await shelf.add(name.trim(), item.text);
+        const mine = await shelf.add(name.trim(), item.text, item.folder);
         cameFrom(item.kind, mine, item);
         return `${mine.name} is added${item.kind === 'plugins' ? ', and off' : ''}`;
       }),
@@ -126,7 +126,7 @@ export function useMarket({ rows, notices: { say, suggest }, layout }: Sift) {
         const copy = now.changed
           ? freeName(`${now.mine.name.slice(0, longest - 5).trimEnd()} copy`, shelf.taken, longest)
           : null;
-        cameFrom(item.kind, await shelf.replace(now.mine, item.text, copy), item);
+        cameFrom(item.kind, await shelf.replace(now.mine, item.text, copy, item.folder), item);
         return copy ? `${now.mine.name} is the newer one. Yours is ${copy}` : `${now.mine.name} is the newer one`;
       }),
     /** Takes yours off this Mac. The item stays in the marketplace. */

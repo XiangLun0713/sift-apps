@@ -7,6 +7,7 @@ One short page for each choice whose reason does not stand in the code. When you
 - [When Claude reads again](when-claude-reads-again.md)
 - [A plan is an issue](a-plan-is-an-issue.md)
 - [A look is data](a-look-is-data.md)
+- [A scene comes from the marketplace](a-scene-from-the-marketplace.md)
 - [Reading writes nothing](reading-writes-nothing.md)
 - [No phone and no watch](no-phone-and-no-watch.md)
 - [Words come last](words-come-last.md)

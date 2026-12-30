@@ -15,6 +15,8 @@ export type Finding = { line: number; what: string };
 export const market = {
   /** With `ask` it asks GitHub. Without, it gives what was kept, or null. */
   market: (ask: boolean) => invoke<Market | null>('market', { ask }),
+  /** The picture of a theme that moves, as base64, once it is the one with this SHA-256. */
+  marketPicture: (folder: string, sha: string) => invoke<string>('market_picture', { folder, sha }),
   /** `locked` means that your company turned sending in off, so your own switch changes nothing. */
   maySend: () => invoke<{ on: boolean; locked: boolean }>('may_send'),
   lookOver: (title: string, body: string) => invoke<Finding[]>('look_over', { title, body }),

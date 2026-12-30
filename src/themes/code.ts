@@ -25,3 +25,19 @@ export function fromCode(text: string): Look | null {
     return null;
   }
 }
+
+/** The light and the dark one of a look, or the only one it has, each code on a line of its own. */
+export const toCodes = (looks: Look[]) =>
+  looks
+    .toSorted((a, b) => Number(a.for === 'dark') - Number(b.for === 'dark'))
+    .map(toCode)
+    .join('\n');
+/** One or two that belong together: one for each hour, with the same name. */
+export function fromCodes(text: string): Look[] | null {
+  const all = text.trim().split(new RegExp(`\\s*(?=${START})`));
+  if (all.length > 2) return null;
+  const looks = all.flatMap((code) => fromCode(code) ?? []);
+  if (looks.length !== all.length) return null;
+  const [a, b] = looks;
+  return !b || (a!.for !== b.for && a!.name === b.name) ? looks : null;
+}

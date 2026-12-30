@@ -31,11 +31,14 @@ export type Look = {
   /** How much of the backdrop is seen through the panels, in percent. */
   shine?: number;
 };
-export type Saved = Look & { id: string };
-export const plainLook = ({ id: _, ...look }: Saved): Look => look;
+/** `pair` is the same for a light and a dark one that came together. */
+export type Saved = Look & { id: string; pair?: string };
+export const plainLook = ({ id: _, pair: __, ...look }: Saved): Look => look;
+/** What stands for a look and the other half of it, when there is one. */
+export const setOf = ({ id, pair }: Saved) => pair ?? id;
 
 export const LONGEST_NAME = 40;
-export const MOST = 20;
+export const MOST = 40;
 export const CORNER = { least: 0, most: 16 };
 export const ROOM = { least: 75, most: 125, step: 5 };
 export const SHINE = 40;
@@ -122,7 +125,11 @@ export function cleanSaved(raw: unknown): Saved[] {
       const id = isRecord(x) ? x.id : null;
       if (!look || typeof id !== 'string' || !/^own-[\da-f-]{36}$/.test(id) || seen.has(id)) return [];
       seen.add(id);
-      return [{ ...look, id }];
+      const { pair } = x as { pair?: unknown };
+      const half = `${String(pair)} ${look.for}`;
+      if (typeof pair !== 'string' || !/^[\da-f-]{36}$/.test(pair) || seen.has(half)) return [{ ...look, id }];
+      seen.add(half);
+      return [{ ...look, id, pair }];
     })
     .slice(0, MOST);
 }
