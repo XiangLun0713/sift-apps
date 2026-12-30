@@ -81,7 +81,7 @@ export class Sift {
     await this.press('Meta+,');
     const name = this.page.locator('#rows').getByRole('button', { name: page, exact: true });
     await expect(this.page.locator('#rows [aria-current=true]')).toBeVisible();
-    await expect(this.extras()).toBeVisible();
+    await expect(name.or(this.extras()).first()).toBeVisible();
     if (!(await name.isVisible())) await this.extras().click();
     await name.click();
     await expect(name).toHaveAttribute('aria-current', 'true');
