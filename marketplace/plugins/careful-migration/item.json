@@ -1,0 +1,6 @@
+{
+  "name": "Careful migration",
+  "line": "Marks SQL that can block a table, lose data, or break the version that still runs.",
+  "owner": "LeongXianJun",
+  "icon": "🪜"
+}
