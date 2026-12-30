@@ -240,14 +240,6 @@ function Settings({ config, save, tell, own, owners }: Tools & { own: Doors; own
           onSave={(language) => save({ ...config, language: language || 'English' })}
         />
       </Row>
-      <Row wide name="Folder with your checkouts" note="Where Sift looks when you hand a PR over">
-        <Field
-          name="Folder with your checkouts"
-          value={config.code}
-          placeholder="~/code"
-          onSave={(code) => save({ ...config, code })}
-        />
-      </Row>
       <Row
         wide
         name="Your own service"

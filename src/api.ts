@@ -13,6 +13,7 @@ import { menus } from './api/menus';
 import { open } from './api/open';
 import { own } from './api/own';
 import { pet } from './api/pet';
+import { places } from './api/places';
 import { plans } from './api/plans';
 import { plugins } from './api/plugins';
 import { puzzle } from './api/puzzle';
@@ -42,6 +43,7 @@ export type { Finding, Market } from './api/market';
 export type { Branch, BranchLook, NewPr, Pushed } from './api/open';
 export type { Behind, EditNow, Given, Label, Plan, Reviewer, Way } from './api/own';
 export type { PetAsk, PetGround, PetNow, PetTells } from './api/pet';
+export type { Copies } from './api/places';
 export type { Issue, Place } from './api/plans';
 export type { Adds, Asked, At, Part, Plugin, PluginPlace, Round, Said } from './api/plugins';
 export type { Puzzle, Puzzles } from './api/puzzle';
@@ -72,6 +74,7 @@ export const api = {
   ...open,
   ...own,
   ...pet,
+  ...places,
   ...plans,
   ...plugins,
   ...puzzle,

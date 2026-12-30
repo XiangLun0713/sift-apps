@@ -62,7 +62,6 @@ export const doors = feature<Doors>({
         [WHEN, 'off every opened'],
         ['About you'],
         ['Language', 'english'],
-        ['Folder with your checkouts', 'code path'],
         ['Your own service', 'ai bot account reviews'],
       ],
       ...beside(

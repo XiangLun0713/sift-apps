@@ -17,3 +17,4 @@ One short page for each choice whose reason does not stand in the code. When you
 - [Approve shows what you skip](approve-shows-what-you-skip.md)
 - [One doubt, one answer](one-doubt-one-answer.md)
 - [A menu only asks](a-menu-only-asks.md)
+- [A short list of settings](a-short-list-of-settings.md)

@@ -12,6 +12,7 @@ import { menus } from './fake/menus';
 import { open } from './fake/open';
 import { own } from './fake/own';
 import { pet } from './fake/pet';
+import { places } from './fake/places';
 import { plans } from './fake/plans';
 import { plugins } from './fake/plugins';
 import { puzzle } from './fake/puzzle';
@@ -60,6 +61,7 @@ const PARTS: Part[] = [
   open,
   own,
   pet,
+  places,
   plans,
   plugins,
   puzzle,

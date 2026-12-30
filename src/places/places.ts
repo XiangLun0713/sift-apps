@@ -1,0 +1,48 @@
+import type { Copies } from '../api';
+import type { Config } from '../config';
+import { pageOf } from '../shell/slots';
+
+export const ID = 'places';
+export const PLACES_PAGE = pageOf(ID, 'folders');
+export const WHERE = 'Where your projects are';
+
+/** Every folder Sift looks in. The first has a field of its own in the settings, because it was once the only one. */
+export const foldersOf = ({ code, folders }: Config) => [code, ...folders].filter(Boolean);
+export function withFolders(config: Config, all: string[]): Config {
+  const [code = '', ...folders] = [...new Set(all.map((f) => f.trim()).filter(Boolean))];
+  return { ...config, code, folders };
+}
+
+const same = (a: string, b: string) => a.toLowerCase() === b.toLowerCase();
+export const chosenFor = ({ copies }: Config, repo: string) =>
+  Object.entries(copies).find(([name]) => same(name, repo))?.[1] ?? '';
+/** An empty folder gives the choice back to Sift. */
+export function choose(config: Config, repo: string, folder: string): Config {
+  const others = Object.entries(config.copies).filter(([name]) => !same(name, repo));
+  return { ...config, copies: Object.fromEntries(folder ? [...others, [repo, folder]] : others) };
+}
+
+export type Known = { repo: string; at: string[]; chosen: string; is: 'fine' | 'none' | 'several' | 'wrong' };
+/** Each repository you allow, with those first that Sift cannot place without you. */
+export function knownOf(config: Config, { repos, wrong }: Copies): Known[] {
+  const names = config.repos ?? Object.keys(repos);
+  const all = names.map((repo): Known => {
+    const at = repos[repo.toLowerCase()] ?? [];
+    const chosen = chosenFor(config, repo);
+    const is = chosen
+      ? wrong.includes(repo.toLowerCase())
+        ? 'wrong'
+        : 'fine'
+      : at.length === 1
+        ? 'fine'
+        : at.length
+          ? 'several'
+          : 'none';
+    return { repo, at, chosen, is };
+  });
+  const order = ['wrong', 'several', 'none', 'fine'];
+  return all.sort((a, b) => order.indexOf(a.is) - order.indexOf(b.is) || a.repo.localeCompare(b.repo));
+}
+/** Whether work on this repository waits until you say where it is. */
+export const isLost = (config: Config, copies: Copies, repo: string) =>
+  knownOf({ ...config, repos: [repo] }, copies)[0]!.is !== 'fine';

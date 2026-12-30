@@ -2,9 +2,9 @@
 //! checkouts on this Mac of repositories you allow. Nothing is fetched, written or asked of GitHub.
 
 use crate::{
-    app::{checkouts, config},
+    app::config,
     feature,
-    handoff::remotes,
+    places::{Copy, places},
     scars::is_a_fix,
 };
 use serde::Serialize;
@@ -59,7 +59,7 @@ pub struct Looked {
 
 #[derive(Debug, Default, Serialize)]
 pub struct Found {
-    /// You chose a folder with your checkouts.
+    /// You said where your projects are.
     folder: bool,
     looked: Vec<Looked>,
     puzzles: Vec<Puzzle>,
@@ -69,23 +69,27 @@ pub struct Found {
 #[tauri::command(async)]
 fn puzzles(app: AppHandle) -> Result<Found, String> {
     let config = config(&app)?;
-    let Some(folder) = checkouts(&app)? else {
+    let places = places(&app)?;
+    if places.is_empty() {
         return Ok(Found::default());
-    };
+    }
     let now = SystemTime::now().duration_since(UNIX_EPOCH);
     let now = now.map_or(0, |d| d.as_secs());
-    find(&folder, |owner, name| config.has(owner, name), now)
+    Ok(find(
+        &places.all(),
+        |owner, name| config.has(owner, name),
+        now,
+    ))
 }
 
-fn find(folder: &Path, has: impl Fn(&str, &str) -> bool, now: u64) -> Result<Found, String> {
+fn find(all: &[Copy], has: impl Fn(&str, &str) -> bool, now: u64) -> Found {
     let mut found = Found {
         folder: true,
         ..Found::default()
     };
     let mut names: Vec<String> = Vec::new();
-    let all = remotes(folder)?;
-    let ours = all.iter().filter(|(_, owner, name)| has(owner, name));
-    for (dir, owner, name) in ours {
+    let ours = all.iter().filter(|c| has(&c.owner, &c.name));
+    for Copy { dir, owner, name } in ours {
         let repo = format!("{owner}/{name}");
         // Two checkouts of one repository have the same old fixes.
         if names.len() == REPOS || names.contains(&repo) {
@@ -102,7 +106,7 @@ fn find(folder: &Path, has: impl Fn(&str, &str) -> bool, now: u64) -> Result<Fou
     }
     // A commit is a random number, so this mixes them, and in the same way each time.
     found.puzzles.sort_by(|a, b| a.id.cmp(&b.id));
-    Ok(found)
+    found
 }
 
 /// Git as it is without the settings of the repository that run a program, and without a way out.

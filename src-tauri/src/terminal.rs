@@ -6,8 +6,9 @@
 
 use crate::{
     about::{About, about},
-    app::{checkouts, config, log, ours},
+    app::{config, log, ours},
     feature,
+    places::{self, places},
     pr::PrRef,
     store::Store,
 };
@@ -79,7 +80,7 @@ fn name(pr: &PrRef) -> String {
 }
 
 fn short(app: &AppHandle, folder: &Path) -> String {
-    folder::short(folder, app.path().home_dir().ok().as_deref())
+    places::short(folder, app.path().home_dir().ok().as_deref())
 }
 
 fn told(app: &AppHandle, here: &Here) -> Told {
@@ -121,11 +122,7 @@ fn tell(app: &AppHandle) {
 fn found(app: &AppHandle, pr: &PrRef) -> (About, Result<Found, String>) {
     let store = app.state::<Store>();
     let about = about(&store, pr);
-    let found = checkouts(app)
-        .and_then(|all| {
-            all.ok_or_else(|| "Choose the folder with your checkouts in Settings first".into())
-        })
-        .and_then(|all| folder::find(&store, &all, pr, &about));
+    let found = places(app).and_then(|all| folder::find(&store, &all, pr, &about));
     (about, found)
 }
 

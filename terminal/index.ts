@@ -86,7 +86,7 @@ function draw() {
       ? [
           make('p', {}, why),
           mine?.problem
-            ? button('Choose the folder with your checkouts', () => void shell.pass('settings'))
+            ? button('Say where it is', () => void shell.pass('settings'))
             : button('Try again', () => {
                 problem = '';
                 draw();

@@ -11,9 +11,11 @@ import { pageOf } from './slots';
 import './settings.css';
 
 const row = () => document.querySelector<HTMLElement>('#rows [aria-current=true]');
+const settingAt = (setting: string) =>
+  setting ? document.querySelector<HTMLElement>(`#brief [data-setting="${CSS.escape(setting)}"]`) : null;
 /** Puts the cursor on the setting you asked for, or on the name of its page, so that both work from the keyboard. */
 function toAim(setting: string) {
-  const at = setting && document.querySelector<HTMLElement>(`#brief [data-setting="${CSS.escape(setting)}"]`);
+  const at = settingAt(setting);
   if (!at) return row()?.focus();
   at.scrollIntoView({ block: 'center' });
   // Lit for a moment, because a page has many settings that look alike.
@@ -73,7 +75,23 @@ export const PageList = ({ sift: { rows, moves, queue }, features, foot }: Props
   // eslint-disable-next-line react-hooks/exhaustive-effect-dependencies -- the row to go to is the one just selected
   useEffect(() => toAim(''), [selected]);
   // After the row, because it may ask for one setting on the page.
-  useEffect(() => toAim(aim.setting), [aim]);
+  useEffect(() => {
+    toAim(aim.setting);
+    const page = document.querySelector('#brief');
+    if (!aim.setting || settingAt(aim.setting) || !page) return;
+    // Some rows are there only once the Mac has answered.
+    const seen = new MutationObserver(() => {
+      if (!settingAt(aim.setting)) return;
+      seen.disconnect();
+      toAim(aim.setting);
+    });
+    seen.observe(page, { childList: true, subtree: true });
+    const late = setTimeout(() => seen.disconnect(), 3000);
+    return () => {
+      clearTimeout(late);
+      seen.disconnect();
+    };
+  }, [aim]);
   return (
     <nav id="list" className="setlist" aria-label="Settings pages">
       <div id="lhead">

@@ -303,7 +303,7 @@ test('without a copy it says so and leads to the setting', async ({ sift, page }
   });
   await expect(page.getByText('There is no copy of web in ~/code')).toBeVisible();
   await sift.press('l');
-  await page.getByRole('button', { name: 'Choose the folder with your checkouts' }).click();
+  await page.getByRole('button', { name: 'Say where it is' }).click();
   expect((await sift.calls('terminal_pass')).map((c) => c.what)).toEqual(['settings']);
   expect(await sift.calls('terminal_start')).toEqual([]);
 });

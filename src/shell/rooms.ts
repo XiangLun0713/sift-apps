@@ -9,7 +9,7 @@ const room = (group: string, id: string, name: string, ...pages: string[]): Room
 /** Every line of the list, in its order. A page that is in none of them comes last. */
 export const ROOMS: Room[] = [
   room('', 'start', 'Getting started', 'page:start/start'),
-  room('Reviews', 'repos', 'Repositories', 'page:allowed/repositories'),
+  room('Reviews', 'repos', 'Repositories', 'page:allowed/repositories', 'page:places/folders'),
   room('Reviews', 'sync', 'Sync and alerts', 'page:settings/sync'),
   room('Reviews', 'risk', 'Risk', 'page:settings/risk'),
   room('Reviews', 'comments', 'Comments', 'page:settings/comments'),

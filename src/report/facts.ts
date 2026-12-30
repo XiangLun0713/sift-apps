@@ -18,6 +18,7 @@ const PAGES = [
   'keyboard/keys',
   'news/news',
   'allowed/repositories',
+  'places/folders',
   'judgement/judge',
   'own/given',
   'doors/services',

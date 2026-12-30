@@ -277,7 +277,7 @@ test('what comes from the terminal opens search or the setting for the folder, a
   await expect(sift.dialog('Search')).toHaveCount(1);
   await sift.press('Escape');
   await fire('settings');
-  await expect(sift.brief.locator('h1')).toHaveText('AI services');
+  await expect(sift.brief.locator('h1')).toHaveText('Your projects');
   expect(await sift.calls('approve')).toEqual([]);
 });
 

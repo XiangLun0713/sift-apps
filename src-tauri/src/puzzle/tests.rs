@@ -33,6 +33,13 @@ impl Folder {
         fs::create_dir_all(&root).unwrap();
         Self(root)
     }
+    fn copies(&self) -> Vec<Copy> {
+        let config = crate::config::Config {
+            code: self.0.to_string_lossy().into(),
+            ..Default::default()
+        };
+        crate::places::Places::of(&config, Path::new("/home/robin")).all()
+    }
     fn repo(&self, slug: &str) -> PathBuf {
         let dir = self.0.join(slug.replace('/', "-"));
         fs::create_dir_all(&dir).unwrap();
@@ -80,7 +87,7 @@ fn a_fix_becomes_the_code_before_it_and_the_line_it_replaced() {
         "fix(cart): add the tax, thanks @kim (#12)",
         &fixed,
     );
-    let found = find(&folder.0, everyone, NOW).unwrap();
+    let found = find(&folder.copies(), everyone, NOW);
     let [p] = &found.puzzles[..] else {
         panic!("{found:?}")
     };
@@ -108,11 +115,11 @@ fn only_a_repository_you_allow_is_opened() {
         commit(&dir, NOW, "feat: a cart", &[("src/cart.ts", &code(WRONG))]);
         commit(&dir, NOW, "fix: the tax", &[("src/cart.ts", &code(RIGHT))]);
     }
-    let found = find(&folder.0, |owner, _| owner == "globex", NOW).unwrap();
+    let found = find(&folder.copies(), |owner, _| owner == "globex", NOW);
     assert_eq!(found.looked.len(), 1);
     assert!(found.puzzles.iter().all(|p| p.repo == "globex/web"));
     assert_eq!(found.puzzles.len(), 1);
-    let none = find(&folder.0, |_, _| false, NOW).unwrap();
+    let none = find(&folder.copies(), |_, _| false, NOW);
     assert!(none.looked.is_empty() && none.puzzles.is_empty());
 }
 
@@ -141,7 +148,7 @@ fn a_fix_that_nobody_could_see_in_the_lines_is_counted_but_gives_no_puzzle() {
     commit(&dir, NOW, "fix: a style", &[("src/a.css", "a{}")]);
     let changed = indented.replace("row3 = 3", "row3 = 4");
     commit(&dir, NOW, "feat: no fix", &[("src/cart.ts", &changed)]);
-    let found = find(&folder.0, everyone, NOW).unwrap();
+    let found = find(&folder.copies(), everyone, NOW);
     assert_eq!(found.puzzles, []);
     assert_eq!(found.looked[0].fixes, 5);
 }
@@ -161,7 +168,7 @@ fn some_have_nothing_wrong_once_the_lines_have_stood_long_enough() {
         &[("src/cart.ts", &code(RIGHT).replace("row", "line"))],
     );
     let quiet = |now| {
-        let all = find(&folder.0, everyone, now).unwrap().puzzles;
+        let all = find(&folder.copies(), everyone, now).puzzles;
         all.into_iter().filter(|p| p.wrong.is_empty()).count()
     };
     assert_eq!(quiet(NOW), 1);
@@ -185,7 +192,7 @@ fn looking_changes_nothing_in_the_checkout() {
         run(&dir, NOW, &["config", key, &touch]);
     }
     let before = fs::read(dir.join(".git/index")).unwrap();
-    assert_eq!(find(&folder.0, everyone, NOW).unwrap().puzzles.len(), 1);
+    assert_eq!(find(&folder.copies(), everyone, NOW).puzzles.len(), 1);
     assert!(!mark.exists());
     assert_eq!(fs::read(dir.join(".git/index")).unwrap(), before);
 }

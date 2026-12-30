@@ -6,9 +6,9 @@ use crate::{
     poll::Times,
     pr::{is_name, is_repository},
 };
-use serde::{Deserialize, Deserializer, Serialize};
+use serde::{Deserialize, Deserializer, Serialize, de::DeserializeOwned};
 use serde_json::Value;
-use std::{fs, path::Path, sync::RwLock};
+use std::{collections::BTreeMap, fs, path::Path, sync::RwLock};
 
 /// When Claude reads a PR without being asked to.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Serialize, Deserialize)]
@@ -54,6 +54,12 @@ pub struct Config {
     pub language: String,
     /// The folder that holds your checkouts, such as `~/code`.
     pub code: String,
+    /// More of them, when your projects stand in several places.
+    #[serde(deserialize_with = "or_none")]
+    pub folders: Vec<String>,
+    /// Your own copy of a repository, by `owner/name`, for when Sift finds none or several.
+    #[serde(deserialize_with = "or_none")]
+    pub copies: BTreeMap<String, String>,
     /// Whether there is a terminal. It is off until you turn it on.
     pub terminal: bool,
     /// Path patterns for the risk rules. Null uses the ones that come with Sift.
@@ -81,6 +87,8 @@ impl Default for Config {
             about: String::new(),
             language: "English".into(),
             code: String::new(),
+            folders: Vec::new(),
+            copies: BTreeMap::new(),
             terminal: false,
             risk: Value::Null,
             service: String::new(),
@@ -119,6 +127,13 @@ fn listed<'de, D: Deserializer<'de>>(from: D) -> Result<Option<Vec<String>>, D::
         ),
         _ => Some(Vec::new()),
     })
+}
+
+/// What cannot be read costs you nothing else in the file.
+fn or_none<'de, D: Deserializer<'de>, T: Default + DeserializeOwned>(
+    from: D,
+) -> Result<T, D::Error> {
+    Ok(serde_json::from_value(Value::deserialize(from)?).unwrap_or_default())
 }
 
 impl Config {
@@ -177,11 +192,12 @@ impl Config {
 
     /// Names in here, beside owners and repositories, that must not leave this Mac, each with what it is. It is only for
     /// holding a text back that names one.
-    pub fn private_names(&self) -> [(&str, &'static str); 2] {
-        [
-            (self.service.trim_end_matches("[bot]"), "your own service"),
-            (&self.code, "a folder on your Mac"),
-        ]
+    pub fn private_names(&self) -> Vec<(&str, &'static str)> {
+        let folders =
+            (std::iter::once(&self.code).chain(&self.folders)).chain(self.copies.values());
+        std::iter::once((self.service.trim_end_matches("[bot]"), "your own service"))
+            .chain(folders.map(|f| (f.as_str(), "a folder on your Mac")))
+            .collect()
     }
 
     /// What limits a search to your repositories. Several filters of one kind mean any of them. A long list takes
@@ -297,6 +313,10 @@ mod tests {
         assert!(!Config::load(&file).unwrap().terminal);
         // Broken times never cost you the other settings.
         fs::write(&file, r#"{"owners":["acme"],"sync":{"week":[[0]]}}"#).unwrap();
+        assert_eq!(Config::load(&file).unwrap(), with(&["acme"]));
+        // Nor do broken folders.
+        let odd = r#"{"owners":["acme"],"folders":7,"copies":{"acme/web":null}}"#;
+        fs::write(&file, odd).unwrap();
         assert_eq!(Config::load(&file).unwrap(), with(&["acme"]));
         fs::write(&file, "{").unwrap();
         assert!(Config::load(&file).is_err());

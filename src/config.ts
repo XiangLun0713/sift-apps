@@ -17,7 +17,12 @@ export type Config = {
   tags: TagStyle;
   about: string;
   language: string;
+  /** The folder with your projects, such as `~/code`. */
   code: string;
+  /** More of them. */
+  folders: string[];
+  /** Your own copy of a repository, by `owner/name`, for when Sift finds none or several. */
+  copies: Record<string, string>;
   risk: RiskRules | null;
   /** A terminal in Sift. Off until you turn it on. */
   terminal: boolean;

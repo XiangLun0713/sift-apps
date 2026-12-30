@@ -41,6 +41,7 @@ mod notify;
 mod open;
 mod own;
 mod pet;
+mod places;
 mod plans;
 mod plugins;
 mod poll;
