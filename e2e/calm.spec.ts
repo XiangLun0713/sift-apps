@@ -57,6 +57,21 @@ test('a PR opens at its first question, also when the questions come a moment af
   await expect(now(sift).getByRole('button', { name: /^Let it go/ })).toBeVisible();
 });
 
+test('a PR you reach while its questions are looked up ahead opens at the first of them', async ({ sift, page }) => {
+  await sift.start((w) => {
+    w.questions.told = true;
+    w.questions.all = [ask(4, 'Is three enough?')];
+    w.slow = { questions: 10_000 };
+  });
+  await expect.poll(async () => (await sift.calls('questions')).length).toBe(2);
+  await page.clock.runFor(9_500);
+  await sift.pick('Change sign-in');
+  // The look ahead has answered, and what this PR asked for itself is still on its way.
+  await page.clock.runFor(600);
+  await expect(title(sift)).toHaveText('Is three enough?', { timeout: 2_000 });
+  await expect(now(sift).getByRole('button', { name: /^Let it go/ })).toBeVisible({ timeout: 2_000 });
+});
+
 test('a PR from a link opens at its first question once its files are there', async ({ sift }) => {
   await sift.start((w) => {
     two(w);
