@@ -4,21 +4,24 @@
  *
  * The order must not change:
  * 1. Always shown. It is asked first, and nothing below can undo it: sensitive paths and names, conditions and tests
- *    that change or go away, values, what agents and workflows obey, packages, and all that Sift can't read.
+ *    that change or go away, values, dangers that one line can bring, what the rating of the PR names, what agents and
+ *    workflows obey, packages, and all that Sift can't read. Of a function that is gone for good, only the first line.
  * 2. Folded, only when it is surely dull: layout, whole functions that moved unchanged, comments, tests that were
  *    added, styles.
  * 3. The rest gets points against one level. There is no quota and no share of the PR, because an author could fill it.
  *
  * A trick that hides code becomes a case in critical.test.ts before it is mended.
  */
+import { findingsOf } from '../findings';
 import type { ChangedFile } from '../model';
 import type { Line } from '../patch';
-import type { RiskRules } from '../risk';
-import { always, IMPORT, pathSays } from './always';
+import { type RiskRules, ships } from '../risk';
+import { always, IMPORT, type Known, pathSays } from './always';
 import { dull } from './dull';
 import { type Changed, indentOf, isProse, type Run, runsOf } from './lines';
 import { points, strongest } from './points';
 import { type Still, stillThere } from './still';
+import { type Went, wentAway } from './went';
 
 export type Place = 'show' | 'fold' | 'rest';
 /** Changed code that stands together. It has no lines when there is no text to read. */
@@ -32,7 +35,7 @@ type Mark = { place: Place; why: string };
 const LONG = 12;
 
 /** Cuts a run where a new thought starts, and where code that only moved or got a new layout ends. */
-function cut(run: Run, marks: Map<Changed, Mark>, still: Still): Run[] {
+function cut(run: Run, marks: Map<Changed, Mark>, still: Still, { lines }: Went): Run[] {
   const out: Run[] = [];
   for (const c of run) {
     const piece = out.at(-1);
@@ -42,6 +45,7 @@ function cut(run: Run, marks: Map<Changed, Mark>, still: Still): Run[] {
     const apart =
       !piece ||
       still.get(c) !== still.get(last!) ||
+      lines.has(c) !== lines.has(last!) ||
       (last!.gone === c.gone &&
         marks.get(last!)?.place !== 'show' &&
         ((piece.length > 3 && (!text.trim() || top)) || piece.length >= LONG)) ||
@@ -52,6 +56,20 @@ function cut(run: Run, marks: Map<Changed, Mark>, still: Still): Run[] {
     if (apart) out.push([c]);
     else piece.push(c);
   }
+  return out.flatMap((piece) => near(piece, marks));
+}
+
+/** Lines that stay with one that has to be read, on both of its sides. */
+const BESIDE = 2;
+/** One line that counts opens the lines beside it, and not a whole function. */
+function near(piece: Run, marks: Map<Changed, Mark>): Run[] {
+  const must = piece.map((c) => marks.get(c)?.place === 'show');
+  const stays = piece.map((_, i) => must.slice(Math.max(0, i - BESIDE), i + BESIDE + 1).includes(true));
+  const out: Run[] = [];
+  piece.forEach((c, i) => {
+    if (i && stays[i] === stays[i - 1]) out.at(-1)!.push(c);
+    else out.push([c]);
+  });
   return out;
 }
 
@@ -65,13 +83,14 @@ function judged(path: string, piece: Run, marks: Map<Changed, Mark>): Piece {
   return { path, place: 'rest', why: by('rest') ?? 'nothing in it stood out', lines };
 }
 
-function piecesOf(f: ChangedFile, runs: Run[], still: Still, rules: RiskRules): Piece[] {
-  const first = always(f, runs, still, rules);
+function piecesOf(f: ChangedFile, runs: Run[], still: Still, known: Known, rules: RiskRules): Piece[] {
+  const first = always(f, runs, still, known, rules);
+  const { went } = known;
   return runs.flatMap((run) => {
     const marks = new Map<Changed, Mark>();
     const { shown, signs } = points(
       f.path,
-      run.filter((c) => !still.has(c)),
+      run.filter((c) => !still.has(c) && !went.lines.has(c)),
     );
     const folds = dull(f, run, still);
     for (const c of run) {
@@ -80,13 +99,14 @@ function piecesOf(f: ChangedFile, runs: Run[], still: Still, rules: RiskRules): 
       const found = signs.get(c);
       if (must) marks.set(c, { place: 'show', why: must });
       else if (fold) marks.set(c, { place: 'fold', why: fold });
+      else if (went.lines.has(c)) marks.set(c, { place: 'rest', why: 'went away with all around it' });
       else if (shown.has(c)) {
         if (found) marks.set(c, { place: 'show', why: strongest(found) });
-      } else if (isProse(f.path)) marks.set(c, { place: 'rest', why: 'words, not code' });
+      } else if (isProse(f.path) || c.doc) marks.set(c, { place: 'rest', why: 'words, not code' });
       else if (found) marks.set(c, { place: 'rest', why: strongest(found) });
       else if (IMPORT.test(c.code)) marks.set(c, { place: 'rest', why: 'brings in other code' });
     }
-    return cut(run, marks, still).map((piece) => judged(f.path, piece, marks));
+    return cut(run, marks, still, went).map((piece) => judged(f.path, piece, marks));
   });
 }
 
@@ -102,6 +122,12 @@ function unread(f: ChangedFile, runs: Run[]): string | null {
 export function critical(files: ChangedFile[], rules: RiskRules = {}): Critical {
   const runs = new Map(files.map((f) => [f, runsOf(f)]));
   const still = stillThere(runs);
+  const went = wentAway(runs);
+  const found = Map.groupBy(findingsOf(files, ships), (x) => x.path);
+  const knownOf = (f: ChangedFile): Known => ({
+    went: went.get(f)!,
+    found: new Map(found.get(f.path)?.map((x) => [x.line, `${x.says[0]!.toLowerCase()}${x.says.slice(1)}`])),
+  });
   const out: Critical = { pieces: [], counts: { show: 0, fold: 0, rest: 0 }, files: [] };
   for (const f of files) {
     const mine = runs.get(f)!;
@@ -110,7 +136,7 @@ export function critical(files: ChangedFile[], rules: RiskRules = {}): Critical 
     const pieces: Piece[] = missing
       ? [{ path: f.path, place: 'show', why: missing, lines: mine.flat().map((c) => c.line) }]
       : mine.length
-        ? piecesOf(f, mine, still, rules)
+        ? piecesOf(f, mine, still, knownOf(f), rules)
         : [{ path: f.path, place: path ? 'show' : 'rest', why: path ?? 'only has another name', lines: [] }];
     const counts: Counts = { show: 0, fold: 0, rest: 0 };
     for (const p of pieces) counts[p.place] += p.lines.length;

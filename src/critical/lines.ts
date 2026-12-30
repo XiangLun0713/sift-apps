@@ -2,7 +2,7 @@ import { codeOf } from '../fresh';
 import { BREAK, CODE, ORDER, read, type Token } from '../mechanical';
 import type { ChangedFile } from '../model';
 import { type Line, toLines } from '../patch';
-import { FOLLOWS, scan } from './scan';
+import { FOLLOWS, python, scan } from './scan';
 
 /** One changed line, with what the rule needs to know of it. */
 export type Changed = {
@@ -14,6 +14,8 @@ export type Changed = {
   bare: string;
   /** Surely a comment, and one that no tool obeys. */
   comment: boolean;
+  /** Words that stand on top of a Python function. A person reads them, and sometimes an AI obeys them. */
+  doc: boolean;
   tokens: Token[] | null;
   /** The line of the diff just above it, on its own side. */
   above: string | null;
@@ -35,6 +37,7 @@ export const indentsCount = (path: string) => INDENTS.test(path);
 const SLASHES = /\.(?:rs|swift|kts?|java|go|scss|less|c|h|cc|cpp|hpp|m|mm|cs|dart|php|proto|gradle)$/;
 const HASHES = /\.(?:py|rb|sh|bash|zsh)$/;
 /** What tools of other languages obey, and marks that may be one of those. */
+const STYLE = /\.(?:css|scss|less|sass)$/;
 const OBEYED =
   /@\w|\b(?:no(?:qa|sec|lint|sonar|inspection)|pragma|coding[:=]|swiftlint|shellcheck|rubocop|type:|fmt:|mypy|pylint|pyright|frozen_string_literal|clippy|language=)|^\/\/(?:go:|export |\s*\+build|\/\s*<)|^#[![]/i;
 /** What opens a text over more than one line. What looks like a comment inside it is none. */
@@ -52,20 +55,47 @@ function opens(path: string, text: string): boolean {
   return quotes % 2 === 1 || OPENS.some(([where, find]) => where.test(path) && find.test(text));
 }
 
-type Side = { lines: Line[]; tokens: Map<Line, Token[]>; code: Map<Line, string>; bare: Map<Line, string> };
+type Side = {
+  lines: Line[];
+  tokens: Map<Line, Token[]>;
+  code: Map<Line, string>;
+  bare: Map<Line, string>;
+  docs: Set<Line>;
+  /** Lines that look like a comment and stand among words, so they may be none. */
+  among: Set<Line>;
+};
+const empty = (lines: Line[]): Side => ({
+  lines,
+  tokens: new Map(),
+  code: new Map(),
+  bare: new Map(),
+  docs: new Set(),
+  among: new Set(),
+});
 const blank = (t: Token, src: string) => {
   const raw = src.slice(t.from, t.to);
   return t.kind === 'text' && /^(["'])[^\n]*\1$/.test(raw) ? '""' : raw;
 };
 
+/** The diff often ends in the middle of a comment over more lines. Each line of it has to start with a star. */
+function cutOff(lines: Line[]): boolean {
+  const at = lines.findLastIndex((l) => l.text.includes('/*'));
+  return (
+    at >= 0 &&
+    /^\s*\/\*(?!.*\*\/)/.test(lines[at]!.text) &&
+    lines.slice(at + 1).every((l) => /^\s*\*(?!\/)/.test(l.text) && !l.text.includes('*/'))
+  );
+}
+
 /** Code that Sift can take apart. Null when the piece starts or ends inside a text. */
 function words(path: string, lines: Line[]): Side | null {
-  const src = lines.map((l) => l.text).join('\n');
+  const end = cutOff(lines) ? [' */'] : [];
+  const src = [...lines.map((l) => l.text), ...end].join('\n');
   const all = read(src);
-  const said = lines.map((l) => ({ text: l.text, changed: true }));
+  const said = [...lines.map((l) => l.text), ...end].map((text) => ({ text, changed: true }));
   const holds = codeOf(said);
   if (!all || !holds) return null;
-  const side: Side = { lines, tokens: new Map(), code: new Map(), bare: new Map() };
+  const side = empty(lines);
   const jsx = /x$/.test(path);
   let from = 0;
   let at = 0;
@@ -117,16 +147,16 @@ function plain(path: string, text: string, doubt: boolean): boolean {
 function side(path: string, lines: Line[]): Side {
   const js = CODE.test(path) ? words(path, lines) : null;
   if (js) return js;
-  const read = FOLLOWS.test(path)
-    ? scan(
-        path,
-        lines.map((l) => l.text),
-      )
-    : null;
+  const texts = lines.map((l) => l.text);
+  const read = FOLLOWS.test(path) ? scan(path, texts) : /\.pyi?$/.test(path) ? python(texts) : null;
   const doubt = CODE.test(path) || lines.some((l) => opens(path, l.text));
-  const out: Side = { lines, tokens: new Map(), code: new Map(), bare: new Map() };
+  const out = empty(lines);
   lines.forEach((l, n) => {
     if (!l.text.trim()) return;
+    if (read?.[n]?.doc) {
+      out.docs.add(l);
+      return;
+    }
     const r = read?.[n];
     if (r && !r.within && (r.code.trim() || !obeyed(l.text))) {
       if (r.code.trim()) {
@@ -139,6 +169,27 @@ function side(path: string, lines: Line[]): Side {
     out.code.set(l, l.text);
     out.bare.set(l, /'"'|\\"/.test(l.text) ? l.text : l.text.replace(/"[^"]*"/g, '""'));
   });
+  return out;
+}
+
+const CODELIKE =
+  /[;{}()[\]=]\s*(?:(?:\/\/|#).*)?$|^\s*[@})\]<#]|^\s*(?:import|from|export|return|const|let|var|def|class|if|elif|else|readonly|public|private|static|struct|impl|enum|trait|mod|where|match|assert|not|and|or|for|while|try|with|use|pub|fn|func|package|raise|throw|await|async|case|type|end|do|done|fi|then|pass|break|continue)\b|[\w)\]] ?(?::|[-+*|&]?=)(?:\s|$)|\w\(|=>|\w\?:|^\s*["'\w.[\]]+[,:]$|\w\.\w/;
+/**
+ * What looks like a comment may be a line of a long text that opens above the diff: `# Rules` in a prompt. Nothing here
+ * can tell, but the lines beside it can: words of a person stand beside words, and a comment beside code.
+ */
+function amongWords(lines: Line[], code: Map<Line, string>): Set<Line> {
+  const out = new Set<Line>();
+  // A comment with stars says itself where it starts and ends.
+  const said = (l: Line) => !code.has(l) && !/^\s*(?:\/\*|\*)/.test(l.text);
+  for (const all of [lines, lines.toReversed()]) {
+    let words = false;
+    for (const l of all) {
+      if (!l.text.trim()) continue;
+      if (code.has(l)) words = !CODELIKE.test(l.text);
+      else if (words && said(l)) out.add(l);
+    }
+  }
   return out;
 }
 
@@ -156,6 +207,7 @@ export function runsOf(f: ChangedFile): Run[] {
       f.path,
       part.filter((l) => l.type !== '-'),
     );
+    if (!STYLE.test(f.path)) for (const s of [was, is]) s.among = amongWords(s.lines, s.code);
     const above: Record<string, string | null> = { '+': null, '-': null };
     let run: Run = [];
     for (const l of part) {
@@ -166,13 +218,17 @@ export function runsOf(f: ChangedFile): Run[] {
         continue;
       }
       const s = l.type === '-' ? was : is;
-      const code = s.code.get(l) ?? '';
+      const doc = s.docs.has(l);
+      const silent = !doc && !s.code.has(l) && !!l.text.trim();
+      const doubt = silent && s.among.has(l);
+      const code = doubt ? l.text : (s.code.get(l) ?? '');
       run.push({
         line: l,
         gone: l.type === '-',
         code: code.trim(),
-        bare: (s.bare.get(l) ?? '').trim(),
-        comment: !code && !!l.text.trim(),
+        bare: (doubt ? l.text : (s.bare.get(l) ?? '')).trim(),
+        comment: silent && !doubt,
+        doc,
         tokens: s.tokens.get(l) ?? null,
         above: above[l.type]!,
       });

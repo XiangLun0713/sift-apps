@@ -7,7 +7,7 @@ const RAW = /b?r(#*)"/y;
 const WORD = /[\w$]/;
 
 /** One line without its comments, and once more without its texts. `within` says that it starts inside a text. */
-export type Read = { code: string; bare: string; within: boolean };
+export type Read = { code: string; bare: string; within: boolean; doc?: boolean };
 
 /** Reads lines letter by letter. Null when it can't be sure where a text or a comment ends. */
 export function scan(path: string, lines: string[]): Read[] | null {
@@ -88,6 +88,74 @@ export function scan(path: string, lines: string[]): Read[] | null {
         i++;
       }
     }
+  }
+  return out;
+}
+
+/** What stands before a text that opens, and what stands before one that ends can't look like this. */
+const BEGINS = /(?:^|[=(,[{:]|\b(?:return|yield|in|not|and|or|raise|assert))\s*$/;
+/**
+ * The same for Python. Null when it can't be sure where a text starts. A long text can
+ * open above the diff.
+ */
+export function python(lines: string[]): Read[] | null {
+  if (lines.some((l) => BREAK.test(l))) return null;
+  const out: Read[] = [];
+  let open: { by: string; doc: boolean } | null = null;
+  let seen = false;
+  let above = '';
+  for (const text of lines) {
+    const r: Read = { code: '', bare: '', within: !!open };
+    let doc: boolean = !!open?.doc;
+    let i = 0;
+    while (i < text.length) {
+      if (open) {
+        let end = i;
+        // A quote behind such a mark is a part of the text.
+        while (end < text.length && !text.startsWith(open.by, end)) end += text[end] === '\\' ? 2 : 1;
+        const ends = end < text.length;
+        const to = ends ? end + 3 : text.length;
+        r.code += text.slice(i, to);
+        r.bare += '""';
+        i = to;
+        if (ends) open = null;
+        continue;
+      }
+      const c = text[i]!;
+      if (c === '#') break;
+      if (c !== '"' && c !== "'") {
+        r.code += c;
+        r.bare += c;
+        i++;
+        continue;
+      }
+      const by = c.repeat(3);
+      if (text.startsWith(by, i)) {
+        const before = text.slice(0, i).replace(/(?<![\w])[rbfuRBFU]{1,2}$/, '');
+        const described = !before.trim() && (/:\s*$/.test(above) || !above);
+        // The first one in the diff may as well be the end of a text that opens above it. No word can follow an end.
+        const begins =
+          /\w/.test(text[i + 3] ?? '') || (before.trim() ? BEGINS.test(before) : /[:=([{,]\s*$/.test(above));
+        if (!seen && !begins) return null;
+        seen = true;
+        open = { by, doc: described };
+        doc = described;
+        r.code += by;
+        i += 3;
+        continue;
+      }
+      let end = i + 1;
+      while (end < text.length && text[end] !== c) end += text[end] === '\\' ? 2 : 1;
+      if (text[end] !== c) return null;
+      r.code += text.slice(i, end + 1);
+      r.bare += '""';
+      i = end + 1;
+    }
+    // Code can stand behind the end of a description.
+    if (doc && !/[^\s"']/.test(r.bare)) r.doc = true;
+    out.push(r);
+    if (r.code.trim() && !open && !r.within) above = r.code;
+    else if (r.within && !open) above = '';
   }
   return out;
 }
