@@ -238,15 +238,18 @@ test('with the critical code first, a high risk opens what is closed before it c
   await expect.poll(() => sent(sift)).toEqual([13]);
 });
 
-test('from the preview, the first press brings the code to the front', async ({ sift, page }) => {
+test('from the sheet that sends, the first press brings the code to the front', async ({ sift }) => {
   await sift.open((w) => holds(w, 13, long()));
   await sift.pick('Change sign-in');
   await sift.press('c');
   await sift.type('fine by me');
-  await sift.actions.getByRole('button', { name: 'Approve', exact: true }).click();
-  await page.locator('.review').getByRole('button', { name: 'Preview' }).click();
-  await sift.dialog('Preview').getByRole('button', { name: /^Post/ }).click();
+  await sift.press('Meta+Enter');
+  await sift.press('a');
+  await sift
+    .dialog('Send your review')
+    .getByRole('button', { name: /^Approve/ })
+    .click();
   await expect(sift.toast).toContainText('You have not seen');
-  await expect(sift.dialog('Preview')).toHaveCount(0);
+  await expect(sift.dialog('Send your review')).toHaveCount(0);
   expect(await sent(sift)).toEqual([]);
 });

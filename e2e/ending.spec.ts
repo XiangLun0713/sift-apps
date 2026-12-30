@@ -12,6 +12,7 @@ const only = (n: number) => (w: World) => {
 test('after the last PR none stays open, and it says what you said and what of yours waits', async ({ sift, page }) => {
   await sift.open(only(1));
   await expect(title(sift)).toHaveText('Tidy the docs');
+  await sift.allSeen();
   await sift.press('a');
   await expect(title(sift)).toHaveText('That was the last one');
   await expect(sift.diff).toBeHidden();
@@ -34,6 +35,7 @@ test('after the last PR none stays open, and it says what you said and what of y
 test('undo opens the last PR again, and nothing says that you were done', async ({ sift }) => {
   await sift.open(only(1));
   await expect(title(sift)).toHaveText('Tidy the docs');
+  await sift.allSeen();
   await sift.press('a');
   await expect(end(sift)).toBeVisible();
   await sift.press('z');
@@ -47,6 +49,7 @@ test('undo opens the last PR again, and nothing says that you were done', async 
 test('a PR you skipped comes before the end, and one that comes in later is named', async ({ sift }) => {
   await sift.open(only(2));
   await sift.pick('Tidy the docs');
+  await sift.allSeen();
   await sift.press('a');
   await expect(end(sift)).toHaveCount(0);
   await expect(title(sift)).not.toHaveText('Tidy the docs');
@@ -64,16 +67,16 @@ test('when your minutes are over it says what did not fit, and shows it only whe
   for (const n of [2, 1, 0]) {
     await sift.press('c');
     await sift.type('Why?');
-    await sift.press('Meta+Enter');
+    await sift.send();
     await expect(page.locator('#rows .row:not(.out)')).toHaveCount(n);
     // A second press right after the first counts as a slip.
     await page.clock.runFor(1_500);
   }
   await expect(title(sift)).toHaveText('Those were your 10 minutes');
-  await expect(end(sift)).toContainText('“Same number elsewhere” did not fit.');
+  await expect(end(sift)).toContainText('“Add a long table” did not fit.');
   await expect(end(sift)).toContainText('Commented, 1 comment');
   await end(sift).getByRole('button', { name: 'Show the rest' }).click();
-  await expect(title(sift)).toHaveText('Start with “Same number elsewhere”');
+  await expect(title(sift)).toHaveText('Start with “Add a long table”');
 });
 
 for (const theme of ['light', 'dark'] as const)
@@ -87,12 +90,10 @@ for (const theme of ['light', 'dark'] as const)
       });
       // Before the code is there, a press only says so.
       await expect(sift.brief.getByRole('heading', { name: /changed line/ })).toBeVisible();
+      // In a narrow window the first press shows the code.
+      if (width < 800) await sift.press('a');
+      await sift.allSeen();
       await sift.press('a');
-      if (width < 800) {
-        // In a narrow window the first press shows the code, and the next one waits for it.
-        await expect(page.getByText('const after = 2;').first()).toBeVisible();
-        await sift.press('a');
-      }
       await expect(end(sift)).toBeVisible();
       expect(await faults(page)).toEqual([]);
       expect(await end(sift).evaluate((e) => e.scrollWidth - e.clientWidth)).toBe(0);

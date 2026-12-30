@@ -102,6 +102,12 @@ export class Sift {
     await this.page.clock.runFor(ms);
     await this.page.keyboard.up(key);
   }
+  /** Waits until the code is there and all of it was on your screen, from where one press approves a low risk. */
+  async allSeen() {
+    const room = this.actions.locator('.holds .widest');
+    await expect(room).toHaveCount(1);
+    await expect(room).toBeEmpty();
+  }
   /** Sends your draft: opens its sheet, picks the verdict with its key, and sends. */
   async send(verdict: 'c' | 'r' | 'a' = 'c') {
     await this.press('Meta+Enter');
