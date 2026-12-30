@@ -163,7 +163,7 @@ for (const theme of ['light', 'dark'] as const)
     await sift.type('load new versions');
     await sift.press('Enter');
     await expect(sift.brief.getByRole('button', { name: 'By itself', exact: true })).toBeFocused();
-    await sift.press('Tab');
+    await sift.tab();
     await sift.press('Enter');
     await expect.poll(() => sift.calls('choose_updates')).toEqual([{ byItself: false, beta: false }]);
     const wide = await sift.brief.evaluate((e) => e.scrollWidth - e.clientWidth);
