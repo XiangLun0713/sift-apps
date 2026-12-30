@@ -91,6 +91,8 @@ export function Brief({
   const openThreads = waiting.length;
   const blocking = mine ? blockers(pr).filter((b) => !/ open threads?$/.test(b)) : [];
   const left = mine ? blocking.length + openThreads : 0;
+  /** Under what there is to do now, so that its buttons stay where they are when your review gets its first comment. */
+  const last = !!fold && !mine;
   const head = (
     <>
       <div className="meta">
@@ -194,7 +196,7 @@ export function Brief({
   );
   const needs = (
     <>
-      {review}
+      {!last && review}
       {!mine && pr.answered.length > 0 && (
         <>
           <h2>
@@ -220,6 +222,7 @@ export function Brief({
         <LeftToDo key={`left ${pr.key}`} pr={pr} />
       )}
       {!mine && read}
+      {last && review}
     </>
   );
   const rest = (

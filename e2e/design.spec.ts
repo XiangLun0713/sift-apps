@@ -1,4 +1,5 @@
 import { expect, type Page, test } from '@playwright/test';
+import { eye } from './eye';
 
 // Sift's own parts on a page of their own, made by scripts/design.ts.
 test.use({ baseURL: 'http://localhost:4186', viewport: { width: 720, height: 640 } });
@@ -50,7 +51,7 @@ const WAYS = [
 const PARTS = [1, 2];
 for (const way of WAYS)
   for (const part of PARTS)
-    test(`every story opens with ${way}, and nothing is cut off, part ${part}`, async ({ page }) => {
+    test(`every story opens with ${way}, and nothing is cut off or hard to see, part ${part}`, async ({ page }) => {
       const wrong = hear(page);
       await page.goto('/frame.html');
       // The page can be loaded a moment before its links are drawn.
@@ -77,7 +78,7 @@ for (const way of WAYS)
         await page.waitForFunction(opens, at.slice(1), { timeout: 5_000 }).catch(() => {
           throw new Error(`${at} did not open`);
         });
-        const faults = [...wrong.splice(0), ...(await cut(page))];
+        const faults = [...wrong.splice(0), ...(await cut(page)), ...(await eye(page, '#stage'))];
         if (faults.length) found[at] = faults;
       }
       expect(found).toEqual({});

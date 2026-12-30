@@ -4,6 +4,7 @@ import { join } from 'node:path';
 import { untold } from './design';
 import { lost } from './docs';
 import { guide } from './guide';
+import { KEPT, type Kept, kept } from './kept';
 import type { Counts } from './lint';
 import { news } from './news';
 import { COUNTS, css, MADE, named, pale, themes } from './tokens';
@@ -255,6 +256,7 @@ if (import.meta.main) {
     ...news(files, version),
     ...untold(files),
     ...guide(files),
+    ...kept(files, JSON.parse(read(KEPT)) as Kept[]),
     ...lost(files, (path) => existsSync(join(root, path)), Object.keys(scripts)),
     ...(read(MADE) === css(await themes()) ? [] : [`${MADE} is not what its files say. Run: bun run tokens`]),
   ];
