@@ -7,7 +7,7 @@ test('the strip at the foot of the list says who you are and opens settings', as
   const strip = page.locator('#strip');
   await expect(strip).toContainText('robin');
   await strip.getByRole('button', { name: 'Settings' }).click();
-  await expect(sift.brief.locator('h1')).toHaveText('Appearance');
+  await expect(sift.brief.locator('h1')).toHaveText('Repositories');
 });
 
 test('the strip stays at the foot of the window at every text size, below a list that scrolls', async ({

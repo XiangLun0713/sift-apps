@@ -5,12 +5,12 @@ import { useOrigin } from '../market/store';
 import { Copy } from '../own/Copy';
 import { Row } from '../settingParts';
 import { isBuilt, OWN } from './built';
-import { fromCode, hasPicture, LONGEST_CODE, START, toCode } from './code';
-import { type Look, MOST, plainLook, type Saved } from './look';
+import { fromCodes, hasPicture, LONGEST_CODE, START, toCode, toCodes } from './code';
+import { type Look, MOST, plainLook, type Saved, setOf } from './look';
 import { LookPic } from './LookPic';
 import { Maker } from './Maker';
 import {
-  add,
+  addSet,
   allLooks,
   backToOwn,
   chooseLook,
@@ -22,12 +22,13 @@ import {
   setLooks,
   startDraft,
   useLooks,
+  wholeOf,
 } from './store';
 import type { Theme } from './theme';
 import './themes.css';
 
 const From = ({ look }: { look: Saved }) => {
-  const came = useOrigin('themes', look.id);
+  const came = useOrigin('themes', setOf(look));
   return (
     <span className="mid">{isBuilt(look.id) ? 'Comes with Sift' : came ? 'From the marketplace' : 'Your own'}</span>
   );
@@ -53,11 +54,11 @@ const Tiles = ({ theme, chosen }: { theme: Theme; chosen: string }) => (
   </div>
 );
 
-function FromCode({ onAdd }: { onAdd(look: Look): void }) {
+function FromCode({ onAdd }: { onAdd(looks: Look[]): void }) {
   const [text, setText] = useState('');
   const box = useRef<HTMLInputElement>(null);
   useEffect(() => box.current?.focus(), []);
-  const came = fromCode(text);
+  const came = fromCodes(text);
   return (
     <form
       onSubmit={(e) => {
@@ -80,10 +81,12 @@ function FromCode({ onAdd }: { onAdd(look: Look): void }) {
       </div>
       {came && (
         <div className="came">
-          <LookPic look={came} />
+          <LookPic look={came[0]!} />
           <div>
-            <b>{came.name}</b>
-            <p className="mid">A {came.for} look. It is not used until you choose it.</p>
+            <b>{came[0]!.name}</b>
+            <p className="mid">
+              {came[1] ? 'A light and a dark look' : `A ${came[0]!.for} look`}. It is not used until you choose it.
+            </p>
           </div>
           <button type="submit" className="btn sm">
             Add
@@ -127,7 +130,8 @@ export function Looks({ sift, tell }: Props) {
       tell(e instanceof Error ? e.message : e);
     }
   };
-  const code = toCode(plainLook(now));
+  const whole = own ? wholeOf(now).map(plainLook) : [plainLook(now)];
+  const code = toCodes(whole);
   return (
     <div className="lays looks" ref={here}>
       <Row name="Light look" wide>
@@ -149,14 +153,16 @@ export function Looks({ sift, tell }: Props) {
             <button
               type="button"
               className="btn sm"
-              onClick={() => undoable(`Removed ${now.name}`, () => removeLook(now.id))}
+              onClick={() =>
+                undoable(`Removed ${now.name}${whole[1] ? ', light and dark' : ''}`, () => removeLook(now))
+              }
             >
               Remove
             </button>
           </>
         )}
-        {code.length <= LONGEST_CODE && (
-          <Copy text={code} say={(m) => tell(hasPicture(now) ? `${m} The picture does not go along.` : m)}>
+        {whole.every((l) => toCode(l).length <= LONGEST_CODE) && (
+          <Copy text={code} say={(m) => tell(whole.some(hasPicture) ? `${m} The picture does not go along.` : m)}>
             Copy its code
           </Copy>
         )}
@@ -173,15 +179,15 @@ export function Looks({ sift, tell }: Props) {
       {isFull() && <p className="mid">{MOST} looks of your own is the most. Remove one to make another.</p>}
       {adding && (
         <FromCode
-          onAdd={(look) =>
-            undoable(`Added ${look.name}`, () => {
-              add(look);
+          onAdd={(looks) =>
+            undoable(`Added ${looks[0]!.name}`, () => {
+              addSet(looks);
               setAdding(false);
             })
           }
         />
       )}
-      {own && <Newer sift={sift} kind="themes" id={now.id} />}
+      {own && <Newer sift={sift} kind="themes" id={setOf(now)} />}
     </div>
   );
 }

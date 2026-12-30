@@ -1,23 +1,27 @@
 import { useCallback, useMemo, useRef } from 'react';
-import { Bars } from '../Bars';
 import { StackMap } from '../brief/StackBrief';
+import { Now } from '../calm/Now';
+import { OnePage } from '../calm/OnePage';
+import { Room } from '../calm/Room';
 import { Diff } from '../Diff';
 import { CommitView } from '../diff/CommitView';
 import { Find } from '../Find';
+import { MapBar } from '../map/MapBar';
 import type { Pr } from '../model';
 import { AskContext } from '../questions/QuestionPin';
 import { useSeen } from '../questions/useSeen';
 import { guardRow } from '../reading-aids/feature';
 import { repoOf } from '../reading-aids/guard';
 import type { Features } from './useFeatures';
+import { onceDrawn } from './useScroll';
 import type { Sift } from './useSift';
 
 /** The code: the diff, or a commit or the map of a stack in its place. */
 export function CodeColumn({ sift, features }: { sift: Sift; features: Features }) {
   const { stack, pr, selected } = sift.rows;
   const extra = features.at(selected);
-  // The calm brief asks the question itself, so here it only marks its line, unless the brief is out of sight.
-  const can = sift.answers.can && (sift.calm.all || sift.layout.hidesBrief);
+  // The calm brief or the margin asks the question itself, so here it only marks its line, unless the brief is out of sight.
+  const can = sift.answers.can && !sift.layout.sheet && (sift.calm.all || sift.layout.hidesBrief);
   return (
     <section id="diff" className="scroll" ref={sift.scroll.diff}>
       {extra ? (
@@ -26,8 +30,8 @@ export function CodeColumn({ sift, features }: { sift: Sift; features: Features 
         <StackMap item={stack} onSelect={sift.moves.select} />
       ) : (
         pr && (
-          <AskContext value={{ all: sift.questions.all, author: pr.author, ...sift.answers, can }}>
-            <Code sift={sift} pr={pr} />
+          <AskContext value={{ all: sift.questions.all, author: pr.author, answers: sift.answers, can }}>
+            <Code sift={sift} pr={pr} features={features} />
           </AskContext>
         )
       )}
@@ -35,7 +39,7 @@ export function CodeColumn({ sift, features }: { sift: Sift; features: Features 
   );
 }
 
-function Code({ sift, pr }: { sift: Sift; pr: Pr }) {
+function Code({ sift, pr, features }: { sift: Sift; pr: Pr; features: Features }) {
   const { pane, reading, review } = sift;
   const { diff } = sift.scroll;
   const { commit } = pane;
@@ -47,11 +51,27 @@ function Code({ sift, pr }: { sift: Sift; pr: Pr }) {
   const onLine = sift.trail.pick;
   const repo = repoOf(pr);
   const onName = useCallback((name: string) => latest.current.uses.show(name), []);
+  const onGo = useCallback((path: string, at: number) => latest.current.reading.jump(path, at), []);
+  const onFollow = useCallback((name: string) => {
+    latest.current.map.follow(name);
+    // The first of the two presses went to who else uses it, and the keys would go there.
+    onceDrawn(() => document.querySelector<HTMLElement>('.nms :focus')?.blur());
+  }, []);
   const { names } = sift.uses;
   const aids = useMemo(
-    () => ({ guards: sift.guards.all.filter((g) => g.repo === repo), onLine, onGuard, onName, names: new Set(names) }),
-    [sift.guards.all, repo, onLine, onGuard, onName, names],
+    () => ({
+      guards: sift.guards.all.filter((g) => g.repo === repo),
+      onLine,
+      onGuard,
+      onName,
+      onGo,
+      onFollow,
+      names: new Set(names),
+    }),
+    [sift.guards.all, repo, onLine, onGuard, onName, onGo, onFollow, names],
   );
+  const { sheet } = sift.layout;
+  const step = reading.only ? reading.steps.find((s) => s.id === reading.here) : undefined;
   if (commit)
     return (
       <CommitView
@@ -60,13 +80,14 @@ function Code({ sift, pr }: { sift: Sift; pr: Pr }) {
         commit={commit}
         position={reading.position}
         find={find}
+        scroll={sift.scroll}
         onHop={reading.hop}
         onStep={pane.stepCommit}
         onReady={pane.onArrive}
         onClose={pane.closeCommit}
       />
     );
-  return (
+  const code = (
     <Diff
       key={pr.key}
       pr={pr}
@@ -76,19 +97,43 @@ function Code({ sift, pr }: { sift: Sift; pr: Pr }) {
       viewed={reading.viewed}
       position={reading.position}
       onFold={reading.onFold}
+      onFoldAll={reading.foldAll}
+      scroll={sift.scroll}
       onViewed={reading.onViewed}
       onHop={reading.hop}
-      only={reading.only}
+      only={reading.short}
+      alone={step ?? null}
       since={reading.since}
       whole={reading.whole}
       find={find}
-      map={<Bars pr={pr} pane={diff} onJump={reading.jump} />}
+      map={
+        <MapBar
+          pr={pr}
+          pane={diff}
+          viewed={reading.viewed}
+          map={sift.map}
+          scroll={sift.scroll}
+          buttons={sift.calm.has('gone')}
+          onJump={reading.jump}
+        />
+      }
       onWhole={reading.canShorten ? reading.flipWhole : null}
       note={reading.sinceNote}
       aids={aids}
       cursor={sift.trail.cursor}
       first={sift.critical}
     />
+  );
+  if (!sheet) return code;
+  const now = <Now key={pr.key} sift={sift} pr={pr} bare={reading.only} />;
+  return reading.only ? (
+    <Room sift={sift} pr={pr} step={step} now={now}>
+      {step && code}
+    </Room>
+  ) : (
+    <OnePage sift={sift} features={features} now={now}>
+      {code}
+    </OnePage>
   );
 }
 

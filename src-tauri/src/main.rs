@@ -19,6 +19,7 @@ mod closing;
 mod code;
 mod commands;
 mod config;
+mod dock;
 mod draft;
 mod edit;
 mod find;
@@ -45,6 +46,7 @@ mod plugins;
 mod poll;
 mod pr;
 mod questions;
+mod quiet;
 mod read;
 mod report;
 mod repos;
@@ -64,6 +66,7 @@ mod update;
 mod uses;
 mod weigh;
 mod who;
+mod workers;
 mod write;
 
 use app::{Shared, config, config_file, follow_link, from_alert, log, reveal, test_alert_now};
@@ -81,6 +84,7 @@ fn main() {
     if let Some(key) = mcp::asked_for(std::env::args()) {
         return mcp::run(key);
     }
+    workers::start();
     tauri::Builder::default()
         .plugin(tauri_plugin_updater::Builder::new().build())
         .manage(Shared::default())

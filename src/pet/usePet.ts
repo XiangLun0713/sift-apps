@@ -7,11 +7,13 @@ import { called, type Pr } from '../model';
 import { keep } from '../same';
 import { useSetting } from '../settings';
 import { pageOf } from '../shell/slots';
+import { useStill } from '../still';
 import { isQuiet } from '../times/times';
 import { clashesNow, newClashes, ownNow, pairsOf, type Report, reviewsNow, teller } from './jobs';
 import { type Kind, type Level, type News, newsSince, type Standing } from './news';
 import { chime } from './sound';
 import { useDesk } from './useDesk';
+import { useInFront } from './useInFront';
 import { useMarketed } from './useMarketed';
 import { usePets } from './usePets';
 
@@ -28,7 +30,7 @@ export type PetState = ReturnType<typeof usePet>;
  * The pet: whether it shows, how it looks, and what it says. All it can do in Sift is open a PR. Anything that sends
  * something to GitHub is out of its reach, and a test keeps it that way.
  */
-export function usePet({ config, clashes, queue, own, moves, look }: Sift) {
+export function usePet({ config, clashes, queue, own, moves, look, reviewing }: Sift) {
   const { items, mine, doneNow } = queue;
   const loaded = !!queue.queue?.queue;
   const [shown, setShown] = useSetting('pet', false);
@@ -60,6 +62,9 @@ export function usePet({ config, clashes, queue, own, moves, look }: Sift) {
     setSaid({ ...s, by });
     setSays((n) => n + 1);
   }, []);
+  const still = useStill();
+  /** You are reading a PR that you have to decide on. It then keeps its place, and only counts what is new. */
+  const quiet = useInFront() && reviewing;
   /** In Sift there is only the first, so the others tell nothing while they are at home. */
   const jobs = out ? pets.jobs : pets.jobs.slice(0, 1);
   // Another one can stand in that place now, and the words were not its own.
@@ -68,8 +73,8 @@ export function usePet({ config, clashes, queue, own, moves, look }: Sift) {
   useEffect(() => setSaid((o) => (o?.by ? null : o)), [row]);
 
   /** It speaks up by itself. What you ask it is answered without a sound. */
-  const speakUp = (s: Omit<Said, 'by'>, by?: number) => {
-    say(s, by);
+  const speak = (...what: Parameters<typeof say>) => {
+    say(...what);
     if (sound) chime();
   };
 
@@ -86,12 +91,12 @@ export function usePet({ config, clashes, queue, own, moves, look }: Sift) {
   const pairs = watches ? pairsOf(everyPr, clashes.of) : [];
   const tell = (all: News[]) => {
     const news = all.filter((n) => levels[n.kind] !== 'ignore' && teller(n.about, jobs) >= 0);
-    // In quiet hours it only counts, and you hear it once you ask.
-    const [first] = isQuiet(config.sync, new Date()) ? [] : news.filter((n) => levels[n.kind] === 'speak');
+    // In quiet hours and during a review it only counts, and you hear it once you ask.
+    const [first] = quiet || isQuiet(config.sync, new Date()) ? [] : news.filter((n) => levels[n.kind] === 'speak');
     const rest = news.filter((n) => n !== first);
     const same = (a: News, b: News) => a.key === b.key && a.about === b.about;
     if (rest.length) setCounted((o) => [...rest, ...o.filter((x) => !news.some((n) => same(n, x)))]);
-    if (first) speakUp({ text: first.text, key: first.key, pr: refTo(first.key) }, teller(first.about, jobs));
+    if (first) speak({ text: first.text, key: first.key, pr: refTo(first.key) }, teller(first.about, jobs));
   };
   /** How everything stood the last time it looked. */
   const [stood, setStood] = useSetting<Standing>('pet.stood', {});
@@ -198,13 +203,14 @@ export function usePet({ config, clashes, queue, own, moves, look }: Sift) {
           look: pets.pet,
           others: pets.along,
           design: pets.design,
-          stays,
+          stays: stays || quiet,
           tells,
           by: now?.by ?? said?.by ?? 0,
           says,
           text: now?.text ?? '',
           opens: !!now?.pr,
           theme: look.theme,
+          still,
           size: look.text,
           everywhere,
           windows,
@@ -236,6 +242,7 @@ export function usePet({ config, clashes, queue, own, moves, look }: Sift) {
     setWindows,
     stays,
     setStays,
+    quiet,
     sound,
     setSound,
     weather,
@@ -253,7 +260,7 @@ export function usePet({ config, clashes, queue, own, moves, look }: Sift) {
     askFirst,
     askNews: () => askNews(),
     askApprove: () => say({ text: 'No. That one is always yours.' }),
-    tryNews: () => speakUp({ text: 'kim needs your review of demo #7. This one is made up.' }),
+    tryNews: () => speak({ text: 'kim needs your review of demo #7. This one is made up.' }),
     open,
   };
 }

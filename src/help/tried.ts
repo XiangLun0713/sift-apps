@@ -1,3 +1,4 @@
+import type { Config } from '../config';
 import type { KeyId } from '../keys';
 import { read } from '../settings';
 import { store } from '../spaces/kept';
@@ -33,15 +34,26 @@ function signsOf({ id, place, keys }: Card): string[] {
 }
 export const isTried = (card: Card, used: string[]) => signsOf(card).some((s) => used.includes(s));
 
-/** A card about something you never used. Never the one of last time, and any other once you have used them all. */
-export function tipFrom(cards: Card[], used: string[], last: string, random = Math.random): Card {
+/** What the cards of the first setup and of Claude stand for is seen from the settings, and not from what you have used. */
+const SEEN = ['sign-in', 'repositories', 'claude'];
+/** A list is only there once you are signed in and have allowed a repository. */
+export const setUp = (config: Pick<Config, 'reading'>) =>
+  SEEN.filter((c) => c !== 'claude' || config.reading !== 'off');
+
+/**
+ * A card about something you never used, and that you can do now. Never the one of last time, and any other once you
+ * have used them all. `ready` holds the cards that are set up.
+ */
+export function tipFrom(cards: Card[], used: string[], last: string, ready: string[], random = Math.random): Card {
+  const met = (id: string) =>
+    SEEN.includes(id) ? ready.includes(id) : cards.some((c) => c.id === id && isTried(c, used));
   const others = cards.filter((c) => c.id !== last && c.place !== 'none');
-  const fresh = others.filter((c) => !isTried(c, used));
-  const from = fresh.length ? fresh : others;
+  const able = others.filter((c) => c.needs.every(met));
+  const from = [able.filter((c) => !isTried(c, used)), able, others].find((all) => all.length)!;
   return from[Math.floor(random() * from.length)]!;
 }
-export function nextTip(cards: Card[]): Card {
-  const tip = tipFrom(cards, tried(), read('tip', ''));
+export function nextTip(cards: Card[], config: Pick<Config, 'reading'>): Card {
+  const tip = tipFrom(cards, tried(), read('tip', ''), setUp(config));
   store('tip', tip.id);
   return tip;
 }

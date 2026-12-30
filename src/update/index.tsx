@@ -25,7 +25,9 @@ export const update = feature({
     {
       id: 'updates',
       name: 'Updates',
-      group: 'Experience',
+      group: 'Extras',
+      about: 'New versions, and the way back',
+      at: 10,
       finds: [
         ['New version', 'update look now restart'],
         ['Load new versions', 'update automatic by itself'],

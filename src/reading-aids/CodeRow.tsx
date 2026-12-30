@@ -1,7 +1,8 @@
 import { memo } from 'react';
-import { type Line, type Row, tokens } from '../patch';
+import { type Line, markOf, type Mate, type Row, tokens } from '../patch';
 import { LineMark } from '../plugins/LineMark';
 import type { Word } from '../plugins/live';
+import { goneName } from '../questions/seen';
 import type { Guard } from './guard';
 import { WORD } from './names';
 
@@ -39,8 +40,9 @@ export function Code({ line, plain, names }: { line: Line; plain: boolean; names
   const skip = line.text.match(/^[\t ]*/)![0].length;
   const text = line.text.slice(skip);
   const show = (t: string) => (plain ? t : <Text text={t} names={names} />);
-  if (!line.mark) return show(text);
-  const [a, b] = line.mark.map((n) => Math.max(0, n - skip)) as [number, number];
+  const mark = markOf(line);
+  if (!mark) return show(text);
+  const [a, b] = mark.map((n) => Math.max(0, n - skip)) as [number, number];
   return a < b ? (
     <>
       {show(text.slice(0, a))}
@@ -72,6 +74,7 @@ const Side = ({ line, n, plain, fixed, dot, names }: SideProps) =>
         className={TONE[line.type]}
         data-line={fixed ? undefined : line[n]}
         data-side={fixed ? undefined : n === 'old' ? 'LEFT' : 'RIGHT'}
+        data-gone={fixed && line.type === '-' ? goneName(line) : undefined}
       >
         {dot}
         {line[n] || ''}
@@ -86,6 +89,16 @@ const Side = ({ line, n, plain, fixed, dot, names }: SideProps) =>
       <span className="e" />
     </>
   );
+
+/** The line that this one was, in the place where it stood before. It is not a line of this file, so nothing can be asked of it. */
+const Before = ({ mate, plain }: { mate: Mate; plain: boolean }) => (
+  <>
+    <i title={mate.path}>{mate.line.old}</i>
+    <span className="was" style={indent(mate.line.text)}>
+      <Code line={mate.line} plain={plain} />
+    </span>
+  </>
+);
 
 type Props = {
   row: Exclude<Row, { gap: string }>;
@@ -107,7 +120,7 @@ type Props = {
 };
 /** One line of the diff, both sides. On its own, so that going down a long file draws two lines and not all of them. */
 export const CodeRow = memo(function CodeRow({
-  row: { left, right, at, extra },
+  row: { left, right, at, extra, mate },
   name,
   id,
   className,
@@ -142,7 +155,11 @@ export const CodeRow = memo(function CodeRow({
       className={className}
       id={id}
     >
-      <Side line={left} n="old" plain={plain} fixed={fixedLeft} dot={!right || gone ? dot : null} names={names} />
+      {!left && mate ? (
+        <Before mate={mate} plain={plain} />
+      ) : (
+        <Side line={left} n="old" plain={plain} fixed={fixedLeft} dot={!right || gone ? dot : null} names={names} />
+      )}
       <Side line={right} n="new" plain={plain} fixed={extra} dot={right && !gone ? dot : null} names={names} />
       {marks && <LineMark words={marks} />}
     </div>

@@ -1,15 +1,21 @@
 import { type ReactNode, useCallback, useMemo } from 'react';
 import { api } from './api';
+import type { Scroll } from './app/useScroll';
 import { Levels } from './critical/Levels';
 import type { CriticalState } from './critical/useCritical';
 import { type Aids, File, NONE, type Spot } from './diff/File';
+import { FoldAll } from './fold-all/FoldAll';
 import { Key } from './Key';
 import type { ChangedFile, Pr } from './model';
 import { useMarks } from './plugins/live';
+import { lay } from './quiet/lay';
+import { Louder } from './quiet/Louder';
+import { orderOf } from './quiet/order';
 import type { Stop } from './reading';
 import type { LineAt } from './reading-aids/rows';
 import { kindOf } from './risk';
 import type { Since } from './since';
+import { isWhole } from './whole-file/whole';
 
 const stepsOf = (since: Since | null, path: string) => {
   const s = since?.files.get(path);
@@ -24,9 +30,14 @@ type Props = {
   viewed: Record<string, boolean>;
   position: ReactNode;
   onFold(path: string): void;
+  onFoldAll(paths: string[], shut: boolean): void;
+  scroll: Scroll;
   onViewed(path: string): void;
   onHop(by: 1 | -1): void;
+  /** Only the files and lines that Claude picked out. */
   only: boolean;
+  /** The one place to show, in the focus mode of the beta: a few lines around it, or its whole file when it names no line. */
+  alone: { path: string; stop?: Stop } | null;
   since: Since | null;
   note: string;
   onWhole: (() => void) | null;
@@ -53,12 +64,15 @@ export const isShut = (
   const k = `${pr.key}|${f.path}`;
   if (k in folds) return folds[k]!;
   if (noted) return false;
-  if (viewed[k] || !f.patch) return true;
+  if (viewed[k]) return true;
+  if (!f.patch) return !pr.raw.reviewThreads.nodes.some((t) => !t.isResolved && isWhole(t) && t.path === f.path);
   if (ruled) return false;
   if (since) return kindOf(f.path) === 'generated';
   if (stops.some((x) => x.path === f.path)) return false;
   if (pr.raw.reviewThreads.nodes.some((t) => !t.isResolved && t.path === f.path)) return false;
   const kind = kindOf(f.path);
+  // What everybody reads first is not put away behind the code.
+  if (/(^|\/)readme\.\w+$/i.test(f.path)) return false;
   return kind === 'generated' || (kind !== 'code' && pr.files!.some((x) => x.patch && kindOf(x.path) === 'code'));
 };
 
@@ -70,9 +84,12 @@ export function Diff({
   viewed,
   position,
   onFold,
+  onFoldAll,
+  scroll,
   onViewed,
   onHop,
   only,
+  alone,
   since,
   note,
   onWhole,
@@ -88,6 +105,8 @@ export function Diff({
   const { raw } = pr;
   // eslint-disable-next-line react-hooks/exhaustive-deps -- the text depends on the commit alone, and a new function draws every file again
   const read = useCallback((path: string) => api.fileText(raw, path), [raw.headRefOid]);
+  const at = alone?.stop;
+  const lone = useMemo(() => (at ? [at] : NONE.places), [at]);
   const wanted = find.toLowerCase();
   const marks = useMarks(pr);
   const spotsBy = useMemo(() => Map.groupBy(spots, (s) => s.path), [spots]);
@@ -103,13 +122,14 @@ export function Diff({
         This PR has no changed files right now.
       </p>
     );
-  const shown = pr.files
-    .map((f, i) => [f, i] as const)
-    .filter(([f]) =>
-      since
-        ? since.files.has(f.path) || spotsBy.has(f.path)
-        : !only || placesBy.has(f.path) || pr.reading?.unread.some((u) => u.code && u.path === f.path),
-    );
+  lay(pr.files);
+  const shown = orderOf(pr.files)
+    .map((i) => [pr.files![i]!, i] as const)
+    .filter(([f]) => {
+      if (alone) return alone.path === f.path;
+      if (since) return since.files.has(f.path) || spotsBy.has(f.path);
+      return !only || placesBy.has(f.path) || pr.reading?.unread.some((u) => u.code && u.path === f.path);
+    });
   const files = (n: number) => `${n} ${n === 1 ? 'file' : 'files'}`;
   const flip = onWhole && (
     <button type="button" className="btn sm" onClick={onWhole}>
@@ -117,6 +137,31 @@ export function Diff({
     </button>
   );
   const seen = pr.files.filter((f) => viewed[`${pr.key}|${f.path}`]).length;
+  const folded = (f: ChangedFile) => isShut(pr, f, stops, folds, viewed, !!since, spotsBy.has(f.path), !!first.plans);
+  const drawn = shown.map(([f, i]) => (
+    <File
+      key={`${raw.headRefOid}|${f.path}`}
+      read={read}
+      file={f}
+      index={i}
+      shut={folded(f) && !(wanted && f.patch?.toLowerCase().includes(wanted))}
+      viewed={!!viewed[`${pr.key}|${f.path}`]}
+      threads={threads.get(f.path) ?? NONE.threads}
+      spots={spotsBy.get(f.path) ?? NONE.spots}
+      places={alone ? lone : (placesBy.get(f.path) ?? NONE.places)}
+      unread={!!pr.reading?.unread.some((u) => u.path === f.path)}
+      only={alone ? !!alone.stop : only && placesBy.has(f.path)}
+      steps={alone ? undefined : stepsOf(since, f.path)}
+      marks={marks.get(f.path)}
+      aids={aids}
+      cursor={cursor?.path === f.path ? cursor : null}
+      onFold={onFold}
+      onViewed={onViewed}
+      plan={alone ? undefined : first.plans?.get(f.path)}
+      onOpen={first.onOpen}
+    />
+  ));
+  if (alone) return drawn;
   return (
     <>
       <div className="dh">
@@ -126,7 +171,9 @@ export function Diff({
         </span>
         {note && <span>{note}</span>}
         {seen > 0 && <span>{seen} viewed</span>}
+        {!since && <Louder files={pr.files} stops={stops} />}
         <span className="sp" />
+        <FoldAll files={shown.map(([f]) => f)} isShut={folded} onAll={onFoldAll} scroll={scroll} />
         {flip}
         <span className="step">
           <button type="button" title="Previous" onClick={() => onHop(-1)}>
@@ -145,32 +192,7 @@ export function Diff({
           Nothing in this PR has changed since your review. The push only brought in work from other branches.
         </p>
       )}
-      {shown.map(([f, i]) => (
-        <File
-          key={`${raw.headRefOid}|${f.path}`}
-          read={read}
-          file={f}
-          index={i}
-          shut={
-            isShut(pr, f, stops, folds, viewed, !!since, spotsBy.has(f.path), !!first.plans) &&
-            !(wanted && f.patch?.toLowerCase().includes(wanted))
-          }
-          viewed={!!viewed[`${pr.key}|${f.path}`]}
-          threads={threads.get(f.path) ?? NONE.threads}
-          spots={spotsBy.get(f.path) ?? NONE.spots}
-          places={placesBy.get(f.path) ?? NONE.places}
-          unread={!!pr.reading?.unread.some((u) => u.path === f.path)}
-          only={only && placesBy.has(f.path)}
-          steps={stepsOf(since, f.path)}
-          marks={marks.get(f.path)}
-          aids={aids}
-          cursor={cursor?.path === f.path ? cursor : null}
-          onFold={onFold}
-          onViewed={onViewed}
-          plan={first.plans?.get(f.path)}
-          onOpen={first.onOpen}
-        />
-      ))}
+      {drawn}
       {since && since.gone.length > 0 && (
         <p className="mid gone">No longer changed by this PR: {since.gone.join(', ')}</p>
       )}

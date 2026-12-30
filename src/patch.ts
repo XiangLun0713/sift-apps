@@ -3,19 +3,31 @@ export type Line = {
   old: number;
   new: number;
   text: string;
-  mark?: [number, number];
+  /** The words of the line that it replaces, or that replaces it. */
+  beside?: string;
   at: number;
 };
 /** A gap may say which new-side lines it hides; `end` is the one after the last change, and its `to` is null until the file is read. An `extra` row is not part of the patch. */
 export type Row =
   | { gap: string; from?: number; to?: number | null; end?: boolean }
-  | { left: Line | null; right: Line | null; at: number; extra?: boolean };
+  | ({ left: Line | null; right: Line | null; at: number; extra?: boolean } & Said);
+/**
+ * Why a changed line needs no reading: it went `to` another place or came `from` one, stands further in or out, only got
+ * another `name`, did so `again`, is `blank`, or is the `same` as the line it takes the place of.
+ */
+export type Quiet = 'to' | 'from' | 'indent' | 'name' | 'again' | 'blank' | 'same';
+/** A line somewhere else in the PR. */
+export type Mate = { path: string; line: Line };
+/** What the rules in `src/quiet/` say of a row. Its `mate` is where the line was, or where it went. */
+type Said = { quiet?: Quiet; mate?: Mate; notes?: RowNote[] };
+/** A short fact above a line, and where it leads. */
+export type RowNote = { text: string; to?: { path: string; at: number } };
 
 const word = (c: string | undefined) => c !== undefined && /[\w$]/.test(c);
 
-/** Marks the part of a changed line that differs from its pair. */
-export function markPair(x: Line, y: Line) {
-  const [a, b] = [x.text, y.text];
+/** The part of a changed line that differs from the one beside it. Asked only for lines that are drawn, because most never are. */
+export function markOf({ text: a, beside: b }: Line): [number, number] | undefined {
+  if (b === undefined) return undefined;
   const max = Math.min(a.length, b.length);
   let i = 0;
   let j = 0;
@@ -25,9 +37,14 @@ export function markPair(x: Line, y: Line) {
   while (j > 0 && word(a[a.length - j]) && (word(a[a.length - j - 1]) || word(b[b.length - j - 1]))) j--;
   const same = a.slice(0, i).trim().length + a.slice(a.length - j).trim().length;
   const changed = a.slice(i, a.length - j) + b.slice(i, b.length - j);
-  if (!changed.trim() || !same || same < Math.max(a.trim().length, b.trim().length) * 0.35) return;
-  x.mark = [i, a.length - j];
-  y.mark = [i, b.length - j];
+  if (!changed.trim() || !same || same < Math.max(a.trim().length, b.trim().length) * 0.35) return undefined;
+  return [i, a.length - j];
+}
+
+/** Sets two lines beside each other, so that each shows what differs. */
+export function markPair(x: Line, y: Line) {
+  x.beside = y.text;
+  y.beside = x.text;
 }
 
 /** The lines of a patch, with a gap where each part starts. `at` is the place in the patch, from 0 to 1. */
@@ -59,7 +76,9 @@ export function pairUp(lines: (Line | { gap: string })[]): Row[] {
   let left: Line[] = [];
   let right: Line[] = [];
   const flush = () => {
-    for (let i = 0; i < Math.min(left.length, right.length); i++) markPair(left[i]!, right[i]!);
+    for (let i = 0; i < Math.min(left.length, right.length); i++) {
+      markPair(left[i]!, right[i]!);
+    }
     for (let i = 0; i < Math.max(left.length, right.length); i++)
       rows.push({ left: left[i] ?? null, right: right[i] ?? null, at: (right[i] ?? left[i])!.at });
     left = [];

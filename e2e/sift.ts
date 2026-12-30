@@ -28,6 +28,12 @@ export class Sift {
     // Keys pressed before this would reach nobody.
     await expect(this.page.locator('#app, .setup')).toBeVisible();
   }
+  /** Has the beta on, with a PR as one page and the dark focus mode. Before the app opens. */
+  async newPage() {
+    await this.page.addInitScript(() => {
+      if (!localStorage.getItem('sift.new-page')) localStorage.setItem('sift.new-page', 'true');
+    });
+  }
   /** Opens only the window of the pet on the desktop. */
   async openPet(change: (w: World) => void) {
     const world = structuredClone(start);
@@ -52,8 +58,18 @@ export class Sift {
     return all.filter((c) => c.command === command).map((c) => c.args);
   }
   async pick(title: string) {
-    await this.page.locator('#rows .row', { hasText: title }).click();
+    const row = this.page.locator('#rows .row', { hasText: title });
+    // On one page the list is away until you ask for it, and the page comes only once a PR is read.
+    await expect(async () => {
+      if (!(await row.isVisible())) await this.list();
+      await row.click({ timeout: 1_000 });
+    }).toPass();
     await expect(this.brief.locator('h1')).toHaveText(title);
+  }
+  /** Has the list in sight, also where a PR is one page. */
+  async list() {
+    if (await this.page.locator('.onepage').count()) await this.press('\\');
+    await expect(this.panel('list')).toBeVisible();
   }
   async yours() {
     await this.page.keyboard.press('Meta+2');
@@ -64,9 +80,14 @@ export class Sift {
     await expect(this.page.locator('#app')).toBeVisible();
     await this.press('Meta+,');
     const name = this.page.locator('#rows').getByRole('button', { name: page, exact: true });
+    await expect(this.page.locator('#rows [aria-current=true]')).toBeVisible();
+    await expect(name.or(this.extras()).first()).toBeVisible();
+    if (!(await name.isVisible())) await this.extras().click();
     await name.click();
     await expect(name).toHaveAttribute('aria-current', 'true');
   }
+  /** The door in front of the settings that a review can do without. */
+  extras = () => this.page.locator('#rows').getByRole('button', { name: 'Extras', exact: true });
   /** Opens the list of all keys, the second part of the help. */
   async keys() {
     await this.press('?');
@@ -81,6 +102,19 @@ export class Sift {
     await this.page.keyboard.down(key);
     await this.page.clock.runFor(ms);
     await this.page.keyboard.up(key);
+  }
+  /** Waits until the code is there and all of it was on your screen, from where one press approves a low risk. */
+  async allSeen() {
+    const room = this.actions.locator('.holds .widest');
+    await expect(room).toHaveCount(1);
+    await expect(room).toBeEmpty();
+  }
+  /** Sends your draft: opens its sheet, picks the verdict with its key, and sends. */
+  async send(verdict: 'c' | 'r' | 'a' = 'c') {
+    await this.press('Meta+Enter');
+    await expect(this.dialog('Send your review')).toBeVisible();
+    await this.press(verdict);
+    await this.press('Meta+Enter');
   }
   /** Types as you would: once the cursor is in a text box. */
   async type(text: string) {
@@ -120,6 +154,13 @@ export class Sift {
     return this.page.locator('#toast');
   }
   dialog = (name: string | RegExp) => this.page.getByRole('dialog', { name });
+}
+
+/** Presses the map over the code, this far into the file with this place in the PR. */
+export async function pressMap(sift: Sift, file: number, part: number) {
+  const name = sift.diff.locator(`.sieve [data-file="${file}"]`);
+  const box = (await name.boundingBox())!;
+  await name.click({ position: { x: Math.max(2, box.width * part), y: 15 }, force: true });
 }
 
 /** For `bun run record`: which functions of a marked build ran, in every window and after every reload. */

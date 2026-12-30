@@ -14,7 +14,7 @@ export function useTalkOf(sift: Sift): Talk {
   return give(talkOf(sift));
 }
 
-function talkOf({ config, notices, pane, own, remarks, threads, review }: Sift): Talk {
+function talkOf({ config, notices, pane, own, remarks, threads, review, answers }: Sift): Talk {
   return {
     people: threads.people,
     near: threads.near,
@@ -26,10 +26,11 @@ function talkOf({ config, notices, pane, own, remarks, threads, review }: Sift):
     tags: config.tags,
     notes: review.draft?.notes ?? NO_NOTES,
     stop: pane.stop,
-    decide: review.decide,
+    decide: answers.decide,
     reply: threads.reply,
     replies: threads.replies,
     add: review.add,
+    codeOf: review.codeOf,
     startReply: threads.startReply,
     sendReply: threads.sendReply,
     resolve: threads.resolve,

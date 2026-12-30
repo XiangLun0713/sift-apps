@@ -26,6 +26,8 @@ export type PetNow = {
   /** What it says is about a PR that can be opened. */
   opens: boolean;
   theme: 'dark' | 'light';
+  /** Whether it stands still, because animation is off in Sift. */
+  still?: boolean;
   size: number;
   /** On every screen, or else only on the main one. */
   everywhere: boolean;

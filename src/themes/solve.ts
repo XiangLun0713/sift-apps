@@ -61,6 +61,8 @@ const MEANS: Partial<Record<Name, { hues: typeof GREEN; least: number; on?: Name
 };
 /** How far the three risks must be from each other, and the hues they get when a theme brings them too near. */
 export const RISKS_APART = 0.08;
+/** The least that anyone sees between two colours. */
+const SEEN = 0.02;
 const PLAIN_HUES = { low: 156, med: 78, high: 24 };
 
 const toHues = (lab: Lab, { from, to }: typeof GREEN, least: number): Lab => {
@@ -130,8 +132,8 @@ function bar(grounds: string[], theme: Theme): number {
   return theme === 'light' ? (Math.min(...all) + 0.05) / LEAST - 0.05 : (Math.max(...all) + 0.05) * LEAST - 0.05;
 }
 const passes = (text: string, at: number, theme: Theme) => (theme === 'light' ? light(text) <= at : light(text) >= at);
-/** Two texts stand on one bright spot, so either side will do. */
-const EITHER: readonly TextName[] = ['win', 'foundink', 'foundnowink'];
+/** These stand on one spot of a colour of its own, so either side will do. */
+const EITHER: readonly TextName[] = ['win', 'foundink', 'foundnowink', 'pretendink'];
 
 /** The same colour, as much lighter or darker as it takes, in steps of one percent. */
 function mend(hex: string, grounds: string[], theme: Theme): string {
@@ -183,6 +185,8 @@ function solved({ for: theme, colours: given }: Look, lit: Lit): Colours {
       lab = ofHue(lab[0], chroma(lab) + 0.01, hue(lab));
       c[n] = toHex(lab);
     }
+    // Code on a ground as red or as green as this hides what changed, so the ground gives up its own colour.
+    if (on === 'src' && apart(c[n], c.src) < SEEN) c.src = toHex([toLab(c.src)[0], 0, 0]);
   }
   c.ink = mend(c.ink, under('ink', c, lit), theme);
   for (const n of TEXTS) {

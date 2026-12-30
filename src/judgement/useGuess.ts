@@ -4,7 +4,7 @@ import type { Notices } from '../app/useNotices';
 import type { QueueState } from '../app/useQueue';
 import { fileKey, nameOf, type Pr, type RawPr } from '../model';
 import type { Verdict } from '../talk';
-import { sureOf, toastWords, toGuess } from './guess';
+import { sureOf, toGuess } from './guess';
 
 /** A look is told this long after you stop at a PR, so that passing one costs nothing. */
 const STILL = 500;
@@ -68,12 +68,10 @@ export function useGuess({ items, guest, me, build }: QueueState, { say }: Notic
     },
     [say],
   );
-  /** Your review is on GitHub, so the guess may be opened. */
+  /** Your review is on GitHub, so the guess may be opened. It is not said: by now you read the next PR. */
   const decided = (raw: RawPr, verdict: Verdict) =>
     api.decided(refOf(raw), raw.headRefOid, verdict === 'APPROVE' ? 'approve' : 'comment').then((o) => {
-      if (!o) return;
-      say(toastWords(o));
-      setLearnt((n) => n + 1);
+      if (o) setLearnt((n) => n + 1);
     }, say);
   const sure = useMemo(() => (score?.beats ? sureOf(items, sealed) : undefined), [score, items, sealed]);
   return { of: (raw: RawPr) => sealed[fileKey(raw)], score, sure, look, decided };

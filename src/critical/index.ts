@@ -7,9 +7,18 @@ const NAMES: Record<Level, string> = {
   all: 'Open every changed line',
 };
 
-/** The key and the actions of the critical code. Its choices stand above the code, and its setting is under Risk. */
+/** The key and the actions of the critical code. Its choices stand above the code, and its switch on the page Beta features. */
 export const criticalCode = feature({
   id: 'critical-code',
+  betas: ({ critical: { on, setOn } }) => [
+    {
+      name: 'Show critical code first',
+      note: 'Fixed rules pick the changed lines to read first, and the rest waits closed, with its count on Approve. It says where to start, never what is safe.',
+      also: 'important lines fold moved',
+      on,
+      turn: setOn,
+    },
+  ],
   keys: ({ critical: { next } }) => (next ? { whole: next } : {}),
   actions: ({ critical: { plans, level, choose } }) =>
     (plans ? (Object.keys(NAMES) as Level[]) : []).map(

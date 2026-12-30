@@ -11,7 +11,7 @@ import { TERMINAL } from '../terminal/place';
 import { arrange, type Spot } from './arrange';
 import { Drops } from './Drops';
 import { Edges } from './Edges';
-import { Laid, laid } from './Laid';
+import { Laid, laid, laidOver } from './Laid';
 import { isCore, placeOf, PLACES } from './layouts';
 import './panels.css';
 import { SIDES } from './PanelMenu';
@@ -57,7 +57,8 @@ export function Stage({ sift, features }: { sift: Sift; features: Features }) {
   const page = isPage(rows.selected);
   const small = layout.form === 'one';
   // Where the list is only a strip, hiding it would win nothing.
-  const list = (look.list || page || small) && !rows.running;
+  const { sheet } = layout;
+  const list = (look.list || page || small) && !sheet && !rows.running;
   // A log you opened stands at the bottom, unless you gave it a place.
   const loose = !!pane.log && !page && !placeOf(now, LOG);
   const all = loose ? { ...now, bottom: [...now.bottom, LOG], folded: now.folded.filter((p) => p !== 'bottom') } : now;
@@ -71,9 +72,16 @@ export function Stage({ sift, features }: { sift: Sift; features: Features }) {
   const bare = small && page && !(at && 'code' in at);
   // Home has no code and no comments. A terminal goes on.
   const alone = (id: string) => sift.home.on && !['brief', TERMINAL].includes(id);
-  const stands = (id: string) => (id === 'list' ? list : alone(id) || (id === 'code' && bare) ? false : !!nameOf(id));
+  /** In the focus mode of the beta only the code is there, with a log you open and a terminal that is at work. */
+  const away = (id: string) => sift.calm.focused && !['code', TERMINAL].includes(id) && !(loose && id === LOG);
+  const stands = (id: string) =>
+    id === 'list' ? list : alone(id) || away(id) || (id === 'code' && bare) ? false : !!nameOf(id);
   const arranged = arrange(all, stands, layout.tab);
-  const to = small ? laid(arranged, now.size.left, layout.over) : arranged;
+  const to = sheet
+    ? laidOver(arranged, now.size.left, layout.over)
+    : small
+      ? laid(arranged, now.size.left, layout.over)
+      : arranged;
   const spot = (id: string) => to.spots.find((s) => s.id === id);
   // Always in the same order, because an element that changes places in the page starts again.
   const placed = PLACES.flatMap((p) => all[p])
@@ -97,13 +105,15 @@ export function Stage({ sift, features }: { sift: Sift; features: Features }) {
           </div>
         </div>
       )}
-      <Panel sift={sift} id="brief" spot={spot('brief')}>
-        <BriefColumn sift={sift} features={features} />
-        {!page && <PanelHandle sift={sift} id="brief" />}
-      </Panel>
+      {!sheet && (
+        <Panel sift={sift} id="brief" spot={spot('brief')}>
+          <BriefColumn sift={sift} features={features} />
+          {!page && <PanelHandle sift={sift} id="brief" />}
+        </Panel>
+      )}
       <Panel sift={sift} id="code" spot={spot('code')}>
         <CodeColumn sift={sift} features={features} />
-        {!page && <PanelHandle sift={sift} id="code" />}
+        {!page && !sheet && <PanelHandle sift={sift} id="code" />}
       </Panel>
       {placed.map((id) => (
         <Panel key={id} sift={sift} id={id} spot={spot(id)}>

@@ -1,7 +1,10 @@
 import { type ComponentProps, useState } from 'react';
 import { File, NONE } from '../../src/diff/File';
 import { draw, undrawnIn } from '../../src/diff/held';
+import { ThreadBox } from '../../src/diff/ThreadBox';
 import { Html } from '../../src/Html';
+import type { Line } from '../../src/patch';
+import { Code } from '../../src/reading-aids/CodeRow';
 import { type Note, NoteCard, ReplyBox } from '../../src/talk';
 import { Write } from '../../src/Write';
 import { changed, HTML, LONG, LONG_WORD, talk, wide } from '../made-up';
@@ -40,7 +43,7 @@ const guard = { id: 'g', repo: 'acme/web', path: changed.path, text: 'log(order.
 const aids: FileProps['aids'] = {
   guards: [{ ...guard, before: "const reason = order.reason ?? 'none'; // Kept for the log", after: '}' }],
   names: new Set(['tooLate']),
-  ...{ onLine: nothing, onGuard: nothing, onName: nothing },
+  ...{ onLine: nothing, onGuard: nothing, onName: nothing, onGo: nothing, onFollow: nothing },
 };
 const file =
   (over: Partial<FileProps> = {}, notes: Note[] = []) =>
@@ -58,6 +61,29 @@ const file =
     </Talking>
   );
 const onLine = note({ path: changed.path, line: 12, by: 'claude', why: 'The limit moved from 60 to 90 days.' });
+
+const thread =
+  (over: Partial<typeof talk> = {}) =>
+  () => (
+    <Talking>
+      <ThreadBox t={{ ...talk, ...over }} />
+    </Talking>
+  );
+const words =
+  (text: string, plain = false) =>
+  () => (
+    <code style={{ overflowWrap: 'anywhere' }}>
+      <Code line={{ type: '+', text } as Line} plain={plain} />
+    </code>
+  );
+/** A new document has all of its text in the patch, so nothing has to be read. */
+const document = (path: string, lines: string[]) =>
+  file({
+    file: {
+      ...{ path, status: 'added', add: lines.length, del: 0 },
+      patch: [`@@ -0,0 +1,${lines.length} @@`, ...lines.map((l) => `+${l}`)].join('\n'),
+    },
+  });
 
 /** In Sift, the lines are drawn when they come into view. */
 const drawAll = (stage: HTMLElement) => draw(undrawnIn(stage));
@@ -144,5 +170,47 @@ export const WRITING: Part[] = [
       { id: 'empty', name: 'No text from GitHub', show: file({ file: { ...changed, patch: null }, shut: true }) },
       { id: 'long', name: 'Very long text', show: file({ file: wide }) },
     ].map((s) => ({ ...s, begin: drawAll })),
+  },
+  {
+    id: 'thread',
+    name: 'Thread',
+    group: 'Comments and code',
+    use: 'What was said about a line, below that line or below a part of a page.',
+    not: 'For a comment that is not posted yet.',
+    stories: [
+      { id: 'rest', name: 'Rest', show: thread() },
+      { id: 'done', name: 'Resolved', show: thread({ isResolved: true }) },
+    ],
+  },
+  {
+    id: 'code-words',
+    name: 'Words of code',
+    group: 'Comments and code',
+    use: 'For one line of code in its colours, without its number.',
+    not: 'For lines of the diff. Those are code lines.',
+    stories: [
+      { id: 'rest', name: 'Rest', show: words("const most = limitFor('refund'); // In days") },
+      { id: 'plain', name: 'Without colours', show: words('most: 90', true) },
+      { id: 'long', name: 'Very long text', show: words(`call('${LONG}', ${LONG_WORD});`) },
+    ],
+  },
+  {
+    id: 'document',
+    name: 'Document as a page',
+    group: 'Comments and code',
+    use: 'For a Markdown file that people read. What changed is marked in the page itself, and what GitHub hides is said.',
+    not: 'For what somebody wrote in a comment. GitHub has made that into HTML already.',
+    stories: [
+      {
+        id: 'rest',
+        name: 'Rest',
+        show: document('README.md', [
+          ...['# Refunds', '', 'A refund stops after **ninety** days. See [the rules](https://shop.example.com).', ''],
+          ...['| Name | Days |', '| --- | ---: |', '| most | 90 |', '', '- [x] In the app', '- [ ] On the web', ''],
+          ...['> [!NOTE]', '> Ask `payments` first.', '', '<!-- kim keeps this up to date -->'],
+        ]),
+      },
+      { id: 'long', name: 'Very long text', show: document('LONG.md', [`# ${LONG}`, '', LONG_WORD]) },
+    ],
   },
 ];

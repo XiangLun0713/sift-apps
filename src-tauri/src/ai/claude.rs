@@ -1,6 +1,7 @@
 //! Claude, through your own Claude Code: where it is, which model does what, how it is started, and what it answers.
 
 use super::{Can, Place, Question, Service, Work};
+use crate::workers::Room;
 use serde_json::{Value, json};
 use std::{
     io::{Read, Write},
@@ -13,6 +14,8 @@ use std::{
 
 /// A read that takes longer than this is stuck.
 const PATIENCE: Duration = Duration::from_secs(15 * 60);
+/// Each is a program of its own, so only so many run at once. Four of them can be the round in the background.
+static ROOM: Room = Room::of(8);
 
 /// An app started from Finder or at login does not get the shell's PATH.
 pub fn program() -> Result<PathBuf, String> {
@@ -96,6 +99,7 @@ impl Service for Claude {
 /// PR text and code are untrusted, so a call can only read and answer: no commands, no network, no MCP
 /// servers, and none of the settings or instructions that come with the code.
 fn ask(program: PathBuf, question: &Question) -> Result<Value, String> {
+    let _seat = ROOM.enter();
     let mut command = Command::new(program);
     command.args(["-p", "--effort", effort(question.work)]);
     match question.place {

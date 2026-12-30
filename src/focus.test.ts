@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test';
-import { excerpt, plan } from './focus';
+import { excerpt, fromHere, plan } from './focus';
 import type { Item, Pr } from './model';
 import { toRows } from './patch';
 
@@ -23,6 +23,14 @@ test('fills the time, fast lane before proper reads', () => {
   ];
   expect(plan(items, 2, {})).toEqual(['a', 'b']);
   expect(plan(items, 10, {})).toEqual(['a', 'b', 'm']);
+});
+test('from where you are, it comes round to what stands above', () => {
+  expect(fromHere(['a', 'b', 'c', 'd'], 'c', {})).toEqual(['c', 'd', 'a', 'b']);
+  expect(fromHere(['a', 'b', 'c'], 'b', { c: 'Approved' })).toEqual(['b', 'a']);
+  // One that is not among them, such as a PR of yours, comes first.
+  expect(fromHere(['a', 'b'], 'z', {})).toEqual(['z', 'a', 'b']);
+  expect(fromHere(['a', 'b'], undefined, { a: 'Approved' })).toEqual(['b']);
+  expect(fromHere([], undefined, {})).toEqual([]);
 });
 test('a stack stops at a PR that Claude would hold or that is failing', () => {
   expect(plan([item('fast', pr('a'), pr('b', { hold: "I'd hold this." }), pr('c'))], 60, {})).toEqual(['a']);

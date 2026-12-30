@@ -14,8 +14,12 @@ export type Shown = {
   stops: Stop[];
   threads: Thread[];
   notes: Spot[];
+  /** One of the lines of a comment on several. */
+  about?: boolean;
   /** Part of a place to read. */
   part: boolean;
+  /** A rule can show that nothing here is new, and nobody asks or wrote about it. */
+  quiet?: boolean;
   /** Why this code is shown first, on the row where the reason starts. */
   why?: string;
   /** What the rule said of the changed lines here, which are not open. */
@@ -35,19 +39,29 @@ export function toShown(rows: Row[], index: number, { threads, spots, places, st
     // A line that was already gone from your last review has no number of its own.
     const key = right ? String(right.new) : `o${left!.old || `-${unnumbered++}`}`;
     const closed = plan?.closed.get(row.at);
-    // Closed code is no stop. What is open after it is.
-    const changed = !closed && (left?.type === '-' || right?.type === '+');
-    const starts = changed && !inChange;
-    inChange = changed;
     const n = right?.new;
+    const part = n !== undefined && places.some((p) => n >= p.line && n < p.line + p.lines);
+    const mine = n === undefined ? [] : threads.filter((t) => t.line === n);
+    const notes = spots.filter((s) => (s.side === 'LEFT' ? !steps && s.line === left?.old : s.line === n));
+    const quiet = !!row.quiet && !part && !mine.length && !notes.length;
+    // Closed code is no stop. What is open after it is.
+    const changed = !closed && !quiet && (left?.type === '-' || right?.type === '+');
+    const starts = changed && !inChange;
+    // Quiet code is no stop either, but it does not end one.
+    inChange = changed || (inChange && quiet && !closed);
     return {
       row,
       key,
       id: starts ? `h${index}-${key}` : undefined,
       stops: places.filter((p) => p.line === n),
-      threads: n === undefined ? [] : threads.filter((t) => t.line === n),
-      notes: spots.filter((s) => (s.side === 'LEFT' ? !steps && s.line === left?.old : s.line === n)),
-      part: n !== undefined && places.some((p) => n >= p.line && n < p.line + p.lines),
+      threads: mine,
+      notes,
+      about: spots.some((s) => {
+        const on = s.side === 'LEFT' ? left?.old : n;
+        return !!s.start && !!on && on >= s.start && on <= s.line;
+      }),
+      part,
+      quiet,
       why: plan?.why.get(row.at),
       closed,
     };
@@ -130,8 +144,8 @@ export function tallness(shown: Shown[], { side, end, letter, text }: Sizes): nu
     if ('gap' in row) return sum + TALL * text + 6;
     return (
       sum +
-      (why ? TALL * text : 0) +
-      TALL * text * Math.max(linesOf(row.left?.text ?? ''), linesOf(row.right?.text ?? ''))
+      ((why ? 1 : 0) + (row.notes?.length ?? 0)) * TALL * text +
+      TALL * text * Math.max(linesOf((row.left ?? row.mate?.line)?.text ?? ''), linesOf(row.right?.text ?? ''))
     );
   }, 0);
 }

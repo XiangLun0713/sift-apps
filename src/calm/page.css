@@ -1,0 +1,131 @@
+/* A PR as one page. The code has the room that is left, and the margin what one question needs. */
+.onepage {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 21rem;
+  max-width: 104rem;
+  margin: 0 auto;
+  /* So that also the last line can come up to where the question stands. */
+  padding-bottom: 60vh;
+}
+.onepage.alone {
+  grid-template-columns: minmax(0, 1fr);
+}
+.onepage > #brief {
+  grid-column: 1;
+  max-width: 50rem;
+  padding: var(--space-6) var(--space-5) var(--space-6) var(--space-4);
+}
+.onepage h1 {
+  font-size: var(--type-large-size);
+}
+.pagecode {
+  grid-column: 1;
+  container-type: inline-size;
+}
+.onepage .dh .step {
+  display: none;
+}
+.margin {
+  grid-area: 1 / 2 / span 2 / 3;
+  padding: 0 var(--space-5) 0 var(--space-4);
+}
+.margin > .now {
+  position: sticky;
+  /* Where a jump puts the line, so the question stands beside it. `glideTo` says how high that is. */
+  top: max(96px, 20%);
+  max-height: 72vh;
+  margin: 0;
+  padding: 0 var(--space-1) 0 var(--space-4);
+  border-left: 2px solid var(--ink);
+  overflow: hidden auto;
+}
+/* The margin says it already, or is about to. */
+.onepage .pin.why2 {
+  margin-block: var(--space-half);
+  color: var(--mid);
+}
+.onepage .pin.why2 p + p {
+  display: none;
+}
+.lit .pin.why2,
+.onepage .pin.why2.at {
+  height: 0;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  visibility: hidden;
+}
+/* Without room for a margin, what to do now stays at the foot, over the code. */
+@container (max-width: 62rem) {
+  .onepage {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .onepage > #brief {
+    padding-inline: var(--space-5);
+  }
+  .margin {
+    grid-area: auto;
+    position: sticky;
+    bottom: 0;
+    z-index: 5;
+    padding: 0;
+  }
+  .margin > .now {
+    position: static;
+    max-height: 46vh;
+    padding: var(--space-2) var(--space-5) var(--space-1);
+    border: 0;
+    border-top: 1px solid var(--line);
+    background: var(--raise);
+    box-shadow: var(--shadow);
+  }
+}
+
+/* the queue in the title bar, each PR as its shape */
+.shelf {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  margin-left: var(--space-3);
+}
+.shelf > button {
+  width: 2.6rem;
+  height: 2.2rem;
+  padding: var(--space-1);
+  border-top: 2px solid var(--c, var(--line));
+  border-radius: var(--radius-small);
+  opacity: 0.6;
+}
+.shelf > button:is(:hover, [aria-current='true']) {
+  background: var(--raise);
+  opacity: 1;
+}
+.shelf > [aria-current='true'] {
+  box-shadow: 0 0 0 1px var(--line);
+}
+.shelf > .done {
+  opacity: 0.3;
+}
+.shelf > .all {
+  border-top-color: transparent;
+  color: var(--mid);
+  font-size: var(--type-note-size);
+  text-align: center;
+  opacity: 1;
+}
+.shape {
+  display: grid;
+  align-content: start;
+  gap: var(--space-half);
+  height: 100%;
+}
+.shape i {
+  display: flex;
+  height: 3px;
+}
+.shape b {
+  background: var(--low);
+}
+.shape s {
+  background: var(--high);
+}

@@ -33,7 +33,8 @@ export function useTried({ rows, shell }: Sift) {
       if (id) remember(id);
     };
     const click = (e: MouseEvent) => {
-      if (e.target instanceof Element) rememberIn(e.target.closest('button'));
+      // On made-up PRs nothing was used for real.
+      if (e.target instanceof Element && !e.target.closest('.practice')) rememberIn(e.target.closest('button'));
     };
     addEventListener('keydown', down, true);
     addEventListener('click', click, true);

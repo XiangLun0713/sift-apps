@@ -13,6 +13,18 @@ export function laid(to: Arranged, width: number, over: boolean): Arranged {
   };
 }
 
+/** Over a page the list leaves no strip behind, so it has no place of its own to begin with. */
+export const laidOver = (to: Arranged, width: number, over: boolean): Arranged => {
+  const spot = { id: 'list', place: 'left', below: false, wide: false, ...NOWHERE } as const;
+  return laid({ ...to, spots: [...to.spots, spot] }, width, over);
+};
+const NOWHERE = {
+  area: 'over',
+  box: { left: '0px', top: '0px', width: '0px', height: '100%' },
+  right: true,
+  shown: false,
+} as const;
+
 /** What lies behind the list while it is over the rest. The list goes with a press beside it, with esc, or once you pick a PR. */
 export function Laid({ sift: { layout, sheet } }: { sift: Sift }) {
   const { over, lay } = layout;
@@ -20,7 +32,11 @@ export function Laid({ sift: { layout, sheet } }: { sift: Sift }) {
   latest.current = sheet.panel;
   useEffect(() => {
     if (!over) return;
-    onceDrawn(() => document.querySelector<HTMLElement>('#rows [aria-current=true]')?.focus());
+    onceDrawn(() => {
+      // You may be in the list already, with its menu open.
+      if (document.activeElement?.closest('#list')) return;
+      document.querySelector<HTMLElement>('#rows [aria-current=true]')?.focus();
+    });
     const key = (e: KeyboardEvent) => {
       // A sheet or a menu that was opened from the list goes first.
       if (e.key !== 'Escape' || latest.current || document.querySelector('#list .pop, .hand .pop')) return;

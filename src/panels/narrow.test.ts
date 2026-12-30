@@ -1,6 +1,6 @@
 import { expect, test } from 'bun:test';
 import { fold, type Layout, move, preset } from './layouts';
-import { drawn, formOf, frontOf, isHidden, limits } from './narrow';
+import { drawn, formOf, frontOf, isHidden, limits, onePage } from './narrow';
 import { COMMENTS, LOG } from './places';
 
 const today = preset('today');
@@ -12,6 +12,21 @@ test('the limits are 1100 and 900 at the text size Sift starts with, and larger 
   expect(formOf(1100, 18)).toBe('close');
   expect(formOf(900, 18)).toBe('one');
   expect(formOf(1000, 10)).toBe('wide');
+});
+
+test('on one page the code comes first, and holds the brief, wherever you put them', () => {
+  const page = onePage(today);
+  expect(page.middle[0]).toBe('code');
+  expect([...page.left, ...page.middle, ...page.right, ...page.bottom]).not.toContain('brief');
+  expect(isHidden(page, 'brief', 'code')).toBe(false);
+  // Also from the bottom, and from a side that is folded.
+  expect(onePage(move(today, 'code', 'bottom')).middle[0]).toBe('code');
+  const folded = onePage(fold(today, 'middle'));
+  expect(isHidden(folded, 'brief', 'code')).toBe(false);
+  // What else has a place there is behind a tab, and the bottom stays.
+  const more = onePage(move(move(today, COMMENTS, 'right'), LOG, 'bottom'));
+  expect(more.tabs).toEqual(['code', COMMENTS]);
+  expect(more.bottom).toEqual([LOG]);
 });
 
 test('with room for all, every layout is drawn as you chose it', () => {

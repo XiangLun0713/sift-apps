@@ -137,7 +137,7 @@ test('a line leads to its own PR, where you can comment on it', async ({ sift, p
   await expect(sift.brief.locator('h1')).toHaveText('Show the dates');
   await sift.diff.locator('.l2.at [data-line="2"][data-side="RIGHT"]').click();
   await sift.type('Why here?');
-  await sift.press('Meta+Enter');
+  await sift.send();
   await sift.wait();
   await expect
     .poll(() => sift.calls('review'))

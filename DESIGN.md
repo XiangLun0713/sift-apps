@@ -7,6 +7,7 @@
 - One hand does a review: `↑` `↓` go through the PRs, `←` `→` through what to read, `A` approves. New keys are the first letter of what they do, and appear in `src/keys.ts`.
 - Colour means risk or status, nothing else. Serif text means Claude wrote it.
 - Nothing on screen moves when something slow arrives. Keep its place from the start.
+- While you review, Sift only answers a press, offers Undo or says what failed. The rest [waits](docs/why/quiet-while-you-review.md).
 - Words are plain and short, in sentence case, in British English. No em dashes, exclamation marks or emoji. An error says what happened and what to do.
 - Everything works with the keyboard, in light and dark, and at every text size.
 

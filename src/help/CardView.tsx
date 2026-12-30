@@ -12,7 +12,7 @@ import type { Way } from './way';
 const Told = ({ children }: { children: string }): ReactNode =>
   keyed(children.split(/(\[\w+\]|\*\*.+?\*\*|`[^`]+`)/), (t) => t).map(([key, t]) =>
     t.startsWith('[') ? (
-      <Key key={key} id={t.slice(1, -1) as KeyId} />
+      <Key key={key} inText id={t.slice(1, -1) as KeyId} />
     ) : t.startsWith('**') ? (
       <b key={key}>{t.slice(2, -2)}</b>
     ) : t.startsWith('`') ? (

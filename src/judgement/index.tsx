@@ -50,19 +50,28 @@ export const judgement = feature({
       },
     ];
   },
+  betas: ({ config, claude }, { weigh }) => [
+    {
+      name: 'Try a second judgement of risk',
+      note: `${claude.ai ? '' : 'Claude is off now, so this asks nothing. '}Claude is asked once more for each new version of a PR ${config.reading === 'all' ? 'in your list' : 'you open'}, and that costs. What it says stands only on Your judgement, and changes no rating.`,
+      also: 'rating claude reads the code',
+      on: weigh.on,
+      turn: weigh.setOn,
+    },
+  ],
   pages: (sift, making) => [
     {
       id: 'judge',
       name: 'Your judgement',
-      group: 'Work',
-      at: 5,
-      finds: [['Try a second judgement of risk', 'rating claude reads the code']],
+      group: 'Extras',
+      about: 'How you decide, how well Sift guesses it, and your scripts',
+      at: 1,
       brief: () => (
         <>
           <h1>Your judgement</h1>
           <ScorePart score={sift.guess.score} />
           <Taste ai={sift.config.reading !== 'off'} />
-          <WeighPart weigh={making.weigh} />
+          {making.weigh.on && <WeighPart weigh={making.weigh} />}
         </>
       ),
       code: () => (

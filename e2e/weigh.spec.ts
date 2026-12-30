@@ -14,7 +14,7 @@ const record = (n: number, title: string, risk: Weighed['first']['risk'], answer
   truer: null,
 });
 const turnOn = async (sift: Sift) => {
-  await sift.settings('Your judgement');
+  await sift.settings('Beta features');
   await sift.brief
     .getByRole('switch', { name: NAME })
     .or(sift.brief.getByRole('checkbox', { name: NAME }))
@@ -39,7 +39,7 @@ test('nothing is asked while it is off', async ({ sift, page }) => {
   await page.clock.runFor(10_000);
   expect(await sift.calls('weigh')).toEqual([]);
   await sift.settings('Your judgement');
-  await expect(sift.brief).toContainText('What that costs is not known yet.');
+  await expect(sift.brief).not.toContainText('second judgement');
   await expect(sift.diff).not.toContainText('Where the two judgements of risk differ');
 });
 
@@ -110,6 +110,9 @@ test('a difference shows both reasons and the proof, and nothing of it leaves th
     await sift.brief.locator('.facts').innerHTML(),
     await sift.actions.innerHTML(),
   ];
+  // The button counts what you have not seen, and all of it is on screen here.
+  await page.clock.runFor(2_000);
+  await expect(sift.actions).not.toContainText('unread');
   const before = await seen();
   await withIt(sift);
   await sift.pick('Same number elsewhere');
@@ -135,6 +138,7 @@ test('you say which one was right, and the page counts it', async ({ sift, page 
   await sift.open();
   await page.evaluate((w) => (window.__fake.world.weighed = w), all);
   await turnOn(sift);
+  await sift.settings('Your judgement');
   await expect(sift.brief).toContainText('The two agree on 1 of 3 PRs.');
   await expect(sift.brief).toContainText('So far that cost US$0.040 on average.');
   await expect(sift.diff.getByRole('article', { name: 'A small fix' })).toHaveCount(0);
@@ -159,6 +163,7 @@ test('past PRs are asked about only when you name them and press the button', as
     w.answers = { one: w.queue.queue.asked[2] };
   });
   await turnOn(sift);
+  await sift.settings('Your judgement');
   await sift.brief.getByLabel('Past PRs to try it on').fill('acme/web#13 and https://github.com/acme/secret/pull/9');
   expect(await sift.calls('weigh')).toEqual([]);
   await sift.brief.getByRole('button', { name: 'Ask Claude about 2 PRs' }).click();

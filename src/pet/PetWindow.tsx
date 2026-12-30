@@ -176,6 +176,7 @@ export function PetWindow({ own }: { own: PetState }) {
             look={pet}
             style={own.pets.styleOf(pet)}
             stays={own.stays}
+            waits={own.quiet}
             job={tells?.job}
             sign={tells?.sign}
             count={tells?.count ?? 0}

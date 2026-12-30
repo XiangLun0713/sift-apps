@@ -1,0 +1,13 @@
+[data-picking] {
+  cursor: ns-resize;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.l2 > i[data-picked] {
+  --dim: var(--win);
+  background: var(--ink);
+  color: var(--win);
+}
+.l2.spanned > i:nth-child(3) {
+  box-shadow: inset 3px 0 var(--med);
+}

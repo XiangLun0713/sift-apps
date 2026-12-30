@@ -1,78 +1,30 @@
-import { Key } from '../Key';
-import { useTheme } from '../themes/store';
-import type { Note } from './notes';
-import { KINDS, type Release } from './read';
+import { lazy, Suspense } from 'react';
+import type { Sift } from '../app/useSift';
+import type { Page } from '../shell/slots';
 
-const Entries = ({ entries }: Pick<Release, 'entries'>) =>
-  (Object.keys(KINDS) as (keyof typeof KINDS)[]).map((kind) => {
-    const some = entries.filter((e) => e.kind === kind);
-    return (
-      some.length > 0 && (
-        <section key={kind}>
-          <h3>{KINDS[kind]}</h3>
-          <ul>
-            {some.map(({ what, where, key }) => (
-              <li key={what}>
-                {what}
-                {(where || key) && (
-                  <small>
-                    {where} {key && <Key id={key} />}
-                  </small>
-                )}
-              </li>
-            ))}
-          </ul>
-        </section>
-      )
-    );
-  });
+// A file of its own, so that opening Sift does not wait for the notes. Both columns take it from there.
+const load = () => import('./told/Told');
+const Versions = lazy(() => load().then((m) => ({ default: m.Versions })));
+const Told = lazy(() => load().then((m) => ({ default: m.Told })));
 
-function Pictured({ of: { version, line, cards, also } }: { of: Note }) {
-  const { theme } = useTheme();
-  return (
-    <section aria-label={`Sift ${version}`}>
-      <h2>Sift {version}</h2>
-      <p className="mid">{line}</p>
-      <div className="cards">
-        {cards.map(({ id, title, what, alt }) => (
-          <figure key={id}>
-            <img src={`/notes/${id}-${theme}.png`} alt={alt} width={960} height={600} />
-            <figcaption>
-              <b>{title}</b>
-              {what}
-            </figcaption>
-          </figure>
-        ))}
-      </div>
-      <h3>Also</h3>
-      <p>{also.join(' · ')}</p>
-    </section>
+/** The versions in the brief and the note beside them. Where only one panel fits, the note stands under its versions. */
+export function newsPage({ layout }: Pick<Sift, 'layout'>): Pick<Page, 'brief' | 'code'> {
+  const note = () => (
+    <Suspense>
+      <Told />
+    </Suspense>
   );
+  const under = layout.form === 'one';
+  return {
+    brief: () => (
+      <div className="news">
+        <h1>What's new</h1>
+        <Suspense>
+          <Versions />
+        </Suspense>
+        {under && note()}
+      </div>
+    ),
+    ...(!under && { code: note }),
+  };
 }
-
-/** The newest release in pictures, and under it every change, folded. */
-export const Newest = ({ of, all }: { of: Note; all: Release[] }) => (
-  <div className="news">
-    <h1>What's new</h1>
-    <Pictured of={of} />
-    <details>
-      <summary>Every change</summary>
-      {all.map(({ version, entries }) => (
-        <section key={version}>
-          <h2>{version === 'next' ? 'Next version' : `Sift ${version}`}</h2>
-          {version === 'next' && <p className="mid">In the copy you have, but not in a release yet.</p>}
-          <Entries entries={entries} />
-        </section>
-      ))}
-    </details>
-  </div>
-);
-
-/** The releases before it. */
-export const Earlier = ({ all }: { all: Note[] }) => (
-  <div className="news before">
-    {all.map((n) => (
-      <Pictured key={n.version} of={n} />
-    ))}
-  </div>
-);

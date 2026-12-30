@@ -1,6 +1,7 @@
 import { listen } from '@tauri-apps/api/event';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { api, type PetAsk, type PetNow } from '../api';
+import { toldStill } from '../still';
 import { company } from './company';
 import { cleanDesign } from './design';
 import type { Watch } from './gaze';
@@ -167,6 +168,7 @@ export function DeskPet() {
     document.documentElement.dataset.theme = now?.theme;
     document.documentElement.style.setProperty('--t', `${now?.size ?? 13}px`);
   }, [now?.theme, now?.size]);
+  useLayoutEffect(() => toldStill(!!now?.still), [now?.still]);
   if (!now) return null;
   const text = here ? now.text : '';
   const design = cleanDesign(now.design);

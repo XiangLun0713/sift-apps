@@ -40,6 +40,9 @@ export const sift = {
   stopSignIn: () => invoke<void>('stop_sign_in'),
   checkNow: () => invoke<void>('check_now'),
   setWaiting: (count: number) => invoke<void>('set_waiting', { count }),
+  /** Whether you have a PR in front of you to decide on. Alerts are quiet then. */
+  setReviewing: (on: boolean) => invoke<void>('set_reviewing', { on }),
+  closeWindow: () => invoke<void>('close_window'),
   browse: (url: string) => invoke<void>('browse', { url }),
   /** Fails with the reason when this sign-in may not read notifications. */
   canHear: () => invoke<void>('can_hear'),

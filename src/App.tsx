@@ -6,6 +6,7 @@ import { useTalkOf } from './app/talk';
 import { useFeatures } from './app/useFeatures';
 import { useKeys } from './app/useKeys';
 import { useSift } from './app/useSift';
+import { useDark } from './calm/Room';
 import type { Config } from './config';
 import { Stage } from './panels/Stage';
 import { useWalk } from './shell/useWalk';
@@ -19,6 +20,7 @@ export function App({ config, chosen, drafts, onConfig }: Props) {
   const features = useFeatures(sift);
   useKeys(sift, features);
   useWalk(sift, features);
+  useDark(sift.calm.focused);
   const talk = useTalkOf(sift);
   const { queue } = sift;
   const synced = syncedWords(queue.status?.synced_at ?? null, new Date(queue.now));

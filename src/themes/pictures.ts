@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { box, done } from '../box';
 
 /** A picture of your own is too large for where the settings are, so it has a place of its own. */
 const STORE = 'pictures';
@@ -9,22 +10,8 @@ const LARGEST = 350 << 10;
 const LARGEST_FILE = 50 << 20;
 const KINDS = ['image/png', 'image/jpeg', 'image/webp'];
 
-const done = <T>(r: IDBRequest<T>) =>
-  new Promise<T>((ok, no) => {
-    r.onsuccess = () => ok(r.result);
-    r.onerror = () => no(r.error ?? new Error('It could not be kept'));
-  });
-let opened: Promise<IDBDatabase> | undefined;
-function open(): Promise<IDBDatabase> {
-  if (opened) return opened;
-  const r = indexedDB.open('sift-looks', 1);
-  r.onupgradeneeded = () => r.result.createObjectStore(STORE);
-  opened = done(r);
-  // Asked again next time.
-  opened.catch(() => (opened = undefined));
-  return opened;
-}
-const at = async (mode: IDBTransactionMode) => (await open()).transaction(STORE, mode).objectStore(STORE);
+const work = box('sift-looks', [STORE]);
+const at = async (mode: IDBTransactionMode) => (await work(mode)).objectStore(STORE);
 
 const isPicture = (x: unknown): x is string => typeof x === 'string' && /^data:image\/jpeg;base64,[\w+/=]+$/.test(x);
 

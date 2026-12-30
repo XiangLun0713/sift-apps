@@ -5,7 +5,8 @@ import { FEATURES } from '../features';
 import { follow } from '../panels/follow';
 import { placeOf } from '../panels/layouts';
 import { LOG } from '../panels/places';
-import { inOrder, pageOf, rowOf, type Section } from '../shell/slots';
+import { withDoor } from '../shell/Extras';
+import { pageOf, rowOf, type Section } from '../shell/slots';
 import type { Sift } from './useSift';
 
 export type Features = ReturnType<typeof useFeatures>;
@@ -30,10 +31,12 @@ export function useFeatures(sift: Sift, all = FEATURES) {
       .map((s) => ({ ...s, id: `${f.id}/${s.id}` }))
       .filter((s) => s.keep || !sift.shell.parts.isOff(s.id)),
   );
-  const pages = inOrder(
+  const betas = live.flatMap((f) => f.betas?.(sift, f.own) ?? []);
+  const pages = withDoor(
     live.flatMap((f) =>
-      (f.pages?.(sift, f.own) ?? []).filter((p) => !!p).map((p) => ({ ...p, id: pageOf(f.id, p.id) })),
+      (f.pages?.(sift, f.own, betas) ?? []).filter((p) => !!p).map((p) => ({ ...p, id: pageOf(f.id, p.id) })),
     ),
+    (id) => sift.moves.openPage(id),
   );
   const goSection = ({ id, go, enter }: Section) => {
     const { layout, pane } = sift;

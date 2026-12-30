@@ -4,6 +4,8 @@ import { Words } from './bits';
 import type { TagStyle } from './config';
 import { Key } from './Key';
 import type { Person } from './mention';
+import { sayLines, suggests, withSuggestion } from './several/span';
+import { undoMs } from './shell/undo';
 import { Write } from './Write';
 
 export const TAGS = { Q: 'Question', S: 'Suggestion', M: 'Handle in this PR', R: 'Must change' };
@@ -13,6 +15,8 @@ export type Side = 'LEFT' | 'RIGHT';
 export type Note = {
   id: string;
   path: string | null;
+  /** The first of its lines, when it is about more than one. `line` is the last, and 0 when it is about the whole file. */
+  start?: number;
   line: number;
   side: Side;
   tag: Tag | null;
@@ -21,13 +25,17 @@ export type Note = {
   keep?: boolean;
   was?: string;
   why?: string;
-  /** The question it answers. Asking was the choice, so there is nothing left to keep or drop. */
+  /** The question it answers, or the drafted comment that your own words here take the place of. */
   asks?: string;
+  /** The wording of the question that was answered together with this one of Claude. */
+  about?: string;
 };
 export type Verdict = 'APPROVE' | 'COMMENT' | 'REQUEST_CHANGES';
 /** `commit` is the code the notes were written on. */
 export type Draft = {
   verdict: Verdict;
+  /** You picked the verdict yourself. Without it nothing goes out. */
+  chosen?: boolean;
   notes: Note[];
   commit?: string;
   claude?: { dropped: { what: string; why: string }[]; unread: number };
@@ -38,11 +46,20 @@ export type Reply = { thread: string; inList: boolean; text: string };
 export const tagText = (tag: Tag | null, style: TagStyle) =>
   !tag || style === 'none' ? '' : style === 'letters' ? `[${tag}] ` : `${TAGS[tag]}: `;
 /** A comment as GitHub gets it. */
-export const posted = (n: Note, style: TagStyle) => `${tagText(n.tag, style)}${n.text.trim()}`;
+export const posted = (n: Note, style: TagStyle) => {
+  const text = n.text.trim();
+  const tag = tagText(n.tag, style);
+  // Code only counts as code when it starts on a line of its own.
+  return tag && /^[`~]{3}/.test(text) ? `${tag.trim()}\n\n${text}` : tag + text;
+};
 /** A comment as Claude knows it, whatever style you post in. */
 export const marked = (n: Note) => posted(n, 'letters');
 export const written = (d: Draft | undefined) => d?.notes.filter((n) => n.text.trim() && (!n.by || n.keep)) ?? [];
-export const undecided = (d: Draft | undefined) => d?.notes.filter((n) => n.by && n.keep === undefined) ?? [];
+/** What Claude drafted and you have not answered. Your own words in its place are an answer. */
+export const undecided = (d: Draft | undefined) =>
+  d?.notes.filter(
+    (n) => n.by && n.keep === undefined && !d.notes.some((own) => own.asks === n.id && own.text.trim()),
+  ) ?? [];
 /** What goes to GitHub for a draft. */
 export const toReview = (d: Draft, commit: string, style: TagStyle) => ({
   event: d.verdict,
@@ -52,18 +69,26 @@ export const toReview = (d: Draft, commit: string, style: TagStyle) => ({
     .map((n) => posted(n, style))
     .join('\n\n'),
   comments: written(d)
-    .filter((n) => n.path)
-    .map((n) => ({ path: n.path!, line: n.line, side: n.side, body: posted(n, style) })),
+    .filter((n) => n.path && n.line)
+    .map((n) => ({
+      path: n.path!,
+      ...(n.start ? { start_line: n.start, start_side: n.side } : {}),
+      line: n.line,
+      side: n.side,
+      body: posted(n, style),
+    })),
+  files: written(d)
+    .filter((n) => n.path && !n.line)
+    .map((n) => ({ path: n.path!, body: posted(n, style) })),
 });
 
 type Change = { label: string; send(): Promise<unknown>; back(): void };
-type Waiting = Change & { at: number; timer: ReturnType<typeof setTimeout> };
-export const UNDO_MS = 5000;
+type Waiting = Change & { at: number; ms: number; timer: ReturnType<typeof setTimeout> };
 /** A change waits this long at most for the one before it, so that a slow one can't hold up the rest. */
 const TURN_MS = 10_000;
 
 /**
- * Holds each change for five seconds of its own before GitHub hears of it, also when more follow. They leave in the order
+ * Holds each change for its own time to undo, five seconds or the longer one you chose, before GitHub hears of it, also when more follow. They leave in the order
  * you made them. Undo takes back the newest that still waits.
  */
 export function useOutbox(fail: (what: string) => void) {
@@ -89,7 +114,8 @@ export function useOutbox(fail: (what: string) => void) {
           })
           .finally(() => setLeaving((n) => n - 1));
       };
-      const w: Waiting = { ...change, at: Date.now(), timer: setTimeout(send, UNDO_MS) };
+      const ms = undoMs();
+      const w: Waiting = { ...change, at: Date.now(), ms, timer: setTimeout(send, ms) };
       show([...waiting.current, w]);
     },
     [fail, show],
@@ -107,6 +133,8 @@ export function useOutbox(fail: (what: string) => void) {
     label: last ? `${last.label}${all.length > 1 ? `, and ${all.length - 1} more` : ''}` : null,
     /** When that one was made. */
     at: last?.at ?? 0,
+    /** How long it waits, in milliseconds. */
+    ms: last?.ms ?? 0,
     /** Whether one is past its time to undo, but not with GitHub yet. */
     leaving: leaving > 0,
     queue,
@@ -114,6 +142,8 @@ export function useOutbox(fail: (what: string) => void) {
   };
 }
 
+/** `from` is the line you began at. With `grow` the comment that is there takes more lines. */
+export type More = { text?: string; from?: number; grow?: boolean };
 type Talk = {
   canComment: boolean;
   tags: TagStyle;
@@ -122,7 +152,9 @@ type Talk = {
   decide(keep: boolean, id: string): void;
   reply: Reply | null;
   replies: Record<string, string[]>;
-  add(path: string | null, line: number, side: Side): void;
+  add(path: string | null, line: number, side: Side, more?: More): void;
+  /** The code a comment is about, as it is now. Null when there is none to suggest a change to. */
+  codeOf(note: Note): string | null;
   edit(id: string, change: Partial<Note>): void;
   remove(id: string): void;
   startReply(thread: string): void;
@@ -141,15 +173,23 @@ export const TalkContext = createContext<Talk>(null!);
 export const useTalk = () => useContext(TalkContext);
 
 export function NoteCard({ id }: { id: string }) {
-  const { notes, stop, tags, decide, edit, remove } = useTalk();
+  const { notes, stop, tags, decide, edit, remove, codeOf } = useTalk();
   const n = notes.find((x) => x.id === id);
-  const choose = !!n?.by && !n.asks;
   const box = useRef<HTMLTextAreaElement>(null);
   const empty = useEffectEvent(() => !n?.text);
   useEffect(() => {
     if (empty()) box.current?.focus({ preventScroll: true });
   }, []);
   if (!n) return null;
+  const code = suggests(n.text) ? null : codeOf(n);
+  const suggest = () => {
+    const { text, from, to } = withSuggestion(n.text, code!);
+    edit(id, { text, ...(n.by ? { keep: true } : {}) });
+    requestAnimationFrame(() => {
+      box.current?.focus({ preventScroll: true });
+      box.current?.setSelectionRange(from, to);
+    });
+  };
   return (
     <div
       className={`card${n.path ? ` pin${n.side === 'LEFT' ? ' left' : ''}` : ''}${n.keep === false ? ' off' : ''}${stop === id ? ' at' : ''}`}
@@ -172,8 +212,8 @@ export function NoteCard({ id }: { id: string }) {
         ))}
         <span className="sp" />
         <span className="dim">
-          {n.asks ? 'To the author · ' : n.by ? 'Drafted · ' : ''}
-          {n.path ? `line ${n.line}` : 'whole PR'}
+          {n.by ? 'Drafted · ' : ''}
+          {n.path ? sayLines(n) : 'whole PR'}
         </span>
       </div>
       <div className="txt">
@@ -186,7 +226,7 @@ export function NoteCard({ id }: { id: string }) {
           aria-label="Comment"
           onText={(text) => edit(id, { text, ...(n.by ? { keep: true } : {}) })}
           onBlur={() => {
-            if (!n.text.trim() && !choose) remove(id);
+            if (!n.text.trim() && (!n.by || n.asks)) remove(id);
           }}
         />
       </div>
@@ -196,19 +236,18 @@ export function NoteCard({ id }: { id: string }) {
         </p>
       )}
       <div className="bot">
-        {choose ? (
+        {n.by ? (
           <>
-            <button
-              type="button"
-              className={`btn sm${n.keep ? ' main' : ''}`}
-              aria-pressed={n.keep === true}
-              onClick={() => decide(true, id)}
-            >
-              Keep <Key id="keep" />
-            </button>
-            <button type="button" className="btn sm" aria-pressed={n.keep === false} onClick={() => decide(false, id)}>
-              Drop <Key id="drop" />
-            </button>
+            {!n.keep && (
+              <button type="button" className="btn sm" onClick={() => decide(true, id)}>
+                Tell the author <Key id="keep" />
+              </button>
+            )}
+            {n.keep !== false && (
+              <button type="button" className="btn sm" onClick={() => decide(false, id)}>
+                Let it go <Key id="drop" />
+              </button>
+            )}
             <button type="button" className="btn sm bare" onClick={() => box.current?.focus()}>
               Edit <Key id="edit" />
             </button>
@@ -216,6 +255,18 @@ export function NoteCard({ id }: { id: string }) {
         ) : (
           <button type="button" className="btn sm bare" onClick={() => remove(id)}>
             Remove
+          </button>
+        )}
+        {code !== null && (
+          <button
+            type="button"
+            className="btn sm bare"
+            title="Puts in the code of these lines, for you to change. The author can take it over with one press."
+            // The box would lose the focus first, and an empty comment goes with it.
+            onMouseDown={(e) => e.preventDefault()}
+            onClick={suggest}
+          >
+            Suggest a change
           </button>
         )}
       </div>

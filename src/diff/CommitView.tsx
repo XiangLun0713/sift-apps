@@ -1,8 +1,11 @@
 import { type ReactNode, useCallback, useEffect, useEffectEvent, useMemo, useState } from 'react';
 import { api, type Commit, refOf } from '../api';
+import type { Scroll } from '../app/useScroll';
 import { age } from '../bits';
+import { FoldAll } from '../fold-all/FoldAll';
 import { Key } from '../Key';
 import type { ChangedFile, Pr } from '../model';
+import { lay } from '../quiet/lay';
 import { kindOf } from '../risk';
 import { TalkContext, useTalk } from '../talk';
 import { File, NONE } from './File';
@@ -14,13 +17,14 @@ type CommitProps = {
   commit: Commit;
   position: ReactNode;
   find: string;
+  scroll: Scroll;
   onHop(by: 1 | -1): void;
   onStep: (by: 1 | -1) => void;
   onReady(): void;
   onClose(): void;
 };
 /** What one commit changed. Comments belong to the PR's own diff, so there are none here. */
-export function CommitView({ pr, commit, position, find, onHop, onStep, onReady, onClose }: CommitProps) {
+export function CommitView({ pr, commit, position, find, scroll, onHop, onStep, onReady, onClose }: CommitProps) {
   const { oid } = commit;
   const [, draw] = useState(0);
   const [error, setError] = useState('');
@@ -49,12 +53,12 @@ export function CommitView({ pr, commit, position, find, onHop, onStep, onReady,
     };
   }, [oid]);
   const files = made.get(oid);
+  if (files) lay(files);
   // eslint-disable-next-line react-hooks/exhaustive-deps -- the text depends on the commit alone, and a new function draws every file again
   const read = useCallback((path: string) => api.fileText({ ...pr.raw, headRefOid: oid }, path), [oid]);
   const wanted = find.toLowerCase();
-  const shut = (f: ChangedFile) =>
-    (f.path in folds ? folds[f.path]! : !f.patch || kindOf(f.path) === 'generated') &&
-    !(wanted && f.patch?.toLowerCase().includes(wanted));
+  const folded = (f: ChangedFile) => (f.path in folds ? folds[f.path]! : !f.patch || kindOf(f.path) === 'generated');
+  const shut = (f: ChangedFile) => folded(f) && !(wanted && f.patch?.toLowerCase().includes(wanted));
   return (
     <TalkContext value={quiet}>
       <div className="dh">
@@ -67,6 +71,14 @@ export function CommitView({ pr, commit, position, find, onHop, onStep, onReady,
           </span>
         )}
         <span className="sp" />
+        {files && (
+          <FoldAll
+            files={files}
+            isShut={folded}
+            onAll={(paths, all) => setFolds(Object.fromEntries(paths.map((p) => [p, all])))}
+            scroll={scroll}
+          />
+        )}
         <button type="button" className="btn sm bare" onClick={() => onStep(-1)}>
           Older
         </button>

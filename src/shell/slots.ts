@@ -39,7 +39,10 @@ export type Section = {
   enter?(): void;
   body?(): ReactNode;
 };
-export const PAGE_GROUPS = ['Experience', 'Work', 'Connections'] as const;
+/** Something that is still being tried. It is off until you turn it on, and its switch stands on the page Beta features. */
+export type Beta = { name: string; note: string; also: string; on: boolean; turn(on: boolean): void };
+/** What a review needs, and everything else behind one door. */
+export const PAGE_GROUPS = ['For your reviews', 'Extras'] as const;
 /** A page of settings, in the same three columns: the names in the list, then `brief` and `code`. */
 export type Page = {
   id: string;
@@ -47,6 +50,8 @@ export type Page = {
   group: (typeof PAGE_GROUPS)[number];
   /** Its place in the group. Without one it comes last. */
   at?: number;
+  /** What it is for, in a few words. One of the extras needs this, because its door says it. */
+  about?: string;
   /** The settings on it that ⌘K finds by name, each with other words for it. The name is that of its `Row`. */
   finds?: [name: string, also?: string][];
   brief(): ReactNode;

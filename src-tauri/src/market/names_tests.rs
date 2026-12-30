@@ -164,7 +164,9 @@ fn what_comes_with_sift_raises_no_false_alarm() {
     paths(&root.join("marketplace"), root, &mut given);
     let given = (given.iter().filter_map(|f| f["path"].as_str()))
         // The types name files of Sift, which is right to find. Nobody sends those in.
-        .filter(|path| !path.ends_with(".d.ts") && !path.ends_with("README.md"));
+        .filter(|path| !path.ends_with(".d.ts") && !path.ends_with("README.md"))
+        // A picture has no words.
+        .filter(|path| !path.ends_with(".webp"));
     for path in given {
         let text = std::fs::read_to_string(root.join(path)).unwrap();
         let lines: Vec<&str> = text.lines().collect();

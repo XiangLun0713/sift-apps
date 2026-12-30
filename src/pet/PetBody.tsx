@@ -1,4 +1,5 @@
 import { type PointerEvent, type ReactNode, useEffect, useRef, useState } from 'react';
+import { useStill } from '../still';
 import type { Style } from './design';
 import { gaze, type Watch, watchMouse } from './gaze';
 import { PET } from './ground';
@@ -26,18 +27,6 @@ import {
   walked,
   wave,
 } from './walk';
-
-const STILL = '(prefers-reduced-motion: reduce)';
-function useStill() {
-  const [still, setStill] = useState(() => matchMedia(STILL).matches);
-  useEffect(() => {
-    const m = matchMedia(STILL);
-    const change = () => setStill(m.matches);
-    m.addEventListener('change', change);
-    return () => m.removeEventListener('change', change);
-  }, []);
-  return still;
-}
 
 const roomOf = (e: HTMLElement, id: string, land?: Land): Room => ({
   ...land?.roomOf(id),

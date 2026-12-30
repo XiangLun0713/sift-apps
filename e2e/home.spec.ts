@@ -1,3 +1,4 @@
+import cards from '../src/help/cards.json' with { type: 'json' };
 import { faults } from './faults';
 import { expect, type Sift, test } from './sift';
 import type { World } from './world';
@@ -117,7 +118,9 @@ test('Home asks GitHub and Claude for nothing', async ({ sift, page }) => {
   await sift.press('Escape');
   await expect(home(sift)).toBeVisible();
   await page.clock.runFor(2000);
-  expect(await page.evaluate((n) => window.__fake.calls.slice(n).map((c) => c.command), before)).toEqual([]);
+  const asked = await page.evaluate((n) => window.__fake.calls.slice(n).map((c) => c.command), before);
+  // This one only tells the Mac that alerts may make a sound again.
+  expect(asked.filter((c) => c !== 'set_reviewing')).toEqual([]);
 });
 
 for (const theme of ['light', 'dark'] as const)
@@ -131,3 +134,14 @@ for (const theme of ['light', 'dark'] as const)
       expect(await faults(page)).toEqual([]);
       expect(await home(sift).evaluate((e) => e.scrollWidth - e.clientWidth)).toBe(0);
     });
+
+test('the longest tip fits in a narrow window', async ({ sift, page }) => {
+  const longest = cards.reduce((a, b) => (b.title.length > a.title.length ? b : a));
+  const used = cards.filter((c) => c !== longest).map((c) => `card:${c.id}`);
+  await page.addInitScript((all) => localStorage.setItem('sift.tried', JSON.stringify(all)), used);
+  await page.setViewportSize({ width: 330, height: 800 });
+  await lookedAt(sift, '2026-01-04T08:00:00Z');
+  await sift.start();
+  await expect(home(sift)).toContainText(longest.title);
+  expect(await home(sift).evaluate((e) => e.scrollWidth - e.clientWidth)).toBe(0);
+});

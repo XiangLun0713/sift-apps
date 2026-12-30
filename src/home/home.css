@@ -36,3 +36,10 @@
 .fresh1 {
   margin-top: var(--space-2);
 }
+/* A long tip goes on in a second line, so that a narrow window cuts nothing off. */
+.home > .tip1 {
+  height: auto;
+  min-height: 2.2rem;
+  white-space: normal;
+  text-align: start;
+}

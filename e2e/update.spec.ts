@@ -16,6 +16,10 @@ test('a new version is said once, and starts only after a click', async ({ sift,
   await expect(page.locator('#rows .row').first()).toBeVisible();
   await expect(restart(sift)).toHaveCount(0);
   await told(sift, ready);
+  // A PR waits for you, so only the title bar shows it.
+  await expect(restart(sift)).toBeVisible();
+  await expect(sift.toast).not.toHaveClass(/on/);
+  await sift.press('Escape');
   await expect(sift.toast).toContainText('Sift 1.3 is ready');
   await expect(restart(sift)).toBeVisible();
   await page.clock.fastForward(9_000);
@@ -41,11 +45,12 @@ test('it waits for the time to undo, and for the review you are writing', async 
   await page.clock.fastForward(4_000);
   await expect(sift.toast).not.toContainText('is ready');
   // Posted, but it can still be undone.
-  await sift.press('Meta+Enter');
+  await sift.send();
   await expect(sift.toast).toContainText('Undo');
   await restart(sift).click();
   expect(await sift.calls('restart_to_update')).toEqual([]);
   await sift.wait();
+  await sift.press('Escape');
   await expect(sift.toast).toContainText('Sift 1.3 is ready');
   await sift.toast.getByRole('button', { name: 'Restart' }).click();
   await expect.poll(() => sift.calls('restart_to_update')).toHaveLength(1);
@@ -72,6 +77,9 @@ test('the first start of a new version leads to what is new, and a step back is 
   await sift.open((w) => {
     w.updates.came = { version: '1.3', newer: true };
   });
+  await expect(sift.actions).toBeVisible();
+  await expect(sift.toast).not.toHaveClass(/on/);
+  await sift.press('Escape');
   await sift.toast.getByRole('button', { name: "What's new" }).click();
   await expect(sift.brief.locator('h1')).toHaveText("What's new");
   await page.evaluate(() => {
@@ -80,6 +88,8 @@ test('the first start of a new version leads to what is new, and a step back is 
   await sift.open((w) => {
     w.updates.came = { version: '1.2', newer: false };
   });
+  await expect(sift.actions).toBeVisible();
+  await sift.press('Escape');
   await expect(sift.toast).toContainText('You are back on Sift 1.2');
 });
 

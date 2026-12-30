@@ -15,7 +15,7 @@ export type Mine = {
 export type Taken = { fell?: string; undo(): Promise<Mine> };
 /**
  * What a feature lets the marketplace do with things of its kind. Each checks what it is given as it checks what you
- * paste, and nothing it adds is on or chosen. Each gives back what was kept.
+ * paste, and nothing it adds is on or chosen. Each gives back what was kept. `folder` is where the item lies, for what is no text.
  */
 export type Shelf = {
   yours: Mine[];
@@ -23,9 +23,9 @@ export type Shelf = {
   taken: string[];
   /** The page or sheet where you turn it on or choose it. */
   go(): void;
-  add(name: string, text: string): Promise<Mine>;
+  add(name: string, text: string, folder?: string): Promise<Mine>;
   /** Puts a newer one in place of `mine`. With `copy`, yours stays under that name. */
-  replace(mine: Mine, text: string, copy: string | null): Promise<Mine>;
+  replace(mine: Mine, text: string, copy: string | null, folder?: string): Promise<Mine>;
   /** Takes it off this Mac. `undo` brings back exactly what was there, and gives what it is called now. */
   remove(mine: Mine): Promise<Taken>;
 };

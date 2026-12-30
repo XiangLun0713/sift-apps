@@ -23,7 +23,7 @@ test('the rules that come with Sift catch what they name and leave the rest', ()
   expect(risk('src/auth/token.ts')).toBe('Sign-in and permissions');
   expect(risk('server/billing/run.go')).toBe('Payments');
   expect(risk('db/migrations/001.sql')).toBe('Database changes');
-  expect(risk('src/author/list.ts')).toBe('1 line of shipped code');
+  expect(risk('src/author/list.ts')).toBe('1 file has no text to read');
 });
 test('an owner can be switched on and off', () => {
   expect(toggled(['a'], 'b')).toEqual(['a', 'b']);

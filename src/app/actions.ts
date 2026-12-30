@@ -1,11 +1,14 @@
 import { partsOf } from '../calm/parts';
+import { TOOLS } from '../calm/tools';
 import { merging, mineGroupOf, SORTS, sortsOf } from '../groups';
 import type { KeyId } from '../keys';
 import { opening } from '../List';
 import type { Command } from '../Palette';
 import { placeOf } from '../panels/layouts';
+import { pathOf } from '../reading-aids/rows';
 import type { Here } from '../search/results';
 import { reviewedNow } from '../service/said';
+import { markedLines } from '../several/pick';
 import { onceDrawn } from './useScroll';
 import type { Sift } from './useSift';
 
@@ -39,20 +42,28 @@ export function keysOf(s: Sift): Partial<Record<KeyId, (e: KeyboardEvent) => voi
     nextPlace: () => reading.hop(1),
     previousPlace: () => reading.hop(-1),
     scroll: (e) => {
+      const column = s.scroll.diff.current;
+      const more = !!column && column.scrollHeight - column.scrollTop - column.clientHeight > 8;
+      // In focus mode it goes on, once you have seen the end of a part that is longer than the window.
+      if (!e.shiftKey && reading.only && !more) return reading.hop(1);
       // At the end of a PR it goes on to what you have not seen.
       if (!e.shiftKey && !s.calm.all && reading.decides && reading.nextUnread()) return;
-      const column = s.scroll.diff.current;
-      column?.scrollBy({ top: (e.shiftKey ? -0.8 : 0.8) * column.clientHeight });
+      s.scroll.page(e.shiftKey ? -1 : 1);
     },
     go: () => {
       if (rows.stack) moves.select(rows.stack.prs[0]!.key);
+      else if (rows.pr) s.next.take();
+      else if (s.home.on && !s.home.first) s.next.goYours();
       else moves.openFirst();
     },
     queue: () => moves.show('queue'),
     mine: () => moves.show('mine'),
     approve: (e) => s.hold.approve(e.code),
     comment: () => {
-      if (answers.ask()) return;
+      const marked = review.writes ? markedLines() : null;
+      const path = marked && pathOf(marked.file, rows.pr!);
+      if (marked && path) return review.add(path, marked.to, marked.side, { from: marked.from });
+      if (answers.own()) return;
       if (review.writes) review.add(null, 0, 'RIGHT');
       else if (rows.pr?.raw.state === 'OPEN') s.remarks.openSay();
     },
@@ -61,12 +72,13 @@ export function keysOf(s: Sift): Partial<Record<KeyId, (e: KeyboardEvent) => voi
     drop: answers.drop,
     edit: () => {
       if (own.acts) own.openEdit();
-      else review.editNote(answers.at?.note?.id);
+      else answers.edit();
     },
     viewed: reading.viewFile,
     snooze: s.snooze.askSnooze,
     focus: () => {
-      if (!rows.focus) moves.startFocus();
+      if (s.calm.focused) moves.leaveFocus();
+      else if (!rows.focus) moves.startFocus();
     },
     take: () => showTake(s),
     description: () => {
@@ -94,6 +106,13 @@ export function keysOf(s: Sift): Partial<Record<KeyId, (e: KeyboardEvent) => voi
   };
 }
 
+/** What ⌘K still offers in the focus mode of the beta: what you can do with this PR, and the way out. */
+const isOfThis = ({ group, tool }: Command) =>
+  group !== 'panel' &&
+  group !== 'setting' &&
+  tool !== 'views' &&
+  (tool === 'focus' || !(tool && TOOLS[tool] === 'list'));
+
 /** The actions in ⌘K. Only those that can do something now are listed. */
 export function commandsOf(s: Sift): Command[] {
   const { rows, moves, reading, review, own, pane, checked, sheet, look, claude } = s;
@@ -102,12 +121,12 @@ export function commandsOf(s: Sift): Command[] {
   const { draft, writes, stale } = review;
   const all: (Command | false | undefined)[] = [
     writes && !draft && { name: 'Approve', group: 'act', often: true, key: 'approve', run: s.hold.ask },
-    review.canPost && {
-      name: 'Post the review',
+    review.canSend && {
+      name: 'Finish the review',
       group: 'act',
       often: true,
       key: 'confirm',
-      also: 'approve send',
+      also: 'approve comment request changes post send',
       run: s.hold.ask,
     },
     writes &&
@@ -127,6 +146,14 @@ export function commandsOf(s: Sift): Command[] {
       often: true,
       key: 'comment',
       run: () => review.add(null, 0, 'RIGHT'),
+    },
+    writes && {
+      name: 'Comment on the whole file',
+      group: 'act',
+      run: () => {
+        const path = reading.fileHere();
+        if (path) review.add(path, 0, 'RIGHT');
+      },
     },
     acts &&
       pr && {
@@ -166,7 +193,7 @@ export function commandsOf(s: Sift): Command[] {
       group: 'act',
       key: 'edit',
       also: 'rename request review',
-      run: own.openEdit,
+      run: () => own.openEdit(),
     },
     acts && !pr?.raw.isDraft && { name: 'Turn back into a draft', group: 'act', run: own.toDraft },
     acts && { name: 'Close without merging', group: 'act', also: 'abandon', run: own.close },
@@ -266,7 +293,8 @@ export function commandsOf(s: Sift): Command[] {
       key: 'focus',
       run: running ? moves.leaveFocus : moves.startFocus,
     },
-    !!rows.selected && { name: 'Go to Home', group: 'go', also: 'start overview summary', run: moves.goHome },
+    !!rows.selected &&
+      !s.calm.focused && { name: 'Go to Home', group: 'go', also: 'start overview summary', run: moves.goHome },
     {
       name: 'Sync with GitHub',
       tool: 'sync',
@@ -309,9 +337,14 @@ export function commandsOf(s: Sift): Command[] {
       also: 'how to guide',
       run: () => sheet.setPanel('help'),
     },
-    { name: 'Show all keys', group: 'go', also: 'shortcuts help', run: () => sheet.setPanel('keys') },
+    !s.calm.focused && {
+      name: 'Show all keys',
+      group: 'go',
+      also: 'shortcuts help',
+      run: () => sheet.setPanel('keys'),
+    },
   ];
-  return all.filter((c) => !!c);
+  return all.filter((c) => !!c).filter((c) => !s.calm.focused || isOfThis(c));
 }
 
 /** Every PR in your lists, for ⌘K. */

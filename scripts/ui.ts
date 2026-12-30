@@ -6,7 +6,7 @@ import type { BunPlugin } from 'bun';
 const root = join(import.meta.dir, '..');
 const dist = join(root, 'dist');
 /** The pictures of the release notes. They are read from Sift itself, because the interface never uses the network. */
-const PICTURES = join(root, 'docs/notes');
+const PICTURES = join(root, 'docs/told');
 
 /** The type checker of the plugin page. Large, so it is a file of its own that nothing loads until that page is open. */
 const TYPED = 'typed.js';
@@ -29,7 +29,7 @@ async function dev() {
     development: { hmr: true, console: true },
     routes: {
       '/': page,
-      '/notes/:name': (req) => new Response(Bun.file(join(PICTURES, basename(req.params.name)))),
+      '/told/:name': (req) => new Response(Bun.file(join(PICTURES, basename(req.params.name)))),
       [`/${TYPED}`]: async () => new Response((await buildTyped())[0]),
     },
   });
@@ -50,11 +50,13 @@ export async function build(outdir = dist, plugins: BunPlugin[] = []) {
     entrypoints: [join(root, 'index.html')],
     outdir,
     plugins,
+    // What is loaded only when it is asked for, such as the release notes, is a file of its own.
+    splitting: true,
     minify: true,
     publicPath: '/',
     cssTarget: 'safari26',
   });
-  cpSync(PICTURES, join(outdir, 'notes'), { recursive: true });
+  cpSync(PICTURES, join(outdir, 'told'), { recursive: true });
   return [...outputs, ...(await buildTyped(outdir)), ...(await buildTerminal(join(outdir, 'terminal'), plugins))];
 }
 

@@ -2,9 +2,12 @@ import { useEffect, useLayoutEffect, useRef } from 'react';
 import { type KeyId, pressed } from '../keys';
 import { TYPES } from '../panels/follow';
 import { foldSide } from '../panels/go';
+import { canSay } from '../send/words';
 import { isPage } from '../shell/slots';
+import type { Verdict } from '../talk';
 import { keysOf } from './actions';
 import type { Features } from './useFeatures';
+import { ONLY_THIS } from './useMoves';
 import type { Sift } from './useSift';
 
 const on = (e: KeyboardEvent, what: string) => e.target instanceof HTMLElement && e.target.matches(what);
@@ -24,6 +27,29 @@ const REPEATS: KeyId[] = [
   'larger',
 ];
 
+/** What the focus mode of the beta puts away, with its key: the lists, the settings, and how Sift looks. */
+const NOT_IN_FOCUS: KeyId[] = [
+  'queue',
+  'mine',
+  'list',
+  'everything',
+  'settings',
+  'sync',
+  'layouts',
+  'foldLeft',
+  'foldRight',
+  'foldBottom',
+  'pet',
+  'help',
+];
+
+/** The keys of the sheet that sends a review. They pick, and never send. */
+const SAYS: Partial<Record<KeyId, Verdict>> = {
+  sayComment: 'COMMENT',
+  sayChanges: 'REQUEST_CHANGES',
+  sayApprove: 'APPROVE',
+};
+
 /** Decides who gets a key: a text box, the sheet that is open, focus mode, or the PR. */
 function press(e: KeyboardEvent, s: Sift, features: Features) {
   const id = pressed(e);
@@ -34,6 +60,10 @@ function press(e: KeyboardEvent, s: Sift, features: Features) {
   const { saying, sendSay, closeSay } = s.remarks;
   const { pr, focus, running } = s.rows;
   const { log, commit, find, findStep } = s.pane;
+  if (s.calm.focused && id && NOT_IN_FOCUS.includes(id) && (e.metaKey || !(panel || on(e, TYPES)))) {
+    e.preventDefault();
+    return held ? undefined : s.notices.say(ONLY_THIS());
+  }
   if (e.metaKey && id) {
     const everywhere: Partial<Record<KeyId, () => void>> = {
       search: () => setPanel('search'),
@@ -89,6 +119,7 @@ function press(e: KeyboardEvent, s: Sift, features: Features) {
     // What was open beside the PR is still there, behind the page.
     if (isPage(s.rows.selected)) return s.moves.leavePage();
     if (find) return s.pane.setFind(null);
+    if (s.map.name) return s.map.stop();
     if (log) return s.pane.closeLog();
     if (commit) return s.pane.closeCommit();
     if (focus) return s.moves.leaveFocus();
@@ -100,6 +131,14 @@ function press(e: KeyboardEvent, s: Sift, features: Features) {
     if (!until) return;
     e.preventDefault();
     return s.snooze.snooze(until === 'untilPush');
+  }
+  if (panel === 'send') {
+    const { draft, setVerdict } = s.review;
+    const say = pressed(e, 'send');
+    const v = say && SAYS[say];
+    if (!v || !draft || !canSay(draft, v)) return;
+    e.preventDefault();
+    return held ? undefined : setVerdict(v);
   }
   if (panel || !id || e.metaKey || e.ctrlKey || e.altKey) return;
   if (on(e, TYPES)) return;

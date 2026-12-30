@@ -41,8 +41,12 @@ export function useOwn(
       (e) => put({ error: String(e) }),
     );
   };
-  const openEdit = () => {
-    if (acts) setPanel('edit');
+  /** Whether you came to ask someone, so that the cursor starts there. */
+  const [asking, setAsking] = useState(false);
+  const openEdit = (ask = false) => {
+    if (!acts) return;
+    setAsking(ask);
+    setPanel('edit');
   };
   /** Shows the result at once, and sends it when the time to undo is over. */
   const act = (raw: RawPr, label: string, after: string, send: () => Promise<void>, gone = false) => {
@@ -174,6 +178,7 @@ export function useOwn(
     onMethod: (method: string) => setPlan((o) => o && { ...o, method }),
     openOwn,
     openEdit,
+    asking,
     confirmOwn,
     toDraft,
     close,

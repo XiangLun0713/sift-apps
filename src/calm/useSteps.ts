@@ -10,7 +10,7 @@ export type Step = { id: string; path: string; stop?: Stop };
 
 /**
  * What to go through in a PR: the questions, the places, then the code that Claude has not read. With `goTo`, which only
- * the calm screen gives, a PR opens at the first of them. Only what is known by then counts, so nothing moves later.
+ * the calm screen with three columns gives, a PR opens at the first of them. Only what is known by then counts, so nothing moves later.
  */
 export function useSteps(
   pr: Pr | undefined,
@@ -31,9 +31,9 @@ export function useSteps(
   const start = useEffectEvent(() => {
     const again = was.current === pr?.key;
     was.current = pr?.key;
-    if (!pr || !goTo) return;
     // The author pushed, so what you were done with is not what is here now.
     if (again) return stop === DECIDE ? setStop('') : undefined;
+    if (!goTo) return;
     const first = steps[0];
     if (!first || stop) return;
     setStop(first.id);

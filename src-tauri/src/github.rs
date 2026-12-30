@@ -1,6 +1,8 @@
 //! Everything Sift asks GitHub, through the `gh` login.
 
-use crate::{claude, config::Config, poll::limit, pr::PrRef, repos, said, since, store::Store};
+use crate::{
+    claude, config::Config, poll::limit, pr::PrRef, repos, said, since, store::Store, workers::Room,
+};
 use base64::{Engine, engine::general_purpose::STANDARD};
 use serde::Deserialize;
 use serde_json::{Value, json};
@@ -16,7 +18,7 @@ use std::{
     thread,
 };
 
-pub const PR: &str = "fragment F on PullRequest{id repository{name owner{login} defaultBranchRef{name}} stack{size} number title body url isDraft state createdAt updatedAt author{__typename login} additions deletions changedFiles totalCommentsCount baseRefName headRefName headRefOid isCrossRepository mergeable isInMergeQueue autoMergeRequest{enabledAt} reviewDecision viewerLatestReview{state submittedAt commit{oid}} reviewRequests(first:30){nodes{requestedReviewer{__typename ... on User{login} ... on Team{slug}}}} latestReviews(first:20){nodes{author{__typename login} state commit{oid}}} timelineItems(last:30,itemTypes:[REVIEW_REQUESTED_EVENT,READY_FOR_REVIEW_EVENT]){nodes{__typename ... on ReviewRequestedEvent{createdAt requestedReviewer{... on User{login} ... on Team{slug}}} ... on ReadyForReviewEvent{createdAt}}} commits(last:1){nodes{commit{statusCheckRollup{state}}}} reviewThreads(first:60){nodes{id isResolved path line comments(first:20){nodes{author{__typename login} bodyText createdAt}}}}}";
+pub const PR: &str = "fragment F on PullRequest{id repository{name owner{login} defaultBranchRef{name}} stack{size} number title body url isDraft state createdAt updatedAt author{__typename login} additions deletions changedFiles totalCommentsCount baseRefName headRefName headRefOid isCrossRepository mergeable isInMergeQueue autoMergeRequest{enabledAt} reviewDecision viewerLatestReview{state submittedAt commit{oid}} reviewRequests(first:30){nodes{requestedReviewer{__typename ... on User{login} ... on Team{slug}}}} latestReviews(first:20){nodes{author{__typename login} state commit{oid}}} timelineItems(last:30,itemTypes:[REVIEW_REQUESTED_EVENT,READY_FOR_REVIEW_EVENT]){nodes{__typename ... on ReviewRequestedEvent{createdAt requestedReviewer{... on User{login} ... on Team{slug}}} ... on ReadyForReviewEvent{createdAt}}} commits(last:1){nodes{commit{statusCheckRollup{state}}}} reviewThreads(first:60){nodes{id isResolved path line subjectType comments(first:20){nodes{author{__typename login} bodyText createdAt}}}}}";
 
 /// Your own `gh` when you have one, otherwise the one inside the app. Both keep the login in the same place.
 /// An app started from Finder or at login does not get the shell's PATH.
@@ -339,6 +341,13 @@ pub fn known_code(store: &Store, pr: &Value) -> Option<String> {
 /// Every changed file with its whole patch, kept per commit so a PR is fetched again only after a push.
 pub fn files(store: &Store, pr: &Value) -> Result<String, String> {
     let key = files_key(pr);
+    if let Some(known) = store.get(&key) {
+        return Ok(known);
+    }
+    // The window asks for every PR of the list at once.
+    static ROOM: Room = Room::of(8);
+    let _seat = ROOM.enter();
+    // It may have come while this waited.
     if let Some(known) = store.get(&key) {
         return Ok(known);
     }

@@ -1,14 +1,12 @@
 import { useEffect, useRef, useState } from 'react';
-import { Row, Switch } from '../settingParts';
+import { Row } from '../settingParts';
 import { cost, namedIn, summary } from './record';
 import type { WeighState } from './useWeigh';
 import './weigh.css';
 
-const NAME = 'Try a second judgement of risk';
-
-/** The switch, how often each of the two was right, and a try on past PRs. */
+/** While it is on: what it costs, how often each of the two was right, and a try on past PRs. */
 export function WeighPart({ weigh }: { weigh: WeighState }) {
-  const { ai, on, setOn, live, every, all, problem, learnt, load } = weigh;
+  const { ai, live, every, all, problem, learnt, load } = weigh;
   const opened = useRef(false);
   useEffect(() => {
     if (!live) return;
@@ -24,12 +22,9 @@ export function WeighPart({ weigh }: { weigh: WeighState }) {
         Claude answers five questions about what a change can do, each with the line that proves it, and fixed rules
         weigh the answers. You see it only on this page. It changes no rating, no order and no approval.
       </p>
-      <Row
-        name={NAME}
-        note={`Claude is asked once more for each new version of a PR ${every ? 'in your list' : 'you open'}. ${cost(all ?? [])}`}
-      >
-        <Switch name={NAME} on={on} onChange={setOn} />
-      </Row>
+      <p className="mid">
+        Claude is asked once more for each new version of a PR {every ? 'in your list' : 'you open'}. {cost(all ?? [])}
+      </p>
       {!ai && <p className="mid">Claude is off in Settings, so nothing here goes to it.</p>}
       {live && all && <p className="tally">{summary(all)}</p>}
       {live && <TryOn weigh={weigh} />}

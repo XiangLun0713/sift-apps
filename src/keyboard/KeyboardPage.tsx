@@ -1,8 +1,12 @@
 import { useEffect, useRef } from 'react';
 import { Grain } from '../bits';
-import { KEYS, PLAIN, written } from '../keys';
+import { keyLabel, KEYS, PLAIN, written } from '../keys';
+import { setLitOn, useLitOn } from '../lit/useLit';
 import type { Risk } from '../risk';
+import { Pick, Row, Switch } from '../settingParts';
+import { useSetting } from '../settings';
 import { holdFor } from '../shell/hold';
+import { UNDO_SETTING, UNDO_TIMES, type UndoTime } from '../shell/undo';
 import { ACTIONS, holderOf, nameOf, plain, presetOf, PRESETS } from './keymap';
 import type { Keyboard } from './useKeyboard';
 import './keyboard.css';
@@ -15,8 +19,16 @@ const RISKS: [Risk, string][] = [
 ];
 
 /** Every action and its key. */
-export function KeyActions({ keys: { map, picked, pick, start }, onAll }: { keys: Keyboard; onAll(): void }) {
+export function KeyActions({
+  keys: { map, letters, setLetters, picked, pick, start },
+  onAll,
+}: {
+  keys: Keyboard;
+  onAll(): void;
+}) {
   const from = presetOf(map);
+  const lights = useLitOn();
+  const [undo, setUndo] = useSetting<UndoTime>(...UNDO_SETTING);
   return (
     <>
       <h1>Keyboard</h1>
@@ -28,6 +40,24 @@ export function KeyActions({ keys: { map, picked, pick, start }, onAll }: { keys
           Show all keys
         </button>
       </p>
+      <Row
+        name="Single letter keys"
+        note={`Off, a letter on its own does nothing, so a slip or a spoken word sets nothing off. Everything still has a button or is in ${keyLabel('search')}`}
+      >
+        <Switch name="Single letter keys" on={letters} onChange={setLetters} />
+      </Row>
+      <Row
+        name="Light the key that helps"
+        note="When you stop for a moment. It never lights one that decides, and goes once you know the key"
+      >
+        <Switch name="Light the key that helps" on={lights} onChange={setLitOn} />
+      </Row>
+      <Row
+        name="Time to undo"
+        note="How long Sift waits before GitHub hears of what you did. Quit before that and it is not sent"
+      >
+        <Pick value={undo} names={UNDO_TIMES} onPick={(t) => setUndo(t)} />
+      </Row>
       <h2 id="from">Start from</h2>
       <fieldset className="seg" aria-labelledby="from">
         {Object.keys(PRESETS).map((name) => (
@@ -138,7 +168,8 @@ export function KeyBoard({ keys, busy }: { keys: Keyboard; busy: boolean }) {
         ))}
       </ul>
       <p className="mid">
-        This goes for whichever key approves. A key that stays down never approves a second pull request.
+        This goes for whichever key approves. A click on the button asks once more instead. A key that stays down never
+        approves a second pull request.
       </p>
     </div>
   );

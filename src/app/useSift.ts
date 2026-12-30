@@ -4,16 +4,19 @@ import { useClashes } from '../clash/useClashes';
 import type { Config } from '../config';
 import { useCritical } from '../critical/useCritical';
 import { useFirst } from '../critical/useFirst';
+import { useEnding } from '../ending/useEnding';
 import { useHome } from '../home/useHome';
 import { useGuess } from '../judgement/useGuess';
 import { useScripts } from '../judgement/useScripts';
 import { useScriptStop } from '../judgement/useScriptStop';
-import { keyLabel } from '../keys';
 import { useWhy } from '../links/useWhy';
+import { useCodeMap } from '../map/useCodeMap';
 import { useNews } from '../news/useNews';
+import { useNext } from '../own/useNext';
 import { useLayout } from '../panels/useLayout';
 import { useAnswers } from '../questions/useAnswers';
 import { useQuestions } from '../questions/useQuestions';
+import { useAhead } from '../quiet/useAhead';
 import { useGuards } from '../reading-aids/useGuards';
 import { useStop } from '../reading-aids/useStop';
 import { useTrail } from '../reading-aids/useTrail';
@@ -37,6 +40,7 @@ import { useOwn } from './useOwn';
 import { usePane } from './usePane';
 import { usePanel } from './usePanel';
 import { useQueue } from './useQueue';
+import { useQuiet } from './useQuiet';
 import { useReading } from './useReading';
 import { useRemarks } from './useRemarks';
 import { useReview } from './useReview';
@@ -62,10 +66,19 @@ export function useSift(choices: Choices, stored: StoredDrafts) {
   const guess = useGuess(queue, notices);
   const rows = useRows(queue, guess);
   const home = useHome(queue, rows);
+  const ending = useEnding();
   const news = useNews(rows.selected);
   const remarks = useRemarks(queue, rows, notices);
-  const layout = useLayout(rows, shell, remarks, notices, look.text, config.terminal ? [] : [TERMINAL]);
-  const calm = useCalm(shell);
+  const calm = useCalm(shell, !!rows.running);
+  const layout = useLayout(
+    rows,
+    shell,
+    remarks,
+    notices,
+    look.text,
+    config.terminal ? [] : [TERMINAL],
+    calm.beta && !calm.all && !!rows.pr,
+  );
   const claude = useClaude(ai, queue, rows);
   const drafts = useDrafts(stored, notices);
   const scroll = useScroll();
@@ -83,6 +96,7 @@ export function useSift(choices: Choices, stored: StoredDrafts) {
     home,
     shell,
     layout,
+    calm,
     scroll,
     pane,
     trail,
@@ -92,6 +106,9 @@ export function useSift(choices: Choices, stored: StoredDrafts) {
     sheet,
     notices,
   );
+  const next = useNext(queue, rows, own, checked, remarks, threads, moves, sheet, notices);
+  const map = useCodeMap(rows, reading, notices);
+  useAhead(rows);
   const uses = useUses(shell, rows, layout, trail, notices);
   const review = useReview(
     config,
@@ -107,19 +124,16 @@ export function useSift(choices: Choices, stored: StoredDrafts) {
     sheet,
     notices,
     guess,
+    ending,
   );
+  const reviewing = useQuiet(notices, review.writes, queue.ready && (!!rows.selected || home.on));
   const critical = useCritical(config, first, rows, questions.stops, review, reading, pane);
   const goTo = useLine(rows, pane, reading, trail, scroll, notices);
   const stop = useStop(rows, guards, pane, reading, trail, scroll, notices);
   const scriptStop = useScriptStop(rows, review.draft, scripts, pane, reading, trail, scroll, notices);
   const answers = useAnswers(questions, pane, reading, review, notices);
-  const toDecide = () => {
-    // The guarded lines come after it, because they show themselves in the code.
-    if (!reading.toDecide()) return stop() || scriptStop();
-    notices.say(`This is what is left. ${keyLabel('approve')} again approves.`);
-    return true;
-  };
-  const hold = useHold(rows, layout, review, answers, toDecide, critical, sheet, notices);
+  const stopped = () => stop() || scriptStop();
+  const hold = useHold(rows, layout, review, answers, reading, stopped, critical, sheet, notices);
   const drafting = useDrafting(ai, queue, rows, drafts, review, notices);
   const snooze = useSnooze(queue, rows, moves, sheet, notices);
   useLinks(config, moves, notices);
@@ -147,6 +161,8 @@ export function useSift(choices: Choices, stored: StoredDrafts) {
     guess,
     rows,
     home,
+    ending,
+    reviewing,
     news,
     layout,
     calm,
@@ -157,12 +173,14 @@ export function useSift(choices: Choices, stored: StoredDrafts) {
     trail,
     checked,
     own,
+    next,
     questions,
     reading,
     remarks,
     threads,
     moves,
     uses,
+    map,
     goTo,
     review,
     critical,

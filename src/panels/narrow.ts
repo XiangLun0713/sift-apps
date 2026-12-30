@@ -59,6 +59,14 @@ function one(l: Layout): Drawn {
 export const drawn = (l: Layout, form: Form): Drawn =>
   form === 'wide' ? all(l) : form === 'close' ? close(l) : one(l);
 
+/** One page: the brief is a part of the code, which comes first. What else you gave a place is behind a tab, or below. */
+export function onePage(l: Layout): Drawn {
+  const d = one({ ...l, folded: l.folded.filter((p) => p === 'bottom') });
+  const rest = (ids: string[]) => ids.filter((id) => id !== 'brief' && id !== 'code');
+  const middle = ['code', ...rest(d.middle)];
+  return { ...d, middle, bottom: rest(d.bottom), tabs: middle };
+}
+
 /** The panel that has to come to the front to see this one. The bottom stands under the code, so it shows together with it. */
 export const frontOf = (l: Drawn, id: string) => (l.bottom.includes(id) && l.tabs.includes('code') ? 'code' : id);
 /** Whether a panel is folded away, or behind another one. */

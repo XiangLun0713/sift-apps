@@ -3,7 +3,8 @@ import { useSyncExternalStore } from 'react';
 import { onAgain, read } from '../settings';
 import { store } from '../spaces/kept';
 import { BUILT, isBuilt, nameOfNew, OWN } from './built';
-import { clean, cleanSaved, type Look, MOST, plainLook, type Saved } from './look';
+import { joinHalves } from './halves';
+import { clean, cleanSaved, type Look, MOST, plainLook, type Saved, setOf } from './look';
 import { paint } from './paint';
 import { type Choice, cleanChoice, type Theme, themeOf } from './theme';
 
@@ -28,13 +29,15 @@ let mac: Theme = 'dark';
 let looks: Looks = cleanLooks(null);
 let draft: Draft | null = null;
 let count = 0;
+/** What a theme that is on asks for, instead of your choice. Your choice is kept. */
+let over: Theme | null = null;
 const heard = new Set<() => void>();
 
 export const looksNow = () => looks;
 export const draftNow = () => draft;
 export const allLooks = () => [...BUILT, ...looks.own];
 const find = (id: string) => allLooks().find((l) => l.id === id);
-export const themeNow = (): Theme => draft?.look.for ?? themeOf(choice, mac);
+export const themeNow = (): Theme => draft?.look.for ?? over ?? themeOf(choice, mac);
 export const lookNow = (): Saved => find(looks[themeNow()]) ?? OWN[themeNow()];
 /** What is on screen: the one you are making, or else the one you chose. */
 export const shownNow = (): Look => draft?.look ?? lookNow();
@@ -70,6 +73,8 @@ export function startTheme() {
   const night = matchMedia('(prefers-color-scheme: dark)');
   choice = cleanChoice(read<unknown>(THEME, null));
   looks = cleanLooks(read<unknown>(LOOKS, null));
+  const joined = joinHalves(looks);
+  if (joined) store(LOOKS, (looks = joined));
   mac = night.matches ? 'dark' : 'light';
   decide();
   // Another workspace may have another two.
@@ -80,6 +85,11 @@ export function startTheme() {
   night.addEventListener('change', (e) => macIs(e.matches ? 'dark' : 'light'));
   // A page that nobody sees may not be told by the browser until it is drawn again, and the pet outside follows it.
   void listen<Theme>('tauri://theme-changed', (e) => macIs(e.payload)).catch(() => {});
+}
+
+export function overrule(theme: Theme | null) {
+  over = theme;
+  decide();
 }
 
 export function chooseTheme(next: Choice) {
@@ -109,7 +119,8 @@ export function wear(look: Saved) {
 }
 export const backToOwn = () => setLooks({ ...looks, light: OWN.light.id, dark: OWN.dark.id });
 
-export const isFull = () => looks.own.length >= MOST;
+/** Whether so many more are too many. */
+export const isFull = (more = 1) => looks.own.length + more > MOST;
 const newId = () => `own-${crypto.randomUUID()}`;
 /** A new one starts from the one you use. Changing one that comes with Sift makes a copy. */
 export function startDraft(from: Saved, change: boolean) {
@@ -138,20 +149,33 @@ export function saveDraft() {
   draft = null;
   try {
     if (!looks.own.some((l) => l.id === id)) add(look, true);
-    else keepLooks({ ...looks, own: looks.own.map((l) => (l.id === id ? { ...look, id: l.id } : l)) });
+    else {
+      const pair = looks.own.find((l) => l.id === id)?.pair;
+      // Both halves have one name.
+      const next = (l: Saved): Saved =>
+        l.id === id ? { ...look, id, ...(pair && { pair }) } : pair && l.pair === pair ? { ...l, name: look.name } : l;
+      keepLooks({ ...looks, own: looks.own.map(next) });
+    }
   } catch (e) {
     draft = was;
     throw e;
   }
 }
 /** Keeps one more. It is not used until you choose it, unless it is one you made here. */
-export function add(look: Look, use = false): Saved {
-  if (isFull()) throw new Error(`${MOST} looks of your own is the most. Remove one first.`);
-  const saved = { ...look, id: newId() };
-  keepLooks({ ...looks, own: [...looks.own, saved], ...(use && { [look.for]: saved.id }) });
+export const add = (look: Look, use = false): Saved => addSet([look], use)[0]!;
+/** The same for a light and a dark one that belong together. */
+export function addSet(all: Look[], use = false): Saved[] {
+  if (isFull(all.length)) throw new Error(`${MOST} looks of your own is the most. Remove one first.`);
+  const pair = all.length > 1 ? { pair: crypto.randomUUID() } : {};
+  const saved = all.map((look): Saved => ({ ...look, id: newId(), ...pair }));
+  const on = Object.fromEntries(use ? saved.map((l) => [l.for, l.id]) : []);
+  keepLooks({ ...looks, own: [...looks.own, ...saved], ...on });
   return saved;
 }
-export const removeLook = (id: string) => setLooks(cleanLooks({ ...looks, own: looks.own.filter((l) => l.id !== id) }));
+/** One of yours, with its other half. */
+export const wholeOf = (look: Saved) => looks.own.filter((l) => setOf(l) === setOf(look));
+export const removeLook = (look: Saved) =>
+  setLooks(cleanLooks({ ...looks, own: looks.own.filter((l) => setOf(l) !== setOf(look)) }));
 
 export const subscribe = (f: () => void) => {
   heard.add(f);

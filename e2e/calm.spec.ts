@@ -43,13 +43,13 @@ test('a PR opens with one question, one line of facts and its code', async ({ si
   await expect(sift.page.locator('#strip')).toHaveCount(0);
 });
 
-test('Y goes from question to question, and only at the end Approve stands out', async ({ sift }) => {
+test('X goes from question to question, and only at the end Approve stands out', async ({ sift }) => {
   await sift.start(two);
   await sift.pick('Change sign-in');
-  await sift.press('y');
+  await sift.press('x');
   await expect(title(sift)).toHaveText('Is three enough?');
   await expect(approve(sift)).not.toHaveClass(/main/);
-  await sift.press('y');
+  await sift.press('x');
   await expect(place(sift)).toHaveText('Decide');
   await expect(title(sift)).toHaveText('Every changed line has been on your screen');
   await expect(approve(sift)).toHaveClass(/main/);
@@ -60,7 +60,7 @@ test('a second Enter answers nothing and approves nothing', async ({ sift, page 
   await sift.start(two);
   await sift.pick('Change sign-in');
   await now(sift)
-    .getByRole('button', { name: /^It's fine/ })
+    .getByRole('button', { name: /^Let it go/ })
     .focus();
   await sift.press('Enter');
   await expect(title(sift)).toHaveText('Is three enough?');
@@ -68,7 +68,7 @@ test('a second Enter answers nothing and approves nothing', async ({ sift, page 
   await sift.press('Enter');
   await expect(title(sift)).toHaveText('Is three enough?');
   await now(sift)
-    .getByRole('button', { name: /^It's fine/ })
+    .getByRole('button', { name: /^Let it go/ })
     .focus();
   await sift.press('Enter');
   await expect(place(sift)).toHaveText('Decide');
@@ -261,9 +261,12 @@ test('who had Sift before is told once, and gets everything back in one press', 
   await page.addInitScript(() => localStorage.setItem('sift.order', '["plugins/One","panels/log"]'));
   await sift.start();
   await sift.pick('Tidy the docs');
+  await expect(less(sift)).toHaveCount(0);
+  await sift.press('Escape');
   await expect(less(sift)).toBeVisible();
   await sift.brief.getByRole('button', { name: 'Show everything as before' }).click();
   await expect(less(sift)).toHaveCount(0);
+  await sift.pick('Tidy the docs');
   await expect(files(sift)).toBeVisible();
   expect(await kept(page, 'order')).toEqual(['plugins/One', 'panels/log']);
   await page.reload();
@@ -273,10 +276,13 @@ test('who had Sift before is told once, and gets everything back in one press', 
 
 test('the line about showing less goes away when you close it, and stays away', async ({ sift, page }) => {
   await sift.start();
+  await expect(sift.brief.locator('h1')).toBeVisible();
+  await sift.press('Escape');
   await less(sift).locator('..').getByRole('button', { name: 'Close' }).click();
   await expect(less(sift)).toHaveCount(0);
   await page.reload();
   await expect(sift.brief.locator('h1')).toBeVisible();
+  await sift.press('Escape');
   await expect(less(sift)).toHaveCount(0);
 });
 
@@ -295,8 +301,8 @@ test('someone new gets the calm screen without a word about before', async ({ si
 test('a push at the end brings you back, because the code is not what you saw', async ({ sift }) => {
   await sift.start(two);
   await sift.pick('Change sign-in');
-  await sift.press('y');
-  await sift.press('y');
+  await sift.press('x');
+  await sift.press('x');
   await expect(place(sift)).toHaveText('Decide');
   await sift.news((w) => {
     const pr = w.queue.queue.asked.find((p) => p.title === 'Change sign-in')!;
@@ -365,6 +371,9 @@ for (const theme of ['light', 'dark'] as const)
       });
       expect(await faults(page)).toEqual([]);
       await facts(sift).click();
+      expect(await faults(page)).toEqual([]);
+      await sift.press('Escape');
+      await expect(less(sift)).toBeVisible();
       expect(await faults(page)).toEqual([]);
       await sift.brief.getByRole('button', { name: 'Show everything as before' }).click();
       expect(await faults(page)).toEqual([]);

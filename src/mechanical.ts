@@ -197,6 +197,10 @@ function split(t: Token[]): { rest: Token[]; imports: Import[] } {
   return { rest, imports };
 }
 
+/** Without one of these words a piece has nothing to take out, and most have none. */
+const HAS_WHOLE = /import|type|interface/;
+const whole = (t: Token[]): { rest: Token[]; imports: Import[] } => ({ rest: t, imports: [] });
+
 export const closes = (t: Token | undefined) => !!t && ')]}'.includes(t.text);
 /** A comma before a closing bracket is only style, except in an array, where two of them make a hole. */
 export const tidy = (t: Token[]) => t.filter((x, i) => !(x.text === ',' && closes(t[i + 1]) && isValue(t[i - 1])));
@@ -229,7 +233,7 @@ type Names = {
   before: Set<string>;
   after: Set<string>;
 };
-const KEYWORDS = new Set(
+export const KEYWORDS = new Set(
   'as async await case class const default delete do else enum export extends finally for from function if implements import in instanceof interface is keyof let new of return satisfies static super switch throw try type typeof var void while yield'.split(
     ' ',
   ),
@@ -318,7 +322,7 @@ export function mechanical(files: ChangedFile[]): string | null {
       if (!x || !y) return null;
       for (const t of x) if (t.kind === 'word') names.before.add(t.text);
       for (const t of y) if (t.kind === 'word') names.after.add(t.text);
-      const [a, b] = [split(x), split(y)];
+      const [a, b] = [HAS_WHOLE.test(was) ? split(x) : whole(x), HAS_WHOLE.test(is) ? split(y) : whole(y)];
       if (!rename(tidy(a.rest), tidy(b.rest), names)) return null;
       all[0].push(...a.imports);
       all[1].push(...b.imports);

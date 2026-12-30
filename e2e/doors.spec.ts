@@ -24,7 +24,7 @@ const page = async (sift: Sift) => {
   await sift.settings('AI sessions');
 };
 
-test('what another AI suggests waits in the list, and only what you keep is posted', async ({ sift, page }) => {
+test('what another AI suggests waits in the list, and only what you keep is posted', async ({ sift }) => {
   await sift.open(two);
   await expect(row(sift)).toContainText('2 comments');
   await row(sift).click();
@@ -39,10 +39,8 @@ test('what another AI suggests waits in the list, and only what you keep is post
   await expect(sift.brief.locator('h1')).toHaveText('Change sign-in');
   await expect(sift.brief).toContainText('1 to post');
   expect(await sift.calls('review')).toEqual([]);
-  await page
-    .locator('#act')
-    .getByRole('button', { name: /^Post 1/ })
-    .click();
+  await expect(sift.actions).toContainText('1 comment');
+  await sift.send();
   await sift.wait();
   const [sent] = await sift.calls('review');
   expect(sent).toMatchObject({

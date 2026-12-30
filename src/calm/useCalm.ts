@@ -9,21 +9,32 @@ export const startCalm = () => localStorage.setItem(`sift.${TOLD}`, 'true');
 
 export type CalmState = ReturnType<typeof useCalm>;
 /** How much is on screen: only what you need now, or everything. One switch, and only you turn it. */
-export function useCalm({ facts }: Shell) {
+export function useCalm({ facts }: Shell, running: boolean) {
+  const [beta, setBeta] = useSetting('new-page', false);
+  /** The focus mode of the beta, which has a dark window and only this PR. */
+  const focused = beta && running;
   // All tools pinned is what it was called before.
-  const [all, save] = useSetting('everything', read<unknown>('pins', null) === 'all');
+  const [saved, save] = useSetting('everything', read<unknown>('pins', null) === 'all');
+  // That focus mode is always calm, and leaves the switch as you had it.
+  const all = saved && !focused;
   const [told, setTold] = useSetting(TOLD, false);
   const showAll = (on: boolean) => {
     setTold(true);
     save(on);
   };
   return {
+    /** A PR is one page on the calm screen, and focus mode lights one place at a time. A beta, off at first. */
+    beta,
+    setBeta,
+    focused,
     all,
     /** Whether this one is on screen now. */
-    has: (id: ToolId) => all || TOOLS[id] === 'always' || (facts && TOOLS[id] === 'facts'),
+    has: (id: ToolId) =>
+      // Without the list beside it, focus mode has its button in the title bar.
+      all || TOOLS[id] === 'always' || (beta && id === 'focus') || (facts && TOOLS[id] === 'facts'),
     showAll,
     /** The one line for people who knew Sift with everything on screen. */
-    tells: !told && !all,
+    tells: !told && !all && !focused,
     tellNoMore: () => setTold(true),
   };
 }

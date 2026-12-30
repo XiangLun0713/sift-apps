@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import type { Features } from '../app/useFeatures';
 import type { Sift } from '../app/useSift';
+import { sheetOf } from '../feature';
 import { Sheet } from '../Sheet';
 import type { Card } from './card';
 import { CardView } from './CardView';
@@ -121,8 +122,11 @@ export function Help({ sift, features, keys, onClose }: Props) {
             {card && <CardView key={card.id} card={cardOf(card.id)!} way={way ?? null} onCard={show} />}
           </div>
           <footer>
-            <button type="button" className="btn sm" onClick={() => show(nextTip(CARDS).id)}>
+            <button type="button" className="btn sm" onClick={() => show(nextTip(CARDS, sift.config).id)}>
               Something I haven't tried
+            </button>
+            <button type="button" className="btn sm" onClick={() => sift.sheet.setPanel(sheetOf('pretend'))}>
+              Press keys without doing anything
             </button>
           </footer>
         </div>

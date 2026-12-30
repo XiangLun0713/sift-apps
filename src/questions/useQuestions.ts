@@ -1,15 +1,16 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { flushSync } from 'react-dom';
 import { api } from '../api';
-import type { Question, Questions } from '../api/questions';
+import type { Questions } from '../api/questions';
 import type { Drafts } from '../app/useDrafts';
 import type { QueueState } from '../app/useQueue';
 import type { Rows } from '../app/useRows';
 import type { Scroll } from '../app/useScroll';
+import { covers, useOdd } from '../gaps/useOdd';
 import { fileKey, type Pr, type RawPr } from '../model';
-import { firstInView } from '../reading-aids/rows';
 import { useSetting } from '../settings';
 import type { Note } from '../talk';
+import { type Raised, toDoubts } from './doubts';
+import { inPlace } from './inPlace';
 import { doubtsOf, finesOf, nameOf, stopsOf } from './stops';
 
 /** Passing a PR on the way to another should not cost a read. */
@@ -17,17 +18,9 @@ const STAY = 1500;
 /** Answers are remembered for this many versions of PRs. */
 const KEPT = 200;
 
-export type Asked = Question & { id: string; name: string; answer: 'fine' | 'asked' | null; note: Note | undefined };
+const NO_NOTES: Note[] = [];
 /** `since` is there while Claude writes. */
 type Known = { said?: Questions; since?: number; error?: string };
-
-/** Lets something new into the diff while the code you are looking at stays where it is. */
-function inPlace(pane: HTMLElement | null, change: () => void) {
-  const row = pane && firstInView(pane);
-  const top = row?.getBoundingClientRect().top ?? 0;
-  flushSync(change);
-  if (row?.isConnected) pane!.scrollTop += row.getBoundingClientRect().top - top;
-}
 
 export type QuestionState = ReturnType<typeof useQuestions>;
 /** The questions about the PR you are on, and what you answered. Asked once you stay on a PR that is not low risk. */
@@ -119,35 +112,41 @@ export function useQuestions(
     // eslint-disable-next-line react-hooks/exhaustive-deps -- the same
   }, [due]);
 
-  const notes = pr && drafts[pr.key]?.notes;
-  const all = useMemo(
-    () =>
-      (said?.questions ?? []).map((q, i): Asked => {
-        const name = nameOf(q);
-        const note = notes?.find((n) => n.asks === name);
-        const answer = note ? 'asked' : fine[id]?.includes(name) ? 'fine' : null;
-        return { ...q, id: `ask${i}`, name, note, answer };
-      }),
-    [said, notes, fine, id],
-  );
-  const asked = said?.questions;
+  const ruled = useOdd(on, (change) => inPlace(diff.current, change));
+  const claudes = said?.questions;
+  const notes = (pr && drafts[pr.key]?.notes) || NO_NOTES;
+  const asked = useMemo((): Raised[] => {
+    const said = (claudes ?? []).map((q, i) => ({ ...q, id: `ask${i}` }));
+    // Once the author reads it from the rule, Claude's question about it would only send it twice.
+    const told = ruled.filter((r) => notes.some((n) => n.asks === nameOf(r) && n.text.trim()));
+    const mine = ruled
+      .filter((r) => told.includes(r) || !said.some((q) => covers(q, r)))
+      .map((r) => ({ ...r, id: `odd${r.path}:${r.line}` }));
+    // What is known at once comes first, and nothing comes in before the place where you are.
+    return [
+      ...mine.filter((r) => !r.late),
+      ...said.filter((q) => !told.some((r) => covers(q, r))),
+      ...mine.filter((r) => r.late),
+    ];
+  }, [claudes, ruled, notes]);
+  const commit = pr && drafts[pr.key]?.commit;
+  const stale = !!commit && commit !== pr.raw.headRefOid;
+  /** Everything to answer here, each thing once: what Claude or a rule asked, and what Claude drafted. */
+  const all = useMemo(() => toDoubts(asked, notes, fine[id] ?? [], stale), [asked, notes, fine, id, stale]);
   const places = pr?.reading?.places;
   // Kept while you answer, so that the diff is not drawn again for each answer.
-  const stops = useMemo(
-    () =>
-      stopsOf(
-        (asked ?? []).map((q, i) => ({ ...q, id: `ask${i}` })),
-        places ?? [],
-      ),
-    [asked, places],
+  const standing = JSON.stringify(
+    all.map(({ id, path, line, lines, question, asked }) => ({ id, path, line, lines, question, asked: !!asked })),
   );
+  const stops = useMemo(() => stopsOf(JSON.parse(standing), places ?? []), [standing, places]);
   const setFine = (name: string, yes: boolean) =>
     setFines(({ [id]: old = [], ...rest }) => {
       const next = [...old.filter((x) => x !== name), ...(yes ? [name] : [])];
       return Object.fromEntries([...Object.entries(rest), [id, next] as const].slice(-KEPT));
     });
   const marks = finesOf(
-    all.filter((q) => !q.note),
+    // What you think of a rule teaches Claude nothing.
+    all.flatMap((d) => (d.asked && !d.odd && !d.note && !d.draft ? [d.asked] : [])),
     fine[id] ?? [],
   );
   return {

@@ -1,0 +1,308 @@
+/* The parts of a release note. What stands around them is in told.css. */
+/* pictures of one place */
+.n-stage {
+  position: relative;
+  overflow: hidden;
+  border-radius: var(--radius-large);
+  box-shadow: 0 0 0 1px var(--line);
+}
+.n-stage > div {
+  opacity: 0;
+  visibility: hidden;
+  transition:
+    opacity var(--motion-slow),
+    visibility var(--motion-slow);
+}
+.n-stage > div:not(:first-child) {
+  position: absolute;
+  inset: 0;
+}
+.n-stage > [data-on] {
+  opacity: 1;
+  visibility: visible;
+}
+.seg + .n-pair {
+  margin-top: var(--space-3);
+}
+.n-pair .n-over {
+  clip-path: inset(0 calc(100% - var(--cut)) 0 0);
+  transition: none;
+}
+.n-pair > i {
+  position: absolute;
+  inset: 0 auto 0 calc(var(--cut) - 2px);
+  width: 4px;
+  background: var(--ink);
+}
+.n-pair > i::after {
+  position: absolute;
+  top: calc(50% - 16px);
+  left: -14px;
+  width: 32px;
+  height: 32px;
+  border-radius: var(--radius-round);
+  background: var(--ink);
+  box-shadow: 0 0 0 3px var(--win);
+  content: '';
+}
+.n-pair > b {
+  position: absolute;
+  bottom: var(--space-3);
+  left: var(--space-3);
+  padding: var(--space-half) var(--space-3);
+  border-radius: var(--radius-round);
+  background: var(--ink);
+  color: var(--win);
+}
+.n-pair > b + b {
+  right: var(--space-3);
+  left: auto;
+}
+.told .n-pair input {
+  position: absolute;
+  inset: 0;
+  height: 100%;
+  opacity: 0;
+  cursor: ew-resize;
+}
+.n-pair:has(:focus-visible) {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+}
+.n-two {
+  display: grid;
+  gap: var(--space-6);
+  align-items: center;
+}
+.n-words li {
+  display: flex;
+  gap: var(--space-3);
+  justify-content: space-between;
+  padding: var(--space-3) 0;
+  border-top: 1px solid var(--line);
+  font-size: var(--type-say-size);
+  font-weight: 600;
+}
+.n-words ul {
+  margin-top: var(--space-5);
+  border-bottom: 1px solid var(--line);
+}
+.n-words > p {
+  margin-top: var(--space-3);
+}
+.n-half {
+  aspect-ratio: 1440 / 900;
+  background: var(--raise);
+}
+.n-half > div:nth-child(n + 2) {
+  right: 50%;
+}
+.n-half > div:nth-child(n + 2) img {
+  height: 100%;
+  object-fit: cover;
+  object-position: 0 0;
+}
+.n-tabs {
+  visibility: hidden;
+}
+.n-tabs[data-on] {
+  visibility: visible;
+}
+.n-three {
+  display: grid;
+  gap: var(--space-5);
+  margin-top: var(--space-6);
+}
+.n-three figure > div {
+  aspect-ratio: 690 / 520;
+  overflow: hidden;
+  border-radius: var(--radius-large);
+  box-shadow: 0 0 0 1px var(--line);
+}
+.n-three img {
+  height: 100%;
+  object-fit: cover;
+  object-position: 0 0;
+}
+.n-three [data-from='end'] img {
+  object-position: 0 96%;
+}
+.n-three [data-from='middle'] img {
+  transform: scale(1.7);
+  transform-origin: 46% 26%;
+}
+.n-three figcaption {
+  padding-top: var(--space-2);
+  color: var(--ink);
+  font-weight: 600;
+}
+
+/* pets */
+.n-weather {
+  display: grid;
+  gap: var(--space-3);
+  margin-top: var(--space-6);
+}
+.n-weather img {
+  border-radius: var(--radius-large);
+  background-color: var(--raise);
+}
+.n-pets {
+  display: grid;
+  grid-auto-columns: minmax(0, 1fr);
+  grid-auto-flow: column;
+  gap: var(--space-3);
+  align-items: end;
+  text-align: center;
+  font-weight: 600;
+}
+.n-pets img {
+  height: 14cqw;
+  margin-bottom: var(--space-2);
+  background-position: 50% 100%;
+  background-repeat: no-repeat;
+  background-size: contain;
+  object-fit: contain;
+  object-position: 50% 100%;
+}
+.told section:has(.n-floor) {
+  padding-bottom: 0;
+}
+.told :has(+ .n-floor) img {
+  margin-bottom: 0;
+}
+.n-floor {
+  height: 22cqw;
+  overflow: hidden;
+  border-radius: var(--radius-large) var(--radius-large) 0 0;
+  box-shadow: 0 0 0 1px var(--line);
+}
+
+/* things to try */
+.n-tryit {
+  padding: var(--space-5);
+  border-radius: var(--radius-large);
+  background: var(--raise);
+}
+.n-tryit ol {
+  margin: 0 0 var(--space-4);
+  padding: 0;
+  list-style: none;
+}
+.n-tryit li {
+  display: flex;
+  gap: var(--space-3);
+  justify-content: space-between;
+  padding: var(--space-3);
+  border-radius: var(--radius-medium);
+}
+.n-tryit li[aria-current='true'] {
+  background: var(--win);
+  font-weight: 600;
+}
+.n-tryit .pri:enabled {
+  background: var(--ink);
+  color: var(--win);
+}
+.n-tryit > p {
+  margin-top: var(--space-3);
+  font-variant-numeric: tabular-nums;
+}
+.n-count {
+  color: var(--mid);
+}
+.n-count b {
+  color: var(--ink);
+  font-size: calc(var(--type-large-size) * 2);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.04em;
+}
+.n-lines canvas {
+  display: block;
+  width: 100%;
+  height: 22rem;
+  font-family: var(--mono);
+}
+.n-places {
+  display: grid;
+  gap: var(--space-6);
+  margin: var(--space-6) 0;
+}
+.n-places > div > div {
+  display: grid;
+  grid-template-columns: repeat(16, minmax(0, 1fr));
+  gap: var(--space-1);
+  height: 7rem;
+}
+.n-places > div > [data-few] {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+.n-places i {
+  --dim: var(--mid);
+  border-radius: var(--radius-small);
+  background: var(--sel);
+}
+.n-places [data-claude] {
+  background: var(--dim);
+}
+.n-places [data-yours] {
+  background: var(--low);
+}
+.n-places p {
+  margin-top: var(--space-2);
+  font-weight: 600;
+}
+.n-times {
+  display: grid;
+  gap: var(--space-5);
+}
+.n-times p {
+  display: flex;
+  gap: var(--space-2);
+  align-items: center;
+  margin-top: var(--space-1);
+  color: var(--mid);
+  font-variant-numeric: tabular-nums;
+}
+.n-times i {
+  --dim: var(--mid);
+  height: 24px;
+  border-radius: var(--radius-small);
+  background: var(--sel);
+}
+.n-times p + p {
+  color: var(--ink);
+  font-weight: 600;
+}
+.n-times p + p i {
+  background: var(--low);
+}
+.n-also {
+  margin-top: var(--space-6);
+  border-top: 2px solid var(--ink);
+}
+.n-also li {
+  padding: var(--space-3) 0;
+  border-bottom: 1px solid var(--line);
+  font-size: var(--type-say-size);
+  font-weight: 550;
+}
+
+@container (min-width: 44rem) {
+  .n-two {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr);
+    gap: var(--gap);
+  }
+  .n-three {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .n-weather,
+  .n-places {
+    grid-template-columns: 1fr 1fr;
+  }
+  .n-also {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    column-gap: var(--space-8);
+  }
+}

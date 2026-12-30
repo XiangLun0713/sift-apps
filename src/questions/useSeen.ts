@@ -1,4 +1,5 @@
 import { type RefObject, useEffect } from 'react';
+import { PARTS } from '../diff/held';
 import { fileKey, type Pr } from '../model';
 import { allRows, covered } from '../reading-aids/rows';
 import { see } from './seen';
@@ -24,9 +25,22 @@ function look(pane: HTMLElement, pr: Pr) {
       if (middle < top) continue;
       for (const n of row.querySelectorAll<HTMLElement>('i.a[data-line], i.d[data-line]'))
         lines.push(`${n.dataset.side}${n.dataset.line}`);
+      for (const n of row.querySelectorAll<HTMLElement>('i[data-gone]')) lines.push(n.dataset.gone!);
+    }
+    // A part of a page is seen when half of it is, or when it fills the view.
+    for (const part of f.querySelectorAll<HTMLElement>(`.${PARTS}[data-lines]`)) {
+      const r = part.getBoundingClientRect();
+      const inView = Math.min(r.bottom, box.bottom) - Math.max(r.top, top);
+      if (inView > 0 && inView >= Math.min(r.height, box.bottom - top) / 2)
+        lines.push(...part.dataset.lines!.split(' ').filter(Boolean));
     }
     see(fileKey(pr.raw), path, lines);
   }
+}
+
+/** Notes what is on screen at this moment, for a press that asks what you have seen. */
+export function lookNow(pane: HTMLElement | null, pr: Pr) {
+  if (pane?.checkVisibility({ visibilityProperty: true })) look(pane, pr);
 }
 
 /** Notes which changed lines have been on screen. What only flies past does not count. A single commit is not the PR. */
@@ -43,7 +57,11 @@ export function useSeen(pr: Pr, pane: RefObject<HTMLElement | null>, off: boolea
       const flew = last.top < 0 || Math.abs(now.top - last.top) > d.clientHeight / 2;
       last = now;
       // Lines can be drawn after you stopped, in just the room that was kept for them.
-      const place = `${now.top} ${now.height} ${d.clientHeight} ${allRows(d).length}`;
+      const rows = allRows(d);
+      // In focus mode another place can stand there, as tall as the one before.
+      const first = `${rows[0]?.closest('.f')?.id} ${rows[0]?.dataset.row}`;
+      const parts = d.querySelectorAll(`.${PARTS}`).length;
+      const place = `${now.top} ${now.height} ${d.clientHeight} ${rows.length} ${parts} ${first}`;
       if (flew || place === done) return;
       done = place;
       look(d, pr);

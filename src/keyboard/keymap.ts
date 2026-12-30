@@ -63,12 +63,15 @@ export function give(map: Keymap, id: KeyId, key: string | undefined): Keymap {
   return keymapOf(changedIn(next));
 }
 
-/** Keys that hands may already know. Each says only what differs from Sift. */
+/**
+ * Keys that hands may already know. Each says only what differs from Sift.
+ * J goes back and K goes on, on purpose the other way round than in Vim and Gmail.
+ */
 export const PRESETS: Record<string, Keymap> = {
   Sift: {},
   Vim: {
-    nextPr: 'j',
-    previousPr: 'k',
+    previousPr: 'j',
+    nextPr: 'k',
     previousPlace: 'h',
     nextPlace: 'l',
     find: '/',
@@ -78,8 +81,8 @@ export const PRESETS: Record<string, Keymap> = {
     handOff: 'i',
   },
   Gmail: {
-    nextPr: 'j',
-    previousPr: 'k',
+    previousPr: 'j',
+    nextPr: 'k',
     search: '/',
     approve: 'e',
     edit: 'a',

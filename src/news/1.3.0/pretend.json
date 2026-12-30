@@ -1,0 +1,6 @@
+{
+  "kind": "new",
+  "what": "Hold the key for help, and press any other to see what it does. Let go, and nothing has happened. A tap still opens the help.",
+  "where": "Anywhere",
+  "key": "help"
+}

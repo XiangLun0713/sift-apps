@@ -5,7 +5,7 @@ import './coming.css';
 const DRAFT = ['Starting', 'Getting the code', 'Reading the code', 'Checking each finding', 'Writing in your tone'];
 const AGAIN = ['Starting', 'Getting the new code', 'Checking your draft again'];
 
-/** Stands where Claude's comments will be while it drafts them, and says how far it is. `own` when yours are above it. */
+/** Says how far Claude's draft is. `own` when your comments are above it. */
 export function Coming({ work: { step, again }, own }: { work: Work; own: boolean }) {
   const steps = again ? AGAIN : DRAFT;
   const at = steps.indexOf(step);
@@ -27,15 +27,23 @@ export function Coming({ work: { step, again }, own }: { work: Work; own: boolea
           <i key={s} data-step={i < at ? 'done' : i === at ? 'at' : undefined} />
         ))}
       </div>
-      {!again && <Row />}
-      {!again && !own && <Row />}
     </div>
   );
 }
 
+/** Stand where its comments will be, among the other things to read. */
+export const ComingPlaces = () => (
+  <>
+    <Row />
+    <Row />
+  </>
+);
 const Row = () => (
   <div className="place" aria-hidden="true">
-    <span className="tick" />
-    <span className="ghost" />
+    <span className="w">
+      <span className="ghost" />
+      &nbsp;
+    </span>
+    <span className="p">&nbsp;</span>
   </div>
 );

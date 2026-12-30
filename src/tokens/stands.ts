@@ -31,6 +31,7 @@ const STANDS = {
   win: ['ink'],
   foundink: ['found'],
   foundnowink: ['foundnow'],
+  pretendink: ['pretend'],
 } satisfies Partial<Record<Name, string[]>>;
 
 export type TextName = keyof typeof STANDS;

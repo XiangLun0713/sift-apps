@@ -1,0 +1,22 @@
+/** Themes that came with Sift while it was tried out. Someone who had one on is told where it is now. */
+export const CAME_WITH_SIFT: Record<string, string> = {
+  golden: 'Golden age',
+  below: 'Below',
+  blackink: 'Black ink',
+  blackout: 'Blackout',
+  brutal: 'Brutal',
+  clockwork: 'Clockwork',
+  coldmoon: 'Cold moon',
+  cyber: 'Cyber',
+  deadroot: 'Dusk root',
+  dune: 'Dune',
+  fall: 'The fall',
+  fieldhunt: 'Field',
+  frenzy: 'Frenzy',
+  mended: 'Mended',
+  stillblade: 'Still blade',
+  stone: 'One stone',
+  tangle: 'Tangle',
+  whitesand: 'White sand',
+  yellowflame: 'Yellow flame',
+};

@@ -51,7 +51,7 @@ test('a menu holds the tools of its place that can do something now', () => {
     ]).map((i) => i.name);
   expect(names('pr')).toEqual(['Open on GitHub']);
   expect(names('list')).toEqual(['Sort the list']);
-  expect(TOOL_IDS).toHaveLength(26);
+  expect(TOOL_IDS).toHaveLength(27);
 });
 
 test('what a code says about the screen is read as data, also from when tools were pinned', () => {

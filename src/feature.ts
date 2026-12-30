@@ -2,7 +2,7 @@ import type { ComponentType, ReactNode } from 'react';
 import type { Sift } from './app/useSift';
 import type { KeyId } from './keys';
 import type { Command } from './Palette';
-import type { ListGroup, Page, Section } from './shell/slots';
+import type { Beta, ListGroup, Page, Section } from './shell/slots';
 
 /** A part that does not apply now is left out. */
 type Some<T> = (T | false | undefined)[];
@@ -25,8 +25,10 @@ export type Feature<Own = unknown> = {
   sections?(sift: Sift, own: Own): Some<Section>;
   /** Its buttons in the strip at the foot of the list. */
   strip?(sift: Sift, own: Own): ReactNode;
-  /** Its pages of settings. `sift.moves.openPage(pageOf(feature, page))` goes to one. */
-  pages?(sift: Sift, own: Own): Some<Page>;
+  /** What it only tries out. The switch is on the page Beta features, and nowhere else. */
+  betas?(sift: Sift, own: Own): Beta[];
+  /** Its pages of settings. `sift.moves.openPage(pageOf(feature, page))` goes to one. `betas` are those of every feature. */
+  pages?(sift: Sift, own: Own, betas: Beta[]): Some<Page>;
   /** Something of its own that is always drawn, over the columns or inside one. Nothing else may depend on it. */
   over?(sift: Sift, own: Own): ReactNode;
   /** A sheet over the window, open while the panel is `sheetOf(id)`. */

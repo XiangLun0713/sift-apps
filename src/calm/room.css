@@ -1,0 +1,109 @@
+/* Focus mode: the window is dark, and what you judge now is lit in the theme you use. */
+:root:root[data-room] {
+  color-scheme: dark;
+}
+:root[data-theme='light'][data-room] .lit {
+  color-scheme: light;
+}
+:root[data-room] :is(#diff, .focusing, #act) {
+  background: var(--src);
+  border-color: transparent;
+}
+:root[data-room] #backdrop {
+  display: none;
+}
+.room {
+  display: flex;
+  flex-direction: column;
+  width: min(76rem, 100%);
+  min-height: 100%;
+  margin: 0 auto;
+  padding: 0 var(--space-6) var(--space-6);
+}
+.room.start1 {
+  justify-content: center;
+  align-items: start;
+  width: min(48rem, 100%);
+  padding-bottom: 12vh;
+}
+.start1 h1 {
+  font-size: calc(1.3 * var(--type-large-size));
+}
+.start1 .btn {
+  margin-top: var(--space-6);
+}
+.roomtitle {
+  color: var(--mid);
+}
+.wrong {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--space-3);
+  margin-top: var(--space-1);
+  color: var(--c);
+}
+.wrong > span {
+  color: var(--c);
+}
+.lit {
+  flex: none;
+  padding: var(--space-4) 0 var(--space-5);
+  border-radius: var(--radius-large);
+  background: var(--raise);
+  color: var(--ink);
+  box-shadow: var(--shadow);
+}
+.lit .f {
+  border: 0;
+}
+.lit .fh {
+  position: static;
+  border: 0;
+  background: none;
+}
+.lit .code {
+  font-size: calc(1.15 * var(--code));
+}
+.lit .now {
+  max-width: 56rem;
+  margin: var(--space-5) auto 0;
+  padding: 0 var(--space-6);
+}
+.lit .now > h2 {
+  font-size: var(--type-title-size);
+}
+/* The same room above and below, so the lit part stays in the middle while you go on. */
+.roommap {
+  flex: 1 1 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-half);
+  min-height: 5rem;
+  padding: var(--space-4) var(--space-6);
+  overflow: hidden;
+  font: var(--type-small-size) var(--mono);
+}
+.roommap.before {
+  justify-content: end;
+}
+.roommap > i {
+  flex: none;
+  height: 3px;
+  background: var(--dim);
+  opacity: 0.35;
+}
+.roommap > .plus {
+  background: var(--low);
+}
+.roommap > .minus {
+  background: var(--high);
+}
+.focusing .bars i.open {
+  background: var(--med);
+}
+.focusing .bars i.cur {
+  background: var(--ink);
+}
+.focusing .bars i.done {
+  background: var(--dim);
+}

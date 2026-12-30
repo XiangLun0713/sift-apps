@@ -56,6 +56,8 @@
   --foundink: light-dark(#000000, #ffffff);
   --foundnow: light-dark(#ff9f1a, #ff9f1a);
   --foundnowink: light-dark(#000000, #000000);
+  --pretend: light-dark(#2f45d8, #2a3cb8);
+  --pretendink: light-dark(#ffffff, #ffffff);
 }
 :root[data-density='compact'] {
   --space-1: 2px;

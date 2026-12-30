@@ -1,0 +1,283 @@
+.fh .seg.readas {
+  min-width: 0;
+  margin: 0;
+  border: 0;
+  flex: none;
+  padding: 0;
+}
+.fh .readas button {
+  min-height: 24px;
+  padding: 0 var(--space-2);
+  font-size: var(--type-note-size);
+}
+.page {
+  --edge: 4rem;
+  padding: var(--space-2) 0 var(--space-4);
+}
+.mdp {
+  position: relative;
+  display: grid;
+  grid-template-columns: var(--edge) minmax(0, 48rem) auto;
+  align-items: start;
+  padding-right: var(--space-3);
+}
+.mdp.r {
+  box-shadow: inset 3px 0 var(--ink);
+}
+.mdp > .hs {
+  position: absolute;
+  top: 0;
+}
+.mdp:has(> .hs.at) {
+  box-shadow: inset 0 0 0 1.5px var(--ink);
+}
+.md-gut {
+  padding: var(--space-1) var(--space-3) 0 0;
+  color: var(--mid);
+  font: var(--type-note-size) / 1.7 var(--mono);
+  text-align: right;
+}
+.md-gut button {
+  min-width: 24px;
+  min-height: 24px;
+  color: inherit;
+  font: inherit;
+  text-align: right;
+}
+.md-gut button:hover {
+  color: var(--ink);
+  text-decoration: underline;
+}
+.mdtext {
+  padding: var(--space-1) var(--space-4);
+  border-left: 3px solid transparent;
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+.new > .mdtext {
+  border-color: var(--low);
+  background: var(--addbg);
+}
+.gone > .mdtext {
+  border-color: var(--high);
+  background: var(--delbg);
+}
+.both > .mdtext {
+  border-color: var(--med);
+}
+.md-peek[aria-pressed='true'] {
+  --dim: var(--mid);
+  background: var(--sel);
+  color: var(--ink);
+}
+.mdtext :is(h1, h2, h3, h4, h5, h6) {
+  display: block;
+  margin: 0;
+  padding: var(--space-2) 0 var(--space-1);
+  font-weight: 650;
+  line-height: 1.25;
+}
+.mdtext h1 {
+  font-size: var(--type-large-size);
+}
+.mdtext h2 {
+  font-size: var(--type-title-size);
+}
+.mdtext h3 {
+  font-size: var(--type-say-size);
+}
+.mdtext :is(h4, h5, h6) {
+  font-size: var(--type-body-size);
+}
+.mdtext p {
+  margin: 0;
+}
+.mdtext :is(ul, ol) {
+  margin: 0;
+  padding-left: var(--space-6);
+}
+.mdtext ul {
+  list-style: disc;
+}
+.mdtext ol {
+  list-style: decimal;
+}
+.mdtext li.md-task {
+  margin-left: calc(-1 * var(--space-5));
+  list-style: none;
+}
+.mdtext input {
+  margin: 0 var(--space-2) 0 0;
+  accent-color: var(--ink);
+}
+.mdtext :not(pre) > code {
+  padding: 0 var(--space-1);
+  border-radius: var(--radius-small);
+  background: var(--hover);
+  font: var(--type-note-size) var(--mono);
+}
+.mdtext pre {
+  margin: var(--space-1) 0;
+  padding: var(--space-2) 0;
+  overflow-x: auto;
+  border-radius: var(--radius-medium);
+  background: var(--side);
+  font: var(--type-note-size) / 1.6 var(--mono);
+}
+.mdtext .md-src {
+  background: var(--win);
+  box-shadow: 0 0 0 0.5px var(--line);
+}
+.md-line {
+  display: block;
+  min-height: 1.6em;
+  padding: 0 var(--space-3);
+  white-space: pre-wrap;
+}
+.mdtext :is(ins, .md-a) {
+  --dim: var(--mid);
+  background: var(--addn);
+}
+.mdtext :is(del, .md-d) {
+  --dim: var(--mid);
+  background: var(--deln);
+}
+.mdtext ins {
+  text-decoration: none;
+}
+.mdtext :is(del, .md-d) {
+  text-decoration: line-through;
+  text-decoration-color: var(--mid);
+}
+.mdtext .md-src .md-d {
+  text-decoration: none;
+}
+.md-wide {
+  overflow-x: auto;
+}
+.mdtext table {
+  border-collapse: collapse;
+}
+.mdtext :is(td, th) {
+  padding: var(--space-1) var(--space-3);
+  border: 1px solid var(--line);
+  text-align: start;
+  vertical-align: top;
+}
+.mdtext .md-center,
+.mdtext .md-mid {
+  text-align: center;
+}
+.mdtext .md-right {
+  text-align: right;
+}
+.mdtext hr {
+  margin: var(--space-2) 0;
+  border: 0;
+  border-top: 1px solid var(--line);
+}
+.mdtext blockquote {
+  margin: 0;
+  padding: var(--space-1) var(--space-3);
+  border-left: 3px solid var(--line);
+  color: var(--mid);
+}
+.mdtext blockquote.md-alert {
+  border-color: var(--med);
+  color: var(--ink);
+}
+.md-alert > b {
+  display: block;
+  color: var(--med);
+}
+.mdtext a {
+  color: var(--str);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+.md-local {
+  text-decoration: underline dotted;
+  text-underline-offset: 2px;
+}
+.md-goes {
+  margin-left: var(--space-1);
+  color: var(--mid);
+  font: var(--type-small-size) var(--mono);
+}
+.md-goes.lies {
+  color: var(--high);
+  font-weight: 600;
+}
+.md-pic {
+  display: inline-block;
+  padding: 0 var(--space-2);
+  border-radius: var(--radius-small);
+  background: var(--hover);
+  color: var(--mid);
+}
+.md-pic b {
+  color: var(--ink);
+}
+.md-hid {
+  display: block;
+  margin: var(--space-1) 0;
+  padding: var(--space-1) var(--space-2);
+  border: 1px dashed var(--med);
+  border-radius: var(--radius-medium);
+}
+.md-hid > b,
+.md-unseen {
+  color: var(--med);
+}
+.md-unseen {
+  padding: 0 var(--space-1);
+  border: 1px solid var(--med);
+  border-radius: var(--radius-small);
+  font: var(--type-small-size) var(--mono);
+}
+.md-tag {
+  color: var(--mid);
+  font: var(--type-note-size) var(--mono);
+}
+.mdtext :is(small, .md-says) {
+  color: var(--mid);
+  font-size: var(--type-note-size);
+}
+.hr.md-rest {
+  display: flex;
+  gap: var(--space-3);
+  width: 100%;
+  min-height: 24px;
+  color: var(--mid);
+  font-family: var(--sans);
+  text-align: left;
+}
+.hr.md-rest:hover {
+  --dim: var(--mid);
+  background: var(--sel);
+  color: var(--ink);
+}
+.md-rest span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.page > :is(.card, .pin) {
+  max-width: 48rem;
+  margin-left: calc(var(--edge) + var(--space-4));
+}
+@container (max-width: 640px) {
+  .mdp {
+    grid-template-columns: 2.8rem minmax(0, 1fr);
+  }
+  .mdtext {
+    padding-inline: var(--space-2);
+  }
+  .md-peek {
+    grid-column: 2;
+    justify-self: end;
+  }
+  .page > :is(.card, .pin) {
+    margin-left: var(--space-3);
+  }
+}

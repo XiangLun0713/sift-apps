@@ -1,0 +1,31 @@
+.end ul {
+  width: min(36rem, 100%);
+}
+.end .row2 {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin: var(--space-4) 0 var(--space-2);
+}
+.end li {
+  border-top: 1px solid var(--hair);
+}
+.end li > button {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0 var(--space-4);
+  width: 100%;
+  padding: var(--space-2) 0;
+  text-align: left;
+}
+.end li b {
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+.end li span {
+  color: var(--mid);
+}
+.end li > button:hover b {
+  text-decoration: underline;
+}

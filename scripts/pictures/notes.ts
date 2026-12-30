@@ -3,9 +3,10 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import type { Browser, Page } from '@playwright/test';
 import { fakeScript } from '../../e2e/fake';
-import { file, many, type World } from '../../e2e/world';
+import type { World } from '../../e2e/world';
 import { STARTERS } from '../../src/pet/look';
 import { card, type Piece, type Theme } from './art';
+import { branch, long, moves } from './more';
 import { story } from './story';
 
 const root = join(import.meta.dir, '../..');
@@ -19,7 +20,15 @@ const row = (page: Page, title = RETRY) => page.locator('#rows .row', { hasText:
 const rest = (page: Page) => page.clock.runFor(2_000);
 async function settings(page: Page, name: string) {
   await page.keyboard.press('Meta+,');
-  await page.locator('#rows').getByRole('button', { name, exact: true }).click();
+  const at = page.locator('#rows').getByRole('button', { name, exact: true });
+  await rest(page);
+  // Most pages stand behind this door.
+  if (!(await at.isVisible()))
+    await page
+      .locator('#rows')
+      .getByRole('button', { name: /^Extras/ })
+      .click();
+  await at.click();
 }
 async function find(page: Page, what: string) {
   await page.keyboard.press('Meta+k');
@@ -54,40 +63,6 @@ const goods = (): World['market']['items'] => {
         return { kind, folder, files };
       }),
     );
-};
-
-/** A longer change, in which the rule finds little to read first. */
-const long = (w: World) => {
-  const [key, files] = Object.entries(w.files).find(([k]) => k.startsWith('acme/web#482'))!;
-  const names = Array.from({ length: 34 }, (_, i) => `+  region${i + 1}: 'Region ${i + 1}',`);
-  const table = {
-    path: 'src/orders/regions.ts',
-    status: 'modified' as const,
-    add: names.length,
-    del: 0,
-    patch: `@@ -1,2 +1,${names.length + 2} @@\n export const REGIONS = {\n${names.join('\n')}\n };`,
-  };
-  w.files[key] = [table, ...files!.filter((f) => f.path === 'src/orders/submit.ts')];
-};
-/** A pushed branch of three commits, and what each of them holds. */
-const branch = (w: World) => {
-  const at = { owner: 'acme', repo: 'web', branch: 'delivery-dates' };
-  const commits = ['Store when an order is due', 'Ask the server for it', 'Show delivery dates'].map((text, i) => ({
-    oid: String(i + 1).repeat(40),
-    text,
-  }));
-  const look = (i: number, some = commits) => ({
-    commits: some,
-    files: [file(`src/orders/${['due', 'load', 'Row'][i]}.ts`, many([12, 20, 31][i]!, 'due'))],
-    ...{ template: '', behind: 0, straight: true },
-  });
-  const tip = commits[2]!.oid;
-  w.branches = [
-    { at, commit: tip, title: 'Show delivery dates', base: 'main', pushed: '2026-01-07T08:40:00Z', commits: 3 },
-  ];
-  w.look = look(2);
-  w.looks = Object.fromEntries(commits.map((c, i) => [`${c.oid} into ${commits[i - 1]?.oid ?? 'main'}`, look(i, [c])]));
-  w.files[`acme/web#0@${tip}`] = w.look.files!;
 };
 
 const SCENES: Record<string, (t: Tools) => Promise<Piece[]>> = {
@@ -286,6 +261,56 @@ const SCENES: Record<string, (t: Tools) => Promise<Piece[]>> = {
     return [
       await cut(page, { x: x - 12, y: y + 1, width: width + 24, height: height + 8 }, { left: 40, top: 110 }, 560),
     ];
+  },
+  /** Moved lines in grey beside the new ones, which keep their colour. */
+  async moved({ open }) {
+    const page = await open({ change: moves });
+    await row(page);
+    return [await cut(page, { x: 750, y: 43, width: 690, height: 420 }, { left: 20, top: 44 }, 600)];
+  },
+  async send({ open }) {
+    const page = await open();
+    await row(page);
+    await rest(page);
+    for (const key of ['y', 'y', 'd']) await page.keyboard.press(key);
+    await page.locator('.review').waitFor();
+    await rest(page);
+    await page.keyboard.press('Meta+Enter');
+    const sheet = await around(page, 'role=dialog');
+    return [await cut(page, { ...sheet, height: Math.min(sheet.height, 440) }, { left: 40, top: 44 }, 560)];
+  },
+  async hold({ open }) {
+    const page = await open();
+    await row(page);
+    await page.keyboard.down('?');
+    await rest(page);
+    await page.keyboard.press('Shift+A');
+    const sheet = await around(page, 'role=dialog');
+    return [await cut(page, { ...sheet, height: Math.min(sheet.height, 440) }, { left: 40, top: 44 }, 560)];
+  },
+  async page({ open }) {
+    const page = await open({ kept: { everything: false, 'new-page': true } });
+    await page.keyboard.press('ArrowRight');
+    return [await cut(page, { x: 0, y: 0, width: 1440, height: 860 }, { left: 40, top: 44 }, 640)];
+  },
+  async weather({ open }) {
+    const page = await open();
+    await settings(page, 'Pet');
+    await page.getByLabel('Show the pet').check();
+    await page.getByLabel('Show weather').check();
+    const room = await around(page, '.petroom');
+    return [await cut(page, room, { left: 40, top: 60 }, 560)];
+  },
+  async moving({ open, theme }) {
+    // Drawn as in the note inside Sift. Without a graphics chip the scene behind a theme would stand still here.
+    const all = ['whitesand', 'golden', 'below', 'blackout'];
+    const strips = (theme === 'light' ? all : all.toReversed()).map((name, i) => {
+      const src = readFileSync(join(root, `docs/told/v13-t-${name}.webp`)).toString('base64');
+      return `<div style="width:150px;height:356px;background:url(data:image/webp;base64,${src}) ${-i * 150}px 0/auto 375px"></div>`;
+    });
+    const page = await open();
+    await page.setContent(`<body style="margin:0;display:flex">${strips.join('')}`);
+    return [await cut(page, { x: 0, y: 0, width: 600, height: 356 }, { left: 20, top: 44 })];
   },
   async pets({ open, theme }) {
     const app = await open({ width: 720, height: 800 });

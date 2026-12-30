@@ -239,6 +239,8 @@ export const world = {
     checks: { 'acme/web#11': { said: { bugs: [], hold: '' } } } as Record<string, unknown>,
   },
   files,
+  /** What a file says now, by its path. Any other has 500 lines with a number. */
+  texts: {} as Record<string, string>,
   description: '<h2>Why</h2><p>Because it is needed.</p>',
   talk: { extras: [] as unknown[], remarks: [] as unknown[] },
   checks: { all: [] as unknown[], older: 0 },
@@ -293,6 +295,8 @@ export const world = {
     items: goods(),
     at: Date.parse('2026-01-07T08:00:00Z') / 1000,
     offline: null as string | null,
+    /** Pictures of themes that move, by their folder, as base64. */
+    pictures: {} as Record<string, string>,
     /** The company's file turns sending off. */
     locked: false,
     /** What Rust says in the moment of sending, when it refuses. */

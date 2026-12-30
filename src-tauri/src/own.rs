@@ -4,7 +4,7 @@ use crate::{
     github,
     pr::PrRef,
     stacks::merge::{self as stack, Under},
-    write::{self, mutate},
+    write::mutate,
 };
 use serde::Serialize;
 use serde_json::{Value, json};
@@ -55,6 +55,13 @@ fn s(v: &Value) -> &str {
 
 fn nodes(v: &Value) -> impl Iterator<Item = &Value> {
     v["nodes"].as_array().into_iter().flatten()
+}
+
+/// Asked by everything that changes a PR, right before it does.
+fn yours(p: &Value) -> Result<(), String> {
+    (p["viewerDidAuthor"] == true)
+        .then_some(())
+        .ok_or_else(|| "This is not your PR".into())
 }
 
 fn count(n: usize, one: &str, many: &str) -> String {
@@ -204,9 +211,7 @@ fn fetch(pr: &PrRef) -> Result<Value, String> {
         if !p["id"].is_string() {
             return Err("GitHub does not know this PR".into());
         }
-        if p["viewerDidAuthor"] != true {
-            return Err("This is not your PR".into());
-        }
+        yours(p)?;
         // GitHub works this out only after someone asks.
         if p["mergeStateStatus"] != "UNKNOWN" || p["state"] != "OPEN" || wait == 0 {
             return Ok(repo);
@@ -241,6 +246,7 @@ fn call(
 ) -> Result<(&'static str, Value), String> {
     let p = &repo["pullRequest"];
     let id = &p["id"];
+    yours(p)?;
     if json!(plan.way) != way {
         return Err(format!(
             "Its state has changed, so nothing was done. {}",
@@ -318,9 +324,7 @@ pub fn merge(
 
 /// Closes without merging, or opens a closed one again.
 fn door(p: &Value, open: bool) -> Result<&'static str, String> {
-    if p["viewerDidAuthor"] != true {
-        return Err("This is not your PR".into());
-    }
+    yours(p)?;
     match (open, s(&p["state"])) {
         (false, "OPEN") => {
             Ok("mutation($p:ID!){closePullRequest(input:{pullRequestId:$p}){clientMutationId}}")
@@ -352,23 +356,23 @@ pub fn set_open(pr: &PrRef, open: bool) -> Result<(), String> {
     mutate(door(p, open)?, json!({ "p": p["id"] }))
 }
 
-pub fn set_draft(pr: &PrRef, draft: bool) -> Result<(), String> {
-    let repo = fetch(pr)?;
-    let p = &repo["pullRequest"];
-    if p["viewerDidAuthor"] != true {
-        return Err("This is not your PR".into());
-    }
+/// Marks it as a draft, or as ready.
+fn turned(p: &Value, draft: bool) -> Result<&'static str, String> {
+    yours(p)?;
     if p["state"] != "OPEN" {
         return Err("It is no longer open".into());
     }
-    write::mutate(
-        if draft {
-            "mutation($p:ID!){convertPullRequestToDraft(input:{pullRequestId:$p}){clientMutationId}}"
-        } else {
-            "mutation($p:ID!){markPullRequestReadyForReview(input:{pullRequestId:$p}){clientMutationId}}"
-        },
-        json!({ "p": p["id"] }),
-    )
+    Ok(if draft {
+        "mutation($p:ID!){convertPullRequestToDraft(input:{pullRequestId:$p}){clientMutationId}}"
+    } else {
+        "mutation($p:ID!){markPullRequestReadyForReview(input:{pullRequestId:$p}){clientMutationId}}"
+    })
+}
+
+pub fn set_draft(pr: &PrRef, draft: bool) -> Result<(), String> {
+    let repo = fetch(pr)?;
+    let p = &repo["pullRequest"];
+    mutate(turned(p, draft)?, json!({ "p": p["id"] }))
 }
 
 #[derive(Debug, PartialEq, Serialize)]
@@ -391,9 +395,7 @@ fn compared(pr: &PrRef, branch: &str) -> Result<Value, String> {
     ];
     let mut found = github::graphql(BEHIND, &vars)?;
     let p = found["data"]["repository"]["pullRequest"].take();
-    if p["viewerDidAuthor"] != true {
-        return Err("This is not your PR".into());
-    }
+    yours(&p)?;
     Ok(p)
 }
 
@@ -413,6 +415,7 @@ pub fn behind(pr: &PrRef, branch: &str) -> Result<Behind, String> {
 
 /// Refused when the update is no longer needed, or not for the commit on screen.
 fn may_update(p: &Value, branch: &str, commit: &str) -> Result<(), String> {
+    yours(p)?;
     let now = how_far(p);
     if s(&p["headRefName"]) != branch || !github::is_commit(commit) || s(&p["headRefOid"]) != commit
     {
@@ -447,7 +450,7 @@ mod tests {
 
     fn repo(over: Value) -> Value {
         let mut pr = json!({
-            "id": "PR_1", "state": "OPEN", "isDraft": false, "baseRefName": "main", "headRefOid": OID, "mergeStateStatus": "CLEAN",
+            "id": "PR_1", "viewerDidAuthor": true, "state": "OPEN", "isDraft": false, "baseRefName": "main", "headRefOid": OID, "mergeStateStatus": "CLEAN",
             "isInMergeQueue": false, "isMergeQueueEnabled": false, "autoMergeRequest": null, "viewerCanEnableAutoMerge": false,
             "reviewDecision": "APPROVED", "mergeQueue": null, "latestReviews": { "nodes": [{ "author": { "login": "lee" }, "state": "APPROVED" }] },
             "reviewThreads": { "nodes": [] }, "commits": { "nodes": [{ "commit": { "statusCheckRollup": { "contexts": { "nodes": [{ "name": "unit", "conclusion": "SUCCESS" }] } } } }] },
@@ -577,6 +580,19 @@ mod tests {
     }
 
     #[test]
+    fn turns_only_your_own_open_pr_into_a_draft_or_ready() {
+        let p = |own: bool, state: &str| json!({ "viewerDidAuthor": own, "state": state });
+        let sent = |draft| turned(&p(true, "OPEN"), draft).unwrap();
+        assert!(sent(true).contains("convertPullRequestToDraft"));
+        assert!(sent(false).contains("markPullRequestReadyForReview"));
+        for draft in [true, false] {
+            let e = turned(&p(false, "OPEN"), draft).unwrap_err();
+            assert!(e.contains("not your PR"), "{e}");
+            assert!(turned(&p(true, "MERGED"), draft).is_err());
+        }
+    }
+
+    #[test]
     fn does_only_what_was_confirmed() {
         let r = repo(json!({}));
         let p = plan(&r, &json!([]));
@@ -592,6 +608,9 @@ mod tests {
             call(&r, &p, "direct", "SQUASH", &"b".repeat(40)).is_err(),
             "pushed since"
         );
+        let other = repo(json!({ "viewerDidAuthor": false }));
+        let e = call(&other, &p, "direct", "SQUASH", OID).unwrap_err();
+        assert!(e.contains("not your PR"), "{e}");
         let blocked = repo(json!({ "mergeStateStatus": "BLOCKED" }));
         let p = plan(&blocked, &json!([]));
         for way in ["no", "direct"] {
@@ -624,7 +643,7 @@ mod tests {
     #[test]
     fn updates_only_the_commit_on_screen_and_only_when_it_helps() {
         let p = |over: Value| {
-            let mut p = json!({ "state": "OPEN", "headRefOid": OID, "headRefName": "feat/a", "baseRefName": "main", "mergeable": "MERGEABLE", "baseRef": { "compare": { "behindBy": 3 } } });
+            let mut p = json!({ "viewerDidAuthor": true, "state": "OPEN", "headRefOid": OID, "headRefName": "feat/a", "baseRefName": "main", "mergeable": "MERGEABLE", "baseRef": { "compare": { "behindBy": 3 } } });
             for (k, v) in over.as_object().unwrap() {
                 p[k] = v.clone();
             }
@@ -632,6 +651,7 @@ mod tests {
         };
         assert_eq!(may_update(&p(json!({})), "feat/a", OID), Ok(()));
         for (over, why) in [
+            (json!({ "viewerDidAuthor": false }), "not your PR"),
             (json!({ "headRefOid": "b".repeat(40) }), "newer commit"),
             (json!({ "mergeable": "CONFLICTING" }), "cannot merge main"),
             (json!({ "state": "MERGED" }), "cannot merge main"),

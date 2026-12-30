@@ -1,6 +1,6 @@
 //! Alerts through Apple's UserNotifications framework. It works only from a signed app bundle.
 
-use crate::pr::PrRef;
+use crate::{pr::PrRef, quiet};
 use block2::{DynBlock, RcBlock};
 use objc2::{
     AllocAnyThread, define_class, msg_send,
@@ -49,9 +49,13 @@ define_class!(
             _: &UNNotification,
             done: &DynBlock<dyn Fn(UNNotificationPresentationOptions)>,
         ) {
-            done.call((UNNotificationPresentationOptions::Banner
-                | UNNotificationPresentationOptions::List
-                | UNNotificationPresentationOptions::Sound,));
+            let list = UNNotificationPresentationOptions::List;
+            done.call((if quiet::reviewing() {
+                list
+            } else {
+                list | UNNotificationPresentationOptions::Banner
+                    | UNNotificationPresentationOptions::Sound
+            },));
         }
     }
 );

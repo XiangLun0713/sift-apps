@@ -56,12 +56,12 @@ async function take(browser: Browser, theme: Theme, icon: string) {
   await page.mouse.move(700, 880);
   await page.clock.runFor(400);
 
-  // Both questions are fine. Then Claude drafts, and the first comment is kept.
-  await page.keyboard.press('y');
-  await page.keyboard.press('y');
+  // Both questions are let go. Then Claude drafts, and the first comment goes to the author.
+  await page.keyboard.press('x');
+  await page.keyboard.press('x');
   await page.keyboard.press('d');
   await page.locator('.review').waitFor();
-  await page.locator('.card').first().getByRole('button', { name: 'Keep' }).click();
+  await page.locator('#diff .qa').getByRole('button', { name: /^Tell/ }).first().click();
   await page.clock.runFor(4_000);
   await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
   await frame(

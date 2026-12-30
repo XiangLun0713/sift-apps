@@ -34,13 +34,13 @@ test('the keys are searched by words and by a key, and also knows the mouse', as
   await sift.keys();
   const rows = keys(sift).locator('li');
   await sift.type('comment');
-  await expect(rows.filter({ hasText: 'Comment, or ask the author' })).toBeVisible();
+  await expect(rows.filter({ hasText: 'Comment, or answer a question' })).toBeVisible();
   await expect(rows.filter({ hasText: 'Comment on a line' })).toContainText('Click its number');
   await expect(rows.filter({ hasText: 'Scroll the diff' })).toHaveCount(0);
   await expect(keys(sift).locator('h4')).toHaveText(['Review', 'With the mouse']);
   const box = keys(sift).getByRole('textbox');
   await box.fill('r');
-  await expect(rows).toHaveText([/Run failed checks again/]);
+  await expect(rows).toHaveText([/Run failed checks again/, /pick the verdict/]);
   await box.fill('nothing like it');
   await expect(keys(sift)).toContainText('No key fits this.');
   await sift.press('Escape');
@@ -52,7 +52,7 @@ test('a key you changed shows as it is now, and says that it is yours', async ({
   await sift.open();
   await sift.keys();
   const row = (name: string) => keys(sift).locator('li', { hasText: name });
-  await expect(row('Comment, or ask').locator('.k')).toHaveText('yoursN');
+  await expect(row('Comment, or answer').locator('.k')).toHaveText('yoursN');
   await expect(row('Snooze, or wake').locator('.k')).toHaveText('S');
 });
 
@@ -80,7 +80,7 @@ test('a key stands in the middle of its line, and nothing is cut off at any text
       );
     expect(Math.max(...off)).toBeLessThanOrEqual(1);
     // The arrows scroll the list while the cursor is in the box, so the last line is in reach.
-    for (let i = 0; i < 22; i++) await sift.press('ArrowDown');
+    for (let i = 0; i < 24; i++) await sift.press('ArrowDown');
     await expect(keys(sift).locator('li').last()).toBeInViewport();
   }
 });

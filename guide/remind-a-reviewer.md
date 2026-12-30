@@ -3,12 +3,13 @@ id: remind-a-reviewer
 title: Remind a reviewer
 group: Your PRs
 place: own/nudge
-keys: [mine]
+keys: [go, mine, confirm]
 needs: []
 words: [ping, chase, follow up, stuck, slow]
 ---
 When a pull request of yours has waited a day for its review.
 
-1. Open **Nudge** in its brief. Copy the words, or write them as a comment.
-2. For all that waits, press [mine] and then **Digest** above the list.
-3. You send it yourself. Sift sends it to nobody.
+1. Open it and press [go]. The dark button is the nudge, and in a stack it leads to the lowest one first.
+2. Change the words. **Comment** posts them after the time to undo, and **Copy for chat** sends nothing.
+3. A day later the button becomes **Ask someone else**.
+4. For all that waits, press [mine] and then **Digest** above the list.

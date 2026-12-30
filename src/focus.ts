@@ -1,15 +1,23 @@
-import { ACTIVE, type Item, sortItems } from './groups';
+import { ACTIVE, type Item, type Known, sortItems } from './groups';
 import type { Pr } from './model';
 import type { Row } from './patch';
+import { weightOf } from './quiet/size';
 import type { Stop } from './reading';
 
 export type Focus = { set: string[]; at: number };
-const BASE = { low: 1, medium: 3, high: 6 };
+const BASE = { low: 0, medium: 1, high: 5 };
+/** Lines a minute: those Claude picked out, the rest of the same PR, all when nothing was picked, and what only needs a glance. */
+const PACE = { picked: 30, rest: 80, plain: 60, glance: 150 };
 
-/** A rough guess: more for riskier PRs, and more for each line Claude picked out. */
+/**
+ * A rough guess: more for riskier PRs, and more for each line to read. A quiet line, a document or a lockfile takes a
+ * glance. Until the files are here, only the size is known.
+ */
 export function minutes(p: Pr): number {
-  const lines = p.reading?.places.length ? p.reading.places.reduce((n, x) => n + x.lines, 0) : p.lines * 0.35;
-  return Math.max(1, Math.min(20, Math.round(lines / 30 + BASE[p.risk ?? 'medium'])));
+  const { read, glance } = (p.files && weightOf(p.files)) ?? { read: p.lines, glance: 0 };
+  const picked = Math.min(read, p.reading?.places.reduce((n, x) => n + x.lines, 0) ?? 0);
+  const time = picked ? picked / PACE.picked + (read - picked) / PACE.rest : read / PACE.plain;
+  return Math.max(1, Math.min(20, Math.round(time + glance / PACE.glance + BASE[p.risk ?? 'medium'])));
 }
 
 const waits = (p: Pr) => p.raw.isDraft || p.raw.mergeable === 'CONFLICTING' || p.ci === 'failing' || !!p.reading?.hold;
@@ -29,15 +37,23 @@ export function fill(items: Item[], time: number, done: Record<string, string>):
   return set;
 }
 /** The same for focus mode, which goes in suggested order. */
-export const plan = (items: Item[], time: number, done: Record<string, string>) =>
+export const plan = (items: Item[], time: number, done: Record<string, string>, known?: Known) =>
   fill(
     sortItems(
       items.filter((i) => ACTIVE.includes(i.group)),
       'suggested',
+      known,
     ),
     time,
     done,
   );
+/** What focus mode goes through where it starts at once: the PR you are on, those after it, and then those before it. */
+export function fromHere(order: string[], here: string | undefined, done: Record<string, string>): string[] {
+  const at = here ? order.indexOf(here) : 0;
+  const rest = [...order.slice(at + 1), ...order.slice(0, Math.max(0, at))];
+  const first = here ?? order[0];
+  return [first, ...rest].filter((k) => k !== undefined).filter((k) => k === here || !done[k]);
+}
 /** Only what is in the set. A stack keeps the PRs below the last one in it, because that one sits on them. */
 export const within = (items: Item[], set: string[]): Item[] =>
   items.flatMap((i) => {

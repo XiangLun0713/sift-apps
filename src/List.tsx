@@ -127,7 +127,13 @@ type RowProps = {
 export const PrRow = memo(
   function PrRow({ id, pr, risk, title, said, draft, about, value, done, on, onSelect }: RowProps) {
     return (
-      <button type="button" className={`row${done ? ' out' : ''}`} aria-current={on} onClick={() => onSelect(id)}>
+      <button
+        type="button"
+        data-pr={id}
+        className={`row${done ? ' out' : ''}`}
+        aria-current={on}
+        onClick={() => onSelect(id)}
+      >
         <span className="g">
           <Grain risk={risk} />
         </span>

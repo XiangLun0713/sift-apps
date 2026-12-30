@@ -1,4 +1,7 @@
+import { PlacesBar } from '../calm/PlacesBar';
+import { Shelf } from '../calm/Shelf';
 import { FocusBar } from '../FocusBar';
+import { useUnasked } from '../gaps/useUnasked';
 import { FocusIcon, GearIcon, HelpIcon, SearchIcon, SyncIcon } from '../Icons';
 import { Key } from '../Key';
 import { keyLabel, KEYS } from '../keys';
@@ -70,6 +73,17 @@ export function Header({ sift, synced }: { sift: Sift; synced: string }) {
   const { status } = queue;
   const { text } = sift.look;
   const tight = useBelow(barNeeds(text) + (spaces.many ? 12 * text : 0));
+  const rest = useUnasked(sift, calm.focused ? rows.pr : undefined);
+  if (calm.focused)
+    return (
+      <PlacesBar
+        steps={sift.reading.steps}
+        here={sift.pane.stop && sift.reading.here}
+        open={sift.answers.left.map((q) => q.id)}
+        rest={rest}
+        onClose={moves.leaveFocus}
+      />
+    );
   if (rows.running)
     return (
       <FocusBar
@@ -114,6 +128,7 @@ export function Header({ sift, synced }: { sift: Sift; synced: string }) {
     <header id="bar" className={tight ? 'tight' : undefined} data-tauri-drag-region>
       <div className="lights" data-tauri-drag-region>
         <Lists sift={sift} />
+        {sift.layout.sheet && !tight && <Shelf sift={sift} />}
       </div>
       <button type="button" id="find" onClick={() => sheet.setPanel('search')}>
         <SearchIcon />

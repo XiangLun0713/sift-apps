@@ -1,4 +1,5 @@
 import { createElement, useCallback, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { readNow } from '../calm/progress';
 import type { CalmState } from '../calm/useCalm';
 import { useNextUnread } from '../calm/useNextUnread';
 import { DECIDE, useSteps } from '../calm/useSteps';
@@ -6,7 +7,9 @@ import type { First } from '../critical/useFirst';
 import { isShut } from '../Diff';
 import { placeOf, stopIds } from '../diff/held';
 import type { LayoutState } from '../panels/useLayout';
+import { belongs } from '../questions/doubts';
 import type { QuestionState } from '../questions/useQuestions';
+import { lookNow } from '../questions/useSeen';
 import { rowFrom } from '../reading-aids/rows';
 import type { Trail } from '../reading-aids/useTrail';
 import { reviewedAt, toSince } from '../since';
@@ -33,9 +36,9 @@ export function useReading(
   { leave }: Trail,
   { say }: Notices,
   first: First,
-  { all: everything }: CalmState,
+  { all: everything, beta, focused }: CalmState,
 ) {
-  const { stop, setStop, commit, arrived, showDiff } = pane;
+  const { stop, setStop, commit, find, arrived, showDiff } = pane;
   const draft = pr && drafts[pr.key];
   /** Goes to a place, and to the part it is in where only one part shows. */
   const goTo = (id: string) => {
@@ -45,6 +48,8 @@ export function useReading(
   const [folds, setFolds] = useState<Record<string, boolean>>({});
   const [places] = useState(makePlaces);
   const [whole, setWhole] = useState(false);
+  /** In focus mode you went on from the title, and there was no place to go to yet. One that comes later is still next. */
+  const [begun, setBegun] = useState(false);
   const [take, setTake] = useState(false);
   const { viewed, onViewed } = useViewed(pr, say, setFolds);
 
@@ -55,8 +60,6 @@ export function useReading(
   const since = whole || draft?.notes.some((n) => n.side === 'LEFT') ? null : changes;
   /** The critical code comes first, in place of the parts that Claude picked out. */
   const ruled = first.coversPr(pr);
-  const only = !ruled && !!running && !whole && !changes && !draft && !!stops.length;
-  const canShorten = !!changes || (!ruled && !!running && !draft && !!stops.length);
   /** What the diff says about your last review when it cannot start from there. */
   const sinceNote =
     past === undefined
@@ -67,19 +70,27 @@ export function useReading(
 
   const noteCount = draft?.notes.length ?? 0;
   const claudes = undecided(draft).length;
-  /** On your comment to the author you are still at its question. */
-  const here = questions.find((q) => q.note?.id === stop)?.id ?? stop;
-  /** Straight down the panel: the comments of your draft, "What to read", then the code Claude has not read. */
-  const steps = useSteps(pr, me, stops, pane, everything ? null : scrollTo);
+  /** On the comment about a doubt you are still at that doubt. */
+  const here = questions.find((q) => q.note?.id === stop || q.draft?.id === stop)?.id ?? stop;
+  /** Straight down the panel: your own comments, "What to read", then the code Claude has not read. */
+  const steps = useSteps(pr, me, stops, pane, everything || beta ? null : scrollTo);
+  const canPick = !!running && !beta && !ruled && !draft && !!stops.length;
+  /** Focus mode shows only the parts that Claude picked out. */
+  const short = canPick && !whole && !changes;
+  /** In the beta it shows only the place you are at, or the title before the first one. At the end all of the code is back. */
+  const inRoom =
+    focused && !!pr && !commit && (!find || find.log) && (stop ? steps.some((s) => s.id === here) : !begun);
+  const only = inRoom && !whole;
+  const canShorten = !!changes || canPick || inRoom;
   const guide = useMemo(() => {
     if (!pr || pr.author === me || commit || !(pr.reading || claudes || stops.length)) return [];
-    const notes = (draft?.notes ?? []).filter((n) => !n.asks);
+    const notes = (draft?.notes ?? []).filter((n) => !belongs(n, questions));
     // Those on the whole PR are shown above those on lines.
     return [...notes.filter((n) => !n.path), ...notes.filter((n) => n.path), ...steps].map(({ id, path }) => ({
       id,
       path,
     }));
-  }, [pr, me, commit, claudes, draft, stops, steps]);
+  }, [pr, me, commit, claudes, draft, questions, stops, steps]);
   useLayoutEffect(() => {
     if (guide.length) return places.set(guide.map((g) => g.id));
     // Without a list every change is a stop, in the order they are on screen.
@@ -107,6 +118,9 @@ export function useReading(
         ),
       }));
   };
+  const foldAll = (paths: string[], shut: boolean) => {
+    if (pr) setFolds((old) => ({ ...old, ...Object.fromEntries(paths.map((p) => [`${pr.key}|${p}`, shut])) }));
+  };
   const latest = useRef(fold);
   latest.current = fold;
   // Never changes, because every file draws again for a new one.
@@ -114,21 +128,27 @@ export function useReading(
   /** Shows the whole diff when the shorter one leaves this place out. */
   const reveal = (id: string, then: (found: boolean) => void = () => {}) => {
     showDiff();
-    onceDrawn(() => {
+    const look = (left: number) => {
       if (goTo(id)) return then(true);
-      if (!since && !only) return then(false);
+      if (!since && !only && !short) return then(false);
+      // The place you go to may still have to be lit.
+      if (only && left) return requestAnimationFrame(() => look(left - 1));
       setWhole(true);
       onceDrawn(() => then(goTo(id)));
-    });
+    };
+    onceDrawn(() => look(20));
   };
   const goPlace = (id: string) => {
     const p = guide.find((x) => x.id === id);
     unfold(p?.path);
+    if (focused) setWhole(false);
     setStop(id);
-    reveal(id);
+    // One about the whole PR stands only in the brief, and on the calm screen it has nothing there but its question.
+    if (p?.path || placeOf(id)) reveal(id);
   };
   const hop = (by: 1 | -1) => {
     enter();
+    if (only && !steps.length) return setBegun(true);
     const all = places.now();
     if (!all.length) return say('Every file here is folded');
     const i = all.indexOf(here);
@@ -163,12 +183,13 @@ export function useReading(
     if (next) goPlace(next.id);
     else setStop(DECIDE);
   };
-  const jump = (path: string, at: number) => {
+  /** `stay` is for a line that is new since your review, which stands beside that review too. */
+  const jump = (path: string, at: number, stay = false) => {
     const i = pr?.files?.findIndex((f) => f.path === path) ?? -1;
     if (!pr?.files || i < 0) return;
     leave(pr.key);
     showDiff();
-    if (since || (only && !document.getElementById(`f${i}`))) setWhole(true);
+    if ((since && !stay) || only || (short && !document.getElementById(`f${i}`))) setWhole(true);
     if (pr.files[i]!.patch) unfold(path);
     onceDrawn(() => {
       const f = document.getElementById(`f${i}`);
@@ -177,13 +198,18 @@ export function useReading(
       goTo(row?.id ?? `f${i}`);
     });
   };
-  const viewFile = () => {
+  /** The file at the top of the code. */
+  const fileHere = () => {
     const column = diff.current;
     if (!pr?.files || !column) return;
     const top = column.getBoundingClientRect().top + 90;
     const all = [...column.querySelectorAll('.f')];
     const at = all.findLast((f) => f.getBoundingClientRect().top <= top) ?? all[0];
-    if (at) onViewed(pr.files[Number(at.id.slice(1))]!.path);
+    return at && pr.files[Number(at.id.slice(1))]!.path;
+  };
+  const viewFile = () => {
+    const path = fileHere();
+    if (path) onViewed(path);
   };
   const showTake = () => {
     setTake(!take);
@@ -193,14 +219,17 @@ export function useReading(
   const reset = useCallback(() => {
     setTake(false);
     setWhole(false);
+    setBegun(false);
   }, []);
-  const nextUnread = useNextUnread(pr, since, viewed, jump);
+  const nextUnread = useNextUnread(pr, { since, changes, steps, viewed }, (path, at) => jump(path, at, true));
   return {
     folds,
     unfold,
     onFold,
+    foldAll,
     viewed,
     onViewed,
+    fileHere,
     viewFile,
     whole,
     setWhole,
@@ -209,23 +238,34 @@ export function useReading(
     /** What the author changed since your review, also while the whole diff shows. */
     changes,
     sinceNote,
+    /** Only the place you are at is lit. */
     only,
+    /** Only the parts that Claude picked out. */
+    short,
     canShorten,
     take,
     setTake,
-    /** What to go through, one by one. */
+    /** What to go through, one by one, and the one you are at. */
     steps,
+    here,
     /** Nothing is left but to decide. The screen with everything on it has no such moment. */
     decides: stop === DECIDE || !steps.length,
     /** Goes to the decision first. True when it did. */
     toDecide: () => {
-      // With the brief out of sight there would be nothing to see of it.
-      if (everything || hidesBrief || !steps.length || stop === DECIDE) return false;
-      setStop(DECIDE);
+      // With the brief out of sight there would be nothing to see of it. The dark focus mode has not shown the code yet.
+      if (everything || hidesBrief || (!steps.length && !only) || stop === DECIDE) return false;
+      if (steps.length) setStop(DECIDE);
+      else setBegun(true);
       return true;
     },
     onward,
     nextUnread,
+    /** What you have seen until now, with what stands on the screen. Null while the files are on their way. */
+    readNow: (look = true) => {
+      if (!pr?.files) return null;
+      if (look && !commit) lookNow(diff.current, pr);
+      return readNow(pr, { since, changes, steps, viewed });
+    },
     showTake,
     position: createElement(Position, { places, here }),
     reveal,

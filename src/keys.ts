@@ -1,5 +1,5 @@
 /** `press` is the key as the browser names it, in lower case, behind ⇧, ⌥ and ⌘ when it needs them. `in` is where it counts, apart from the other keys. */
-type Key = { label: string; press: string[]; in?: 'snooze' };
+type Key = { label: string; press: string[]; in?: 'snooze' | 'send' };
 const key = (label: string, ...press: string[]): Key => ({ label, press });
 
 /**
@@ -38,6 +38,9 @@ const TABLE = {
   take: key('T', 't'),
   description: key('B', 'b'),
   whole: key('W', 'w'),
+  foldAll: key('⇧F', '⇧f'),
+  onlyGone: key('O', 'o'),
+  nextUse: key('N', 'n'),
   guard: key('⇧G', '⇧g'),
   inspect: key('I', 'i'),
   script: key('K', 'k'),
@@ -68,6 +71,9 @@ const TABLE = {
 
   untilMorning: { ...key('1', '1'), in: 'snooze' },
   untilPush: { ...key('2', '2'), in: 'snooze' },
+  sayComment: { ...key('C', 'c'), in: 'send' },
+  sayChanges: { ...key('R', 'r'), in: 'send' },
+  sayApprove: { ...key('A', 'a'), in: 'send' },
 } satisfies Record<string, Key>;
 
 export type KeyId = keyof typeof TABLE;
@@ -81,32 +87,45 @@ export const PLAIN: Keymap = Object.fromEntries(
   ALL.flatMap(([id, k]) => (k.in ? [] : k.press.filter(isPlain).map((press) => [id, press]))),
 );
 let chosen = PLAIN;
-/** From now on these are the plain keys, for what is pressed and for every label. */
-export const applyKeys = (map: Keymap) => {
+let letters = true;
+/** From now on these are the plain keys, for what is pressed and for every label. Without `on` no single letter or sign does anything. */
+export const applyKeys = (map: Keymap, on = true) => {
   chosen = map;
+  letters = on;
 };
+/** Whether a single letter does something. Some people turn that off, because a slip or a spoken word would press one. */
+export const lettersOn = () => letters;
+/** A letter, digit or sign without ⌘, ⌃ or ⌥. A capital is one too. */
+const isLetter = (press: string) => isPlain(press.replace('⇧', ''));
 
 /** How a plain key is written on a button. */
 export const written = (press: string) => (press.toUpperCase().length === 1 ? press.toUpperCase() : press);
-/** A key as people read it. */
-export function keyLabel(id: KeyId) {
-  const own = KEYS[id].in ? undefined : chosen[id];
-  return own ? written(own) : KEYS[id].label;
+/** The key that does this now, as people read it. Empty when there is none, because single letters are off. */
+export function ownKey(id: KeyId) {
+  const { label, press, in: place } = KEYS[id];
+  if (place) return letters || place === 'snooze' ? label : '';
+  const own = letters && chosen[id];
+  if (own) return written(own);
+  if (letters || !press.some(isLetter)) return label;
+  return press.find((p) => !isLetter(p))?.toUpperCase() ?? '';
 }
+/** The key to name in a sentence. What has none now is still in the search. */
+export const keyLabel = (id: KeyId) => ownKey(id) || KEYS.search.label;
 
 /** Whether this key is not the one Sift comes with. */
-export const isYours = (id: KeyId) => !KEYS[id].in && chosen[id] !== PLAIN[id];
+export const isYours = (id: KeyId) => letters && !KEYS[id].in && chosen[id] !== PLAIN[id];
 
 type Press = Pick<KeyboardEvent, 'key' | 'metaKey' | 'shiftKey'> &
   Partial<Pick<KeyboardEvent, 'altKey' | 'code' | 'ctrlKey'>>;
-/** The key that was pressed. The snooze question has keys of its own. */
+/** The key that was pressed. The questions of snooze and of sending a review have keys of their own. */
 export function pressed(e: Press, place?: Key['in']): KeyId | undefined {
   // With both, a key belongs to macOS, such as ⌃⌘F for full screen.
   if (e.metaKey && e.ctrlKey) return;
   const press = `${e.metaKey ? '⌘' : ''}${e.key.toLowerCase()}`;
   const has = (id: KeyId, k: Key, p: string) =>
     !place && isPlain(p) ? chosen[id] === p : k.in === place && k.press.includes(p);
-  const find = (p: string) => ALL.find(([id, k]) => has(id, k, p))?.[0];
+  const find = (p: string) =>
+    !letters && place !== 'snooze' && isLetter(p) ? undefined : ALL.find(([id, k]) => has(id, k, p))?.[0];
   // On a Mac ⌥ changes the letter that comes, so only then the key itself counts.
   const letter = e.altKey && /^Key([A-Z])$/.exec(e.code ?? '')?.[1];
   if (letter) return find(`⌥${e.metaKey ? '⌘' : ''}${letter.toLowerCase()}`);
@@ -132,7 +151,7 @@ export const HELP: [string, [string, ...KeyId[]][]][] = [
       ['Show everything, or only what you need now', 'everything'],
       ['Find in the diff', 'find'],
       ['Next or previous match', 'nextMatch', 'previousMatch'],
-      ['Take what is chosen, or go into a stack', 'go'],
+      ['Take what is chosen, go into a stack, or do the next step on your own PR', 'go'],
     ],
   ],
   [
@@ -140,16 +159,17 @@ export const HELP: [string, [string, ...KeyId[]][]][] = [
     [
       ['Approve', 'approve'],
       ['Question: go to the next one, or have Claude write them', 'questions'],
-      ["Yes, it's fine, or keep a drafted comment, or allow an AI", 'keep'],
-      ['Comment, or ask the author about a question', 'comment'],
+      ['Yes: tell the author about it, or allow an AI', 'keep'],
+      ['Comment, or answer a question in your own words', 'comment'],
       ['Draft a review with Claude', 'draft'],
-      ['Drop a drafted comment, or one to the author, or refuse an AI', 'drop'],
+      ['Let a question or a drafted comment go, or refuse an AI', 'drop'],
       ['Edit a drafted comment, or your own PR', 'edit'],
       ['Post, or confirm', 'confirm'],
       ['Viewed: mark the file', 'viewed'],
       ['Never say it again: a comment becomes a script', 'script'],
       ['Snooze, or wake', 'snooze'],
       ['When it asks: until morning, or until the next push', 'untilMorning', 'untilPush'],
+      ['Before a review is sent: pick the verdict', 'sayComment', 'sayChanges', 'sayApprove'],
       ['Focus mode', 'focus'],
     ],
   ],
@@ -159,7 +179,10 @@ export const HELP: [string, [string, ...KeyId[]][]][] = [
       ["Claude's take", 'take'],
       ["Body: the author's description", 'description'],
       ['Whole diff, or only what matters', 'whole'],
+      ['Fold every file, or open them all', 'foldAll'],
       ['Inspect a name: who else uses it', 'inspect'],
+      ['Next line with the name you follow', 'nextUse'],
+      ['Only taken away: the names that are gone', 'onlyGone'],
       ['Guard the line you are on, or stop', 'guard'],
       ['Log of the first failed check', 'log'],
       ['Run failed checks again', 'rerun'],
@@ -195,6 +218,9 @@ export const HELP: [string, [string, ...KeyId[]][]][] = [
 /** What the mouse does without a button to show it. */
 export const MOUSE: [what: string, how: string][] = [
   ['Comment on a line', 'Click its number'],
+  ['Comment on several lines', 'Drag over their numbers'],
+  ['Follow a name through the diff', 'Double-click it'],
+  ['Go to a place on the map', 'Click it, or drag the frame'],
   ['Resize a column', 'Drag its edge'],
   ['Put a column back', 'Double-click its edge'],
   ['Move a section of the brief', 'Drag its name, or ⌥↑ ⌥↓'],

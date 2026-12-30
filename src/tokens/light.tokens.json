@@ -255,6 +255,22 @@
         "hex": "#000000"
       },
       "$description": "Text on the one you are at"
+    },
+    "pretend": {
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [0.1843, 0.2706, 0.8471],
+        "hex": "#2f45d8"
+      },
+      "$description": "What Sift only pretends"
+    },
+    "pretendink": {
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [1.0, 1.0, 1.0],
+        "hex": "#ffffff"
+      },
+      "$description": "Text on what Sift only pretends"
     }
   }
 }

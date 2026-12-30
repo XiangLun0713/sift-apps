@@ -1,4 +1,5 @@
-import { expect, test } from './sift';
+import { expect, pressMap, test } from './sift';
+import { HEAD } from './world';
 
 const AT = '#brief .reads>button.at';
 
@@ -125,7 +126,7 @@ test('opening a PR that Claude has not read starts one read, and a failure can b
   expect(await sift.calls('brief')).toHaveLength(2);
 });
 
-test('the chart sits on the diff: a click goes there, its frame follows, and the panel stays still', async ({
+test('the map sits on the diff: a click goes there, its frame follows, and the panel stays still', async ({
   sift,
   page,
 }) => {
@@ -139,9 +140,9 @@ test('the chart sits on the diff: a click goes there, its frame follows, and the
   const panel = () =>
     page.locator('#brief h2, #brief .reads>button').evaluateAll((all) => all.map((e) => e.getBoundingClientRect().top));
   const still = await panel();
-  await bars.locator('button').nth(100).click({ force: true });
+  await pressMap(sift, 1, 0.7);
   await expect.poll(async () => (await frame()).x).toBeGreaterThan(before.x + 50);
-  // The header of a file must not slide under the chart.
+  // The header of a file must not slide under the map.
   const [chart, head] = [
     await sift.diff.locator('.mapbar').boundingBox(),
     await sift.diff.locator('.f', { hasText: 'long.ts' }).locator('.fh').boundingBox(),
@@ -149,4 +150,22 @@ test('the chart sits on the diff: a click goes there, its frame follows, and the
   expect(Math.abs(chart!.y + chart!.height - head!.y)).toBeLessThanOrEqual(1);
   await sift.press('ArrowRight');
   expect(await panel()).toEqual(still);
+});
+
+test('a file that cannot behave differently says so, and one beside it does not', async ({ sift }) => {
+  await sift.open((w) => {
+    const file = (path: string, was: string, is: string) => {
+      const patch = `@@ -1,2 +1,2 @@\n const kept = 1;\n-${was}\n+${is}`;
+      return { path, status: 'modified', add: 1, del: 1, patch };
+    };
+    w.files[`acme/web#12@${HEAD}`] = [
+      file('src/words.ts', '// The old words.', '// The new words.'),
+      file('src/work.ts', 'export const tries = 1;', 'export const tries = 2;'),
+    ];
+  });
+  await sift.pick('Add a long table');
+  const head = (name: string) => sift.diff.locator('.fh', { hasText: name });
+  await expect(head('words.ts').getByText('Mechanical')).toBeVisible();
+  await expect(head('work.ts')).toBeVisible();
+  await expect(head('work.ts').getByText('Mechanical')).toHaveCount(0);
 });

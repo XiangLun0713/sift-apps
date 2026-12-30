@@ -22,7 +22,8 @@ async function ownComment(sift: Sift) {
 const says = (sift: Sift, step: string) =>
   sift.page.evaluate((s) => window.__fake.fire('drafting', { name: 'acme/web#13', step: s }), step);
 const review = (sift: Sift) => sift.brief.locator('.review');
-const places = (sift: Sift) => review(sift).locator('.place');
+const places = (sift: Sift) => sift.brief.locator('.reads > .place');
+const rows = (sift: Sift) => sift.brief.locator('.reads > button');
 const reached = (sift: Sift) => review(sift).locator('.far > [data-step]');
 
 /** Where the bar stands, and each of these buttons in it. */
@@ -62,14 +63,15 @@ test('the brief says how far a draft is, and the comments come where their place
     .evaluateAll((all) => all.map((e) => e.getBoundingClientRect().y));
   expect(marks).toHaveLength(5);
   expect(new Set(marks).size, 'the steps stand in one line').toBe(1);
-  const next = sift.brief.getByRole('heading', { name: 'What to read' });
+  const next = sift.brief.getByRole('heading', { name: 'In the way' });
   const [place, below] = [await places(sift).first().boundingBox(), await next.boundingBox()];
   // A second press asks for nothing more.
   await sift.press('d');
   await page.clock.runFor(61_000);
   await expect(review(sift)).toContainText('2 to check');
   await expect(review(sift).locator('.coming')).toHaveCount(0);
-  const come = await review(sift).locator('.reads > button').first().boundingBox();
+  await expect(places(sift)).toHaveCount(0);
+  const come = await rows(sift).first().boundingBox();
   expect([come!.y, come!.height]).toEqual([place!.y, place!.height]);
   expect(await next.boundingBox()).toEqual(below);
   expect(await sift.calls('draft_review')).toHaveLength(1);
@@ -84,7 +86,7 @@ test('with one thing at a time only the brief tells of a draft, and no button mo
   const before = await bar(sift, names);
   await sift.press('d');
   await expect(review(sift).getByRole('status')).toHaveText('Starting');
-  await expect(places(sift)).toHaveCount(2);
+  await expect(places(sift)).toHaveCount(0);
   await expect(sift.actions.getByRole('button')).toHaveCount(2);
   expect(await bar(sift, names)).toEqual(before);
 });
@@ -92,14 +94,14 @@ test('with one thing at a time only the brief tells of a draft, and no button mo
 test('a draft beside your own comment leaves the bar alone, and stands under your comment', async ({ sift }) => {
   await open(sift, 1000);
   await ownComment(sift);
-  const names = ['Request changes', 'Post'];
+  const names = ['Finish review'];
   const before = await bar(sift, names);
   await sift.press('d');
   await expect(review(sift)).toContainText('Claude is drafting');
   await expect(review(sift)).toContainText('1 to post');
   expect(await bar(sift, names)).toEqual(before);
   const own = (await review(sift).locator('.card').boundingBox())!;
-  expect((await places(sift).boundingBox())!.y).toBeGreaterThan(own.y + own.height);
+  expect((await reached(sift).first().boundingBox())!.y).toBeGreaterThan(own.y + own.height);
 });
 
 test('a draft on another PR is not in the brief of this one', async ({ sift }) => {
@@ -131,5 +133,5 @@ test('checking a draft against new code says so, and keeps your comments in view
   await expect(review(sift).getByRole('status')).toHaveText('Checking your draft again');
   await expect(reached(sift)).toHaveCount(3);
   await expect(places(sift)).toHaveCount(0);
-  await expect(review(sift).locator('.reads > button')).toHaveCount(2);
+  await expect(rows(sift).filter({ hasText: /this never expires|shorter name/ })).toHaveCount(2);
 });

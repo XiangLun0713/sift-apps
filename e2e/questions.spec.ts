@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test';
-import { expect, type Sift, test } from './sift';
+import { expect, pressMap, type Sift, test } from './sift';
 import { file, HEAD, NEXT_HEAD, thread, type World } from './world';
 
 const TOKEN = 'src/auth/token.ts';
@@ -21,20 +21,21 @@ const pin = (page: Page) => page.locator('#diff .qa.at');
 const rows = (sift: Sift) => sift.brief.locator('.reads>button');
 const ways = (sift: Sift) => sift.brief.getByRole('region', { name: 'In the way' });
 
-test('a whole review with the keys: one question is fine, one goes to the author', async ({ sift, page }) => {
+test('a whole review with the keys: one question is let go, one goes to the author', async ({ sift, page }) => {
   await sift.open(two);
   await sift.pick('Change sign-in');
   await expect(rows(sift).first()).toContainText('Is it fine that tokens never expire?');
   await expect(rows(sift)).toHaveCount(2);
   await sift.press('ArrowRight');
   await expect(pin(page)).toContainText('tokens never expire?');
-  await sift.press('y');
+  await sift.press('x');
   await expect(pin(page)).toContainText('Is three enough?');
-  await sift.press('c');
+  await expect(pin(page)).toContainText('would readWhy three?');
+  await sift.press('y');
   await expect(sift.diff.getByRole('textbox', { name: 'Comment' })).toHaveValue('Why three?');
   await expect(sift.brief.locator('h2').first()).toContainText('Your review');
-  await expect(rows(sift).filter({ hasText: 'Is three enough?' })).toContainText('Asked');
-  await sift.press('Meta+Enter');
+  await expect(rows(sift).filter({ hasText: 'Is three enough?' })).toContainText('In your review');
+  await sift.send();
   await sift.wait();
   await expect.poll(() => sift.calls('review')).toHaveLength(1);
   const [sent] = await sift.calls('review');
@@ -43,6 +44,7 @@ test('a whole review with the keys: one question is fine, one goes to the author
     commit: HEAD,
     body: '',
     comments: [{ path: TOKEN, line: 4, side: 'RIGHT', body: 'Why three?' }],
+    files: [],
   });
   await expect.poll(() => sift.calls('mark')).toHaveLength(1);
   const [{ marks }] = (await sift.calls('mark')) as [{ marks: { what: string }[] }];
@@ -53,10 +55,10 @@ test('answering every question approves nothing', async ({ sift }) => {
   await sift.open(two);
   await sift.pick('Change sign-in');
   await expect(rows(sift)).toHaveCount(2);
-  for (const key of ['q', 'y', 'y']) await sift.press(key);
+  for (const key of ['q', 'x', 'x']) await sift.press(key);
   await expect(sift.toast).toContainText('Approving is still up to you');
   await expect(sift.brief).toContainText('2 of 2 answered');
-  await sift.press('y');
+  await sift.press('x');
   await sift.wait();
   expect(await sift.calls('review')).toEqual([]);
   await sift.hold('a', 1_500);
@@ -100,8 +102,12 @@ test('a draft that approves is not posted past an open question', async ({ sift,
   await sift.pick('Change sign-in');
   await sift.press('c');
   await sift.type('fine by me');
-  await sift.actions.getByRole('button', { name: 'Approve', exact: true }).click();
-  await sift.actions.getByRole('button', { name: /^Post/ }).click();
+  await sift.press('Meta+Enter');
+  await sift.press('a');
+  await sift
+    .dialog('Send your review')
+    .getByRole('button', { name: /^Approve/ })
+    .click();
   await expect(pin(page)).toBeVisible();
   await sift.wait();
   expect(await sift.calls('review')).toEqual([]);
@@ -164,26 +170,23 @@ test('when Claude fails it says so, and you can try again', async ({ sift, page 
   await expect(rows(sift)).toHaveCount(2);
 });
 
-test('a comment to the author can be changed or taken back, and changed words are never lost', async ({
-  sift,
-  page,
-}) => {
+test('a comment to the author can be changed or taken back, and changed words are never lost', async ({ sift }) => {
   await sift.open(two);
   await sift.pick('Change sign-in');
   await sift.press('ArrowRight');
-  await sift.press('c');
+  const box = sift.diff.getByRole('textbox', { name: 'Comment' });
   await sift.press('e');
+  await expect(box).toBeFocused();
   await sift.type(' And when?');
   await sift.press('Escape');
-  await sift.press('ArrowLeft');
-  await sift.press('ArrowRight');
-  await expect(pin(page)).toContainText('tokens never expire?');
-  await sift.press('y');
-  await expect(sift.toast).toContainText('You changed this comment');
-  await expect(sift.diff.getByRole('textbox', { name: 'Comment' })).toHaveValue('Can this expire? And when?');
+  await expect(sift.brief).toContainText('1 of 2 answered');
   await sift.press('x');
-  await expect(sift.diff.getByRole('textbox', { name: 'Comment' })).toHaveCount(0);
-  await expect(sift.brief).toContainText('0 of 2 answered');
+  await expect(box).toHaveCount(0);
+  await expect(rows(sift).first()).toContainText('Let go');
+  await expect(sift.toast).toContainText('Letting your comment go');
+  await sift.press('z');
+  await expect(box).toHaveValue('Can this expire? And when?');
+  await expect(sift.brief).toContainText('1 of 2 answered');
 });
 
 test('what the author is not sure about stands on its line, and is not counted as an open thread', async ({
@@ -200,8 +203,8 @@ test('what the author is not sure about stands on its line, and is not counted a
   await expect(ways(sift)).not.toContainText('open thread');
   await sift.press('q');
   await expect(pin(page)).toContainText('lee is not sure: does the phone need this?');
-  // There is no drafted comment, so asking starts an empty one.
-  await sift.press('c');
+  // Claude wrote no comment for it, so telling the author starts an empty one.
+  await sift.press('y');
   await sift.type('It does not');
   await expect(sift.brief.locator('.review')).toContainText('It does not');
 });
@@ -236,7 +239,7 @@ test('the code you are reading stays put when the questions arrive', async ({ si
     w.questions = { told: false, all: [ask('src/long.ts', 5, 'Up here?'), ask('src/long.ts', 60, 'Further down?')] };
   });
   await sift.pick('Add a long table');
-  await sift.diff.locator('.sieve button').nth(70).click({ force: true });
+  await pressMap(sift, 1, 0.5);
   await page.clock.runFor(1_000);
   const line = await page.evaluate(() => {
     const box = document.querySelector('#diff')!.getBoundingClientRect();
@@ -254,7 +257,7 @@ test('answers are there after a restart, and gone after a push', async ({ sift, 
   await sift.open(two);
   await sift.pick('Change sign-in');
   await sift.press('ArrowRight');
-  await sift.press('y');
+  await sift.press('x');
   await expect(sift.brief).toContainText('1 of 2 answered');
   await page.reload();
   await sift.pick('Change sign-in');

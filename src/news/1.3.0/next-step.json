@@ -1,0 +1,6 @@
+{
+  "kind": "better",
+  "what": "On your own PR the dark button is always the next step: nudge, reply, open the log, or merge once it can.",
+  "where": "At the foot of your PRs",
+  "key": "go"
+}

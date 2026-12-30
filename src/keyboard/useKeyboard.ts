@@ -7,9 +7,10 @@ export type Keyboard = ReturnType<typeof useKeyboard>;
 /** The keys as they are now, kept for the next start. Only what differs from Sift's own keys is stored. */
 export function useKeyboard() {
   const [changed, setChanged] = useSetting<Keymap>('keys', {});
+  const [letters, setLetters] = useSetting('letters', true);
   const map = useMemo(() => keymapOf(changed), [changed]);
   // While drawing, not after it: every button drawn below this already shows the new key.
-  applyKeys(map);
+  applyKeys(map, letters);
   /** The action that waits for its new key. */
   const [picked, pick] = useState<KeyId | null>(null);
   const [said, setSaid] = useState('');
@@ -33,6 +34,8 @@ export function useKeyboard() {
   };
   return {
     map,
+    letters,
+    setLetters,
     picked,
     pick,
     said,

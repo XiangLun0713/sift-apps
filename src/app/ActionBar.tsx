@@ -1,12 +1,11 @@
 import { ApproveLast } from '../calm/ApproveLast';
-import { blockers, merging } from '../groups';
+import { merging } from '../groups';
 import { Key } from '../Key';
 import type { Pr } from '../model';
 import type { Arranged } from '../panels/arrange';
-import { VERDICTS } from '../ReviewPanel';
+import { goes } from '../send/words';
 import { nameOf, reviewedNow } from '../service/said';
 import { HoldButton } from '../shell/HoldButton';
-import { type Verdict, written } from '../talk';
 import type { Features } from './useFeatures';
 import type { Sift } from './useSift';
 import './act.css';
@@ -27,7 +26,8 @@ export function ActionBar({ sift, features, start }: Props) {
       </div>
     ) : null;
   }
-  if (sift.home.on) return null;
+  // In the dark focus mode you decide at the end, with all of the code in front of you.
+  if (sift.home.on || sift.reading.only) return null;
   return (
     <div id="act" style={style}>
       {pr && queue.doneNow[pr.key] && <span className="mid">{queue.doneNow[pr.key]}.</span>}
@@ -56,17 +56,11 @@ export function ActionBar({ sift, features, start }: Props) {
       )}
       {writes && draft && !stale && (
         <>
-          <div className="seg">
-            {(Object.entries(VERDICTS) as [Verdict, string][]).map(([v, name]) => (
-              <button type="button" key={v} aria-pressed={draft.verdict === v} onClick={() => review.setVerdict(v)}>
-                {name}
-              </button>
-            ))}
-          </div>
+          <span className="mid">{review.canSend && goes(draft)}</span>
           <span className="sp" />
-          <HoldButton sift={sift} off={!review.canPost}>
-            Post {written(draft).length || ''} <Key id="confirm" />
-          </HoldButton>
+          <button type="button" className="btn main" disabled={!review.canSend} onClick={sift.hold.ask}>
+            Finish review <Key id="confirm" />
+          </button>
         </>
       )}
       {pr && !draft && (
@@ -93,17 +87,20 @@ export function ActionBar({ sift, features, start }: Props) {
   );
 }
 
-function OwnActions({ sift: { own, calm }, pr }: { sift: Sift; pr: Pr }) {
+/** The dark button is always the next step. Merging stands beside it, because GitHub can also merge once the rest is done. */
+function OwnActions({ sift: { own, calm, next, pane }, pr }: { sift: Sift; pr: Pr }) {
+  const { does, name } = next.step ?? {};
   return (
     <>
-      <button
-        type="button"
-        className={`btn${!pr.raw.isDraft || !blockers(pr).length ? ' main' : ''}`}
-        onClick={own.openOwn}
-      >
+      {does && does !== 'merge' && (
+        <button type="button" className="btn main" onClick={next.take}>
+          {does === 'log' && pane.log ? 'Close the log' : name} <Key id="go" />
+        </button>
+      )}
+      <button type="button" className={`btn${does === 'merge' ? ' main' : ''}`} onClick={own.openOwn}>
         {pr.raw.isDraft ? 'Mark ready' : merging(pr.raw) ? 'Stop merging' : 'Merge'} <Key id="merge" />
       </button>
-      {calm.has('handOff') && (
+      {calm.has('handOff') && does !== 'fix' && (
         <button
           type="button"
           className="btn"

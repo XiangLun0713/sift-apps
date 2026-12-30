@@ -61,7 +61,11 @@ test('Vim and Gmail keys go through the list, and the arrows still do', async ({
   await sift.press('Escape');
   const title = sift.brief.locator('h1');
   const first = await title.textContent();
+  await sift.press('k');
+  await expect(title).not.toHaveText(first!);
   await sift.press('j');
+  await expect(title).toHaveText(first!);
+  await sift.press('ArrowDown');
   await expect(title).not.toHaveText(first!);
   await sift.press('ArrowUp');
   await expect(title).toHaveText(first!);
@@ -74,8 +78,8 @@ test('the page works by mouse and by keyboard, and a change can be taken back', 
   await sift.open();
   await openKeys(sift);
   await board(sift, 'S, Snooze, or wake').click();
-  await board(sift, 'N, free').click();
-  await expect(board(sift, 'N, Snooze, or wake')).toBeVisible();
+  await board(sift, ';, free').click();
+  await expect(board(sift, ';, Snooze, or wake')).toBeVisible();
   await expect(board(sift, 'S, free')).toBeVisible();
   await sift.diff.getByRole('button', { name: 'Put the old keys back' }).click();
   await expect(board(sift, 'S, Snooze, or wake')).toBeVisible();

@@ -12,6 +12,56 @@ export type Note = { version: string; line: string; cards: Card[]; also: string[
 /** The newest first. */
 export const NOTES: Note[] = [
   {
+    version: '1.3',
+    line: 'See less, read faster.',
+    cards: [
+      {
+        id: 'moved',
+        title: 'Colour where it counts',
+        what: 'Lines that only moved turn grey. What you need to read keeps its colour.',
+        alt: 'A function that moved to another file in grey, with its one new line in green',
+      },
+      {
+        id: 'send',
+        title: 'One look before it goes',
+        what: 'One sheet shows all you send and what stays behind, and asks for the verdict last.',
+        alt: 'The sheet Your review with one comment, two that stay behind and the three verdicts',
+      },
+      {
+        id: 'hold',
+        title: 'Hold ? to try a key',
+        what: 'Your own list, drawn again. Press anything. Let go, and nothing has happened.',
+        alt: 'A blue frame around a drawn list, which says that A approves a pull request',
+      },
+      {
+        id: 'moving',
+        title: 'Themes that move',
+        what: 'Add one from the marketplace. One switch turns all animation off.',
+        alt: 'The same pull request in four themes, from white sand to black',
+      },
+      {
+        id: 'page',
+        title: 'One page, as a beta',
+        what: 'A pull request as one page, with one question at a time. Off until you turn it on.',
+        alt: 'A pull request on one page: its title, its code, and one question beside it',
+      },
+      {
+        id: 'weather',
+        title: 'Weather for the pet',
+        what: 'The sun and the moon follow your time zone. The weather is made up.',
+        alt: 'An orange cat in its room with the sun and three clouds',
+      },
+    ],
+    also: [
+      'Comment on several lines, or on a whole file',
+      'Read a README as a page',
+      'Questions and drafted comments are one list',
+      'Approve says how many lines you have not seen',
+      'Try Sift on four made-up pull requests',
+      'With the keys of Vim or Gmail, J goes back and K goes on',
+    ],
+  },
+  {
     version: '1.2',
     line: 'One thing at a time.',
     cards: [

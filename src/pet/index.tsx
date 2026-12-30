@@ -47,8 +47,9 @@ export const pet = feature<PetState>({
     {
       id: 'pet',
       name: 'Pet',
-      group: 'Experience',
-      at: 2,
+      group: 'Extras',
+      about: 'An animal that keeps an eye on your queue',
+      at: 8,
       finds: [
         ['On the desktop', 'pet'],
         ['Where it shows', 'pet screen'],
@@ -64,5 +65,5 @@ export const pet = feature<PetState>({
       code: () => <PetMaker own={own.pets} />,
     },
   ],
-  over: (_, own) => own.shown && !own.out && <PetWindow own={own} />,
+  over: ({ calm }, own) => own.shown && !own.out && !calm.focused && <PetWindow own={own} />,
 });

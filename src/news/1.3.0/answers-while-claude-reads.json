@@ -1,0 +1,5 @@
+{
+  "kind": "fixed",
+  "what": "Sift keeps answering while Claude reads several pull requests at once. Saving a draft no longer waits for it.",
+  "where": "Everywhere"
+}

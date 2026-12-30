@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test';
-import { commands, doubles, guarded, leaks, models, risky } from './rules';
+import { commands, doubles, guarded, leaks, long, models, pretends, risky, wordy } from './rules';
 
 const file = (text: string, path = 'a.rs') => ({ path, text });
 const rustFn = (name: string, head = '#[tauri::command(async)]\nfn') => `${head} ${name}() {\n}\n`;
@@ -20,6 +20,15 @@ test('every command is known on all three sides', () => {
   expect(commands(api, [...rust, file(rustFn('lost'))], fake)).toEqual([
     'lost is a command, but no feature! list has it',
   ]);
+});
+test('a rule that finds nothing to look at says so', () => {
+  const api = [file("  a: () => invoke<void>('one'),")];
+  const rust = [file(`feature![one];\n${rustFn('one')}`)];
+  const fake = [file('  one: () => 1,')];
+  expect(commands(api, rust, fake)).toEqual([]);
+  expect(commands([], rust, fake)).toHaveLength(1);
+  expect(commands(api, [file('feature![one];')], fake)).toHaveLength(1);
+  expect(commands(api, rust, [])).toHaveLength(1);
 });
 test('two features never share a name', () => {
   const api = file("  a: () => invoke<void>('one'),");
@@ -76,9 +85,49 @@ test('shortcuts around the rules are refused', () => {
   expect(one('src/a.ts', '// eslint-disable-next-line -- no rule is named\n')).toBe(1);
   expect(one('src/a.ts', '/* eslint-disable jsx-a11y/lang -- the whole file */\n')).toBe(1);
   expect(one('src/a.ts', '// eslint-disable-next-line jsx-a11y/lang -- the list handles keys\n')).toBe(0);
+  expect(one('e2e/a.spec.ts', 'await page.waitForTimeout(500);')).toBe(1);
+  expect(one('src/clash/index.tsx', "import { FEATURES } from '../features';")).toBe(1);
+  expect(one('src/app/useFeatures.tsx', "import { FEATURES } from '../features';")).toBe(0);
+});
+test('the page runs no scripts but its own', () => {
+  const page = (csp: string) => risky([{ path: 'src-tauri/tauri.conf.json', text: `{ ${csp} }` }]).length;
+  expect(page(`"csp": "default-src 'self'; img-src https:"`)).toBe(0);
+  expect(page(`"csp": "default-src 'self'; script-src *"`)).toBe(1);
+  expect(page(`"csp": "default-src *; img-src https:"`)).toBe(1);
+  expect(page('"csp": null')).toBe(1);
+  expect(page('')).toBe(1);
+});
+test('no new Rust file is long, and one that got short leaves the list', () => {
+  const lines = (n: number) => file('a\n'.repeat(n));
+  expect(long([lines(400)], [])).toEqual([]);
+  expect(long([lines(401)], [])).toHaveLength(1);
+  expect(long([lines(401)], ['a.rs'])).toEqual([]);
+  expect(long([lines(400)], ['a.rs'])).toHaveLength(1);
+});
+test('what every session reads stays short', () => {
+  expect(wordy([file('word '.repeat(1000), 'AGENTS.md')])).toEqual([]);
+  expect(wordy([file('word '.repeat(1001), 'AGENTS.md')])).toHaveLength(1);
 });
 test('a name can be in an object of a JSON file only once', () => {
   const found = (text: string) => doubles({ path: 'a.json', text });
   expect(found('{ "a": 1, "b": { "a": 2 }, "a": 3 }')).toEqual(['a.json has "a" twice']);
   expect(found('{ "a": [{ "b": "a: {" }, { "b": "\\"b\\":" }], "c": "a" }')).toEqual([]);
+});
+
+test('what only pretends can never reach Rust, however far away the import is', () => {
+  const board = (text: string) => file(text, 'src/practice/board/Board.tsx');
+  const rest = [
+    file("import { b } from './b';\nimport type { T } from './api';", 'src/a.ts'),
+    file("import {\n  api,\n} from './api';", 'src/b.tsx'),
+    file("import { invoke } from '@tauri-apps/api/core';", 'src/api.ts'),
+    file('export const c = 1;', 'src/c.ts'),
+  ];
+  expect(pretends([board("import { c } from '../../c';\nimport type { T } from '../../api';"), ...rest])).toEqual([]);
+  expect(pretends([board("import { a } from '../../a';"), ...rest])).toEqual([
+    'src/practice/board/Board.tsx > src/a.ts > src/b.tsx > src/api.ts reaches Rust. What only pretends may never',
+  ]);
+  for (const text of ["import '../../api';", "export * from '../../api';", "const x = import('../../api');"])
+    expect(pretends([board(text), ...rest])).toHaveLength(1);
+  expect(pretends([board("import { listen } from '@tauri-apps/api/event';")])).toHaveLength(1);
+  expect(pretends(rest)).toHaveLength(1);
 });
