@@ -104,16 +104,23 @@ async function draftApproval(sift: Sift) {
   await sift.press('a');
 }
 const door = (sift: Sift) => sift.dialog('Send your review');
+/** Holds the button in the sheet, as a high risk asks. */
+const holdYes = async (sift: Sift, ms = 1_500) => {
+  await yes(sift).hover();
+  await sift.page.mouse.down();
+  await sift.page.clock.runFor(ms);
+  await sift.page.mouse.up();
+};
 const yes = (sift: Sift) => door(sift).getByRole('button', { name: /^Approve, 1 comment/ });
 
-test('the sheet of a draft is the only question, and it says what is open', async ({ sift }) => {
+test('the sheet of a draft says what is open, and a high risk is held there too', async ({ sift }) => {
   await draftApproval(sift);
   const before = door(sift).getByRole('region', { name: 'Before you approve' });
   await expect(before).toHaveText('This PR is high risk.');
   await sift.press('c');
   await expect(before).toHaveCount(0);
   await sift.press('a');
-  await yes(sift).click();
+  await holdYes(sift);
   await expect(sift.page.getByRole('dialog')).toHaveCount(0);
   await expect(sift.toast).toContainText('Undo');
   expect(await sift.calls('review')).toEqual([]);
@@ -128,7 +135,25 @@ test('a double-click that opens the sheet of a draft is no answer to it', async 
   await page.mouse.down({ clickCount: 2 });
   await page.mouse.up({ clickCount: 2 });
   expect(await sent(sift)).toEqual([]);
-  await yes(sift).click();
+  await holdYes(sift);
+  await expect.poll(() => sent(sift)).toEqual([13]);
+});
+
+test('a short press in that sheet asks once more, and sends nothing by itself', async ({ sift }) => {
+  await draftApproval(sift);
+  await holdYes(sift, 900);
+  const ask = sift.dialog('Approve');
+  await expect(ask).toContainText('Approve this high-risk PR?');
+  expect(await sent(sift)).toEqual([]);
+  await ask.getByRole('button', { name: /^Approve, 1 comment/ }).click();
+  await expect.poll(() => sent(sift)).toEqual([13]);
+});
+
+test('the button in that sheet is held with the keyboard too', async ({ sift }) => {
+  await draftApproval(sift);
+  await yes(sift).focus();
+  await sift.hold('Enter', 1_500);
+  await expect(sift.page.getByRole('dialog')).toHaveCount(0);
   await expect.poll(() => sent(sift)).toEqual([13]);
 });
 
@@ -146,9 +171,26 @@ test('⌘⏎ that opens a draft you approve does not send it, held down or press
   await expect(door(sift)).toBeVisible();
   await page.clock.runFor(3_000);
   expect(await sift.calls('review')).toEqual([]);
+  // A high risk asks once more, and two presses in a row do not answer that either.
+  await page.keyboard.press('Enter');
+  await page.keyboard.press('Enter');
+  await expect(sift.dialog('Approve')).toContainText('Approve this high-risk PR?');
+  await page.clock.runFor(8_000);
+  expect(await sift.calls('review')).toEqual([]);
   await page.keyboard.press('Enter');
   await page.keyboard.up('Meta');
   await expect.poll(() => sent(sift)).toEqual([13]);
+});
+
+test('⌘⏎ never sends a draft without its sheet, also once its only comment is empty', async ({ sift }) => {
+  await draftApproval(sift);
+  await sift.press('Escape');
+  const box = sift.page.locator('textarea').first();
+  await box.fill('');
+  await box.press('Meta+Enter');
+  // The empty comment goes, and approving is a press of its own again.
+  await expect(approve(sift)).toBeVisible();
+  expect(await sent(sift)).toEqual([]);
 });
 
 test('a draft with another verdict needs no hold', async ({ sift }) => {
@@ -185,7 +227,7 @@ test('⌘K opens the same sheet for a draft that approves', async ({ sift }) => 
   await draftApproval(sift);
   await sift.press('Escape');
   await fromSearch(sift, 'Finish the review');
-  await yes(sift).click();
+  await holdYes(sift);
   await expect.poll(() => sent(sift)).toEqual([13]);
 });
 

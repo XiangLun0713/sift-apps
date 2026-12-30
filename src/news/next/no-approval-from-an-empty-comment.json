@@ -1,0 +1,5 @@
+{
+  "kind": "fixed",
+  "what": "An approval no longer goes out at once when you empty its only comment and press the key that sends.",
+  "key": "confirm"
+}
