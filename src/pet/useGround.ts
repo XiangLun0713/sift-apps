@@ -1,5 +1,5 @@
 import { listen } from '@tauri-apps/api/event';
-import { useLayoutEffect, useState } from 'react';
+import { useEffect, useLayoutEffect, useState } from 'react';
 import { api, type PetGround } from '../api';
 import { ledgesOf } from './ground';
 import { type Seat, Turns } from './turns';
@@ -158,10 +158,12 @@ export function watchGround(look: () => Promise<PetGround | null>): Land {
 /** The windows on this screen, while the pet may walk on them. */
 export function useGround(on: boolean): Land {
   const [land] = useState(() => watchGround(api.petGround));
-  // Before the pets on it take their first step, or they would walk until they are told to wait.
+  // Before the effects in which the pets take their first step, or they would walk until the first answer.
   useLayoutEffect(() => {
+    if (on) land.start();
+  }, [on, land]);
+  useEffect(() => {
     if (!on) return;
-    land.start();
     // Another app came to the front, or you went to another desktop or screen.
     const off = listen('pet-ground', land.start);
     addEventListener('resize', land.start);
