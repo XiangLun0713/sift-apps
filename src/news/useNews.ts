@@ -1,10 +1,10 @@
 import { useEffect } from 'react';
 import { useSetting } from '../settings';
 import { pageOf } from '../shell/slots';
-import { releases } from './read' with { type: 'macro' };
+import { howMany } from './read' with { type: 'macro' };
 
-export const RELEASES = releases();
-const COUNT = RELEASES.reduce((n, r) => n + r.entries.length, 0);
+/** Only the number, because the entries grow with each release, and opening Sift would wait for them. */
+const COUNT = howMany();
 
 /** Someone new has missed nothing. */
 export const startNews = () => localStorage.setItem('sift.news', String(COUNT));

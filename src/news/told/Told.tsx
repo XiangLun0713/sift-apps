@@ -1,7 +1,7 @@
 import { type CSSProperties, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 import { isStill } from '../../still';
-import { RELEASES } from '../useNews';
+import { releases } from '../read' with { type: 'macro' };
 import { Entries } from './Entries';
 import { Heap } from './Heap';
 import { type Note, NOTES } from './note';
@@ -10,6 +10,7 @@ import { OnePart } from './Parts';
 import { groundOf, skinOf } from './skins';
 import { Strips } from './Strips';
 
+const RELEASES = releases();
 const ALSO = 'also';
 const WHY = 'why';
 const why = ({ name }: Note) => `Why ${name}?`;

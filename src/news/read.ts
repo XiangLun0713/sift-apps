@@ -37,3 +37,4 @@ export function releases(from = import.meta.dir): Release[] {
     .filter((r) => r.entries.length)
     .sort((a, b) => later(a.version, b.version));
 }
+export const howMany = () => releases().reduce((n, r) => n + r.entries.length, 0);
