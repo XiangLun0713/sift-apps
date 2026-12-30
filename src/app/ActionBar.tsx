@@ -1,4 +1,5 @@
 import { ApproveLast } from '../calm/ApproveLast';
+import { NextUp } from '../calm/NextUp';
 import { merging } from '../groups';
 import { Key } from '../Key';
 import type { Pr } from '../model';
@@ -66,6 +67,7 @@ export function ActionBar({ sift, features, start }: Props) {
       {pr && !draft && (
         <>
           <span className="sp" />
+          <NextUp sift={sift} />
           {rows.view === 'queue' && calm.has('snooze') && (
             <button type="button" className="btn bare spare" onClick={sift.snooze.askSnooze}>
               Snooze <Key id="snooze" />

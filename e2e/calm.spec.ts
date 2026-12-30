@@ -52,7 +52,7 @@ test('a PR opens at its first question, also when the questions come a moment af
   await expect(sift.diff).toContainText('Is three enough?');
   await expect(place(sift)).toHaveText('1 of 2 places');
   await expect(title(sift)).toHaveText('Is three enough?');
-  await expect(now(sift).getByRole('button', { name: /^It's fine/ })).toBeVisible();
+  await expect(now(sift).getByRole('button', { name: /^Let it go/ })).toBeVisible();
 });
 
 test('a PR from a link opens at its first question once its files are there', async ({ sift }) => {
@@ -63,7 +63,7 @@ test('a PR from a link opens at its first question once its files are there', as
     w.status.opens = 1;
   });
   await expect(title(sift)).toHaveText('What happens when tokens never expire?');
-  await expect(now(sift).getByRole('button', { name: /^It's fine/ })).toBeVisible();
+  await expect(now(sift).getByRole('button', { name: /^Let it go/ })).toBeVisible();
 });
 
 test('X goes from question to question, and only at the end Approve stands out', async ({ sift }) => {

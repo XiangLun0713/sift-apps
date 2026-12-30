@@ -1,0 +1,82 @@
+/* The summary and the question share one narrow column, and the code has the rest from the very top. */
+#diff:has(> .onepage.beside) {
+  container-type: size;
+}
+.onepage.beside {
+  grid-template-columns: 24rem minmax(0, 1fr);
+  max-width: none;
+}
+.onepage.beside > .pagecode {
+  grid-area: 1 / 2;
+  border-left: 1px solid var(--line);
+}
+.onepage.beside > .margin {
+  grid-area: 1 / 1;
+  position: sticky;
+  top: 0;
+  align-self: start;
+  height: 100cqh;
+  padding: 0;
+  background: var(--win);
+  overflow: hidden auto;
+  scrollbar-width: thin;
+  scrollbar-color: var(--line) transparent;
+}
+.onepage.beside #brief {
+  padding: var(--space-5) var(--space-4) 0;
+}
+.onepage.beside h1 {
+  font-size: var(--type-title-size);
+}
+.onepage.beside .meta {
+  flex-wrap: nowrap;
+}
+.onepage.beside .margin > .now {
+  position: sticky;
+  /* So it stays in sight when all facts are open above it. */
+  top: auto;
+  bottom: 0;
+  max-height: none;
+  margin: var(--space-5) 0 0;
+  padding: var(--space-1) var(--space-4);
+  border-left: 3px solid var(--ink);
+  background: var(--win);
+  overflow: visible;
+}
+/* Without room for two columns: what it is about, the code, and what to do now at the foot. */
+@container (max-width: 62rem) {
+  .onepage.beside {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .onepage.beside > .margin {
+    display: contents;
+  }
+  .onepage.beside #brief {
+    grid-row: 1;
+    background: var(--win);
+  }
+  .onepage.beside > .pagecode {
+    grid-area: 2 / 1;
+    border: 0;
+  }
+  .onepage.beside .margin > .now {
+    grid-row: 3;
+    position: sticky;
+    bottom: 0;
+    z-index: 5;
+    max-height: 46vh;
+    margin: 0;
+    padding: var(--space-2) var(--space-5) var(--space-1);
+    border: 0;
+    border-top: 1px solid var(--line);
+    background: var(--raise);
+    box-shadow: var(--shadow);
+    overflow: hidden auto;
+  }
+}
+.nextup {
+  overflow: hidden;
+  max-width: 24rem;
+  color: var(--mid);
+  text-overflow: ellipsis;
+}

@@ -27,7 +27,13 @@ export function CodeColumn({ sift, features }: { sift: Sift; features: Features 
       {extra ? (
         extra.code?.()
       ) : stack ? (
-        <StackMap item={stack} onSelect={sift.moves.select} />
+        sift.layout.sheet ? (
+          <OnePage sift={sift} features={features} now={null}>
+            <StackMap item={stack} onSelect={sift.moves.select} />
+          </OnePage>
+        ) : (
+          <StackMap item={stack} onSelect={sift.moves.select} />
+        )
       ) : (
         pr && (
           <AskContext value={{ all: sift.questions.all, author: pr.author, answers: sift.answers, can }}>

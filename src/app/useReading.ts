@@ -36,7 +36,7 @@ export function useReading(
   { leave }: Trail,
   { say }: Notices,
   first: First,
-  { all: everything, beta, focused }: CalmState,
+  { all: everything, beta, beside, focused }: CalmState,
 ) {
   const { stop, setStop, commit, find, arrived, showDiff } = pane;
   const draft = pr && drafts[pr.key];
@@ -73,7 +73,7 @@ export function useReading(
   /** On the comment about a doubt you are still at that doubt. */
   const here = questions.find((q) => q.note?.id === stop || q.draft?.id === stop)?.id ?? stop;
   /** Straight down the panel: your own comments, "What to read", then the code Claude has not read. */
-  const steps = useSteps(pr, me, stops, pane, looked, everything || beta ? null : scrollTo);
+  const steps = useSteps(pr, me, stops, pane, looked, everything || (beta && !beside) || focused ? null : scrollTo);
   const canPick = !!running && !beta && !ruled && !draft && !!stops.length;
   /** Focus mode shows only the parts that Claude picked out. */
   const short = canPick && !whole && !changes;

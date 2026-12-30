@@ -41,8 +41,9 @@ test('a line of a new file takes a comment on the new side, and one of a file th
   await sift.type('Why two?');
   await sift.diff.locator('i[data-line="1"][data-side="LEFT"]:visible').first().click();
   await sift.type('Who used this?');
-  await sift.press('Meta+Enter');
+  await sift.send();
   await sift.wait();
+  await expect.poll(async () => (await sift.calls('review')).length).toBe(1);
   const [{ review }] = (await sift.calls('review')) as [{ review: { comments: unknown[] } }];
   expect(review.comments).toMatchObject([
     { path: 'src/auth/token.ts', line: 2, side: 'RIGHT' },
