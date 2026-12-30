@@ -1,4 +1,5 @@
 import { Pick, Row, Switch } from '../settingParts';
+import { Waits } from '../Waits';
 import { idOf, type Item } from './item';
 import { KINDS, oneOf } from './kinds';
 import { setView, standing } from './store';
@@ -89,7 +90,8 @@ function Sending({ own, sending }: { own: MarketState; sending: SendState }) {
 /** What others made, to look at and to add. */
 export function MarketPage({ own, sending }: { own: MarketState; sending: SendState }) {
   const { asking, at, shown, items, kind, words } = own;
-  const ready = !asking && at !== null;
+  // What you saw before stays while GitHub is asked again.
+  const ready = at !== null;
   return (
     <div className="market">
       <h1>Marketplace</h1>
@@ -120,6 +122,7 @@ export function MarketPage({ own, sending }: { own: MarketState; sending: SendSt
           </button>
         )}
       </output>
+      {asking && !ready && <Waits says="Asking GitHub for the marketplace" shape="rows" rows={5} />}
       {ready && (
         <ul className="mitems" aria-label="In the marketplace">
           {shown.map((i) => (

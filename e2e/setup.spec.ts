@@ -132,7 +132,9 @@ test('the repositories you have are on top, and no row moves when you tick', asy
   await sift.settings('Repositories');
   const list = sift.brief;
   const rows = list.locator('label');
-  const order = ['web', 'api', 'web', 'api', 'a', 'b'];
+  await expect(rows).toHaveText(['web', 'web']);
+  await list.getByLabel('Find or add a repository').click();
+  const order = ['web', 'web', 'a', 'api', 'b', 'api'];
   await expect(rows).toHaveText(order);
   const boxes = await rows.evaluateAll((all) => all.map((e) => e.getBoundingClientRect().toJSON()));
   expect(new Set(boxes.map((b) => b.x)).size).toBe(1);

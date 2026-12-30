@@ -1,32 +1,76 @@
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { api } from '../api';
 import { type ChangedFile, fileKey, keyOf, type RawPr } from '../model';
 import { reviewedAt } from '../since';
+import { inTurn } from './inTurn';
 
-/** The changed files of every PR on hand, now and as you last reviewed them. */
-export function useFiles(wanted: RawPr[], me: string, say: (m: unknown) => void) {
-  const [files, setFiles] = useState<Record<string, ChangedFile[]>>({});
+/** How long the first answers are gathered. Stored files are there well before that, and GitHub takes longer. */
+const SOON = 300;
+/** How many are asked for at once. Each keeps a thread of the Rust side while it waits for GitHub, and drafts need some too. */
+const AT_ONCE = 12;
+type Files = Record<string, ChangedFile[]>;
+
+/** The changed files of every PR on hand, now and as you last reviewed them. What failed is asked for again when `checked` goes up. */
+export function useFiles(wanted: RawPr[], checked: number, me: string, say: (m: unknown) => void) {
+  const [files, setFiles] = useState<Files>({});
+  /** Why a version could not be read, until it is asked for again. */
+  const [failed, setFailed] = useState<Record<string, string>>({});
   const asking = useRef(new Set<string>());
+  /** Here, and not shown yet. */
+  const came = useRef<Files>({});
+  const inFront = useRef('');
+  /** Those you were told about. They are asked for again with each check, and once is enough. */
+  const told = useRef(new Set<string>());
+  const [turns] = useState(() => inTurn(AT_ONCE));
+  const show = useCallback((key?: string) => {
+    const now = key ? { [key]: came.current[key]! } : came.current;
+    if (key ? !came.current[key] : !Object.keys(now).length) return;
+    if (key) delete came.current[key];
+    else came.current = {};
+    setFiles((old) => ({ ...old, ...now }));
+  }, []);
+  /** The PR you are on does not wait for the others. */
+  const goFirst = useCallback(
+    (key: string) => {
+      inFront.current = key;
+      turns.first(key);
+      show(key);
+    },
+    [show, turns],
+  );
   useEffect(() => {
-    let live = true;
     // eslint-disable-next-line react-hooks/exhaustive-effect-dependencies -- with `files`, a PR that could not be read would be asked for again without end
     const missing = wanted.filter((r) => !files[fileKey(r)] && !asking.current.has(fileKey(r)));
     if (!missing.length) return;
     for (const r of missing) asking.current.add(fileKey(r));
-    // One update for all of them, so the list does not reorder eighty times.
-    void Promise.allSettled(missing.map((r) => api.files(r).then((f) => [fileKey(r), f] as const))).then((found) => {
-      for (const r of missing) asking.current.delete(fileKey(r));
-      const good = found.filter((x) => x.status === 'fulfilled').map((x) => x.value);
-      if (live || good.length) setFiles((old) => ({ ...old, ...Object.fromEntries(good) }));
-      const bad = found.find((x) => x.status === 'rejected');
-      if (bad) say(bad.reason);
-    });
-    return () => {
-      live = false;
+    const one = async (r: RawPr) => {
+      const key = fileKey(r);
+      const found = await turns.run(key, () => api.files(r));
+      came.current[key] = found;
+      if (key === inFront.current) show(key);
     };
+    // One update for what is stored and one for the rest, so the list does not reorder eighty times.
+    const soon = setTimeout(() => show(), SOON);
+    void Promise.allSettled(missing.map(one)).then((found) => {
+      clearTimeout(soon);
+      const bad: Record<string, string> = {};
+      for (const [i, r] of missing.entries()) {
+        const x = found[i]!;
+        asking.current.delete(fileKey(r));
+        if (x.status === 'rejected') bad[fileKey(r)] = String(x.reason);
+      }
+      show();
+      setFailed((old) => {
+        const rest = Object.entries(old).filter(([k]) => !missing.some((r) => fileKey(r) === k));
+        return { ...Object.fromEntries(rest), ...bad };
+      });
+      const [why] = Object.values(bad);
+      if (why && Object.keys(bad).some((k) => !told.current.has(k))) say(why);
+      for (const k of Object.keys(bad)) told.current.add(k);
+    });
     // eslint-disable-next-line react-hooks/exhaustive-deps -- the same
-  }, [wanted]);
-  return { files, pasts: usePasts(wanted, me) };
+  }, [wanted, checked]);
+  return { files, failed, goFirst, pasts: usePasts(wanted, me) };
 }
 
 /** The files of each PR as you last reviewed them. Null when GitHub no longer has them. */

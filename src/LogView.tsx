@@ -6,6 +6,7 @@ import { type Block, type Check, firstError, type Log, readLog } from './checks'
 import { Key } from './Key';
 import { keyed, upTo } from './keyed';
 import { type KeyId, pressed } from './keys';
+import { Waits } from './Waits';
 
 /** Kept until you quit, never on disk, because a log can hold anything. */
 const known = new Map<number, { log: Log; cut: boolean }>();
@@ -136,7 +137,7 @@ export function LogView({ pr, check, find, opened, lines, onGo, onSay }: Props) 
         }}
       >
         {error && <p className="mid">{error}</p>}
-        {!got && !error && <p className="mid">Getting the log</p>}
+        {!got && !error && <Waits says="Getting the log" shape="code" rows={12} />}
         {got?.cut && !short && <p className="mid">This log is very long, so only its end is here.</p>}
         <div className="code log">
           {keyed(blocks, (b) => `${b.title} ${b.lines[0]?.n}`).map(([key, b]) => {

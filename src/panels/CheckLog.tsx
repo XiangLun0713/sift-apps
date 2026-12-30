@@ -6,6 +6,7 @@ import type { Pr } from '../model';
 import { Added } from '../plugins/Added';
 import { useFillers } from '../plugins/live';
 import type { SectionState } from '../shell/slots';
+import { Waits } from '../Waits';
 
 const WORDS = { failing: 'Failed', passing: 'Passed', running: 'Running', none: 'None' } as const;
 /** What the list already knows shows at once. The number follows. */
@@ -52,15 +53,17 @@ function Log({ sift, pr }: { sift: Sift; pr: Pr }) {
   const [other] = failing;
   return (
     <div className="nolog">
-      <p className="mid">
-        {other
-          ? `${other.name} keeps its log on a page of its own.`
-          : checks
-            ? tally(checks.all) || 'No checks'
-            : error
-              ? `The checks could not be read. ${error}`
-              : 'Reading the checks'}
-      </p>
+      {!checks && !error ? (
+        <Waits says="Reading the checks" />
+      ) : (
+        <p className="mid">
+          {other
+            ? `${other.name} keeps its log on a page of its own.`
+            : checks
+              ? tally(checks.all) || 'No checks'
+              : `The checks could not be read. ${error}`}
+        </p>
+      )}
       {other && (
         <button type="button" className="btn sm" onClick={() => pane.showLog(other)}>
           Open its page

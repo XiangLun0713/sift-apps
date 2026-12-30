@@ -239,7 +239,8 @@ test('one setting of each old section does what it did, and is there after a res
   await expect(sift.brief.getByLabel('Remove Database changes')).toBeVisible();
   await expect(sift.brief.getByLabel('Remove Payments')).toHaveCount(0);
   await sift.settings('Repositories');
-  await expect(sift.brief.getByRole('checkbox', { name: 'globex/web' })).not.toBeChecked();
+  await expect(sift.brief.getByRole('checkbox', { name: 'acme/web' })).toBeChecked();
+  await expect(sift.brief.getByRole('checkbox', { name: 'globex/web' })).toHaveCount(0);
 });
 
 test('what you typed is saved however you leave the page', async ({ sift }) => {

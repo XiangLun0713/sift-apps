@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react';
 import { keyOf, type RawPr } from '../../model';
+import { Waits } from '../../Waits';
 import { keyOfBranch } from '../branch';
 import { count } from './plan';
 import type { Stacking, Way } from './useStacking';
@@ -52,7 +53,7 @@ function Cuts({ own }: Props) {
         </select>
       </label>
       {own.failed && <p className="minus">{own.failed}</p>}
-      {!whole && !own.failed && <p className="mid">Getting the commits from GitHub</p>}
+      {!whole && !own.failed && <Waits says="Getting the commits from GitHub" shape="rows" />}
       {why && <p className="unr">{why}</p>}
       {there && (
         <>

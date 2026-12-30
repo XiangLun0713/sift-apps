@@ -1,7 +1,13 @@
 //! Everything Sift asks GitHub, through the `gh` login.
 
 use crate::{
-    claude, config::Config, poll::limit, pr::PrRef, repos, said, since, store::Store, workers::Room,
+    claude,
+    config::Config,
+    poll::limit,
+    pr::PrRef,
+    repos, said, since,
+    store::Store,
+    workers::{Room, Turns},
 };
 use base64::{Engine, engine::general_purpose::STANDARD};
 use serde::Deserialize;
@@ -344,6 +350,9 @@ pub fn files(store: &Store, pr: &Value) -> Result<String, String> {
     if let Some(known) = store.get(&key) {
         return Ok(known);
     }
+    // On a first start a check and the window both want the same ones. The second gets what the first was given.
+    static UNDER_WAY: Turns = Turns::new();
+    let _turn = UNDER_WAY.of(&key);
     // The window asks for every PR of the list at once.
     static ROOM: Room = Room::of(8);
     let _seat = ROOM.enter();
@@ -517,6 +526,23 @@ fn opened_for_you(found: Vec<Value>, asked: &[Value]) -> Vec<Value> {
         .collect()
 }
 
+/// The stored list, unless Sift quit before its files were there. Then PRs with news since your review are not in it.
+pub fn whole(store: &Store) -> Option<String> {
+    let text = store.get("queue")?;
+    let doc: Value = serde_json::from_str(&text).ok()?;
+    (doc["half"] != true).then_some(text)
+}
+
+/// With nothing to show yet, the PRs go to the window before their files, which take most of the time.
+/// Later the list from before stays until the new one is whole, so that no PR loses its risk for a moment.
+fn name_first(store: &Store, me: &str, asked: &[Value], mine: &[Value], agents: &[Value]) -> bool {
+    if whole(store).is_some() {
+        return false;
+    }
+    let doc = json!({ "me": me, "asked": asked, "mine": mine, "agents": agents, "failed": [], "half": true });
+    store.put("queue", &doc.to_string()).is_ok()
+}
+
 /// Marks the PRs with news since your review. Of those after the first `sure`, the others stay away.
 fn come_back(asked: Vec<Value>, sure: usize, news: &BTreeSet<usize>) -> Vec<Value> {
     (asked.into_iter().enumerate())
@@ -532,7 +558,14 @@ fn come_back(asked: Vec<Value>, sure: usize, news: &BTreeSet<usize>) -> Vec<Valu
 
 /// Reads the queue and your own PRs, then the files of every PR that is new or was pushed to.
 /// Only in the repositories you allow.
-pub fn sync(store: &Store, config: &Config, now: u64) -> Result<String, String> {
+///
+/// `named` is called on a first start, once the PRs are in the store without their files.
+pub fn sync(
+    store: &Store,
+    config: &Config,
+    now: u64,
+    named: impl FnOnce(),
+) -> Result<String, String> {
     let base = "is:pr is:open archived:false";
     let fields = said::without();
     let search = |what: &str| repos::search(config, &format!("{base} {what}"), &fields);
@@ -561,6 +594,9 @@ pub fn sync(store: &Store, config: &Config, now: u64) -> Result<String, String> 
     asked.extend(rest.into_iter().filter(|p| since::reviewed(p).is_some()));
     let heads = since::heads(store);
     let agents = opened_for_you(agents, &asked[..sure]);
+    if name_first(store, &me, &asked[..sure], &mine, &agents) {
+        named();
+    }
     let all: Vec<&Value> = asked.iter().chain(&mine).chain(&agents).collect();
     let (next, failed) = (AtomicUsize::new(0), Mutex::new(Vec::new()));
     let news = Mutex::new(BTreeSet::new());
@@ -752,6 +788,24 @@ mod tests {
         let pr = |n: u64, kind: &str| json!({ "url": format!("u/{n}"), "author": { "__typename": kind } });
         let found = vec![pr(1, "Bot"), pr(2, "User"), pr(3, "Bot")];
         assert_eq!(opened_for_you(found, &[pr(3, "Bot")]), [pr(1, "Bot")]);
+    }
+
+    #[test]
+    fn only_a_first_start_names_the_prs_before_their_files_are_there() {
+        let s = Store::memory();
+        let pr = |n: u64| json!({ "number": n });
+        assert!(name_first(&s, "robin", &[pr(1)], &[pr(2)], &[pr(3)]));
+        let shown = || serde_json::from_str::<Value>(&s.get("queue").unwrap()).unwrap();
+        let first = json!({ "me": "robin", "asked": [pr(1)], "mine": [pr(2)], "agents": [pr(3)], "failed": [], "half": true });
+        assert_eq!(shown(), first);
+        // Sift quit before the files came, so the next start is a first one again.
+        assert_eq!(whole(&s), None);
+        assert!(name_first(&s, "robin", &[pr(1)], &[pr(2)], &[pr(3)]));
+        let first = json!({ "asked": [pr(1)], "failed": [] });
+        s.put("queue", &first.to_string()).unwrap();
+        // The list you look at stays until the next one is whole.
+        assert!(!name_first(&s, "robin", &[pr(4)], &[], &[]));
+        assert_eq!(shown(), first);
     }
 
     #[test]

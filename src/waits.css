@@ -1,0 +1,44 @@
+/* What comes at once is never announced by a flash of grey, so the shape shows a moment later. */
+.waits > div {
+  display: grid;
+  gap: var(--space-2);
+  padding: var(--space-2) 0;
+  animation: waits-in var(--motion-slow) var(--motion-base) backwards;
+}
+.waits i {
+  width: var(--wide);
+  height: 0.8em;
+  border-radius: var(--radius-small);
+  background: var(--line);
+  animation: waits-dim 1.6s ease-in-out infinite;
+}
+/* Words are for a wait that you notice. Their room is there from the start. */
+.waits > output {
+  display: block;
+  animation: waits-in var(--motion-slow) 1.5s backwards;
+}
+.waits.rows i {
+  width: 100%;
+  height: 2.3rem;
+  border-radius: var(--radius-medium);
+}
+.waits.code {
+  padding: var(--space-3) var(--space-6);
+}
+.waits.code > div {
+  gap: var(--space-3);
+}
+.waits.brief i:first-child {
+  height: 1.6em;
+  margin-bottom: var(--space-3);
+}
+@keyframes waits-in {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes waits-dim {
+  50% {
+    opacity: 0.4;
+  }
+}

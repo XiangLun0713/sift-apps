@@ -57,7 +57,7 @@ function Lists({ sift: { queue, rows, moves, sheet } }: { sift: Sift }) {
         >
           {name}
           <span>
-            <b>{n}</b>
+            <b>{queue.blank ? '' : n}</b>
             {/* Not the key you gave it yourself: that one works without ⌘. */}
             <kbd aria-hidden="true">{KEYS[v].label}</kbd>
           </span>

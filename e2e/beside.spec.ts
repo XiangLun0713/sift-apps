@@ -83,7 +83,7 @@ test('looking at the pages asks nothing of GitHub or Claude', async ({ sift, pag
   for (const [name] of ALL) await sift.settings(name);
   await expect(beside(sift)).toBeVisible();
   // The settings themselves have always asked for these. The last one stays in Rust.
-  const known = ['your_repos', 'asked_and_given', 'guesses', 'setup_state', 'who_does_what'];
+  const known = ['asked_and_given', 'guesses', 'setup_state', 'who_does_what'];
   expect((await commands(page)).slice(before).filter((c) => !known.includes(c))).toEqual([]);
 });
 
@@ -131,6 +131,7 @@ test('a repository shows what it brings, also before you save', async ({ sift })
   const acme = beside(sift).getByRole('region', { name: 'acme' });
   await expect(acme.getByRole('listitem')).toHaveCount(1);
   await expect(acme).toContainText(/web\d+ by others/);
+  await sift.brief.getByLabel('Find or add a repository').click();
   await tick(sift, 'acme/secret').click();
   await expect(acme.getByRole('listitem').filter({ hasText: 'secret' })).toContainText('Known once you save');
   await tick(sift, 'acme/web').click();

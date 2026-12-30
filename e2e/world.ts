@@ -221,6 +221,8 @@ export const world = {
   },
   /** What there is to choose from. */
   repos: { repos: ['acme/web', 'globex/web', 'acme/secret', 'robin/notes'], more: false },
+  /** What GitHub named last time. */
+  known_repos: null as { repos: string[]; more: boolean } | null,
   queue: {
     queue: {
       me: ME,
@@ -322,6 +324,9 @@ export const world = {
     ...['Read', 'Find', 'Describe'].map((work) => [work, 'sonnet']),
     ...['Check', 'Question', 'Draft', 'Verify', 'Word', 'Learn', 'Weigh'].map((work) => [work, 'opus']),
   ],
+  /** PRs whose files take a while, by key, and those whose files GitHub does not give, with what it says. */
+  late: {} as Record<string, number>,
+  lost: {} as Record<string, string>,
   /** Commands that fail, with what they say. */
   fails: {} as Record<string, string>,
   /** Commands that take a while, in milliseconds of the fake clock. */
