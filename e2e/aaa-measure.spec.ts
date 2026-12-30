@@ -1,16 +1,15 @@
 import { test } from './sift';
 
 const PLAIN = '{"own":[],"light":"sift-light","dark":"sift-dark"}';
-const FONTS = ':root{--sans:sans-serif!important;--serif:serif!important;--mono:monospace!important}';
+const G = 'linear-gradient(135deg,#ffffff,#55554f,#000000)';
 const KINDS: [string, string, string][] = [
   ['plain', PLAIN, ''],
   ['sand', '', ''],
-  ['no backdrop', '', '#backdrop{display:none!important}'],
-  ['flat backdrop', '', '.backing{background:#222!important}'],
-  ['own layer', '', '#backdrop{will-change:transform}'],
-  ['solid panels', '', ':root{--lit-win:#0d0d0e!important;--lit-side:#0d0d0e!important;--lit-src:#0c0c0d!important}'],
-  ['no fonts', '', FONTS],
-  ['no radius', '', '*{border-radius:0!important}'],
+  ['absolute', '', '#backdrop{position:absolute!important}'],
+  ['absolute no z', '', '#backdrop{position:absolute!important;z-index:auto!important}#root{position:relative}'],
+  ['on html', '', `#backdrop{display:none!important}html{background:${G}!important}body{background:none!important}`],
+  ['on body', '', `#backdrop{display:none!important}body{background:${G}!important}`],
+  ['on root', '', `#backdrop{display:none!important}#root{background:${G}!important}`],
 ];
 // Temporary: it only says which part of a look costs time in WebKit.
 test('measure', async ({ browser, baseURL }, info) => {
