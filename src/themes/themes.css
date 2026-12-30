@@ -140,3 +140,6 @@
   border-top: 1px solid var(--line);
   background: var(--win);
 }
+.looks .also {
+  margin-bottom: var(--space-3);
+}

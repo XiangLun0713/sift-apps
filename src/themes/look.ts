@@ -31,14 +31,15 @@ export type Look = {
   /** How much of the backdrop is seen through the panels, in percent. */
   shine?: number;
 };
-/** `pair` is the same for a light and a dark one that came together. */
+/** `pair` is the same for a light and a dark one that came together, and names what makes them move. */
 export type Saved = Look & { id: string; pair?: string };
 export const plainLook = ({ id: _, pair: __, ...look }: Saved): Look => look;
 /** What stands for a look and the other half of it, when there is one. */
 export const setOf = ({ id, pair }: Saved) => pair ?? id;
 
 export const LONGEST_NAME = 40;
-export const MOST = 40;
+/** As many as Sift 1.3 could hold, when themes that move had a list of their own. */
+export const MOST = 120;
 export const CORNER = { least: 0, most: 16 };
 export const ROOM = { least: 75, most: 125, step: 5 };
 export const SHINE = 40;
