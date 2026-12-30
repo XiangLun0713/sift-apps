@@ -1,0 +1,34 @@
+/* A button that stays down as long as what it did can be taken back. */
+.down {
+  --deep: inset 0 0 0 1px var(--line), inset 0 2px 4px color-mix(in srgb, currentColor 28%, transparent);
+  animation: down var(--motion-fast) ease-out;
+}
+.btn.down,
+.btn.down:hover {
+  --dim: var(--mid);
+  background: var(--sel);
+  box-shadow: var(--deep);
+  transform: translateY(1px);
+}
+#toast > .down {
+  display: flex;
+  gap: var(--space-3);
+  align-items: center;
+  min-height: 2.2rem;
+  padding-inline: var(--space-3);
+  box-shadow: inset 0 2px 4px color-mix(in srgb, var(--win) 34%, transparent);
+  font-weight: 500;
+}
+#toast:has(> .down) {
+  padding-inline: var(--space-2);
+}
+#toast > .down:active {
+  background: none;
+  box-shadow: none;
+}
+@keyframes down {
+  from {
+    box-shadow: none;
+    transform: translateY(-1px);
+  }
+}

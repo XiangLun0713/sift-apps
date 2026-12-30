@@ -18,7 +18,7 @@ import type { Sift } from './useSift';
 const toggle = (list: string[], id: string) => (list.includes(id) ? list.filter((x) => x !== id) : [...list, id]);
 
 /** The word beside a PR in the list. The last one that applies wins. */
-const marksOf = ({ queue, rows, guards, own, drafts, drafting }: Sift): Record<string, string> =>
+const marksOf = ({ queue, rows, guards, own, drafts, drafting, notices }: Sift): Record<string, string> =>
   Object.fromEntries([
     ...Object.entries(rows.known.unseen ?? {}).map(([k, since]) => [k, `waits ${daysOf(since, queue.now)}`] as const),
     ...queue.items.flatMap((i) =>
@@ -32,6 +32,7 @@ const marksOf = ({ queue, rows, guards, own, drafts, drafting }: Sift): Record<s
     ...Object.entries(drafts.drafts).map(
       ([k, d]) => [k, undecided(d).length ? `${undecided(d).length} to check` : 'draft'] as const,
     ),
+    ...Object.keys(notices.outbox.down).map((k) => [k, 'not sent yet'] as const),
     ...Object.keys(drafting.drafting).map((k) => [k, 'drafting'] as const),
   ]);
 

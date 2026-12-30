@@ -82,8 +82,11 @@ export const toReview = (d: Draft, commit: string, style: TagStyle) => ({
     .map((n) => ({ path: n.path!, body: posted(n, style) })),
 });
 
-/** `again` is there when it can be tried once more as it was. */
-type Change = { label: string; send(): Promise<unknown>; back(): void; again?(): void };
+/**
+ * `pr` is there when this is a decision about it. Its button then stays down until it has left. `again` is there when it can
+ * be tried once more as it was.
+ */
+type Change = { label: string; pr?: string; send(): Promise<unknown>; back(): void; again?(): void };
 type Waiting = Change & { at: number; ms: number; timer: ReturnType<typeof setTimeout> };
 /** A change waits this long at most for the one before it, so that a slow one can't hold up the rest. */
 const TURN_MS = 10_000;
@@ -121,13 +124,17 @@ export function useOutbox(fail: (what: string, again?: () => void) => void) {
     },
     [fail, show],
   );
-  const undo = useCallback(() => {
-    const w = waiting.current.at(-1);
-    if (!w) return;
-    clearTimeout(w.timer);
-    show(waiting.current.slice(0, -1));
-    w.back();
-  }, [show]);
+  const drop = useCallback(
+    (w: Waiting | undefined) => {
+      if (!w) return;
+      clearTimeout(w.timer);
+      show(waiting.current.filter((x) => x !== w));
+      w.back();
+    },
+    [show],
+  );
+  const undo = useCallback(() => drop(waiting.current.at(-1)), [drop]);
+  const lift = useCallback((pr: string) => drop(waiting.current.find((w) => w.pr === pr)), [drop]);
   const last = all.at(-1);
   return {
     /** What undo takes back now. Null when nothing waits. */
@@ -138,8 +145,14 @@ export function useOutbox(fail: (what: string, again?: () => void) => void) {
     ms: last?.ms ?? 0,
     /** Whether one is past its time to undo, but not with GitHub yet. */
     leaving: leaving > 0,
+    /** The one that undo takes back now is a decision about a PR. */
+    decides: !!last?.pr,
+    /** When you decided about each PR that GitHub has not heard about yet. */
+    down: Object.fromEntries(all.flatMap((w) => (w.pr ? [[w.pr, w.at] as const] : []))),
     queue,
     undo,
+    /** Takes back what you decided about this PR, also when other changes came after it. */
+    lift,
   };
 }
 
