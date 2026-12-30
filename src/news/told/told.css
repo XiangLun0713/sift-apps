@@ -43,11 +43,8 @@
   display: block;
   width: 100%;
   height: auto;
+  /* The tiny copy is soft by itself at this size. A blur on top took most of the time of the page in WebKit. */
   background-size: 100% 100%;
-  transition: filter var(--motion-slow);
-}
-.told img[data-soon] {
-  filter: blur(6px);
 }
 .told section > header {
   display: flex;
