@@ -9,7 +9,6 @@ import { useHome } from '../home/useHome';
 import { useGuess } from '../judgement/useGuess';
 import { useScripts } from '../judgement/useScripts';
 import { useScriptStop } from '../judgement/useScriptStop';
-import { keyLabel } from '../keys';
 import { useWhy } from '../links/useWhy';
 import { useCodeMap } from '../map/useCodeMap';
 import { useNews } from '../news/useNews';
@@ -133,13 +132,8 @@ export function useSift(choices: Choices, stored: StoredDrafts) {
   const stop = useStop(rows, guards, pane, reading, trail, scroll, notices);
   const scriptStop = useScriptStop(rows, review.draft, scripts, pane, reading, trail, scroll, notices);
   const answers = useAnswers(questions, pane, reading, review, notices);
-  const toDecide = () => {
-    // The guarded lines come after it, because they show themselves in the code.
-    if (!reading.toDecide()) return stop() || scriptStop();
-    notices.say(`This is what is left. ${keyLabel('approve')} again approves.`);
-    return true;
-  };
-  const hold = useHold(rows, layout, review, answers, toDecide, critical, sheet, notices);
+  const stopped = () => stop() || scriptStop();
+  const hold = useHold(rows, layout, review, answers, reading, stopped, critical, sheet, notices);
   const drafting = useDrafting(ai, queue, rows, drafts, review, notices);
   const snooze = useSnooze(queue, rows, moves, sheet, notices);
   useLinks(config, moves, notices);

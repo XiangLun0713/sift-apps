@@ -103,18 +103,25 @@ function Places({ sift, pr, onGo }: { sift: Sift; pr: Pr; onGo(): void }) {
 }
 
 function Decide({ sift, pr }: { sift: Sift; pr: Pr }) {
-  const { on, total, files, left, generated } = useProgress(sift, pr);
+  const { on, total, files, left, generated, quiet } = useProgress(sift, pr);
   return (
     <>
       <h2 tabIndex={-1}>
         {!files
-          ? 'There are no changed lines to show'
+          ? quiet
+            ? 'Only quiet lines changed'
+            : 'There are no changed lines to show'
           : on === total
             ? 'Every changed line has been on your screen'
             : `${num(on)} of ${num(total)} changed ${total === 1 ? 'line' : 'lines'} seen`}
       </h2>
       <InTheWay sift={sift} pr={pr} bare />
       <UnaskedList sift={sift} pr={pr} />
+      {quiet > 0 && files > 0 && (
+        <p className="mid">
+          {num(quiet)} quiet {quiet === 1 ? 'line is' : 'lines are'} not counted.
+        </p>
+      )}
       {generated > 0 && (
         <p className="mid">
           {generated === 1 ? '1 generated file is' : `${generated} generated files are`} not counted.

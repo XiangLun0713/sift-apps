@@ -12,3 +12,4 @@ One short page for each choice whose reason does not stand in the code. When you
 - [No phone and no watch](no-phone-and-no-watch.md)
 - [Words come last](words-come-last.md)
 - [Gaps are shown](gaps-are-shown.md)
+- [Approve shows what you skip](approve-shows-what-you-skip.md)

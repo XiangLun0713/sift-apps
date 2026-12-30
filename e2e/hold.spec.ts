@@ -19,7 +19,7 @@ test('a high risk takes a hold of a second and a half, and letting go early appr
 
 test('a medium risk takes less, and a low one only a tap', async ({ sift }) => {
   await sift.open();
-  await sift.pick('Add a long table');
+  await sift.pick('Same number elsewhere');
   await sift.hold('a', 200);
   expect(await sent(sift)).toEqual([]);
   await sift.hold('a', 700);
