@@ -181,6 +181,7 @@ mod tests {
         "remove_plugin",
         "open_plugins",
         "your_repos",
+        "known_repos",
         "look_up_repo",
         "updates",
         "choose_updates",

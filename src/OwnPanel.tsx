@@ -3,6 +3,7 @@ import { blockers } from './groups';
 import { Key } from './Key';
 import { called, type Pr } from './model';
 import { Sheet } from './Sheet';
+import { Waits } from './Waits';
 
 export const METHODS: Record<string, string> = { MERGE: 'Merge commit', SQUASH: 'Squash', REBASE: 'Rebase' };
 const TITLE: Record<Way, string> = {
@@ -55,7 +56,15 @@ export function OwnPanel({ pr, plan, error, method, onMethod, onGo, onClose }: P
         {name} · {pr.title}
       </p>
       {error && <p className="minus">{error}</p>}
-      {!draft && !plan && !error && <p className="mid">Asking GitHub how this can merge</p>}
+      {!draft && !plan && !error && (
+        <>
+          <dl>
+            <dt>Into</dt>
+            <dd>{pr.raw.baseRefName}</dd>
+          </dl>
+          <Waits says="Asking GitHub how this can merge" />
+        </>
+      )}
       {plan && !draft && (
         <dl>
           <dt>Into</dt>

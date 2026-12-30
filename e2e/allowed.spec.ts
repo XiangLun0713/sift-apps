@@ -32,6 +32,7 @@ test('after the update Sift asks once which repositories to keep, and loses nobo
   // Those with a PR in the lists are ticked, also your own.
   await expect(tick(question(sift), 'acme/web')).toBeChecked();
   await expect(tick(question(sift), 'globex/web')).toBeChecked();
+  await question(sift).getByLabel('Find or add a repository').click();
   await expect(tick(question(sift), 'acme/secret')).not.toBeChecked();
   await button(question(sift), 'Later esc').click();
   await expect(row(sift, 'Same number elsewhere')).toBeVisible();
@@ -59,6 +60,7 @@ test('PRs in other repositories are a number, with the list one press away', asy
   await row(sift, title).click();
   await expect(sift.brief.locator('h1')).toHaveText(title);
   await button(sift.brief, 'Choose repositories').click();
+  await find(sift).click();
   await tick(list(sift), 'acme/secret').check();
   await save(sift);
   await expect.poll(() => sift.calls('save_settings')).toHaveLength(1);
@@ -103,6 +105,7 @@ test('a repository you take off leaves at once, also the PR you are in, and its 
     window.__fake.world.answers = {};
   });
   await chooseFromMenu(sift);
+  await find(sift).click();
   await tick(list(sift), 'globex/web').check();
   await save(sift);
   await sift.pick('Same number elsewhere');
@@ -132,8 +135,9 @@ test('a long list is by owner, is searched, and takes a name you type', async ({
   });
   await chooseFromMenu(sift);
   const size = await list(sift).boundingBox();
+  await find(sift).click();
   await expect(list(sift)).toContainText('GitHub has more than these.');
-  await expect(list(sift).getByRole('region', { name: 'acme' }).getByRole('checkbox')).toHaveCount(201);
+  await expect(list(sift).getByRole('checkbox')).toHaveCount(202);
   await find(sift).fill('SERVICE-19');
   await expect(list(sift).getByRole('checkbox')).toHaveCount(11);
   await tick(list(sift), 'acme/service-190').check();
@@ -171,11 +175,58 @@ test('no repository at all is an answer too, and Sift says what to do', async ({
   await expect(row(sift, 'Tidy the docs')).toBeVisible();
 });
 
+test('GitHub is asked once you want to add one, and the list from last time is there at once', async ({ sift }) => {
+  await sift.open((w) => {
+    w.known_repos = { repos: ['acme/web', 'acme/secret'], more: false };
+    w.slow.your_repos = 5_000;
+  });
+  await chooseFromMenu(sift);
+  await expect(list(sift).getByRole('checkbox')).toHaveCount(2);
+  expect(await sift.calls('your_repos')).toEqual([]);
+  expect(await sift.calls('known_repos')).toEqual([]);
+
+  await find(sift).click();
+  const secret = tick(list(sift).getByRole('region', { name: 'More you can add' }), 'acme/secret');
+  await expect(secret).toBeVisible();
+  await expect(list(sift)).toContainText('From last time. Asking GitHub for new ones.');
+  await secret.check();
+  const place = await secret.boundingBox();
+  await sift.page.clock.runFor(5_100);
+  await expect(tick(list(sift).getByRole('region', { name: 'New on GitHub' }), 'robin/notes')).toBeVisible();
+  // What came later stands below, so nothing moved under the pointer.
+  expect(await secret.boundingBox()).toEqual(place);
+  await expect(secret).toBeChecked();
+  expect(await sift.calls('your_repos')).toHaveLength(1);
+});
+
+test('behind a long list of chosen ones, the others come into view once you want to add one', async ({ sift }) => {
+  await sift.open((w) => {
+    w.settings.repos = Array.from({ length: 40 }, (_, i) => `acme/service-${i}`);
+    w.known_repos = { repos: ['acme/api', ...w.settings.repos], more: false };
+  });
+  await chooseFromMenu(sift);
+  await expect(tick(list(sift), 'acme/service-0')).toBeInViewport();
+  await find(sift).click();
+  await expect(tick(list(sift), 'acme/api')).toBeInViewport();
+});
+
+test('when GitHub does not answer, the list from last time stays and says so', async ({ sift }) => {
+  await sift.open((w) => {
+    w.known_repos = { repos: ['acme/secret'], more: false };
+    w.fails.your_repos = 'error connecting to github.com';
+  });
+  await chooseFromMenu(sift);
+  await find(sift).click();
+  await expect(list(sift)).toContainText('GitHub did not answer, so this is the list from last time.');
+  await expect(tick(list(sift), 'acme/secret')).toBeVisible();
+});
+
 test('without an answer from GitHub you can still type a name', async ({ sift }) => {
   await sift.open((w) => {
     w.fails.your_repos = 'error connecting to github.com';
   });
   await chooseFromMenu(sift);
+  await find(sift).click();
   await expect(list(sift)).toContainText('GitHub did not name your repositories.');
   await expect(tick(list(sift), 'acme/web')).toBeChecked();
   await find(sift).fill('acme/api');

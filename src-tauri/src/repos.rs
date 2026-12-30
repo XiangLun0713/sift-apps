@@ -5,18 +5,23 @@ use crate::{
     feature,
     github::{self, gh},
     pr::{is_name, is_repository},
+    store::Store,
 };
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use std::thread;
+use tauri::State;
 
-feature![your_repos, look_up_repo];
+feature![your_repos, known_repos, look_up_repo];
 
 const PAGE: usize = 100;
 /// Ten pages. Whoever has more can still type a name.
 const PAGES: usize = 10;
 
-#[derive(Debug, PartialEq, Serialize)]
+/// Where the last answer is kept, so that the next choice starts with a list.
+const KEPT: &str = "yours";
+
+#[derive(Debug, PartialEq, Serialize, Deserialize)]
 struct Yours {
     /// As `owner/name`, the one with the latest push first.
     repos: Vec<String>,
@@ -50,10 +55,30 @@ fn yours(ask: impl Fn(usize) -> Result<Vec<String>, String> + Sync) -> Result<Yo
     Ok(Yours { repos, more })
 }
 
+fn keep(store: &Store, now: &Yours) -> Result<(), String> {
+    store.put(
+        KEPT,
+        &serde_json::to_string(now).map_err(|e| e.to_string())?,
+    )
+}
+
+fn kept(store: &Store) -> Option<Yours> {
+    serde_json::from_str(&store.get(KEPT)?).ok()
+}
+
 /// Only names, and only to choose from. Nothing in them is opened.
 #[tauri::command(async)]
-fn your_repos() -> Result<Yours, String> {
-    yours(page)
+fn your_repos(store: State<'_, Store>) -> Result<Yours, String> {
+    let now = yours(page)?;
+    // A list that is not kept is only slower the next time.
+    let _ = keep(&store, &now);
+    Ok(now)
+}
+
+/// The names GitHub gave last time. It is not asked.
+#[tauri::command(async)]
+fn known_repos(store: State<'_, Store>) -> Option<Yours> {
+    kept(&store)
 }
 
 /// The name of a repository as GitHub writes it, when you can reach it.
@@ -199,6 +224,21 @@ mod tests {
             })
             .is_err()
         );
+    }
+
+    #[test]
+    fn the_last_list_is_there_at_once_and_a_broken_one_is_not() {
+        let s = Store::memory();
+        assert_eq!(kept(&s), None);
+        let now = |name: &str| Yours {
+            repos: vec![name.into()],
+            more: true,
+        };
+        keep(&s, &now("acme/web")).unwrap();
+        keep(&s, &now("acme/api")).unwrap();
+        assert_eq!(kept(&s), Some(now("acme/api")));
+        s.put(KEPT, "{ broken").unwrap();
+        assert_eq!(kept(&s), None);
     }
 
     #[test]

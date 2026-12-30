@@ -2,6 +2,7 @@ import type { Pushed } from '../api';
 import { ago, num, Words } from '../bits';
 import { Key } from '../Key';
 import type { Pr } from '../model';
+import { Waits } from '../Waits';
 import { priceOf } from './branch';
 import type { All } from './useAll';
 import type { Open } from './useOpen';
@@ -100,7 +101,7 @@ export function BranchBrief({ own, branch, mine, onGo }: Props & { onGo(id: stri
       </div>
       <h1>{title}</h1>
       {own.error && <p className="minus">{own.error}</p>}
-      {!look && !own.error && <p className="mid">Getting the changes from GitHub</p>}
+      {!look && !own.error && <Waits says="Getting the changes from GitHub" />}
       {look && !look.commits.length && <p className="mid">Everything on it is in {own.baseOf(branch)} already.</p>}
       {look && look.commits.length > 0 && (
         <>

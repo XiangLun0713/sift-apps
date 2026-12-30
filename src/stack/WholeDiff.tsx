@@ -7,6 +7,7 @@ import { stackCounts, StackCritical, stackLevel } from '../critical/StackCritica
 import { Key } from '../Key';
 import { AskContext } from '../questions/QuestionPin';
 import { TalkContext } from '../talk';
+import { Waits } from '../Waits';
 import type { LaidFile } from './rows';
 import { Tower } from './Tower';
 import type { Own } from './useLayers';
@@ -47,10 +48,12 @@ export function WholeDiff({ sift, own }: { sift: Sift; own: Own }) {
   );
   const onShut = useCallback((id: string, shut: boolean) => setShut((o) => ({ ...o, [id]: shut })), [setShut]);
   if (!change || !by.laid)
-    return (
-      <p className={error ? 'mid minus' : 'mid'} style={{ padding: 26 }}>
-        {error ?? 'Reading the files of every layer'}
+    return error ? (
+      <p className="mid minus" style={{ padding: 26 }}>
+        {error}
       </p>
+    ) : (
+      <Waits says="Reading the files of every layer" shape="code" rows={12} />
     );
   const { files, undone } = by.laid;
   const { alone, doubts } = by;

@@ -15,14 +15,16 @@ const WRONG = 'Your settings could not be saved. The disk is full.';
 
 const REPOS = ['acme/app', 'acme/web', 'globex/payments'];
 /** What GitHub would answer, because the book has no Rust side to ask. */
-const asked = (answer: () => ReturnType<typeof api.yourRepos>, chosen: string[]) => () => {
+const asked = (answer: () => ReturnType<typeof api.yourRepos>, chosen: string[], before?: string[]) => () => {
   api.yourRepos = answer;
+  api.knownRepos = () => Promise.resolve(before ? { repos: before, more: false } : null);
   return <Kept start={chosen}>{(now, set) => <RepoPicker chosen={now} onChange={set} />}</Kept>;
 };
 const listed =
   (repos: string[], more = false) =>
   () =>
     Promise.resolve({ repos, more });
+const find = (stage: HTMLElement) => stage.querySelector('input')!.focus();
 const write = (text: string) => (stage: HTMLElement) => type(stage.querySelector('input')!, text);
 
 export const SETTINGS: Part[] = [
@@ -123,6 +125,13 @@ export const SETTINGS: Part[] = [
     not: 'For one repository out of a few. That is a choice.',
     stories: [
       { id: 'some', name: 'Some chosen', show: asked(listed(REPOS), ['acme/web']) },
+      { id: 'adding', name: 'Adding one', begin: find, show: asked(listed(REPOS), ['acme/web']) },
+      {
+        id: 'again',
+        name: 'From last time, while GitHub is asked',
+        begin: find,
+        show: asked(() => new Promise(nothing), ['acme/web'], REPOS),
+      },
       { id: 'more', name: 'More than GitHub names', show: asked(listed(REPOS, true), []) },
       { id: 'add', name: 'A name that is not listed', begin: write('acme/tools'), show: asked(listed(REPOS), []) },
       { id: 'none', name: 'Nothing found', begin: write('zebra'), show: asked(listed(REPOS), []) },
@@ -131,7 +140,7 @@ export const SETTINGS: Part[] = [
         id: 'error',
         name: 'No answer',
         // eslint-disable-next-line @typescript-eslint/prefer-promise-reject-errors -- the Rust side answers with a text
-        show: asked(() => Promise.reject('GitHub did not answer in time'), ['acme/web']),
+        show: asked(() => Promise.reject('GitHub did not answer in time'), []),
       },
       {
         id: 'signed-out',

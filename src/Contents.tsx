@@ -5,6 +5,7 @@ import { Ghosts } from './Clamp';
 import { keyed } from './keyed';
 import type { ChangedFile, Pr } from './model';
 import { kindOf } from './risk';
+import { Waits } from './Waits';
 
 /** Files under their folder, in the order of the diff. */
 export function byFolder(files: ChangedFile[]): { folder: string; files: ChangedFile[] }[] {
@@ -103,7 +104,9 @@ export function Commits({
         <Chevron />
         Commits<span>{list?.length ?? ''}</span>
       </summary>
-      {open && !list && <p className="mid">{error || `Getting the commits of #${pr.n}`}</p>}
+      {open &&
+        !list &&
+        (error ? <p className="mid">{error}</p> : <Waits says={`Getting the commits of #${pr.n}`} shape="rows" />)}
       {open && list && (
         <div className="files commits">
           {[...list].reverse().map((c) => (

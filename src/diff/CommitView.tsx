@@ -8,6 +8,7 @@ import type { ChangedFile, Pr } from '../model';
 import { lay } from '../quiet/lay';
 import { kindOf } from '../risk';
 import { TalkContext, useTalk } from '../talk';
+import { Waits } from '../Waits';
 import { File, NONE } from './File';
 
 const made = new Map<string, ChangedFile[]>();
@@ -112,11 +113,7 @@ export function CommitView({ pr, commit, position, find, scroll, onHop, onStep, 
           {error}
         </p>
       )}
-      {!files && !error && (
-        <p className="mid" style={{ padding: 26 }}>
-          Getting the commit
-        </p>
-      )}
+      {!files && !error && <Waits says="Getting the commit" shape="code" rows={12} />}
       {files && !files.length && (
         <p className="mid" style={{ padding: 26 }}>
           This commit changed no files.

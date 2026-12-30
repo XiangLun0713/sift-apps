@@ -1,17 +1,17 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { firstLooks, TOO_LONG } from '../day/firstLook';
 import { unblocks } from '../day/unblocks';
 import { fill, type Focus, within } from '../focus';
 import { type Known, type Sort, sortsOf } from '../groups';
 import type { Guess } from '../judgement/useGuess';
 import { isStack, needsYou, OPEN_AT_FIRST, rowIds, sections, type View } from '../List';
-import type { Pr } from '../model';
+import { fileKey, type Pr } from '../model';
 import { useSetting } from '../settings';
 import type { QueueState } from './useQueue';
 
 export type Rows = ReturnType<typeof useRows>;
 /** The rows of the list as you sorted and folded them, and the one you are on. */
-export function useRows({ items, mine, guest, build, doneNow, now }: QueueState, { sure }: Guess) {
+export function useRows({ items, mine, guest, build, doneNow, now, goFirst }: QueueState, { sure }: Guess) {
   const [view, setView] = useState<View>('queue');
   const [selected, setSelected] = useState<string | null>(null);
   const [open, setOpen] = useSetting('open3', OPEN_AT_FIRST);
@@ -64,6 +64,10 @@ export function useRows({ items, mine, guest, build, doneNow, now }: QueueState,
     const listed = [...items, ...mine].flatMap((i) => i.prs).find((p) => p.key === selected);
     return listed ?? (guest && build([guest]).find((p) => p.key === selected));
   }, [items, mine, guest, build, selected]);
+  const version = pr && fileKey(pr.raw);
+  useEffect(() => {
+    if (version) goFirst(version);
+  }, [version, goFirst]);
   return {
     view,
     setView,

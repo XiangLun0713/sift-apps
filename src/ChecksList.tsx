@@ -6,6 +6,7 @@ import { keyed } from './keyed';
 import { keyOf, type Pr, type RawPr } from './model';
 import { PopFact } from './PopFact';
 import { keep } from './same';
+import { Waits } from './Waits';
 
 const known = new Map<string, Checks>();
 const idOf = (raw: RawPr) => `${keyOf(raw)}@${raw.headRefOid}`;
@@ -91,13 +92,11 @@ export const CiFact = ({ tone, label, checks, error, at, onLog, onRerun, still }
   >
     {(hide) => (
       <>
-        <p className="mid">
-          {checks
-            ? tally(checks.all) || 'No checks'
-            : error
-              ? `The checks could not be read. ${error}`
-              : 'Loading the checks'}
-        </p>
+        {checks || error ? (
+          <p className="mid">{checks ? tally(checks.all) || 'No checks' : `The checks could not be read. ${error}`}</p>
+        ) : (
+          <Waits says="Reading the checks" rows={5} />
+        )}
         {keyed(checks?.all ?? [], (c) => `${c.job} ${c.workflow} ${c.name}`).map(([key, c]) => (
           <button
             type="button"

@@ -2,6 +2,7 @@ import { type KeyboardEvent, useEffect } from 'react';
 import type { Use } from '../api';
 import type { Sift } from '../app/useSift';
 import { age } from '../bits';
+import { Waits } from '../Waits';
 import { goLine } from './goLine';
 
 const PAUSE = 150;
@@ -67,7 +68,7 @@ export function Uses({ sift }: { sift: Sift }) {
           </button>
         ))}
       </div>
-      {!answer && <p>Looking through the code</p>}
+      {!answer && <Waits says="Looking through the code" />}
       {answer?.error && <p>{answer.error}</p>}
       {found === null && (
         <>

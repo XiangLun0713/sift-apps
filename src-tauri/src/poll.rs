@@ -137,7 +137,9 @@ pub fn poll(app: &AppHandle) {
     let started = Instant::now();
     limit::forget();
     let before = app.state::<Store>().get("queue");
-    let found = github::sync(&app.state::<Store>(), &config, seconds());
+    let found = github::sync(&app.state::<Store>(), &config, seconds(), || {
+        let _ = app.emit("changed", ());
+    });
     log(
         app,
         &format!(

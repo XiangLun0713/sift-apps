@@ -66,7 +66,7 @@ export function useQueue(config: Config, { say }: Notices, { hits }: Guards, { a
     [queue, yours, guest],
   );
   const me = queue?.queue?.me ?? '';
-  const { files, pasts } = useFiles(wanted, me, say);
+  const { files, failed, goFirst, pasts } = useFiles(wanted, me, say);
   const build = useCallback(
     /** `more` are files that are known elsewhere, by the version of their PR. */
     (raws: RawPr[], more: Record<string, ChangedFile[]> = {}) =>
@@ -101,7 +101,14 @@ export function useQueue(config: Config, { say }: Notices, { hits }: Guards, { a
     [build, yours],
   );
   const count = items.filter((i) => ACTIVE.includes(i.group) && i.prs.some((p) => !doneNow[p.key])).length;
-  const ready = !!queue?.queue && queue.queue.asked.every((r) => files[fileKey(r)]);
+  const ready = !!queue?.queue && queue.queue.asked.every((r) => files[fileKey(r)] ?? failed[fileKey(r)]);
+  /** Before the first list: it is on its way, or something keeps it. */
+  const none = !queue?.queue && config.repos?.length !== 0;
+  const blank: 'waits' | 'stuck' | null = !none
+    ? null
+    : !queue || status?.syncing || !(status?.problem || status?.later)
+      ? 'waits'
+      : 'stuck';
   useEffect(() => {
     if (ready) api.setWaiting(count).catch(say);
   }, [ready, count, say]);
@@ -133,5 +140,8 @@ export function useQueue(config: Config, { say }: Notices, { hits }: Guards, { a
     mine,
     count,
     ready,
+    blank,
+    failed,
+    goFirst,
   };
 }

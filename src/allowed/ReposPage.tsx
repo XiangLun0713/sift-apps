@@ -46,6 +46,7 @@ function Choice({ sift, own, config, tell }: Props & Omit<Tools, 'save'>) {
       <p className="mid">{aboutRepos(config)}</p>
       <RepoPicker
         chosen={chosen}
+        saved={config.repos ?? undefined}
         onChange={(next) => {
           tell('');
           setTicked(next);
