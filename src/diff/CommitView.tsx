@@ -17,14 +17,14 @@ type CommitProps = {
   commit: Commit;
   position: ReactNode;
   find: string;
-  glideTo: Scroll['glideTo'];
+  scroll: Scroll;
   onHop(by: 1 | -1): void;
   onStep: (by: 1 | -1) => void;
   onReady(): void;
   onClose(): void;
 };
 /** What one commit changed. Comments belong to the PR's own diff, so there are none here. */
-export function CommitView({ pr, commit, position, find, glideTo, onHop, onStep, onReady, onClose }: CommitProps) {
+export function CommitView({ pr, commit, position, find, scroll, onHop, onStep, onReady, onClose }: CommitProps) {
   const { oid } = commit;
   const [, draw] = useState(0);
   const [error, setError] = useState('');
@@ -76,7 +76,7 @@ export function CommitView({ pr, commit, position, find, glideTo, onHop, onStep,
             files={files}
             isShut={folded}
             onAll={(paths, all) => setFolds(Object.fromEntries(paths.map((p) => [p, all])))}
-            glideTo={glideTo}
+            scroll={scroll}
           />
         )}
         <button type="button" className="btn sm bare" onClick={() => onStep(-1)}>

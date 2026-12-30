@@ -31,7 +31,7 @@ type Props = {
   position: ReactNode;
   onFold(path: string): void;
   onFoldAll(paths: string[], shut: boolean): void;
-  glideTo: Scroll['glideTo'];
+  scroll: Scroll;
   onViewed(path: string): void;
   onHop(by: 1 | -1): void;
   /** Only the files and lines that Claude picked out. */
@@ -85,7 +85,7 @@ export function Diff({
   position,
   onFold,
   onFoldAll,
-  glideTo,
+  scroll,
   onViewed,
   onHop,
   only,
@@ -173,7 +173,7 @@ export function Diff({
         {seen > 0 && <span>{seen} viewed</span>}
         {!since && <Louder files={pr.files} />}
         <span className="sp" />
-        <FoldAll files={shown.map(([f]) => f)} isShut={folded} onAll={onFoldAll} glideTo={glideTo} />
+        <FoldAll files={shown.map(([f]) => f)} isShut={folded} onAll={onFoldAll} scroll={scroll} />
         {flip}
         <span className="step">
           <button type="button" title="Previous" onClick={() => onHop(-1)}>

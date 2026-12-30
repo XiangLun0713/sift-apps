@@ -14,6 +14,7 @@ export const NOTE_12: Note = {
     mid: '#6b4a38',
   },
   line: 'One thing at a time',
+  date: '30 December 2026',
   window: {
     start: 0,
     of: [

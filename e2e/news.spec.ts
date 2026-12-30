@@ -128,3 +128,23 @@ test('in a narrow window the note stands under its versions', async ({ sift, pag
   const wide = await sift.brief.evaluate((e) => e.scrollWidth - e.clientWidth);
   expect(wide).toBeLessThanOrEqual(0);
 });
+
+test('at the foot of a note the older version is on the left and the newer one on the right', async ({ sift }) => {
+  await sift.open();
+  await open(sift);
+  const foot = sift.page.locator('.n-onward');
+  const middle = async (name: RegExp) => {
+    const [all, one] = [await foot.boundingBox(), await foot.getByRole('button', { name }).boundingBox()];
+    return (one!.x + one!.width / 2 - all!.x) / all!.width;
+  };
+  await expect(foot.getByRole('button')).toHaveCount(1);
+  expect(await middle(/^Older/)).toBeLessThan(0.5);
+  await foot.getByRole('button', { name: /^Older/ }).click();
+  await expect(foot.getByRole('button')).toHaveCount(2);
+  expect(await middle(/^Older/)).toBeLessThan(0.5);
+  expect(await middle(/^Newer/)).toBeGreaterThan(0.5);
+  while (await foot.getByRole('button', { name: /^Older/ }).count())
+    await foot.getByRole('button', { name: /^Older/ }).click();
+  await expect(foot.getByRole('button')).toHaveCount(1);
+  expect(await middle(/^Newer/)).toBeGreaterThan(0.5);
+});

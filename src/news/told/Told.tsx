@@ -142,10 +142,10 @@ function Whole({ of }: { of: Note }) {
           <Heap of={of} again />
         </div>
         <div className="n-onward">
-          {[newer, older].map(
+          {[older, newer].map(
             (n) =>
               n && (
-                <button key={n.version} type="button" onClick={() => openNote(n)}>
+                <button key={n.version} type="button" data-newer={n === newer} onClick={() => openNote(n)}>
                   <small>{n === newer ? 'Newer' : 'Older'}</small>
                   {n.version} {n.name}
                 </button>

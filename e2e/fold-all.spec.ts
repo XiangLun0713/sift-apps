@@ -57,6 +57,55 @@ test('the file you are in stays at the top, both when all fold and when all open
   await expect.poll(() => topOf(sift, name)).toBeLessThan(200);
 });
 
+/** The words of the first line that shows whole below the headers. */
+const lineAtTop = (sift: Sift) =>
+  sift.diff.evaluate((d) => {
+    const top = ['.dh', '.mapbar', '.fh'].reduce(
+      (sum, c) => sum + (d.querySelector<HTMLElement>(c)?.offsetHeight ?? 0),
+      0,
+    );
+    const edge = d.getBoundingClientRect().top + top - 2;
+    return [...d.querySelectorAll('.l2')].find((r) => r.getBoundingClientRect().top >= edge)?.textContent;
+  });
+
+test('the folded files fit the window, and opening them brings you back to the line you were at', async ({ sift }) => {
+  await sift.open((w) => {
+    large(w);
+    const key = Object.keys(w.files).find((k) => k.startsWith('acme/web#100@'))!;
+    w.files[key] = w.files[key]!.slice(0, 6);
+  });
+  await sift.pick(LARGE);
+  await expect(rows(sift).first()).toBeVisible();
+  const name = 'src/forms/form4.ts';
+  await file(sift, name).evaluate((f) => f.scrollIntoView({ block: 'start' }));
+  await expect(file(sift, name).locator('.l2').first()).toBeInViewport();
+  await sift.diff.hover();
+  await sift.page.mouse.wheel(0, 300);
+  await expect.poll(() => topOf(sift, name)).toBeLessThan(-100);
+  await sift.wait();
+  const line = await lineAtTop(sift);
+  await sift.press('Shift+F');
+  await expect(rows(sift)).toHaveCount(0);
+  await expect.poll(() => sift.diff.evaluate((d) => d.scrollTop)).toBe(0);
+  await sift.press('Shift+F');
+  await expect(shut(sift)).toHaveCount(0);
+  await expect.poll(() => lineAtTop(sift)).toBe(line);
+});
+
+test('at the end of the folded files, opening them brings you to the last one', async ({ sift }) => {
+  await sift.open(large);
+  await sift.pick(LARGE);
+  await expect(rows(sift).first()).toBeVisible();
+  await sift.press('Shift+F');
+  await expect(shut(sift)).toHaveCount(50);
+  await sift.diff.hover();
+  await sift.page.mouse.wheel(0, 9000);
+  await expect(file(sift, 'src/forms/form49.ts')).toBeInViewport();
+  await sift.press('Shift+F');
+  await expect(shut(sift)).toHaveCount(0);
+  await expect(file(sift, 'src/forms/form49.ts').locator('.l2').first()).toBeInViewport();
+});
+
 test('a comment you wrote is still in the draft after its file was folded and opened', async ({ sift }) => {
   await open(sift);
   await sift.diff.getByRole('button', { name: 'Comment on the whole file src/send.ts' }).click();

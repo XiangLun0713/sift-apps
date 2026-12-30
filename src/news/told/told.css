@@ -231,6 +231,11 @@
   font-size: var(--type-title-size);
   font-weight: 600;
 }
+/* On the right, also when there is nothing older. */
+.n-onward [data-newer='true'] {
+  margin-left: auto;
+  text-align: right;
+}
 .n-onward button:hover {
   text-decoration: underline;
 }
