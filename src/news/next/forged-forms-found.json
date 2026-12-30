@@ -1,0 +1,5 @@
+{
+  "kind": "fixed",
+  "what": "A line that turns off the check against forged forms makes a change high risk, also when nothing else around it stands out.",
+  "where": "In the list"
+}

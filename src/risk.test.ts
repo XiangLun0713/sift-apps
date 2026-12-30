@@ -108,6 +108,11 @@ test('an export that moves to a file the PR adds is not gone, and beside it anot
   expect(of(from, to).why[0]).toBe('Removes 1 public export: sum');
 });
 
+test('an export is gone too when only its first line stayed', () => {
+  const lines = [' export {', '-  total,', '   sum,', " } from './x';"];
+  expect(of(diff('src/a.ts', lines)).why).toContain('Removes 1 public export: total');
+});
+
 test('nothing is said of an export when another piece of its file cannot be read', () => {
   const [one, other] = ['@@ -1,1 +1,0 @@\n-export const total = 1;', '@@ -50,1 +49,1 @@\n'];
   const why = (line: string) => of({ ...diff('src/a.ts', []), del: 1, patch: `${one}\n${other}${line}` }).why;
