@@ -3,6 +3,7 @@ import { NOTE_10 } from './v10';
 import { NOTE_11 } from './v11';
 import { NOTE_12 } from './v12';
 import { NOTE_13 } from './v13';
+import { NOTE_14 } from './v14';
 
 /** A picture in `docs/told/`: the name of one file, or what stands before `-light` and `-dark`. */
 export type Shown = { pic: string; alt: string };
@@ -65,4 +66,4 @@ export type Note = {
 };
 
 /** The newest first. */
-export const NOTES: Note[] = [NOTE_13, NOTE_12, NOTE_11, NOTE_10];
+export const NOTES: Note[] = [NOTE_14, NOTE_13, NOTE_12, NOTE_11, NOTE_10];
