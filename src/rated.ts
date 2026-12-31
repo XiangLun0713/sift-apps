@@ -14,20 +14,19 @@ type Weight = { read: number; glance: number };
 /** `is` stands for all that the rating was made from. */
 type Kept = { is: string; rated: Rated; weight: Weight };
 
-/** Two numbers for a text. Every letter counts. */
-export function printOf(all: string[]): string {
-  let [a, b] = [0x9e3779b9, 0x85ebca6b];
-  for (const text of all) {
-    for (let i = 0; i < text.length; i++) {
-      const c = text.charCodeAt(i);
-      a = Math.imul(a ^ c, 0x01000193);
-      b = Math.imul(b ^ c, 0x5bd1e995) ^ (b >>> 15);
-    }
-    // So that no letter can go from the end of one to the start of the next.
-    a = Math.imul(a ^ text.length, 0x01000193);
-    b = Math.imul(b ^ text.length, 0x5bd1e995) ^ (b >>> 13);
+/** What the files hold, as a SHA-256 name, so no other files can pass for them. */
+const names = new WeakMap<ChangedFile[], string>();
+/** Names the files as they come in, away from the page. Without a name they are rated each time. */
+export async function nameFiles(files: ChangedFile[], build = BUILD): Promise<ChangedFile[]> {
+  if (!build) return files;
+  try {
+    const text = JSON.stringify(files);
+    const sum = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text));
+    names.set(files, Array.from(new Uint8Array(sum), (n) => n.toString(16).padStart(2, '0')).join(''));
+  } catch {
+    // The rules run, as on the first start.
   }
-  return `${(a >>> 0).toString(36)}.${(b >>> 0).toString(36)}`;
+  return files;
 }
 
 const RISKS = ['low', 'medium', 'high'];
@@ -50,8 +49,8 @@ function load(build: string): Map<string, Kept> {
 }
 
 /**
- * Remembers ratings from one start of Sift to the next, because most PRs are still what they were. It is used only for
- * the same version of the PR with the same files, rules and scripts, letter for letter. Otherwise the rules run again.
+ * Remembers ratings from one start of Sift to the next, because most PRs are still what they were. One is used
+ * only for the same files, rules and finds of your scripts. Otherwise the rules run again.
  */
 export function ratings(build = BUILD) {
   let old: Map<string, Kept> | undefined;
@@ -68,11 +67,11 @@ export function ratings(build = BUILD) {
       // Without room for them they are worked out again.
     }
   };
-  /** `head` is the version of the code, and `key` the PR, so after a push the old rating is gone. */
-  const of = (key: string, head: string, files: ChangedFile[], rules: RiskRules, found: Found[]): Rated => {
-    if (!build) return rate(files, rules, found);
-    const texts = files.flatMap((f) => [f.path, f.status, `${f.add} ${f.del} ${f.patch === null}`, f.patch ?? '']);
-    const is = `${head} ${printOf([JSON.stringify([rules, found]), ...texts])}`;
+  /** `key` is the PR, and has one rating at a time. */
+  const of = (key: string, files: ChangedFile[], rules: RiskRules, found: Found[]): Rated => {
+    const name = names.get(files);
+    if (!build || !name) return rate(files, rules, found);
+    const is = `${name} ${JSON.stringify([rules, found])}`;
     if (!old) {
       old = load(build);
       // The window can close before that.

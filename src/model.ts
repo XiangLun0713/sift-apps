@@ -160,9 +160,7 @@ export function toPr(
     parent: null,
     areas: files ? areasOf(files, rules) : [],
     reading: files && brief ? toReading(brief, files, check) : null,
-    ...(files
-      ? ratedBefore(key, raw.headRefOid, files, rules, foundBy(scripts, key.split('#')[0]!, files))
-      : { risk: null, why: [] }),
+    ...(files ? ratedBefore(key, files, rules, foundBy(scripts, key.split('#')[0]!, files)) : { risk: null, why: [] }),
   };
 }
 

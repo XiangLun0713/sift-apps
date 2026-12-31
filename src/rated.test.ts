@@ -1,7 +1,7 @@
 import { afterAll, expect, test } from 'bun:test';
 import type { ChangedFile } from './model';
 import { weightOf } from './quiet/size';
-import { printOf, ratings } from './rated';
+import { nameFiles, ratings } from './rated';
 import { RULES } from './risk';
 
 const was = globalThis.localStorage;
@@ -18,78 +18,86 @@ const file = (patch: string | null, more: Partial<ChangedFile> = {}): ChangedFil
 const KEY = 'acme/web#1';
 const files = [file('@@ -1 +1 @@\n+const a = 1;')];
 /** Rates once, closes Sift, and marks what was kept, so that it shows when the kept one is used. */
-function start(build = 'one') {
+async function start(build = 'one') {
   kept.clear();
+  await nameFiles(files, 'one');
   const first = ratings(build);
-  first.of(KEY, 'head', files, RULES, []);
+  first.of(KEY, files, RULES, []);
   first.save();
   const text = kept.get('sift.rated');
   if (text) kept.set('sift.rated', text.replace('1 line of', 'KEPT'));
 }
-const isKept = (...by: Parameters<ReturnType<typeof ratings>['of']>) =>
-  JSON.stringify(ratings('one').of(...by).why).includes('KEPT');
+type By = Parameters<ReturnType<typeof ratings>['of']>;
+const isKept = async (...by: By) => {
+  await nameFiles(by[1], 'one');
+  return JSON.stringify(ratings('one').of(...by).why).includes('KEPT');
+};
 
-test('after a new start the same change has its rating and its weight without being rated again', () => {
-  start();
+test('after a new start the same change has its rating and its weight without being rated again', async () => {
+  await start();
   const same = structuredClone(files);
-  expect(isKept(KEY, 'head', same, RULES, [])).toBe(true);
+  expect(await isKept(KEY, same, RULES, [])).toBe(true);
   expect(weightOf(same)).toEqual(weightOf(files));
   // Another number shows that it was not counted again.
   kept.set('sift.rated', kept.get('sift.rated')!.replace('"read":1', '"read":7'));
-  const third = structuredClone(files);
-  ratings('one').of(KEY, 'head', third, RULES, []);
+  const third = await nameFiles(structuredClone(files), 'one');
+  ratings('one').of(KEY, third, RULES, []);
   expect(weightOf(third).read).toBe(7);
 });
 
-test('anything else that a rating is made from has the rules run again', () => {
-  start();
-  const again = (now: ChangedFile[], rules = RULES, found: Parameters<typeof isKept>[4] = []) =>
-    expect(isKept(KEY, 'head', now, rules, found)).toBe(false);
-  again([file('@@ -1 +1 @@\n+const a = 2;')]);
-  again([file(files[0]!.patch, { path: 'src/b.ts' })]);
-  again([file(files[0]!.patch, { status: 'added' })]);
-  again([file(files[0]!.patch, { add: 2 })]);
-  again([...files, file('')]);
-  again(files, { ...RULES, shared: ['a.ts'] });
-  again(files, RULES, [
+test('anything else that a rating is made from has the rules run again', async () => {
+  await start();
+  const again = async (now: ChangedFile[], rules = RULES, found: By[3] = []) =>
+    expect(await isKept(KEY, now, rules, found)).toBe(false);
+  await again([file('@@ -1 +1 @@\n+const a = 2;')]);
+  await again([file(files[0]!.patch, { path: 'src/b.ts' })]);
+  await again([file(files[0]!.patch, { status: 'added' })]);
+  await again([file(files[0]!.patch, { add: 2 })]);
+  await again([...files, file('')]);
+  await again(files, { ...RULES, shared: ['a.ts'] });
+  await again(files, RULES, [
     { script: { id: '', say: 'No', find: 'a', ends: '', repo: '' }, path: 'src/a.ts', line: 1, text: 'a' },
   ]);
-  expect(isKept(KEY, 'pushed', files, RULES, [])).toBe(false);
-  expect(isKept('acme/api#1', 'head', files, RULES, [])).toBe(false);
+  expect(await isKept('acme/api#1', files, RULES, [])).toBe(false);
 });
 
-test('another build of Sift rates by its own rules, and one without a name keeps nothing', () => {
-  start('two');
-  expect(isKept(KEY, 'head', files, RULES, [])).toBe(false);
-  start('');
+test('another build of Sift rates by its own rules, and one without a name keeps nothing', async () => {
+  await start('two');
+  expect(await isKept(KEY, files, RULES, [])).toBe(false);
+  await start('');
   expect(kept.get('sift.rated')).not.toContain('risk');
 });
 
-test('what cannot be read, or is no rating, is worked out again', () => {
+test('what cannot be read, or is no rating, is worked out again', async () => {
   for (const [from, to] of [
     ['{', ''],
     ['"risk":"medium"', '"risk":"none"'],
     ['"why":[', '"why":0,"x":['],
     ['"read":', '"x":'],
   ] as const) {
-    start();
+    await start();
     const text = kept.get('sift.rated')!;
     expect(text).toContain(from);
     kept.set('sift.rated', text.replace(from, to));
-    expect(isKept(KEY, 'head', files, RULES, []), from).toBe(false);
+    expect(await isKept(KEY, files, RULES, []), from).toBe(false);
   }
 });
 
-test('what left the list is forgotten, and only the newest version of a PR stays', () => {
-  start();
+test('what left the list is forgotten, and only the newest version of a PR stays', async () => {
+  await start();
   const next = ratings('one');
-  next.of('acme/api#2', 'head', files, RULES, []);
-  next.of('acme/api#2', 'pushed', files, RULES, []);
+  next.of('acme/api#2', files, RULES, []);
+  next.of('acme/api#2', await nameFiles([file('+const a = 2;')], 'one'), RULES, []);
   next.save();
   expect(Object.keys(JSON.parse(kept.get('sift.rated')!).all)).toEqual(['acme/api#2']);
 });
 
-test('a text that moves from the end of one part to the start of the next is another one', () => {
-  const all = [['ab', 'c'], ['a', 'bc'], ['abc', ''], ['abc'], ['', 'abc'], ['acb']].map(printOf);
-  expect(new Set(all).size).toBe(all.length);
+test('files without a name are rated each time, and nothing of them is kept', async () => {
+  await start();
+  const plain = structuredClone(files);
+  const next = ratings('one');
+  expect(JSON.stringify(next.of(KEY, plain, RULES, []).why)).not.toContain('KEPT');
+  next.save();
+  expect(JSON.parse(kept.get('sift.rated')!).all).toEqual({});
+  expect(await nameFiles(plain)).toBe(plain);
 });

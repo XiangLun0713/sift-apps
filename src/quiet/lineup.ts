@@ -54,15 +54,18 @@ function numberOf(t: string): number {
   return n;
 }
 const worthOf = (n: number) => (n % 2 ? 1 : 0.25);
+/** From here on a line is sorted. Putting each word in its place takes far too long in a file that is one line. */
+const MANY = 100;
 function bagOf(l: Keyed): Bag {
   if (l.bag) return l.bag;
   const bag: Bag = { words: [], often: [], worth: 0 };
   const { words, often } = bag;
-  for (const { t } of parts(l.key)) {
-    const n = numberOf(t);
+  const all = parts(l.key).map(({ t }) => numberOf(t));
+  if (all.length > MANY) all.sort((a, b) => a - b);
+  for (const n of all) {
     if (n < 0) continue;
     bag.worth += worthOf(n);
-    // Each goes to its place at once. A line has few words, and to sort them afterwards takes longer.
+    // Each goes to its place at once. A short line has few words, and to sort them takes longer.
     let i = words.length;
     while (i && words[i - 1]! > n) i--;
     if (i && words[i - 1] === n) {

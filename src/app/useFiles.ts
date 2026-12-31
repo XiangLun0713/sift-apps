@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { api } from '../api';
 import { type ChangedFile, fileKey, keyOf, type RawPr } from '../model';
+import { nameFiles } from '../rated';
 import { reviewedAt } from '../since';
 import { arrive } from './arrived';
 import { inTurn } from './inTurn';
@@ -46,7 +47,7 @@ export function useFiles(wanted: RawPr[], checked: number, me: string, say: (m: 
     for (const r of missing) asking.current.add(fileKey(r));
     const one = async (r: RawPr) => {
       const key = fileKey(r);
-      const found = await turns.run(key, () => api.files(r));
+      const found = await nameFiles(await turns.run(key, () => api.files(r)));
       came.current[key] = found;
       arrive(key);
       if (key === inFront.current) show(key);

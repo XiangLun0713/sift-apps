@@ -173,3 +173,13 @@ test('two lines are as alike as the words they share, in any order', () => {
   expect(near('one two two three', 'three two one')).toBeCloseTo(6 / 7);
   expect(near('one two three four', 'one five six seven')).toBe(0);
 });
+
+test('two very long lines are compared word by word, and soon', () => {
+  const line = (v: number) =>
+    JSON.stringify(Array.from({ length: 4000 }, (_, i) => ({ id: `k${i}`, name: `item${i}`, size: v })));
+  const [a, b] = [line(1), line(2)].map((text) => ({ key: text, text }));
+  const start = performance.now();
+  expect(nearLine(a!, b!)).toBeGreaterThan(0.8);
+  // About 20 ms, and more than half a second when each word looked for its place among all the others.
+  expect(performance.now() - start).toBeLessThan(300);
+});
