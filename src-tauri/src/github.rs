@@ -326,15 +326,47 @@ fn s(v: &Value) -> &str {
     v.as_str().unwrap_or_default()
 }
 
+/// The branch that the kept files were read against. It stands beside them, because an older Sift and the plugins find
+/// the files by PR and commit alone.
+fn base_key(files: &str) -> String {
+    files.replacen("files:", "into:", 1)
+}
+
+/// Whether the kept files are of another target. A PR can get a new one without a push, and then shows other changes.
+/// Files of an older Sift do not say.
+fn moved(store: &Store, pr: &Value, files: &str) -> bool {
+    let into = pr["baseRefName"].as_str();
+    into.is_some_and(|now| store.get(&base_key(files)).is_some_and(|was| was != now))
+}
+
 /// The files as last fetched. It never asks GitHub.
 pub fn known_files(store: &Store, pr: &Value) -> Option<String> {
-    store.get(&files_key(pr))
+    let key = files_key(pr);
+    (!moved(store, pr, &key)).then(|| store.get(&key))?
+}
+
+/// The files as they were at an earlier commit, against the target of that time.
+pub fn known_files_at(store: &Store, pr: &Value, oid: &str) -> Option<String> {
+    store.get(&files_key(&at(pr, oid)))
+}
+
+fn at(pr: &Value, oid: &str) -> Value {
+    let mut then = pr.clone();
+    then["headRefOid"] = oid.into();
+    then
+}
+
+fn code_key(files: &str) -> String {
+    files.replacen("files:", "code:", 1)
 }
 
 /// The hash of the stored diff, worked out once. A diff can be 400 KB, and the list needs only this.
 pub fn known_code(store: &Store, pr: &Value) -> Option<String> {
     let files = files_key(pr);
-    let key = files.replacen("files:", "code:", 1);
+    if moved(store, pr, &files) {
+        return None;
+    }
+    let key = code_key(&files);
     if let Some(known) = store.get(&key) {
         store.in_use(&files);
         return Some(known);
@@ -344,10 +376,24 @@ pub fn known_code(store: &Store, pr: &Value) -> Option<String> {
     Some(code)
 }
 
-/// Every changed file with its whole patch, kept per commit so a PR is fetched again only after a push.
+/// Every changed file with its whole patch, kept per commit and target so a PR is fetched again only after one of them changed.
 pub fn files(store: &Store, pr: &Value) -> Result<String, String> {
+    files_or(store, pr, || fetch(pr))
+}
+
+fn files_or(
+    store: &Store,
+    pr: &Value,
+    fetch: impl Fn() -> Result<String, String>,
+) -> Result<String, String> {
     let key = files_key(pr);
-    if let Some(known) = store.get(&key) {
+    // Without the target beside them, the files can be of any. A branch without a PR has it in its key.
+    let known = || {
+        let sure = pr["number"] == 0
+            || store.get(&base_key(&key)).as_deref() == Some(s(&pr["baseRefName"]));
+        sure.then(|| store.get(&key))?
+    };
+    if let Some(known) = known() {
         return Ok(known);
     }
     // On a first start a check and the window both want the same ones. The second gets what the first was given.
@@ -357,9 +403,18 @@ pub fn files(store: &Store, pr: &Value) -> Result<String, String> {
     static ROOM: Room = Room::of(8);
     let _seat = ROOM.enter();
     // It may have come while this waited.
-    if let Some(known) = store.get(&key) {
+    if let Some(known) = known() {
         return Ok(known);
     }
+    let text = fetch()?;
+    store.put(&key, &text)?;
+    store.put(&code_key(&key), &claude::hash(&[&text]))?;
+    // Last, so that files count as those of a target only once all is kept.
+    store.put(&base_key(&key), s(&pr["baseRefName"]))?;
+    Ok(text)
+}
+
+fn fetch(pr: &Value) -> Result<String, String> {
     let mut all: Vec<Value> = Vec::new();
     let pages = pr["changedFiles"]
         .as_u64()
@@ -381,9 +436,7 @@ pub fn files(store: &Store, pr: &Value) -> Result<String, String> {
         ])?;
         all.extend(serde_json::from_str::<Vec<Value>>(&out).map_err(|e| e.to_string())?);
     }
-    let text = Value::Array(all).to_string();
-    store.put(&key, &text)?;
-    Ok(text)
+    Ok(Value::Array(all).to_string())
 }
 
 /// A branch name may hold characters that mean something in a URL.
@@ -464,13 +517,11 @@ pub fn files_at(store: &Store, pr: &Value, oid: &str) -> Result<String, String> 
     if !is_commit(oid) {
         return Err("This is not a commit".into());
     }
-    let mut then = pr.clone();
-    then["headRefOid"] = oid.into();
     // Kept from when that commit was the newest, which is exact even if the base has changed since.
-    if let Some(known) = known_files(store, &then) {
+    if let Some(known) = known_files_at(store, pr, oid) {
         return Ok(known);
     }
-    let key = files_key(&then).replacen("files:", "past:", 1);
+    let key = files_key(&at(pr, oid)).replacen("files:", "past:", 1);
     if let Some(known) = store.get(&key) {
         return Ok(known);
     }
@@ -722,6 +773,38 @@ mod tests {
         assert_eq!(
             rules_from(Ok(r#"[{"type":"a"}]"#.into())),
             Ok(json!([{ "type": "a" }]))
+        );
+    }
+
+    #[test]
+    fn a_new_target_branch_brings_new_files_without_a_push() {
+        let store = Store::memory();
+        let pr = |base: &str| {
+            json!({ "repository": { "name": "web", "owner": { "login": "acme" } },
+                "number": 7, "headRefOid": "b", "baseRefName": base })
+        };
+        let read =
+            |base: &str, text: &str| files_or(&store, &pr(base), || Ok(text.into())).unwrap();
+        let hash = |text: &str| Some(claude::hash(&[text]));
+        // An older Sift did not say what they were read against, so they are read once more.
+        store.put("files:acme/web#7@b", "[0]").unwrap();
+        assert_eq!(known_code(&store, &pr("side")), hash("[0]"));
+        assert_eq!(read("side", "[1]"), "[1]");
+        assert_eq!(read("side", "not asked"), "[1]");
+        assert_eq!(known_code(&store, &pr("side")), hash("[1]"));
+        // Until they are read again, nothing old stands for the new target.
+        assert_eq!(known_files(&store, &pr("main")), None);
+        assert_eq!(known_code(&store, &pr("main")), None);
+        assert!(files_or(&store, &pr("main"), || Err("offline".into())).is_err());
+        assert_eq!(read("main", "[1,2]"), "[1,2]");
+        assert_eq!(known_files(&store, &pr("main")).as_deref(), Some("[1,2]"));
+        assert_eq!(known_code(&store, &pr("main")), hash("[1,2]"));
+        // What you reviewed stays what you saw, whatever the target is now.
+        let mut pushed = pr("release");
+        pushed["headRefOid"] = "c".into();
+        assert_eq!(
+            known_files_at(&store, &pushed, "b").as_deref(),
+            Some("[1,2]")
         );
     }
 

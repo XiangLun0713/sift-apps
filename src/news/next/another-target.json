@@ -1,0 +1,5 @@
+{
+  "kind": "fixed",
+  "what": "A pull request that gets another target branch is read and rated again, also when nobody pushed.",
+  "where": "Your queue"
+}

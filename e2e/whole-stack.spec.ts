@@ -600,3 +600,20 @@ test('reading a whole stack never asks Claude about a PR in it', async ({ sift, 
   expect(new Set(asked.map((c) => (c.pr as { number: number }).number))).toEqual(new Set([31, 32, 33]));
   expect(asked.filter((c) => c.how !== 'never')).toEqual([]);
 });
+
+test('a layer with another target branch is read again, also without a push', async ({ sift }) => {
+  await sift.open(tell());
+  await read(sift);
+  await expect(sift.diff).not.toContainText('late.ts');
+  await sift.news((w) => {
+    const all = w.answers.stack_layers as { layers: { pr: { number: number; baseRefName: string } }[] };
+    const layers = structuredClone(all.layers);
+    layers[1]!.pr.baseRefName = 'main';
+    w.answers.stack_layers = { ...all, layers };
+    const [key, files] = Object.entries(w.files).find(([k]) => k.startsWith('acme/web#32@'))!;
+    w.files[key] = [...files, { ...files[0]!, path: 'src/late.ts' }];
+    // Without news in the list the layers are not asked for again.
+    w.queue.queue.asked.find((p) => p.number === 32)!.baseRefName = 'main';
+  });
+  await expect(sift.diff).toContainText('late.ts');
+});

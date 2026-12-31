@@ -76,7 +76,11 @@ fn names(store: &Store, name: &PrRef, pr: &Value, files: &str) -> Result<String,
     if !files.iter().any(|f| f["status"] == "renamed") {
         return Ok("{}".into());
     }
-    let key = format!("names:{name}@{}", s(&pr["headRefOid"]));
+    let key = format!(
+        "names:{name}@{} into {}",
+        s(&pr["headRefOid"]),
+        s(&pr["baseRefName"])
+    );
     if let Some(known) = store.get(&key) {
         return Ok(known);
     }

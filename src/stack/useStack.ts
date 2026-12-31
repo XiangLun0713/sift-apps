@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { api, refFrom, refOf, type Stack } from '../api';
 import type { Sift } from '../app/useSift';
 import { isStack, type View } from '../List';
-import { fileKey, keyOf, nameOf, type RawPr } from '../model';
+import { changesKey, keyOf, nameOf, type RawPr } from '../model';
 import { rowOf } from '../shell/slots';
 import { type Layer, toWhole } from './whole';
 
@@ -140,16 +140,16 @@ export function useStack(sift: Sift) {
   const whole = open && asked[keyOf(open.raw)]?.stack;
   /** A merged layer is already in the code that the others change. */
   const layers = useMemo(() => whole?.layers.filter((l) => l.pr.state === 'OPEN') ?? [], [whole]);
-  const wants = reads ? layers.map((l) => fileKey(l.pr)).join(' ') : '';
+  const wants = reads ? layers.map((l) => changesKey(l.pr)).join(' ') : '';
   useEffect(() => {
     if (!wants) return;
     // eslint-disable-next-line react-hooks/exhaustive-effect-dependencies -- `wants` names every version that is needed
-    const missing = layers.filter((l) => typeof files[fileKey(l.pr)] !== 'object');
+    const missing = layers.filter((l) => typeof files[changesKey(l.pr)] !== 'object');
     void Promise.all(
       missing.map(({ pr }) =>
         api.stackFiles(pr).then(
-          (f) => [fileKey(pr), f] as const,
-          (e) => [fileKey(pr), String(e)] as const,
+          (f) => [changesKey(pr), f] as const,
+          (e) => [changesKey(pr), String(e)] as const,
         ),
       ),
     ).then((found) => {
@@ -159,9 +159,9 @@ export function useStack(sift: Sift) {
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps -- the same
   }, [wants]);
-  const failed = layers.map((l) => files[fileKey(l.pr)]).find((f) => typeof f === 'string');
+  const failed = layers.map((l) => files[changesKey(l.pr)]).find((f) => typeof f === 'string');
   const change = useMemo(() => {
-    const all = layers.map((l) => files[fileKey(l.pr)]).filter((f) => typeof f === 'object');
+    const all = layers.map((l) => files[changesKey(l.pr)]).filter((f) => typeof f === 'object');
     return all.length && all.length === layers.length ? toWhole(all) : undefined;
   }, [layers, files]);
   // The way through the changes is read from the page, so it is looked for again once they are drawn.
@@ -210,7 +210,7 @@ export function useStack(sift: Sift) {
     change,
     /** The files of one layer, once `change` is there. */
     filesOf: (pr: RawPr) => {
-      const f = files[fileKey(pr)];
+      const f = files[changesKey(pr)];
       return typeof f === 'object' ? f.files : [];
     },
     error: failed,

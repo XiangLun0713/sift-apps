@@ -5,7 +5,7 @@ import { fill, type Focus, within } from '../focus';
 import { type Item, type Known, type Sort, sortsOf } from '../groups';
 import type { Guess } from '../judgement/useGuess';
 import { isStack, needsYou, OPEN_AT_FIRST, rowIds, type Section, sections, type View } from '../List';
-import { fileKey, type Pr } from '../model';
+import { changesKey, type Pr } from '../model';
 import { useSetting } from '../settings';
 import { isPage } from '../shell/slots';
 import type { QueueState } from './useQueue';
@@ -109,7 +109,7 @@ export function useRows({ items, mine, guest, build, doneNow, now, goFirst }: Qu
     const listed = [...items, ...mine].flatMap((i) => i.prs).find((p) => p.key === selected);
     return listed ?? (guest && build([guest]).find((p) => p.key === selected));
   }, [items, mine, guest, build, selected]);
-  const version = pr && fileKey(pr.raw);
+  const version = pr && changesKey(pr.raw);
   useEffect(() => {
     if (version) goFirst(version);
   }, [version, goFirst]);
