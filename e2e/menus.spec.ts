@@ -220,8 +220,9 @@ test('the undo of a text box takes back the text, not an approval', async ({ sif
 
 test('the icon and the Dock hold the first three that wait, and open them', async ({ sift }) => {
   await sift.open();
+  // The first menu can be drawn before the list is there.
+  await expect.poll(async () => (await drawn(sift)).waiting.length).toBe(3);
   const { waiting } = await drawn(sift);
-  expect(waiting).toHaveLength(3);
   const listed = await sift.page.locator('#rows .row').allTextContents();
   for (const [n, w] of waiting.entries()) expect(listed[n]).toContain(w.name);
   await sift.yours();
