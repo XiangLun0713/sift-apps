@@ -49,6 +49,6 @@ button.holds .how {
 /* What it says differs from one PR to the next. With room for most of it, the button beside it stays under the mouse. */
 @container (min-width: 44rem) {
   #act > .holds {
-    min-width: 18.5rem;
+    min-width: 20rem;
   }
 }
