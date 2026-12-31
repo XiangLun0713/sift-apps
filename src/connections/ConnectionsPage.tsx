@@ -8,7 +8,7 @@ import { others } from '../doors/known';
 import type { Doors } from '../doors/useDoors';
 import { outlookRule } from '../hear/hear';
 import { OutlookRule } from '../hear/OutlookRule';
-import { SettingPage, type Tools } from '../pages/SettingPage';
+import type { Tools } from '../pages/SettingPage';
 import { PLACES_PAGE } from '../places/places';
 import { typed } from '../service/said';
 import { Field, Row } from '../settingParts';
@@ -56,7 +56,8 @@ function GitHub({ sift, look, failed, onSignedIn }: CardProps & { failed: boolea
   );
 }
 
-function Settings({ sift, own, config, save, tell }: Tools & { sift: Sift; own: Doors }) {
+/** Everything Sift works through: whether each works, what to do when it does not, and its own settings. */
+export function ConnectionsPage({ sift, own, config, save, tell }: Tools & { sift: Sift; own: Doors }) {
   const { look, busy, check } = useCheck(tell);
   const { owners } = sift.config;
   const { status } = sift.queue;
@@ -178,10 +179,3 @@ function Settings({ sift, own, config, save, tell }: Tools & { sift: Sift; own: 
     </>
   );
 }
-
-/** Everything Sift works through: whether each works, what to do when it does not, and its own settings. */
-export const ConnectionsPage = ({ sift, own }: { sift: Sift; own: Doors }) => (
-  <SettingPage sift={sift} name="Connections">
-    {(tools) => <Settings {...tools} sift={sift} own={own} />}
-  </SettingPage>
-);

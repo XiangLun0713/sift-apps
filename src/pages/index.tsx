@@ -110,7 +110,7 @@ export const pages = feature({
       ],
       ...beside(
         sift,
-        () => <Appearance sift={sift} />,
+        (tools) => <Appearance sift={sift} {...tools} />,
         () => <SmallSift look={sift.look} />,
       ),
     },
@@ -131,7 +131,7 @@ export const pages = feature({
       ],
       ...beside(
         sift,
-        () => <Sync sift={sift} />,
+        (tools) => <Sync sift={sift} {...tools} />,
         () => <Day times={sift.chosen.sync} now={sift.queue.now} />,
       ),
     },
@@ -141,7 +141,7 @@ export const pages = feature({
       finds: [['What makes a change high risk', 'rules paths']],
       ...beside(
         sift,
-        () => <Risk sift={sift} />,
+        (tools) => <Risk sift={sift} {...tools} />,
         () => <Rated sift={sift} />,
       ),
     },
@@ -155,7 +155,7 @@ export const pages = feature({
       ],
       ...beside(
         sift,
-        () => <Comments sift={sift} />,
+        (tools) => <Comments {...tools} />,
         () => <Posted tags={sift.chosen.tags} />,
       ),
     },

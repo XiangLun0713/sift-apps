@@ -31,7 +31,6 @@ export function KeyActions({
   const [undo, setUndo] = useSetting<UndoTime>(...UNDO_SETTING);
   return (
     <>
-      <h1>Keyboard</h1>
       <p className="mid">
         Pick an action, then press its new key. If the key is taken, the two swap. Arrows and keys with ⌘ always work.
       </p>

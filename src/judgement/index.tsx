@@ -92,7 +92,6 @@ export const judgement = feature({
       about: 'How you decide, how well Sift guesses it, and your scripts',
       brief: () => (
         <>
-          <h1>Your judgement</h1>
           <ScorePart score={sift.guess.score} />
           <Taste ai={asks(sift.config, 'learn')} />
           {making.weigh.on && <WeighPart weigh={making.weigh} />}

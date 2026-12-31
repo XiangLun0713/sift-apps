@@ -56,6 +56,7 @@ test('a script takes a PR out of the fast lane and stops an approval once', asyn
   await expect(sift.page.locator('#rows .row', { hasText: 'Tidy the docs' }).locator('.grain')).toHaveClass(/medium/);
   await sift.hold('a', 1_000);
   await expect(sift.toast).toContainText('Your script found “words”. Look at it, then approve again.');
+  await expect(sift.page.locator('#diff [data-on]')).toContainText('words');
   await sift.wait();
   expect(await sift.calls('review')).toEqual([]);
   await sift.hold('a', 1_000);

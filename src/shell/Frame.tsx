@@ -1,6 +1,8 @@
 import type { ReactNode } from 'react';
+import type { Sift } from '../app/useSift';
+import { SettingPage } from '../pages/SettingPage';
 import { asideOf, roomAt } from './rooms';
-import type { Page } from './slots';
+import type { Framed, Page } from './slots';
 import './settings.css';
 
 /** The tabs of the pages that share one line in the list. */
@@ -18,8 +20,8 @@ function Tabs({ pages, id, onOpen }: { pages: Page[]; id: string; onOpen(id: str
   );
 }
 
-/** Puts every page in the same frame: one centred page, with what it shows inside it and not in a column that is mostly empty. */
-export function framed(pages: Page[], onOpen: (id: string) => void): Page[] {
+/** Puts every page in the same frame: one centred page under its name, with what it shows inside it and not in a column that is mostly empty. */
+export function framed(sift: Sift, pages: Page[]): Framed[] {
   return pages.map((page) => {
     const { code: right, ...rest } = page;
     const code = page.empty ? undefined : right;
@@ -29,9 +31,13 @@ export function framed(pages: Page[], onOpen: (id: string) => void): Page[] {
       // The same elements in every form, so that what you typed stays when a right side comes or goes.
       brief: () => (
         <div className={`frame f-${aside}`}>
-          <Tabs pages={pages} id={page.id} onOpen={onOpen} />
+          <Tabs pages={pages} id={page.id} onOpen={(id) => sift.moves.openPage(id)} />
           <div className="framed">
-            <div className="main">{page.brief()}</div>
+            <div className="main">
+              <SettingPage key={page.id} sift={sift} name={page.name}>
+                {(tools) => page.brief(tools)}
+              </SettingPage>
+            </div>
             {code && aside !== 'column' && <aside>{code()}</aside>}
           </div>
         </div>

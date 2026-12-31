@@ -1,6 +1,5 @@
 import type { Sift } from '../app/useSift';
 import { feature } from '../feature';
-import { goLine } from '../reading-aids/goLine';
 import { reviewedAt } from '../since';
 import { type Pointed, pointedAt, pointedWords } from './pointed';
 
@@ -16,10 +15,8 @@ export const pointed = feature({
     const all = found(sift);
     const [first] = all;
     const go = ({ line }: Pointed) => {
-      const { pane, reading, trail, scroll } = sift;
-      const pr = sift.rows.pr!;
-      trail.leave(pr.key);
-      void goLine({ pr, pane, reading, trail, scroll }, { line });
+      sift.trail.leave(sift.rows.pr!.key);
+      void sift.toLine({ line });
     };
     return [
       !!first && {

@@ -19,7 +19,7 @@ export const report = feature<Report>({
       id: 'report',
       name: 'Report a problem',
       about: 'Tell the makers what went wrong',
-      brief: () => <ReportPage sift={sift} own={own} />,
+      brief: (tools) => <ReportPage sift={sift} own={own} {...tools} />,
     },
   ],
 });

@@ -1,18 +1,17 @@
 import type { Sift } from '../app/useSift';
-import { goLine } from '../reading-aids/goLine';
 import type { Found } from './script';
 
 /** A script that finds more than this says little about any one line. */
 const MOST = 20;
 /** What your scripts found in this PR. Each goes to its line, and can put your comment there. */
 export function FoundList({ sift }: { sift: Sift }) {
-  const { rows, scripts, pane, reading, trail, scroll, review } = sift;
+  const { rows, scripts, trail, toLine, review } = sift;
   const { pr } = rows;
   if (!pr) return null;
   const found = scripts.foundIn(pr);
   const go = ({ path, line, text }: Found) => {
     trail.leave(pr.key);
-    void goLine({ pr, pane, reading, trail, scroll }, { line: { path, n: line, side: 'new' }, text });
+    void toLine({ line: { path, n: line, side: 'new' }, text });
   };
   const noteAt = (f: Found) =>
     review.draft?.notes.find((n) => n.path === f.path && n.line === f.line && n.side === 'RIGHT');

@@ -12,7 +12,7 @@ export const places = feature({
       id: 'folders',
       name: 'Your projects',
       finds: [[WHERE, 'folder checkouts clone copy code path terminal project']],
-      brief: () => <PlacesPage sift={sift} />,
+      brief: (tools) => <PlacesPage sift={sift} {...tools} />,
     },
   ],
 });

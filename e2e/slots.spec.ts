@@ -108,9 +108,10 @@ test('a settings page is one page with its right side in it, and closing them br
   await sift.type('Change the keys');
   await sift.press('Enter');
   await expect(row(sift, 'Keyboard')).toHaveAttribute('aria-current', 'true');
-  await expect(sift.brief).toHaveText('Every keyA drawn keyboard');
+  // The frame writes the name of the page above what the feature draws.
+  await expect(sift.brief).toHaveText('KeyboardEvery keyA drawn keyboard');
   await sift.press('ArrowDown');
-  await expect(sift.brief).toHaveText('Links open here');
+  await expect(sift.brief).toHaveText('LinksLinks open here');
   await sift.press('Escape');
   await expect(sift.brief.locator('h1')).toHaveText('Change sign-in');
   await expect(page.locator('#list')).toBeHidden();

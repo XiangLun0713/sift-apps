@@ -1,7 +1,6 @@
 import { Fragment, useEffect, useRef } from 'react';
 import type { Puzzle } from '../api';
 import type { Sift } from '../app/useSift';
-import { SettingPage } from '../pages/SettingPage';
 import { PLACES_PAGE } from '../places/places';
 import { Code } from '../reading-aids/CodeRow';
 import { supply } from './play';
@@ -23,38 +22,34 @@ export function About({ sift, own }: { sift: Sift; own: Playing }) {
   // Each time you come here, because a fetch in your checkout can bring new fixes.
   useEffect(load, [load]);
   return (
-    <SettingPage sift={sift} name="Find the fault">
-      {() => (
-        <>
-          <p className="mid">
-            Code from your own repositories, as it was just before someone fixed it. Which line did the fix change? In
-            some, nothing is wrong.
-          </p>
-          <p className="found">{error || (found ? supply(found) : 'Looking through old fixes')}</p>
-          {found && !found.folder && (
-            <button type="button" className="btn" onClick={() => sift.moves.openPage(PLACES_PAGE)}>
-              Say where your projects are
-            </button>
-          )}
-          {!!found?.looked.length && (
-            <dl className="supply">
-              {found.looked.map((l) => (
-                <div key={l.repo}>
-                  <dt>{l.repo}</dt>
-                  <dd>
-                    {l.puzzles} from {l.fixes} fixes
-                  </dd>
-                </div>
-              ))}
-            </dl>
-          )}
-          <p className="mid">
-            Made on this Mac. Nothing is sent, nobody is named, and Sift keeps no score. It only remembers which ones
-            you had.
-          </p>
-        </>
+    <>
+      <p className="mid">
+        Code from your own repositories, as it was just before someone fixed it. Which line did the fix change? In some,
+        nothing is wrong.
+      </p>
+      <p className="found">{error || (found ? supply(found) : 'Looking through old fixes')}</p>
+      {found && !found.folder && (
+        <button type="button" className="btn" onClick={() => sift.moves.openPage(PLACES_PAGE)}>
+          Say where your projects are
+        </button>
       )}
-    </SettingPage>
+      {!!found?.looked.length && (
+        <dl className="supply">
+          {found.looked.map((l) => (
+            <div key={l.repo}>
+              <dt>{l.repo}</dt>
+              <dd>
+                {l.puzzles} from {l.fixes} fixes
+              </dd>
+            </div>
+          ))}
+        </dl>
+      )}
+      <p className="mid">
+        Made on this Mac. Nothing is sent, nobody is named, and Sift keeps no score. It only remembers which ones you
+        had.
+      </p>
+    </>
   );
 }
 

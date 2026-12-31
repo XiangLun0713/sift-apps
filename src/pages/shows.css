@@ -29,9 +29,10 @@
   color: var(--dim);
   font-weight: 400;
 }
-/* About 70 letters, however wide the window is. */
+/* About 70 letters, however wide the window is. A release note, which stands under its page in a narrow window, has widths of its own. */
 .shows :is(p, li, dd),
-.setpage :is(p, small) {
+.judge p,
+.setpage :is(p, small):not(:where(.told *)) {
   max-width: 34em;
 }
 .setpage {

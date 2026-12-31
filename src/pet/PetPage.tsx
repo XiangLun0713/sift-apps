@@ -16,7 +16,6 @@ export function PetPage({ sift, own }: { sift: Sift; own: PetState }) {
   const origin = useOrigin('pets', pet.id);
   return (
     <>
-      <h1>Pet</h1>
       <p className="mid">
         It tells you when something is worth stopping for, and you can ask it what to do first. It cannot approve, post
         or merge.

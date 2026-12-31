@@ -94,7 +94,6 @@ export function MarketPage({ own, sending }: { own: MarketState; sending: SendSt
   const ready = at !== null;
   return (
     <div className="market">
-      <h1>Marketplace</h1>
       <p className="mid">
         Plugins, layouts, themes, pets and workspaces that others made. A maintainer of Sift let each of them in.
         Nothing you add is turned on or chosen until you do that.

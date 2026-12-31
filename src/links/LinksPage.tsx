@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { api } from '../api';
 import type { Sift } from '../app/useSift';
 import { Key } from '../Key';
-import { SettingPage } from '../pages/SettingPage';
+import type { Tools } from '../pages/SettingPage';
 import { Row, Switch } from '../settingParts';
 import { REASONS } from './useWhy';
 
@@ -28,30 +28,26 @@ function TakeLinks({ say }: { say: Sift['notices']['say'] }) {
 }
 
 /** The Links page of settings: how a link gets here, and whether leaving for GitHub is counted. */
-export const LinksPage = ({ sift }: { sift: Sift }) => (
-  <SettingPage sift={sift} name="Links">
-    {({ tell }) => (
-      <>
-        <p className="mid">A link to a PR opens here, at the comment, line or commit it points at.</p>
-        <h2>Links in</h2>
-        <ul className="ways">
-          <li>Paste one with ⌘V, anywhere outside a text box. Several give a list to go through.</li>
-          <li>Click the Sift icon in Chrome on a PR.</li>
-          <li>
-            Right-click that icon and choose Options to send every open PR tab here, or to open PR links with a click.
-          </li>
-        </ul>
-        <TakeLinks say={tell} />
-        <h2>Links out</h2>
-        <Row name="Ask what for before opening GitHub" note="Counts the reasons. They stay on this Mac.">
-          <Switch name="Ask what for before opening GitHub" on={sift.why.asks} onChange={sift.why.setAsks} />
-        </Row>
-        <p className="mid">
-          <Key id="github" /> opens the PR on GitHub. In a description, ⌘ and a click opens a PR link there too.
-        </p>
-      </>
-    )}
-  </SettingPage>
+export const LinksPage = ({ sift, tell }: Pick<Tools, 'tell'> & { sift: Sift }) => (
+  <>
+    <p className="mid">A link to a PR opens here, at the comment, line or commit it points at.</p>
+    <h2>Links in</h2>
+    <ul className="ways">
+      <li>Paste one with ⌘V, anywhere outside a text box. Several give a list to go through.</li>
+      <li>Click the Sift icon in Chrome on a PR.</li>
+      <li>
+        Right-click that icon and choose Options to send every open PR tab here, or to open PR links with a click.
+      </li>
+    </ul>
+    <TakeLinks say={tell} />
+    <h2>Links out</h2>
+    <Row name="Ask what for before opening GitHub" note="Counts the reasons. They stay on this Mac.">
+      <Switch name="Ask what for before opening GitHub" on={sift.why.asks} onChange={sift.why.setAsks} />
+    </Row>
+    <p className="mid">
+      <Key id="github" /> opens the PR on GitHub. In a description, ⌘ and a click opens a PR link there too.
+    </p>
+  </>
 );
 
 /** What you needed GitHub for, the most frequent first. */
