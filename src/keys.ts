@@ -71,6 +71,7 @@ const TABLE = {
 
   untilMorning: { ...key('1', '1'), in: 'snooze' },
   untilPush: { ...key('2', '2'), in: 'snooze' },
+  forGood: { ...key('3', '3'), in: 'snooze' },
   sayComment: { ...key('C', 'c'), in: 'send' },
   sayChanges: { ...key('R', 'r'), in: 'send' },
   sayApprove: { ...key('A', 'a'), in: 'send' },
@@ -168,7 +169,7 @@ export const HELP: [string, [string, ...KeyId[]][]][] = [
       ['Viewed: mark the file', 'viewed'],
       ['Never say it again: a comment becomes a script', 'script'],
       ['Snooze, or wake', 'snooze'],
-      ['When it asks: until morning, or until the next push', 'untilMorning', 'untilPush'],
+      ['When it asks: until morning, until the next push, or for good', 'untilMorning', 'untilPush', 'forGood'],
       ['Before a review is sent: pick the verdict', 'sayComment', 'sayChanges', 'sayApprove'],
       ['Focus mode', 'focus'],
     ],
