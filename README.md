@@ -1,76 +1,78 @@
+<a href="https://xianglun0713.github.io/sift-apps/">
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/hero-dark.png">
   <img src="docs/hero-light.png" alt="Sift, a Mac app with the review queue on the left, a summary with what to read in the middle, and the diff on the right">
 </picture>
+</a>
+
+<h1 align="center">Most lines don't need you. Sift finds the ones that do.</h1>
 
 <p align="center">
-  <a href="https://github.com/XiangLun0713/sift-apps/releases/latest"><img src="https://img.shields.io/github/v/release/XiangLun0713/sift-apps?label=release&color=1b1b1d" alt="Latest release"></a>
-  <a href="https://github.com/XiangLun0713/sift-apps/actions/workflows/check.yml"><img src="https://img.shields.io/github/actions/workflow/status/XiangLun0713/sift-apps/check.yml?branch=main&label=checks" alt="Checks"></a>
-  <img src="https://img.shields.io/badge/macOS-14%2B-1b1b1d" alt="macOS 14 or later">
-  <a href="LICENSE"><img src="https://img.shields.io/badge/licence-MIT-1b1b1d" alt="MIT licence"></a>
+  A Mac app for your GitHub pull request queue. It shows what to read first, and leaves the decision to you.
 </p>
 
 <p align="center">
-  <a href="https://xianglun0713.github.io/sift-apps/"><b>See Sift at work, and try it in your browser</b></a>
+  <a href="https://xianglun0713.github.io/sift-apps/"><b>Try it in your browser</b></a>
+  &nbsp;·&nbsp;
+  <a href="#get-sift"><b>Get Sift</b></a>
+  &nbsp;·&nbsp;
+  <a href="https://github.com/XiangLun0713/sift-apps/releases/latest"><b>See what is new</b></a>
 </p>
 
-Sift is a Mac app for clearing your GitHub pull request queue. It lists what needs you, says how risky each change is and what to read first, and lets Claude draft review comments that you check before anything is posted.
+## Know where to start
 
-- **One list** of what waits for you, and one of your own pull requests, by whose move it is.
-- **Risk by fixed rules**, with the reasons, and the few places worth reading. `←` and `→` take you through them.
-- **Drafts by Claude, if you want them.** You keep, drop or edit each comment. Nothing is posted before you do.
-- **Your way of working:** panels, keys, looks, plugins, and a pet if you like.
+Every pull request gets a risk, by fixed rules, with the reasons beside it. Then `→` takes you from one place worth reading to the next.
 
-## Install
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/read-dark.png">
+  <img src="docs/read-light.png" alt="A low risk pull request with the reason for its rating, and three places to read, each with a question">
+</picture>
 
-You need a Mac with macOS 14 or later and a GitHub account. [Claude Code](https://claude.com/claude-code) is optional.
+## Skip what only moved
+
+Code that was moved, renamed or indented turns grey. The one new line inside it keeps its colour.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/notes/moved-dark.png">
+  <img src="docs/notes/moved-light.png" alt="A function that moved to another file in grey, with its one new line in green">
+</picture>
+
+## One look before it goes
+
+Write your own comments, or let Claude draft some and keep the good ones. You see it all on one sheet first, and your team gets an ordinary GitHub review.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/notes/send-dark.png">
+  <img src="docs/notes/send-light.png" alt="The sheet Your review with one comment, two that stay behind and the three verdicts">
+</picture>
+
+## Make it yours
+
+Move the panels, change the keys, and add plugins, themes and a pet from [the marketplace](https://xianglun0713.github.io/sift-apps/market/).
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/notes/moving-dark.png">
+  <img src="docs/notes/moving-light.png" alt="The same pull request in four themes, from white sand to black">
+</picture>
+
+## You decide, always
+
+- **Nothing is posted without your click.** Then you have five seconds to take it back.
+- **Only the repositories you choose.** Sift uses your own GitHub login, and has no analytics.
+- **Claude is optional.** It can hold a pull request back, but never lower its risk. Turn it off, and nothing goes to it.
+
+[What Sift sends, and where](docs/what-it-sends.md)
+
+## Get Sift
+
+Free and open source, for macOS 14 or later.
 
 ```sh
 curl -fsSL https://raw.githubusercontent.com/XiangLun0713/sift-apps/main/install.sh | sh
 ```
 
-This puts Sift in `~/Applications` and opens it. Run it again to update, or use the update button in the app. You can [read the script](install.sh) first.
+Sift is not notarised by Apple. [Installation](INSTALLATION.md) says what that means, and has the first start, the known limits and how to remove it.
 
-**Sift is not notarised by Apple**, because that needs a paid developer account. The script checks the download against the checksum in the same release. If you download the app from [Releases](https://github.com/XiangLun0713/sift-apps/releases) with a browser instead, macOS blocks the first start: go to System Settings > Privacy & Security and choose **Open Anyway**.
+---
 
-**To build it yourself**, install [Bun](https://bun.sh) 1.5 or later, [Rust](https://rustup.rs) and Xcode's command line tools, then:
-
-```sh
-git clone https://github.com/XiangLun0713/sift-apps.git && cd sift-apps
-bun install && bun run app
-```
-
-### First start
-
-Press **Sign in with GitHub**, and type the code Sift shows on the page that opens. Sift brings GitHub's own command line tool, [`gh`](https://cli.github.com), for this. If you already use `gh` and are signed in, Sift uses that and skips this step.
-
-Then it asks which repositories to show, and when Claude may read them. You can change both in Settings (`⌘,`).
-
-## What it sends, and where
-
-Sift works through your own GitHub login, and only in the repositories you choose. With Claude off, nothing goes to Claude. There are no analytics. [What it sends, and where](docs/what-it-sends.md) has all of it.
-
-## Where to go next
-
-| You want to            | Go to                                                   |
-| ---------------------- | ------------------------------------------------------- |
-| Look around first      | [The site](https://xianglun0713.github.io/sift-apps/), with its looks, marketplace and design |
-| Do something in Sift   | [The help cards](guide), one for each thing             |
-| See every key          | Press `?` in Sift                                       |
-| Know what is new       | [Releases](https://github.com/XiangLun0713/sift-apps/releases) |
-| Share a plugin or a look | [The marketplace](marketplace/README.md)              |
-| Change Sift            | [AGENTS.md](AGENTS.md), for people and agents alike      |
-| Report a security problem | [SECURITY.md](SECURITY.md)                           |
-
-Issues and pull requests are welcome. Run `bun run check` before you open one.
-
-## Known limits
-
-- GitHub.com only, not GitHub Enterprise Server.
-- Merging a whole stack at once has not been tried on the real GitHub yet.
-- Tested on macOS 26 with Apple silicon. Intel Macs and macOS 14 and 15 should work, but nobody has tried them yet. Please report what you find.
-- macOS may refuse alerts from the prebuilt app, because it is not notarised. Building it yourself with a free Apple Development certificate avoids that.
-
-To remove Sift, pick another default browser if you let it take PR links, and delete `~/Applications/Sift.app` and the folder `~/Library/Application Support/dev.sift.desktop`.
-
-[MIT licence](LICENSE)
+[Site](https://xianglun0713.github.io/sift-apps/) · [Installation](INSTALLATION.md) · [Help](guide) · [Contributing](CONTRIBUTING.md) · [Security](SECURITY.md) · [MIT licence](LICENSE)
