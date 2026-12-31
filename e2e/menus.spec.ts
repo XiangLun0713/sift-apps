@@ -84,6 +84,16 @@ test('a right-click on a line comments on it, and on a file marks it viewed', as
   expect(names(await right(sift, sift.diff.locator('.fh').first()))).toContain('Not viewed yet');
 });
 
+test('a right-click on words you marked copies those, and next to them the line', async ({ sift }) => {
+  await sift.open();
+  await sift.pick('Change sign-in');
+  const name = sift.diff.locator('.l2 .nm').last();
+  // Not with a double-click, which follows a name in the code.
+  await name.evaluate((e) => getSelection()!.selectAllChildren(e));
+  expect(names(await right(sift, name))).toContain('Copy');
+  expect(names(await right(sift, sift.diff.locator('.l2 .nm').first()))).toContain('Copy the line');
+});
+
 test('a right-click on a group folds it, and on the name of a panel moves it', async ({ sift, page }) => {
   await sift.open();
   await sift.pick('Change sign-in');

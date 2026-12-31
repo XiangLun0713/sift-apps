@@ -7,6 +7,7 @@ use std::{
     io::{BufRead, BufReader, Write},
     path::Path,
     process::Stdio,
+    thread,
 };
 
 const MOST: usize = 500;
@@ -65,8 +66,17 @@ fn search(dir: &Path, commit: &str, name: &str) -> Option<(Vec<Use>, bool)> {
         .args(code::NEVER_THERE)
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())
+        .stderr(Stdio::piped())
         .spawn()
         .ok()?;
+    // Git goes on after a file it misses, and may then say 1, as if it had found nothing.
+    let errors = child.stderr.take()?;
+    let missed = thread::spawn(move || {
+        (BufReader::new(errors).split(b'\n').map_while(Result::ok))
+            .filter(|line| line.starts_with(b"error:"))
+            .count()
+            > 0
+    });
     let asked = child
         .stdin
         .take()
@@ -86,7 +96,8 @@ fn search(dir: &Path, commit: &str, name: &str) -> Option<(Vec<Use>, bool)> {
     }
     // Git says 1 when it found nothing.
     let done = child.wait().ok()?.code()?;
-    (matches!(asked, Some(Ok(()))) && done <= 1).then_some((uses, false))
+    let whole = !missed.join().ok()?;
+    (matches!(asked, Some(Ok(()))) && done <= 1 && whole).then_some((uses, false))
 }
 
 /// Looks in Sift's own copy and then in your checkout. None when neither has the code.
@@ -209,6 +220,11 @@ mod tests {
         assert!(find(&part, None, &new, "main", "send").is_none());
         let missing = ["rev-list", "--objects", "--all", "--missing=print"];
         assert!(run(&part, &missing).contains('?'));
+        // One of the two files is there now, and half an answer is none either.
+        let cart = run(&root.join("from"), &["rev-parse", "HEAD:src/cart.ts"]);
+        run(&part, &["cat-file", "-e", &cart]);
+        assert!(!run(&part, &missing).contains(&format!("?{cart}")));
+        assert!(find(&part, None, &new, "main", "send").is_none());
         fs::remove_dir_all(&root).unwrap();
     }
 

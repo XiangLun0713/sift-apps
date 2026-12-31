@@ -8,9 +8,10 @@ const out = mkdtempSync(join(tmpdir(), 'sift-ui-'));
 let server: ReturnType<typeof show>;
 const get = (path: string) => fetch(new URL(path, server.url));
 beforeAll(async () => {
+  // A Mac that scans new files builds slowly the first time, and 5 seconds were too few.
   await build(out);
   server = show(0, out);
-});
+}, 30_000);
 afterAll(async () => {
   await server.stop(true);
   rmSync(out, { recursive: true, force: true });
