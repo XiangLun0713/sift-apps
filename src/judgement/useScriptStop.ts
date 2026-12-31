@@ -1,13 +1,9 @@
 import { useRef } from 'react';
 import type { Notices } from '../app/useNotices';
-import type { Pane } from '../app/usePane';
-import type { Reading } from '../app/useReading';
 import type { Rows } from '../app/useRows';
-import type { Scroll } from '../app/useScroll';
 import { fileKey } from '../model';
-import { goLine } from '../reading-aids/goLine';
+import type { ToLine } from '../reading-aids/goLine';
 import { repoOf } from '../reading-aids/guard';
-import type { Trail } from '../reading-aids/useTrail';
 import type { Draft } from '../talk';
 import type { Scripts } from './useScripts';
 
@@ -19,10 +15,7 @@ export function useScriptStop(
   { pr }: Rows,
   draft: Draft | undefined,
   scripts: Scripts,
-  pane: Pane,
-  reading: Reading,
-  trail: Trail,
-  scroll: Scroll,
+  toLine: ToLine,
   { say }: Notices,
 ) {
   const shown = useRef(new Set<string>());
@@ -41,10 +34,7 @@ export function useScriptStop(
       .find(({ script }) => first(script.id) && !draft?.notes.some((n) => n.text.trim() === script.say));
     if (!hit) return false;
     shown.current.add(nameOf(hit.script.id));
-    void goLine(
-      { pr, pane, reading, trail, scroll },
-      { line: { path: hit.path, n: hit.line, side: 'new' }, text: hit.text },
-    );
+    void toLine({ line: { path: hit.path, n: hit.line, side: 'new' }, text: hit.text });
     say(`Your script found “${hit.script.find}”. Look at it, then approve again.`);
     return true;
   };

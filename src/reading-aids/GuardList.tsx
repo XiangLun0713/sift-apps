@@ -1,10 +1,9 @@
 import type { Sift } from '../app/useSift';
-import { goLine } from './goLine';
 import { type Guard, repoOf } from './guard';
 
 /** The guarded lines of this repository. What this PR changes comes first, and goes to the line. */
 export function GuardList({ sift }: { sift: Sift }) {
-  const { guards, rows, pane, reading, trail, scroll } = sift;
+  const { guards, rows, trail, toLine } = sift;
   const { pr } = rows;
   if (!pr) return null;
   const hits = guards.hits(pr);
@@ -39,10 +38,7 @@ export function GuardList({ sift }: { sift: Sift }) {
           ? row(guard, 'GitHub gives no text for this file, so check it yourself')
           : row(guard, sure ? 'This PR changes it' : 'This PR changes a line with the same words', () => {
               trail.leave(pr.key);
-              void goLine(
-                { pr, pane, reading, trail, scroll },
-                { line: { path, n: line, side: 'old' }, text: guard.text },
-              );
+              void toLine({ line: { path, n: line, side: 'old' }, text: guard.text });
             }),
       )}
       {quiet.map((g) => row(g, ''))}

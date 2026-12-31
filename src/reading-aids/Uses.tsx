@@ -4,12 +4,11 @@ import type { Sift } from '../app/useSift';
 import { age } from '../bits';
 import { Lasts } from '../Lasts';
 import { Waits } from '../Waits';
-import { goLine } from './goLine';
 
 const PAUSE = 150;
 /** The names a PR changes, and who else uses the chosen one. ← and → go from name to name. */
 export function Uses({ sift }: { sift: Sift }) {
-  const { rows, uses, pane, reading, trail, scroll, notices } = sift;
+  const { rows, uses, trail, toLine, notices } = sift;
   const { pr } = rows;
   const { name, names, answer, outside, inside, getting, ask, pick } = uses;
   // Going along the names asks only for the one you stop at.
@@ -36,7 +35,7 @@ export function Uses({ sift }: { sift: Sift }) {
   const go = async (u: Use) => {
     trail.leave(pr.key);
     const line = { path: u.path, n: u.line, side: 'new' } as const;
-    const how = await goLine({ pr, pane, reading, trail, scroll }, { line, text: u.text });
+    const how = await toLine({ line, text: u.text });
     if (how !== 'there') notices.say('That line is in a part the diff does not show');
   };
   const words = (u: Use) => (

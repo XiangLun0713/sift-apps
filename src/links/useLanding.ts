@@ -3,7 +3,6 @@ import { flushSync } from 'react-dom';
 import { api, type LinkPlace, refOf } from '../api';
 import type { Sift } from '../app/useSift';
 import { COMMENTS } from '../panels/places';
-import { goLine } from '../reading-aids/goLine';
 import { isThere } from '../shell/useParts';
 import type { Spot } from './address';
 
@@ -17,7 +16,7 @@ const GONE: Record<Spot['kind'], string> = {
 
 /** Once the PR of a link is on screen, goes to the comment, file or commit the link points at. */
 export function useLanding(sift: Sift) {
-  const { moves, rows, layout, pane, trail, reading, remarks, threads, queue, scroll, notices } = sift;
+  const { moves, rows, layout, pane, reading, remarks, threads, queue, toLine, notices } = sift;
   const { target } = moves;
   const { say } = notices;
   const { pr } = rows;
@@ -29,7 +28,7 @@ export function useLanding(sift: Sift) {
     if (!pr || !n) return reading.jump(path, 0);
     const line = { path, n, side: side === 'LEFT' ? ('old' as const) : ('new' as const) };
     // Without its words, it goes to the nearest line that shows.
-    void goLine({ pr, pane, reading, trail, scroll }, { line });
+    void toLine({ line });
   };
   const land = (place: LinkPlace) => {
     if (place.kind === 'remark') {

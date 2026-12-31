@@ -18,6 +18,7 @@ import { useLayout } from '../panels/useLayout';
 import { useAnswers } from '../questions/useAnswers';
 import { useQuestions } from '../questions/useQuestions';
 import { useAhead } from '../quiet/useAhead';
+import { useToLine } from '../reading-aids/goLine';
 import { useGuards } from '../reading-aids/useGuards';
 import { useStop } from '../reading-aids/useStop';
 import { useTrail } from '../reading-aids/useTrail';
@@ -132,9 +133,10 @@ export function useSift(choices: Choices, stored: StoredDrafts) {
   );
   const reviewing = useQuiet(notices, review.writes, queue.ready && (!!rows.selected || home.on));
   const critical = useCritical(config, first, rows, questions.stops, review, reading, pane);
-  const goTo = useLine(rows, pane, reading, trail, scroll, notices);
-  const stop = useStop(rows, guards, pane, reading, trail, scroll, notices);
-  const scriptStop = useScriptStop(rows, review.draft, scripts, pane, reading, trail, scroll, notices);
+  const toLine = useToLine(rows, pane, reading, trail, scroll);
+  const goTo = useLine(rows, toLine, notices);
+  const stop = useStop(rows, guards, toLine, notices);
+  const scriptStop = useScriptStop(rows, review.draft, scripts, toLine, notices);
   const answers = useAnswers(questions, pane, reading, review, notices);
   const stopped = () => stop() || scriptStop();
   const hold = useHold(rows, layout, review, answers, reading, stopped, critical, sheet, notices);
@@ -186,6 +188,7 @@ export function useSift(choices: Choices, stored: StoredDrafts) {
     uses,
     map,
     goTo,
+    toLine,
     review,
     critical,
     answers,

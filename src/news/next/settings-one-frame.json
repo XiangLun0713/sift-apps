@@ -1,0 +1,5 @@
+{
+  "kind": "better",
+  "what": "Every settings page has the same frame, so no line of text runs wider on one page than on another.",
+  "where": "Settings"
+}
