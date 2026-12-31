@@ -20,10 +20,13 @@
   background: var(--lit-src);
 }
 
-/* A heading that stays in sight needs a ground of its own, and that would be a bar across the backdrop. */
-:root[data-backdrop] #list :is(.grp, .grph) {
-  position: relative;
+/* At rest, a heading with a ground would be a bar across the backdrop. While something scrolls under it, it has the ground that shows least. */
+:root:is([data-backdrop], [data-world]) #list :is(.grp, .grph) {
   background: none;
+}
+:root:is([data-backdrop], [data-world]) #list [data-stuck] {
+  background: light-dark(var(--side), var(--raise));
+  border-radius: 0 0 var(--radius-medium) var(--radius-medium);
 }
 
 /* a look in small */

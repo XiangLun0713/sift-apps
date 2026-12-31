@@ -8,6 +8,7 @@ import { Key } from '../Key';
 import { syncedWords } from '../when';
 import { RoomIcon } from './RoomIcon';
 import { findSettings, type Found, roomsOf } from './rooms';
+import { sticks } from './sticks';
 import './settings.css';
 
 const row = () => document.querySelector<HTMLElement>('#rows [aria-current=true]');
@@ -150,7 +151,11 @@ export const PageList = ({ sift: { rows, moves, queue }, features, foot }: Props
             )}
             {groups.map((group) => (
               <section key={group} aria-label={group || 'Start'}>
-                {group && <h2 className="grp">{group}</h2>}
+                {group && (
+                  <h2 ref={sticks} className="grp">
+                    {group}
+                  </h2>
+                )}
                 {rooms
                   .filter((r) => r.group === group)
                   .map((r) => {
