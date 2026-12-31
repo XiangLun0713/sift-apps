@@ -24,7 +24,17 @@ const BEFORE_REGEX = /^(?:[([{,;:=!&|?+\-*%^~<>]|=>|return|typeof|case|in|of|&&|
 /** The marks of more than one letter. Of two that start alike, the first one here counts. These run for every word of every PR when Sift opens. */
 const MARK =
   />>>=|\.\.\.|===|!==|\*\*=|<<=|>>=|>>>|&&=|\|\|=|\?\?=|=>|==|!=|<=|>=|&&|\|\||\?\?|\?\.|\+\+|--|\+=|-=|\*=|\/=|%=|&=|\|=|\^=|\*\*|<<|>>/y;
+const LONGEST = 200;
 const WORD = /[\p{L}\p{N}_$#@]{1,200}/uy;
+const IN_WORD = Uint8Array.from({ length: 128 }, (_, c) => (/[\w$#@]/.test(String.fromCharCode(c)) ? 1 : 0));
+/** The word that starts here, if any. Most are plain letters, and those are much faster to read one by one. */
+function wordAt(src: string, from: number): string | undefined {
+  const end = Math.min(src.length, from + LONGEST);
+  let i = from;
+  while (i < end && IN_WORD[src.charCodeAt(i)]) i++;
+  if (i < end && src.charCodeAt(i) > 127) return here(WORD, src, from);
+  return i > from ? src.slice(from, i) : undefined;
+}
 const SPACE = /\s/;
 /** What `by` finds exactly here. */
 function here(by: RegExp, src: string, at: number): string | undefined {
@@ -96,7 +106,7 @@ export function read(code: string): Token[] | null {
       push(text, m ? 'text' : 'mark');
       i += text.length;
     } else {
-      const word = here(WORD, src, i);
+      const word = wordAt(src, i);
       const text = word ?? here(MARK, src, i) ?? c;
       push(text, word ? 'word' : 'mark');
       i += text.length;

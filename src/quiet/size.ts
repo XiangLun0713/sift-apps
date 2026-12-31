@@ -7,6 +7,8 @@ const MOST = 400;
 const changed = (files: ChangedFile[]) => files.reduce((n, f) => n + f.add + f.del, 0);
 
 const known = new WeakMap<ChangedFile[], { read: number; glance: number }>();
+/** What it came to for the same files before. */
+export const weighed = (files: ChangedFile[], as: { read: number; glance: number }) => void known.set(files, as);
 /** How many changed lines are to read, and how many need a glance: quiet ones, documents and what a tool wrote. */
 export function weightOf(files: ChangedFile[]): { read: number; glance: number } {
   const had = known.get(files);

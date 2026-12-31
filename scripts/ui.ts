@@ -48,6 +48,13 @@ const slots: BunPlugin = {
   },
 };
 
+/** Another name as soon as anything in the code of Sift is other. */
+async function sourceOf() {
+  const names = [...new Bun.Glob('src/**/*.{ts,tsx,json}').scanSync(root)].sort();
+  const texts = await Promise.all(['bun.lock', ...names].map((name) => Bun.file(join(root, name)).text()));
+  return Bun.hash(texts.join('\0')).toString(36);
+}
+
 export async function build(outdir = dist, plugins: BunPlugin[] = []) {
   rmSync(outdir, { recursive: true, force: true });
   const { outputs } = await Bun.build({
@@ -58,6 +65,8 @@ export async function build(outdir = dist, plugins: BunPlugin[] = []) {
     splitting: true,
     minify: true,
     publicPath: '/',
+    // What one build worked out is never used by another.
+    define: { SIFT_BUILD: JSON.stringify(await sourceOf()) },
     cssTarget: 'safari26',
   });
   cpSync(PICTURES, join(outdir, 'told'), { recursive: true });

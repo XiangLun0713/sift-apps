@@ -1,6 +1,7 @@
 import { foundBy, type Script } from './judgement/script';
+import { ratedBefore } from './rated';
 import { type RawBrief, type RawCheck, type Reading, toReading } from './reading';
-import { areasOf, rate, type Risk, type RiskRules } from './risk';
+import { areasOf, type Risk, type RiskRules } from './risk';
 
 export { groupOf, type Item, sortItems, toItems } from './groups';
 export { RULES, rate } from './risk';
@@ -159,7 +160,9 @@ export function toPr(
     parent: null,
     areas: files ? areasOf(files, rules) : [],
     reading: files && brief ? toReading(brief, files, check) : null,
-    ...(files ? rate(files, rules, foundBy(scripts, key.split('#')[0]!, files)) : { risk: null, why: [] }),
+    ...(files
+      ? ratedBefore(key, raw.headRefOid, files, rules, foundBy(scripts, key.split('#')[0]!, files))
+      : { risk: null, why: [] }),
   };
 }
 
