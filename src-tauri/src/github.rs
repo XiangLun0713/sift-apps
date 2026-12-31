@@ -345,19 +345,14 @@ pub fn known_files(store: &Store, pr: &Value) -> Option<String> {
     (!moved(store, pr, &key)).then(|| store.get(&key))?
 }
 
-/// The files as they were at an earlier commit, against the target of that time.
+/// The files last kept for an earlier commit. `files_at` is the one that says what you reviewed.
 pub fn known_files_at(store: &Store, pr: &Value, oid: &str) -> Option<String> {
-    let key = files_key(&at(pr, oid));
-    (!is_mixed(store, &key)).then(|| store.get(&key))?
+    store.get(&files_key(&at(pr, oid)))
 }
 
 /// Noted once a commit showed other changes than before. Nobody can tell then which of them you reviewed.
 fn mixed_key(files: &str) -> String {
     files.replacen("files:", "mixed:", 1)
-}
-
-fn is_mixed(store: &Store, files: &str) -> bool {
-    store.get(&mixed_key(files)).is_some()
 }
 
 fn at(pr: &Value, oid: &str) -> Value {
@@ -404,6 +399,8 @@ fn files_or(
         sure.then(|| store.get(&key))?
     };
     if let Some(known) = known() {
+        // Needed only after a push, and that can be long from now.
+        store.in_use(&mixed_key(&key));
         return Ok(known);
     }
     // On a first start a check and the window both want the same ones. The second gets what the first was given.
@@ -530,13 +527,13 @@ pub fn files_at(store: &Store, pr: &Value, oid: &str) -> Result<String, String> 
     if !is_commit(oid) {
         return Err("This is not a commit".into());
     }
-    // Kept from when that commit was the newest, which is exact even if the base has changed since.
-    if let Some(known) = known_files_at(store, pr, oid) {
-        return Ok(known);
-    }
     let files = files_key(&at(pr, oid));
-    if is_mixed(store, &files) {
+    if store.get(&mixed_key(&files)).is_some() {
         return Err("This commit went into more than one branch".into());
+    }
+    // Kept from when that commit was the newest, which is exact even if the base has changed since.
+    if let Some(known) = store.get(&files) {
+        return Ok(known);
     }
     let key = files.replacen("files:", "past:", 1);
     if let Some(known) = store.get(&key) {
@@ -838,7 +835,15 @@ mod tests {
         assert!(!crate::since::changed(&store, &pushed, "[1]"));
         // You may have seen only the first, so the second is never taken for what you reviewed.
         read("main", "[1,2]");
-        assert_eq!(known_files_at(&store, &pushed, &old), None);
+        // A PR can stay open for longer than Sift keeps what nobody reads.
+        store.keep_what_is_used();
+        store
+            .db()
+            .execute("update doc set used = unixepoch() - 40 * 86400", [])
+            .unwrap();
+        read("main", "not asked");
+        store.keep_what_is_used();
+        store.forget_older_than(30);
         assert!(files_at(&store, &pushed, &old).is_err());
         assert!(crate::since::changed(&store, &pushed, "[1,2]"));
     }
