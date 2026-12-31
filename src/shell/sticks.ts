@@ -5,11 +5,12 @@
 export function sticks(heading: HTMLElement | null) {
   if (!heading) return;
   const over = new IntersectionObserver(
-    ([at]) =>
-      heading.toggleAttribute(
-        'data-stuck',
-        at!.intersectionRatio < 1 && at!.boundingClientRect.top < (at!.rootBounds?.top ?? 0),
-      ),
+    (all) => {
+      // When several wait, the last is how it is now.
+      const at = all.at(-1)!;
+      const isUp = at.boundingClientRect.top < (at.rootBounds?.top ?? 0);
+      heading.toggleAttribute('data-stuck', at.intersectionRatio < 1 && isUp);
+    },
     { root: heading.closest('.scroll'), threshold: [0.5, 1] },
   );
   over.observe(heading);
