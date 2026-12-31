@@ -3,6 +3,7 @@ import { LAID } from '../../e2e/laid';
 import type { ChangedFile } from '../model';
 import type { Row } from '../patch';
 import { changedIn, lay, rowsOf, tally } from './lay';
+import { nearLine } from './lineup';
 import { orderOf } from './order';
 import { content, parts } from './words';
 
@@ -146,4 +147,39 @@ test('a name counts as renamed only when the old one is gone and the new one was
   expect(quiet(' log(count);')).toBe(0);
   expect(quiet(' log(accounts);')).toBe(2);
   expect(quiet('-log(total);')).toBe(0);
+});
+
+test('a line of plain letters has the same parts as the rule for every language gives', () => {
+  const rule = /[\p{L}_$][\p{L}\p{N}_$]*|\p{N}[\p{L}\p{N}_.]*|\s+|[<>=!]==?|=>|&&|\|\||[^\s]/gu;
+  const signs = Array.from({ length: 128 }, (_, c) => String.fromCharCode(c));
+  const few = [...'a_$1. \t<>=!&|-'];
+  const texts = [
+    ...signs.flatMap((a) => signs.map((b) => a + b)),
+    ...few.flatMap((a) => few.flatMap((b) => few.flatMap((c) => few.map((d) => a + b + c + d)))),
+  ];
+  const wrong = texts.filter((text) => {
+    const all = parts(text);
+    return (
+      all.map((p) => p.t).join('\n') !== (text.match(rule) ?? []).join('\n') ||
+      all.some((p) => !text.startsWith(p.t, p.at))
+    );
+  });
+  expect(wrong).toEqual([]);
+});
+
+test('two lines are as alike as the words they share, in any order', () => {
+  const near = (a: string, b: string) => nearLine({ key: a, text: a }, { key: b, text: b });
+  expect(near('one two three four', 'four three two one')).toBe(1);
+  expect(near('one two two three', 'three two one')).toBeCloseTo(6 / 7);
+  expect(near('one two three four', 'one five six seven')).toBe(0);
+});
+
+test('two very long lines are compared word by word, and soon', () => {
+  const line = (v: number) =>
+    JSON.stringify(Array.from({ length: 4000 }, (_, i) => ({ id: `k${i}`, name: `item${i}`, size: v })));
+  const [a, b] = [line(1), line(2)].map((text) => ({ key: text, text }));
+  const start = performance.now();
+  expect(nearLine(a!, b!)).toBeGreaterThan(0.8);
+  // About 20 ms, and more than half a second when each word looked for its place among all the others.
+  expect(performance.now() - start).toBeLessThan(300);
 });

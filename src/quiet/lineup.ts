@@ -28,8 +28,8 @@ export function heaviest<T>(a: T[], b: T[], weight: (a: T, b: T) => number, cell
   return out;
 }
 
-/** Its words by number, from low to high, how often each is there and what it is worth, and what all are worth together. */
-type Bag = { words: number[]; often: number[]; worths: number[]; worth: number };
+/** Its words by number, from low to high, how often each is there, and what all are worth together. */
+type Bag = { words: number[]; often: number[]; worth: number };
 /** What the comparisons need of a line. `key` is its text without what does not count. The rest is worked out once. */
 export type Keyed = { key: string; text: string; size?: number; bag?: Bag };
 /** The same line. Many words count for more than a bracket, and standing as far in counts a little more. */
@@ -53,24 +53,31 @@ function numberOf(t: string): number {
   numbers.set(t, n);
   return n;
 }
+const worthOf = (n: number) => (n % 2 ? 1 : 0.25);
+/** From here on a line is sorted. Putting each word in its place takes far too long in a file that is one line. */
+const MANY = 100;
 function bagOf(l: Keyed): Bag {
   if (l.bag) return l.bag;
-  const all: number[] = [];
-  for (const { t } of parts(l.key)) {
-    const n = numberOf(t);
-    if (n >= 0) all.push(n);
-  }
-  all.sort((a, b) => a - b);
-  const bag: Bag = { words: [], often: [], worths: [], worth: 0 };
+  const bag: Bag = { words: [], often: [], worth: 0 };
+  const { words, often } = bag;
+  const all = parts(l.key).map(({ t }) => numberOf(t));
+  if (all.length > MANY) all.sort((a, b) => a - b);
   for (const n of all) {
-    const worth = n % 2 ? 1 : 0.25;
-    bag.worth += worth;
-    if (bag.words.at(-1) === n) bag.often[bag.often.length - 1]!++;
-    else {
-      bag.words.push(n);
-      bag.often.push(1);
-      bag.worths.push(worth);
+    if (n < 0) continue;
+    bag.worth += worthOf(n);
+    // Each goes to its place at once. A short line has few words, and to sort them takes longer.
+    let i = words.length;
+    while (i && words[i - 1]! > n) i--;
+    if (i && words[i - 1] === n) {
+      often[i - 1]!++;
+      continue;
     }
+    for (let k = words.length; k > i; k--) {
+      words[k] = words[k - 1]!;
+      often[k] = often[k - 1]!;
+    }
+    words[i] = n;
+    often[i] = 1;
   }
   return (l.bag = bag);
 }
@@ -84,7 +91,7 @@ export function nearLine(a: Keyed, b: Keyed): number {
   let both = 0;
   for (let i = 0, j = 0; i < x.words.length && j < y.words.length;) {
     const d = x.words[i]! - y.words[j]!;
-    if (!d) both += Math.min(x.often[i]!, y.often[j]!) * x.worths[i]!;
+    if (!d) both += Math.min(x.often[i]!, y.often[j]!) * worthOf(x.words[i]!);
     if (d <= 0) i++;
     if (d >= 0) j++;
   }

@@ -82,8 +82,34 @@ export function kinds(lines: string[], path: string): Kinds[] | null {
 }
 
 const PART = /[\p{L}_$][\p{L}\p{N}_$]*|\p{N}[\p{L}\p{N}_.]*|\s+|[<>=!]==?|=>|&&|\|\||[^\s]/gu;
-/** The same for a line of plain letters, which most are, and much faster. */
-const PLAIN = /[A-Za-z_$][\w$]*|\d[\w.]*|\s+|[<>=!]==?|=>|&&|\|\||[^\s]/g;
+/** What each sign of plain ASCII is: 1 starts a name, 2 is a digit, 3 is space, and any other is a mark. */
+const SORT = Uint8Array.from({ length: 128 }, (_, c) => {
+  const one = String.fromCharCode(c);
+  return /[A-Za-z_$]/.test(one) ? 1 : /\d/.test(one) ? 2 : /\s/.test(one) ? 3 : 0;
+});
+const [DOT, AND, OR, LESS, IS, MORE, NOT] = [...'.&|<=>!'].map((c) => c.charCodeAt(0));
+/** Where the part that starts at `i` ends, in a line of plain letters. The same answer as `PART`, and much faster. */
+function endOf(text: string, i: number): number {
+  const c = text.charCodeAt(i);
+  const sort = SORT[c]!;
+  let j = i + 1;
+  if (sort === 3) while (SORT[text.charCodeAt(j)] === 3) j++;
+  else if (sort) {
+    for (; j < text.length; j++) {
+      const next = text.charCodeAt(j);
+      const is = SORT[next]!;
+      if (is !== 1 && is !== 2 && !(sort === 2 && next === DOT)) break;
+      // A dollar goes on in a name and not in a number.
+      if (sort === 2 && next === 36) break;
+    }
+  } else {
+    const next = text.charCodeAt(j);
+    if (next === IS && (c === LESS || c === MORE || c === IS || c === NOT))
+      return text.charCodeAt(j + 1) === IS ? j + 2 : j + 1;
+    if ((c === IS && next === MORE) || (next === c && (c === AND || c === OR))) return j + 1;
+  }
+  return j;
+}
 // oxlint-disable-next-line no-control-regex -- every sign of plain ASCII
 const ASCII = /^[\x00-\x7f]*$/;
 /** A word, a number, some space or a mark, and where it starts. */
@@ -96,10 +122,17 @@ export function parts(text: string): Part[] {
   // Every sign is in one of them, so where one ends the next begins.
   let at = 0;
   const out: Part[] = [];
-  for (const t of text.match(ASCII.test(text) ? PLAIN : PART) ?? []) {
-    out.push({ t, at });
-    at += t.length;
-  }
+  if (ASCII.test(text))
+    while (at < text.length) {
+      const end = endOf(text, at);
+      out.push({ t: text.slice(at, end), at });
+      at = end;
+    }
+  else
+    for (const t of text.match(PART) ?? []) {
+      out.push({ t, at });
+      at += t.length;
+    }
   if (known.size >= 10_000) known.clear();
   known.set(text, out);
   return out;

@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test';
-import { mechanical } from './mechanical';
+import { mechanical, read } from './mechanical';
 import type { ChangedFile } from './model';
 
 const file = (was: string, is: string, over: Partial<ChangedFile> = {}): ChangedFile => ({
@@ -107,4 +107,10 @@ test('other files, new files and files without text are never mechanical', () =>
   expect(ok('a', 'a', { path: 'app.json' })).toBeNull();
   expect(ok('', '// hi', { status: 'added' })).toBeNull();
   expect(mechanical([{ ...file('', ''), patch: null }])).toBeNull();
+});
+
+test('a word is read whole in every language, up to two hundred letters', () => {
+  const words = (code: string) => read(code)?.map((t) => t.text);
+  expect(words('a1_$#@b + naïve.größe')).toEqual(['a1_$#@b', '+', 'naïve', '.', 'größe']);
+  expect(words('x'.repeat(450))?.map((w) => w.length)).toEqual([200, 200, 50]);
 });

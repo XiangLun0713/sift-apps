@@ -28,9 +28,15 @@ type Said = { text: string; changed: boolean };
 /** JavaScript ends a line at these too, but a diff does not. At the very end it is only how Windows ends a line. */
 const BREAK = /[\u2028\u2029]|\r(?!$)/;
 
+/** Without one of these there is no comment, and no string goes on to the next line. */
+const OVER = /[`\\]|\/[/*]|\*\//;
+
 /** The lines of one side that hold code, with whether each starts inside a string. Null when they cannot be read. */
 export function codeOf(lines: Said[]): Map<Said, boolean> | null {
-  const tokens = read(lines.map((l) => l.text).join('\n'));
+  const src = lines.map((l) => l.text).join('\n');
+  // Reading takes much longer, and then every line that is not empty is code.
+  if (!OVER.test(src)) return new Map(lines.filter((l) => l.text.trim()).map((l) => [l, false]));
+  const tokens = read(src);
   if (!tokens) return null;
   const out = new Map<Said, boolean>();
   let from = 0;
