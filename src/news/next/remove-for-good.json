@@ -1,0 +1,6 @@
+{
+  "kind": "new",
+  "what": "Remove a PR from your queue for good, when a snooze is not enough.",
+  "where": "In the question that Snooze asks",
+  "key": "snooze"
+}

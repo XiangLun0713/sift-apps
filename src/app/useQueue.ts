@@ -35,6 +35,8 @@ export function useQueue(config: Config, { say }: Notices, { hits }: Guards, { a
   /** Threads you resolved, until GitHub shows it. */
   const [resolved, setResolved] = useState<string[]>([]);
   const [snoozes, setSnoozes] = useSetting<Snoozes>('snoozes', {});
+  /** The keys of the PRs you took off your queue for good. */
+  const [removed, setRemoved] = useSetting<string[]>('removed', []);
   const [now, setNow] = useState(Date.now);
   useEffect(() => {
     const ask = () => void api.status().then((s) => setStatus((old) => keep(old, s)), say);
@@ -61,10 +63,8 @@ export function useQueue(config: Config, { say }: Notices, { hits }: Guards, { a
     const all = [...(queue?.queue?.mine ?? []), ...(queue?.queue?.agents ?? [])];
     return [...new Map(all.map((r) => [keyOf(r), r])).values()];
   }, [queue]);
-  const wanted = useMemo(
-    () => [...(queue?.queue?.asked ?? []), ...yours, ...(guest ? [guest] : [])],
-    [queue, yours, guest],
-  );
+  const asked = useMemo(() => (queue?.queue?.asked ?? []).filter((r) => !removed.includes(keyOf(r))), [queue, removed]);
+  const wanted = useMemo(() => [...asked, ...yours, ...(guest ? [guest] : [])], [asked, yours, guest]);
   const me = queue?.queue?.me ?? '';
   const { files, pasts } = useFiles(wanted, me, say);
   const build = useCallback(
@@ -92,15 +92,15 @@ export function useQueue(config: Config, { say }: Notices, { hits }: Guards, { a
     [wanted, done],
   );
   const items = useMemo(
-    () => settle(outOfFastLane(toItems(build(queue?.queue?.asked ?? [])), hits), snoozes, now),
-    [build, queue, hits, snoozes, now],
+    () => settle(outOfFastLane(toItems(build(asked)), hits), snoozes, now),
+    [build, asked, hits, snoozes, now],
   );
   const mine = useMemo<Item[]>(
     () => build(yours).map((p) => ({ id: p.key, prs: [p], risk: p.risk, group: 'read' })),
     [build, yours],
   );
   const count = items.filter((i) => ACTIVE.includes(i.group) && i.prs.some((p) => !doneNow[p.key])).length;
-  const ready = !!queue?.queue && queue.queue.asked.every((r) => files[fileKey(r)]);
+  const ready = !!queue?.queue && asked.every((r) => files[fileKey(r)]);
   useEffect(() => {
     if (ready) api.setWaiting(count).catch(say);
   }, [ready, count, say]);
@@ -123,8 +123,11 @@ export function useQueue(config: Config, { say }: Notices, { hits }: Guards, { a
     setResolved,
     snoozes,
     setSnoozes,
+    removed,
+    setRemoved,
     now,
     me,
+    asked,
     wanted,
     pasts,
     build,
