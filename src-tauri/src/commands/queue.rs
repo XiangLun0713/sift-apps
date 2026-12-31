@@ -38,6 +38,9 @@ struct Named {
     repository: Value,
     number: u64,
     head_ref_oid: String,
+    /// Not there in a list that an older Sift stored.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    base_ref_name: Option<String>,
 }
 #[derive(Default, Deserialize)]
 #[serde(default)]
@@ -180,6 +183,23 @@ mod tests {
         // From now on the hash is enough.
         s.put("files:acme/web#1@one", "not looked at").unwrap();
         assert_eq!(read(), want);
+    }
+
+    #[test]
+    fn what_claude_said_waits_for_the_files_of_a_new_target() {
+        let s = Store::memory();
+        let mut now = pr(1);
+        now["baseRefName"] = "main".into();
+        s.put("queue", &json!({ "asked": [now] }).to_string())
+            .unwrap();
+        s.put("files:acme/web#1@one", "[1]").unwrap();
+        s.put(&claude::key(&now, "[1]"), r#"{"said":1}"#).unwrap();
+        let briefs = |base: &str| {
+            s.put("into:acme/web#1@one", base).unwrap();
+            serde_json::from_str::<Value>(&known(&s, &acme())).unwrap()["briefs"].clone()
+        };
+        assert_eq!(briefs("main"), json!({ "acme/web#1": { "said": 1 } }));
+        assert_eq!(briefs("side"), json!({}));
     }
 
     #[test]

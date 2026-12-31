@@ -326,15 +326,52 @@ fn s(v: &Value) -> &str {
     v.as_str().unwrap_or_default()
 }
 
+/// The branch that the kept files were read against. It stands beside them, because an older Sift and the plugins find
+/// the files by PR and commit alone.
+fn base_key(files: &str) -> String {
+    files.replacen("files:", "into:", 1)
+}
+
+/// Whether the kept files are of another target. A PR can get a new one without a push, and then shows other changes.
+/// Files of an older Sift do not say.
+fn moved(store: &Store, pr: &Value, files: &str) -> bool {
+    let into = pr["baseRefName"].as_str();
+    into.is_some_and(|now| store.get(&base_key(files)).is_some_and(|was| was != now))
+}
+
 /// The files as last fetched. It never asks GitHub.
 pub fn known_files(store: &Store, pr: &Value) -> Option<String> {
-    store.get(&files_key(pr))
+    let key = files_key(pr);
+    (!moved(store, pr, &key)).then(|| store.get(&key))?
+}
+
+/// The files last kept for an earlier commit. `files_at` is the one that says what you reviewed.
+pub fn known_files_at(store: &Store, pr: &Value, oid: &str) -> Option<String> {
+    store.get(&files_key(&at(pr, oid)))
+}
+
+/// Noted once a commit showed other changes than before. Nobody can tell then which of them you reviewed.
+fn mixed_key(files: &str) -> String {
+    files.replacen("files:", "mixed:", 1)
+}
+
+fn at(pr: &Value, oid: &str) -> Value {
+    let mut then = pr.clone();
+    then["headRefOid"] = oid.into();
+    then
+}
+
+fn code_key(files: &str) -> String {
+    files.replacen("files:", "code:", 1)
 }
 
 /// The hash of the stored diff, worked out once. A diff can be 400 KB, and the list needs only this.
 pub fn known_code(store: &Store, pr: &Value) -> Option<String> {
     let files = files_key(pr);
-    let key = files.replacen("files:", "code:", 1);
+    if moved(store, pr, &files) {
+        return None;
+    }
+    let key = code_key(&files);
     if let Some(known) = store.get(&key) {
         store.in_use(&files);
         return Some(known);
@@ -344,10 +381,26 @@ pub fn known_code(store: &Store, pr: &Value) -> Option<String> {
     Some(code)
 }
 
-/// Every changed file with its whole patch, kept per commit so a PR is fetched again only after a push.
+/// Every changed file with its whole patch, kept per commit and target so a PR is fetched again only after one of them changed.
 pub fn files(store: &Store, pr: &Value) -> Result<String, String> {
+    files_or(store, pr, || fetch(pr))
+}
+
+fn files_or(
+    store: &Store,
+    pr: &Value,
+    fetch: impl Fn() -> Result<String, String>,
+) -> Result<String, String> {
     let key = files_key(pr);
-    if let Some(known) = store.get(&key) {
+    // Without the target beside them, the files can be of any. A branch without a PR has it in its key.
+    let known = || {
+        let sure = pr["number"] == 0
+            || store.get(&base_key(&key)).as_deref() == Some(s(&pr["baseRefName"]));
+        sure.then(|| store.get(&key))?
+    };
+    if let Some(known) = known() {
+        // Needed only after a push, and that can be long from now.
+        store.in_use(&mixed_key(&key));
         return Ok(known);
     }
     // On a first start a check and the window both want the same ones. The second gets what the first was given.
@@ -357,9 +410,21 @@ pub fn files(store: &Store, pr: &Value) -> Result<String, String> {
     static ROOM: Room = Room::of(8);
     let _seat = ROOM.enter();
     // It may have come while this waited.
-    if let Some(known) = store.get(&key) {
+    if let Some(known) = known() {
         return Ok(known);
     }
+    let text = fetch()?;
+    if store.get(&key).is_some_and(|was| was != text) {
+        store.put(&mixed_key(&key), "1")?;
+    }
+    store.put(&key, &text)?;
+    store.put(&code_key(&key), &claude::hash(&[&text]))?;
+    // Last, so that files count as those of a target only once all is kept.
+    store.put(&base_key(&key), s(&pr["baseRefName"]))?;
+    Ok(text)
+}
+
+fn fetch(pr: &Value) -> Result<String, String> {
     let mut all: Vec<Value> = Vec::new();
     let pages = pr["changedFiles"]
         .as_u64()
@@ -381,9 +446,7 @@ pub fn files(store: &Store, pr: &Value) -> Result<String, String> {
         ])?;
         all.extend(serde_json::from_str::<Vec<Value>>(&out).map_err(|e| e.to_string())?);
     }
-    let text = Value::Array(all).to_string();
-    store.put(&key, &text)?;
-    Ok(text)
+    Ok(Value::Array(all).to_string())
 }
 
 /// A branch name may hold characters that mean something in a URL.
@@ -464,13 +527,15 @@ pub fn files_at(store: &Store, pr: &Value, oid: &str) -> Result<String, String> 
     if !is_commit(oid) {
         return Err("This is not a commit".into());
     }
-    let mut then = pr.clone();
-    then["headRefOid"] = oid.into();
+    let files = files_key(&at(pr, oid));
+    if store.get(&mixed_key(&files)).is_some() {
+        return Err("This commit went into more than one branch".into());
+    }
     // Kept from when that commit was the newest, which is exact even if the base has changed since.
-    if let Some(known) = known_files(store, &then) {
+    if let Some(known) = store.get(&files) {
         return Ok(known);
     }
-    let key = files_key(&then).replacen("files:", "past:", 1);
+    let key = files.replacen("files:", "past:", 1);
     if let Some(known) = store.get(&key) {
         return Ok(known);
     }
@@ -723,6 +788,64 @@ mod tests {
             rules_from(Ok(r#"[{"type":"a"}]"#.into())),
             Ok(json!([{ "type": "a" }]))
         );
+    }
+
+    #[test]
+    fn a_new_target_branch_brings_new_files_without_a_push() {
+        let store = Store::memory();
+        let pr = |base: &str| {
+            json!({ "repository": { "name": "web", "owner": { "login": "acme" } },
+                "number": 7, "headRefOid": "b", "baseRefName": base })
+        };
+        let read =
+            |base: &str, text: &str| files_or(&store, &pr(base), || Ok(text.into())).unwrap();
+        let hash = |text: &str| Some(claude::hash(&[text]));
+        // An older Sift did not say what they were read against, so they are read once more.
+        store.put("files:acme/web#7@b", "[0]").unwrap();
+        assert_eq!(known_code(&store, &pr("side")), hash("[0]"));
+        assert_eq!(read("side", "[1]"), "[1]");
+        assert_eq!(read("side", "not asked"), "[1]");
+        assert_eq!(known_code(&store, &pr("side")), hash("[1]"));
+        // Until they are read again, nothing old stands for the new target.
+        assert_eq!(known_files(&store, &pr("main")), None);
+        assert_eq!(known_code(&store, &pr("main")), None);
+        assert!(files_or(&store, &pr("main"), || Err("offline".into())).is_err());
+        assert_eq!(read("main", "[1,2]"), "[1,2]");
+        assert_eq!(known_files(&store, &pr("main")).as_deref(), Some("[1,2]"));
+        assert_eq!(known_code(&store, &pr("main")), hash("[1,2]"));
+    }
+
+    #[test]
+    fn what_you_reviewed_is_unknown_once_the_same_commit_showed_other_changes() {
+        let store = Store::memory();
+        let (old, new) = ("a".repeat(40), "b".repeat(40));
+        let pr = |head: &str, base: &str| {
+            json!({ "repository": { "name": "web", "owner": { "login": "acme" } }, "number": 7,
+                "headRefOid": head, "baseRefName": base,
+                "viewerLatestReview": { "state": "COMMENTED", "commit": { "oid": old } } })
+        };
+        let read = |base: &str, text: &str| {
+            files_or(&store, &pr(&old, base), || Ok(text.into())).unwrap();
+        };
+        let pushed = pr(&new, "main");
+        read("side", "[1]");
+        // Another target with the same changes takes nothing away.
+        read("next", "[1]");
+        assert_eq!(files_at(&store, &pushed, &old).as_deref(), Ok("[1]"));
+        assert!(!crate::since::changed(&store, &pushed, "[1]"));
+        // You may have seen only the first, so the second is never taken for what you reviewed.
+        read("main", "[1,2]");
+        // A PR can stay open for longer than Sift keeps what nobody reads.
+        store.keep_what_is_used();
+        store
+            .db()
+            .execute("update doc set used = unixepoch() - 40 * 86400", [])
+            .unwrap();
+        read("main", "not asked");
+        store.keep_what_is_used();
+        store.forget_older_than(30);
+        assert!(files_at(&store, &pushed, &old).is_err());
+        assert!(crate::since::changed(&store, &pushed, "[1,2]"));
     }
 
     #[test]

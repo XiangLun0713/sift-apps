@@ -76,3 +76,20 @@ test('a PR comes back after a push, with only what is new', async ({ sift, page 
   await expect(sift.diff.locator('.f')).toHaveCount(1);
   await expect(sift.diff.locator('span.a')).toHaveText('const fresh = 2;');
 });
+
+test('a PR with another target branch is read and rated again, also without a push', async ({ sift }) => {
+  await sift.open((w) => {
+    w.queue.queue.asked[0]!.baseRefName = 'docs';
+  });
+  await sift.pick('Tidy the docs');
+  await expect(sift.diff).toContainText('a.md');
+  await expect(sift.brief).toContainText(/Risk\s*Low/);
+  await sift.news((w) => {
+    const pr = w.queue.queue.asked[0]!;
+    const [signIn] = Object.entries(w.files).find(([k]) => k.startsWith('acme/web#13@'))![1];
+    pr.baseRefName = 'main';
+    w.files[`acme/web#11@${pr.headRefOid}`]!.push(signIn!);
+  });
+  await expect(sift.brief).toContainText(/Risk\s*High/);
+  await expect(sift.diff).toContainText('token.ts');
+});

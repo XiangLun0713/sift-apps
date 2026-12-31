@@ -8,7 +8,7 @@ import { CommitView } from '../diff/CommitView';
 import { useRoom } from '../diff/oneColumn';
 import { Find } from '../Find';
 import { MapBar } from '../map/MapBar';
-import { fileKey, type Pr } from '../model';
+import { changesKey, type Pr } from '../model';
 import { AskContext } from '../questions/QuestionPin';
 import { useSeen } from '../questions/useSeen';
 import { guardRow } from '../reading-aids/feature';
@@ -111,7 +111,7 @@ function Code({ sift, pr, features }: { sift: Sift; pr: Pr; features: Features }
     <Diff
       key={pr.key}
       pr={pr}
-      failed={sift.queue.failed[fileKey(pr.raw)]}
+      failed={sift.queue.failed[changesKey(pr.raw)]}
       stops={sift.questions.stops}
       spots={review.spots}
       folds={reading.folds}

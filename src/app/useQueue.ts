@@ -7,7 +7,7 @@ import { type Config, rulesOf } from '../config';
 import { ACTIVE, type Item, toItems } from '../groups';
 import type { Scripts } from '../judgement/useScripts';
 import { owned } from '../links/owned';
-import { type ChangedFile, fileKey, keyOf, link, prOf, type RawPr } from '../model';
+import { type ChangedFile, changesKey, fileKey, keyOf, link, prOf, type RawPr } from '../model';
 import type { RawBrief } from '../reading';
 import { outOfFastLane } from '../reading-aids/guard';
 import type { Guards } from '../reading-aids/useGuards';
@@ -85,7 +85,7 @@ export function useQueue(config: Config, { say }: Notices, { hits }: Guards, { a
           return prOf(
             nodes.some((t, i) => t !== seen[i]) ? { ...r, reviewThreads: { nodes: seen } } : r,
             me,
-            files[fileKey(r)] ?? more[fileKey(r)] ?? null,
+            files[changesKey(r)] ?? more[changesKey(r)] ?? null,
             rules,
             words?.briefs[keyOf(r)] ?? guestBrief[readKey(r, reader)] ?? null,
             words?.checks[keyOf(r)] ?? null,
@@ -109,7 +109,7 @@ export function useQueue(config: Config, { say }: Notices, { hits }: Guards, { a
     [build, yours],
   );
   const count = items.filter((i) => ACTIVE.includes(i.group) && i.prs.some((p) => !doneNow[p.key])).length;
-  const ready = !!queue?.queue && asked.every((r) => files[fileKey(r)] ?? failed[fileKey(r)]);
+  const ready = !!queue?.queue && asked.every((r) => files[changesKey(r)] ?? failed[changesKey(r)]);
   /** Before the first list: it is on its way, or something keeps it. */
   const none = !queue?.queue && config.repos?.length !== 0;
   const blank: 'waits' | 'stuck' | null = !none
