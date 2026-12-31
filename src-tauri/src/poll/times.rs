@@ -11,8 +11,8 @@ const AWAY: u16 = 15;
 const MOST: u16 = 720;
 /// After a check that failed, such as when the network is not back yet.
 const RETRY: u64 = 30;
-/// Coming back to Sift checks nothing again so soon after the last check.
-const FRESH: u64 = 5 * 60;
+/// Coming back to Sift checks nothing again so soon after the last check, until you choose other minutes.
+const FRESH: u16 = 5;
 const HOUR: i64 = 3600;
 const DAY: i64 = 24 * HOUR;
 
@@ -38,6 +38,8 @@ pub struct Times {
     pub week: Week,
     /// The fewest minutes while the window is out of sight. Null means the same as in sight, and 0 no checks at all.
     pub away: Option<u16>,
+    /// The fewest minutes from the last check to one because you came back.
+    fresh: u16,
 }
 
 impl Default for Times {
@@ -48,6 +50,7 @@ impl Default for Times {
             quick: Value::Null,
             week: [[START; 24]; 7],
             away: Some(AWAY),
+            fresh: FRESH,
         }
     }
 }
@@ -71,6 +74,8 @@ impl<'de> Deserialize<'de> for Times {
                 Some(v) => minutes(v).or(start.away),
                 None => start.away,
             },
+            // Sift 1.3 did not have it, and always waited five minutes.
+            fresh: (minutes(&said["fresh"]).filter(|m| *m > 0)).unwrap_or(FRESH),
         })
     }
 }
@@ -131,7 +136,11 @@ impl Times {
     /// Whether you coming back to the window is a reason to check now.
     pub fn back(&self, last: Option<Last>, hold: u64, now: u64) -> bool {
         let fresh = last.is_some_and(|l| {
-            let wait = if l.failed { RETRY } else { FRESH };
+            let wait = if l.failed {
+                RETRY
+            } else {
+                u64::from(self.fresh) * 60
+            };
             // A clock that was set back counts as due.
             l.at <= now && now - l.at < wait
         });
@@ -456,6 +465,10 @@ mod tests {
             assert_eq!(t.later(last, 0, from + 9000, UTC), None);
         }
         assert!(!t.quiet(from, UTC) && t.rests(from, true, UTC));
+        // Your own minutes, and a check that failed is still made up for soon.
+        let slow = Times { fresh: 30, ..t };
+        assert!(!slow.back(ok(from), 0, from + 1799) && slow.back(ok(from), 0, from + 1800));
+        assert!(slow.back(failed, 0, from + 30));
         assert!(!office().back(None, 0, at(0, 10, 0)));
     }
 
@@ -507,6 +520,10 @@ mod tests {
         for away in [json!("x"), json!(-5), json!(100_000), json!([])] {
             let got = read(json!({ "week": mine.week, "away": away }));
             assert_eq!((got.week, got.away), (mine.week, Some(AWAY)));
+        }
+        assert_eq!(read(json!({ "fresh": 20 })).fresh, 20);
+        for fresh in [json!(null), json!(0), json!(721), json!("9"), json!(-1)] {
+            assert_eq!(read(json!({ "fresh": fresh })).fresh, FRESH);
         }
     }
 }

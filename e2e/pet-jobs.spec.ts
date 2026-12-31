@@ -23,10 +23,8 @@ const choose = (sift: Sift, name: string, job: string) =>
 async function three(sift: Sift, change?: (w: World) => void) {
   await start(sift, change);
   const more = sift.brief.getByRole('region', { name: 'More pets' });
-  for (const name of ['Mochi', 'Bolt']) {
-    await more.getByRole('button', { name: 'Bring another' }).click();
-    await more.getByRole('button', { name: `Bring ${name}` }).click();
-  }
+  await more.getByRole('button', { name: 'Bring another' }).click();
+  for (const name of ['Mochi', 'Bolt']) await more.getByRole('button', { name: `Bring ${name}` }).click();
   await sift.brief.getByLabel('On the desktop').check();
   await expect.poll(async () => (await out(sift))?.others?.length).toBe(2);
 }

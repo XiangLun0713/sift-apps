@@ -1,7 +1,9 @@
+import { by } from '../ai/services';
 import type { Sift } from '../app/useSift';
 import { num } from '../bits';
 import { ComingPlaces } from '../brief/Coming';
 import { Ghosts } from '../Clamp';
+import { Lasts } from '../Lasts';
 import type { Pr } from '../model';
 import { InTheWay } from './InTheWay';
 import { Missing, NoQuestions, Reads, ReadsMore } from './Reads';
@@ -35,9 +37,10 @@ export function ToRead({ sift, pr }: { sift: Sift; pr: Pr }) {
           {questions.writing && reading && (
             <>
               <p className="mid">
-                <output aria-label="Claude is writing questions">
-                  Claude is writing questions. You can start on the diff now.
-                </output>
+                <output aria-label={`${by('read')} is writing questions`}>
+                  {by('read')} is writing questions. You can start on the diff now.
+                </output>{' '}
+                {questions.since && <Lasts since={questions.since} />}
               </p>
               <Ghosts rows={3} />
             </>

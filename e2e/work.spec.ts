@@ -59,6 +59,7 @@ test('a draft that is not saved is told', async ({ sift, page }) => {
 test('a posted approval is marked with its commit, and one that was undone is not', async ({ sift }) => {
   await sift.open();
   await sift.pick('Tidy the docs');
+  await sift.look();
   await sift.press('a');
   await sift.toast.getByRole('button', { name: 'Undo' }).click();
   await sift.wait();

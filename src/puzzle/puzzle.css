@@ -1,0 +1,103 @@
+.puzzle {
+  display: grid;
+  gap: var(--space-3);
+  max-width: 60rem;
+  padding: var(--space-5) var(--space-6);
+}
+.puzzle h2 {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-3);
+  justify-content: space-between;
+  overflow-wrap: anywhere;
+}
+.puzzle h2 > * {
+  font-weight: 400;
+}
+.puzzle fieldset {
+  min-width: 0;
+  margin: 0;
+  padding: var(--space-1) 0;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-medium);
+  font: var(--code) / 1.6 var(--mono);
+}
+.puzzle fieldset > :is(label, div) {
+  position: relative;
+  display: grid;
+  grid-template-columns: 4em minmax(0, 1fr);
+  min-height: 24px;
+}
+.puzzle fieldset:enabled > label:hover {
+  background: var(--hover);
+}
+.puzzle fieldset:enabled > label:has(:checked) {
+  --dim: var(--mid);
+  background: var(--sel);
+}
+.puzzle label:has(:focus-visible) {
+  outline: 2px solid var(--ink);
+  outline-offset: -2px;
+}
+/* The whole line is the thing you press. */
+.puzzle input {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+}
+.puzzle i {
+  padding-inline-end: var(--space-3);
+  color: var(--dim);
+  font-style: normal;
+  text-align: end;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.puzzle .tx {
+  padding-inline: var(--in, 0) var(--space-3);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.puzzle .d {
+  --dim: var(--mid);
+  background: var(--delbg);
+}
+.puzzle .a {
+  --dim: var(--mid);
+  background: var(--addbg);
+}
+.puzzle .d > i::after {
+  content: '−';
+  content: '−' / 'was wrong';
+}
+.puzzle .a > i::after {
+  content: '+';
+  content: '+' / 'the fix';
+}
+/* Two lines, so that the buttons stay where they are when the answer comes. */
+.puzzle output {
+  min-height: 2.8em;
+}
+.puzzle .go {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+.found {
+  margin-block: var(--space-3);
+}
+.supply {
+  display: grid;
+  gap: var(--space-1);
+  margin: var(--space-3) 0;
+}
+.supply > div {
+  display: flex;
+  gap: var(--space-3);
+  justify-content: space-between;
+}
+.supply dd {
+  margin: 0;
+  color: var(--mid);
+  font-variant-numeric: tabular-nums;
+}

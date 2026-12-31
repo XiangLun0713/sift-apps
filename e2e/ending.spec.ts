@@ -61,7 +61,7 @@ test('a PR you skipped comes before the end, and one that comes in later is name
 
 test('when your minutes are over it says what did not fit, and shows it only when you ask', async ({ sift, page }) => {
   await sift.open();
-  await page.getByRole('combobox', { name: 'Time:' }).selectOption('10 min');
+  await sift.show('What fits in 10 min');
   await expect(page.locator('#rows .row')).toHaveCount(3);
   // Which one that is depends on how many minutes each takes, and the lines behind that come a moment later.
   const both = ['Add a long table', 'Same number elsewhere'];

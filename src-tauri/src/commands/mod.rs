@@ -55,6 +55,8 @@ const FEATURES: &[Feature] = &[
     crate::pet::FEATURE,
     crate::plans::FEATURE,
     crate::plugins::FEATURE,
+    crate::places::FEATURE,
+    crate::puzzle::FEATURE,
     crate::quiet::FEATURE,
     crate::report::FEATURE,
     crate::repos::FEATURE,
@@ -63,6 +65,7 @@ const FEATURES: &[Feature] = &[
     crate::solid::FEATURE,
     crate::stacks::FEATURE,
     terminal::FEATURE,
+    terminal::typed::FEATURE,
     terminal::page::FEATURE,
     crate::update::FEATURE,
 ];

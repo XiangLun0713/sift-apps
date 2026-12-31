@@ -8,7 +8,7 @@ use serde_json::Value;
 use std::collections::BTreeMap;
 
 pub const COMMENTS: &str =
-    " comments(first:20){nodes{author{__typename login} bodyText createdAt}}";
+    " comments(first:20){nodes{author{__typename login} bodyText createdAt originalCommit{oid}}}";
 
 const KEY: &str = "said";
 /// Whoever edits a comment does not always change the time of the PR, so now and then everything is asked again.
@@ -189,7 +189,7 @@ mod tests {
             "reviewRequests",
             "latestReviews",
             "statusCheckRollup{state}",
-            "reviewThreads(first:60){nodes{id isResolved path line subjectType}}",
+            "reviewThreads(first:60){nodes{id isResolved path line originalLine diffSide subjectType}}",
         ] {
             assert!(list.contains(needed), "{needed}");
         }

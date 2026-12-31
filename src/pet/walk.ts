@@ -14,6 +14,7 @@ import {
   type Place,
   route,
   type Spot,
+  widest,
   type Win,
 } from './ground';
 
@@ -79,10 +80,14 @@ const SHY = 110;
 /** So long does it walk away, and only then it looks again. */
 const SHY_FOR = 1800;
 
-export const born = (room: Room): Body => ({
-  ...{ x: freeOn(floorOf(room), 20, taken(room)) ?? 20, y: room.height, vx: 0, vy: 0, way: 1 },
-  ...{ does: 'sit', until: 0, on: 'floor' },
-});
+export const born = (room: Room): Body => {
+  const [floor, all] = [floorOf(room), taken(room)];
+  return {
+    // With more pets than the floor has room for, they stand a little in front of each other, and not all on one spot.
+    ...{ x: freeOn(floor, 20, all) ?? widest(floor, all), y: room.height, vx: 0, vy: 0, way: 1 },
+    ...{ does: 'sit', until: 0, on: 'floor' },
+  };
+};
 /** These stand still, so nothing has to be drawn until their time is over. */
 export const isStill = ({ does }: Body) => does !== 'walk' && does !== 'air' && does !== 'held';
 /** Whatever else happens, it finishes these first. */

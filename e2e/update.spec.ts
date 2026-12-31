@@ -62,6 +62,7 @@ test('it waits for a change that is still on its way to GitHub', async ({ sift, 
   });
   await told(sift, ready);
   await sift.pick('Tidy the docs');
+  await sift.look();
   await sift.press('a');
   await sift.wait();
   await expect.poll(() => sift.calls('review')).toHaveLength(1);
@@ -114,6 +115,10 @@ test('you can look now, and what goes wrong stands on the page only', async ({ s
     w.updates.now.loading = '1.3';
   });
   await expect(row(sift, 'New version')).toContainText('Loading Sift 1.3');
+  await told(sift, (w) => {
+    w.updates.now.far = 40;
+  });
+  await expect(row(sift, 'New version')).toContainText('Loading Sift 1.3, 40%');
 });
 
 test('it is your choice when Sift looks, and betas are off until there are any', async ({ sift }) => {

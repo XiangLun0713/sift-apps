@@ -1,7 +1,6 @@
 import { expect, type Sift, test } from './sift';
 import type { World } from './world';
 
-const sort = (sift: Sift) => sift.page.getByRole('combobox', { name: 'Sort:' });
 const seal = (sift: Sift) => sift.brief.locator('.seal');
 /** 20 earlier reviews, of which 5 got a comment. */
 const past = (right: number, beats: boolean) => (w: World) => {
@@ -27,6 +26,7 @@ test('the guess stays sealed until your review is sent, also while you can still
   await sift.open();
   await sift.pick('Tidy the docs');
   await expect(seal(sift)).toHaveText('Sift has sealed its guess.');
+  await sift.look();
   await sift.press('a');
   await sift.pick('Tidy the docs');
   await expect(seal(sift)).toHaveText('Sift has sealed its guess.');
@@ -41,6 +41,7 @@ test('the guess stays sealed until your review is sent, also while you can still
 test('an approval you take back opens nothing', async ({ sift }) => {
   await sift.open();
   await sift.pick('Tidy the docs');
+  await sift.look();
   await sift.press('a');
   await sift.press('z');
   await sift.wait();
@@ -84,26 +85,31 @@ test('guesses that beat “always approve” can order the list', async ({ sift,
     w.score.beats = true;
     w.sure = { 'acme/web#13': 0.55, 'globex/web#12': 0.64 };
   });
-  await sort(sift).selectOption("What Sift can't guess");
+  await sift.show('Sort', "What Sift can't guess");
   const rows = page.locator('#rows section').first().locator('.row');
   await expect(rows.nth(0)).toContainText('Change sign-in');
   await expect(rows.nth(0)).toContainText('55% sure');
   await expect(rows.nth(1)).toContainText('Same number elsewhere');
 });
 
-test('guesses that do not beat it say so, and leave the list alone', async ({ sift }) => {
+test('guesses that do not beat it say so, and leave the list alone', async ({ sift, page }) => {
   await sift.open(past(12, false));
-  await expect(sort(sift).locator('option', { hasText: "What Sift can't guess" })).toHaveCount(0);
+  await sift.title.click();
+  await page.getByRole('menuitem', { name: /^Sort/ }).click();
+  await expect(page.getByRole('menu')).toContainText('Suggested');
+  await expect(page.getByRole('menu')).not.toContainText("What Sift can't guess");
+  await page.keyboard.press('Escape');
+  await page.keyboard.press('Escape');
   await openPage(sift);
   await expect(sift.brief).toContainText('12 of 20 guessed right');
   await expect(sift.brief).toContainText('Always guessing “approve” would have been right for 15 of 20.');
   await expect(sift.brief).toContainText('worse than that, so Sift does not order your list by them');
-  await expect(sift.diff.getByRole('row')).toHaveCount(21);
+  await expect(sift.brief.locator('aside').getByRole('row')).toHaveCount(21);
 });
 
 test('before your first review the page says it is too early', async ({ sift }) => {
   await sift.open();
   await openPage(sift);
   await expect(sift.brief).toContainText('That takes 20 reviews, and you have 0.');
-  await expect(sift.diff).toContainText('None yet');
+  await expect(sift.brief.locator('aside')).toContainText('None yet');
 });

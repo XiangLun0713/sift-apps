@@ -30,7 +30,8 @@ test('a refresh without news draws no code again, and still asks what the list d
   });
   await sift.pick('Add a long table');
   await expect(sift.diff).toContainText('Is this right?');
-  await page.clock.runFor(2_000);
+  // Until what is on the screen counts as seen, because the count is drawn.
+  await page.clock.runFor(3_000);
   await follow(page);
   const before = (await sift.calls('checks')).length;
   for (let i = 0; i < 2; i++) {

@@ -4,6 +4,9 @@
   container-type: inline-size;
   background: var(--win);
 }
+.told:focus {
+  outline: 0;
+}
 #brief .told {
   margin: var(--space-6) calc(var(--space-5) * -1) 0;
 }
@@ -43,11 +46,8 @@
   display: block;
   width: 100%;
   height: auto;
+  /* The tiny copy is soft by itself at this size. A blur on top took most of the time of the page in WebKit. */
   background-size: 100% 100%;
-  transition: filter var(--motion-slow);
-}
-.told img[data-soon] {
-  filter: blur(6px);
 }
 .told section > header {
   display: flex;
@@ -170,6 +170,14 @@
 }
 .n-strips button:focus-visible {
   outline: 0;
+}
+.n-strips:has(:focus-visible)::after {
+  position: absolute;
+  inset: 0;
+  outline: 2px solid var(--ink);
+  outline-offset: -2px;
+  pointer-events: none;
+  content: '';
 }
 .n-strips img,
 .told section .n-strips img {

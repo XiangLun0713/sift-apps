@@ -1,3 +1,4 @@
+import { SERVICES } from '../ai/services';
 import type { Checked, Crash } from '../api';
 import type { Config } from '../config';
 import { isPage, isRow } from '../shell/slots';
@@ -13,19 +14,19 @@ const PAGES = [
   'settings/sync',
   'settings/risk',
   'settings/comments',
-  'settings/claude',
   'pet/pet',
   'keyboard/keys',
   'news/news',
   'allowed/repositories',
+  'places/folders',
   'judgement/judge',
   'own/given',
-  'doors/sessions',
+  'doors/services',
+  'doors/work',
   'plugins/plugins',
   'market/market',
   'terminal/terminal',
   'links/page',
-  'report/check',
 ];
 const SCREENS = ['pull-request', 'stack', 'row', 'other-page', 'nothing', ...PAGES];
 /** The name of a screen in the code, and never which PR or stack it shows. */
@@ -42,8 +43,8 @@ export function placeOf(selected: string | null): string {
 /** The switches a report can name, and whether each is on. Never what was typed in one. */
 export const switchesOf = (c: Config, atLogin: boolean) =>
   Object.entries({
-    'claude-every-pr': c.reading === 'all',
-    'claude-when-opened': c.reading === 'opened',
+    'ai-every-pr': c.reading === 'all',
+    'ai-when-opened': c.reading === 'opened',
     terminal: c.terminal,
     'own-service': !!c.service,
     'send-to-marketplace': c.send,
@@ -83,7 +84,7 @@ export function linesOf({ sift, found, switches, seen, crash }: Known): Line[] {
     { id: 'place', text: `Open: ${SCREENS.includes(at) ? at : 'not known'}` },
     { id: 'gh', text: `GitHub CLI: ${version(found?.gh)}` },
     { id: 'git', text: `Git: ${version(found?.git)}` },
-    { id: 'claude', text: `Claude Code: ${version(found?.claude)}` },
+    ...(found?.ai ?? []).map((a) => ({ id: a.id, text: `${SERVICES[a.id].program}: ${version(a.version)}` })),
     { id: 'switches', text: `Switched on: ${switches.join(', ') || 'nothing'}` },
     // The window as it is now says nothing about an earlier crash.
     ...(!crash && seen.drawing ? [{ id: 'drawing', text: seen.drawing }] : []),

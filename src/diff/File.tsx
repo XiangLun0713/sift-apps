@@ -1,5 +1,6 @@
 import { Fragment, memo, useCallback, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { Chevron, num } from '../bits';
+import { by } from '../ai/services';
+import { num } from '../bits';
 import { type Plan, sayClosed } from '../critical/plan';
 import { fillGaps, oldLine, opens, type Range } from '../expand';
 import { excerpt } from '../focus';
@@ -22,10 +23,12 @@ import { type Since, sinceRows } from '../since';
 import { NoteCard } from '../talk';
 import { FileTalk, SayOnFile } from '../whole-file/FileTalk';
 import { Code } from './Code';
+import { FileName } from './FileName';
 import { Gap } from './Gap';
 import { CLOSED, hold, numberIn, UNDRAWN } from './held';
-import { type Shown, toPieces, toShown } from './lines';
+import { oneBelow, type Shown, sideOf, toPieces, toShown } from './lines';
 import { Mechanical } from './Mechanical';
+import { useOneColumn } from './oneColumn';
 import { changed, follow, letGo } from './settle';
 import { type Thread, ThreadBox } from './ThreadBox';
 
@@ -134,16 +137,19 @@ export const File = memo(function File({
       tail: f.status !== 'added' || only || !!steps,
     });
   }, [base, f, only, steps, text, opened]);
+  // Seen from the whole file, so that lines you open or a shorter diff never change it.
+  const side = useMemo(() => sideOf(steps ? base : rowsOf(f)), [steps, base, f]);
   const dots = useMemo(
     () => dotsOf(aids?.guards.filter((g) => g.path === f.path) ?? [], rows),
     [aids?.guards, f.path, rows],
   );
   const count = (type: Line['type'], all: number) =>
     num(steps ? steps.filter((s) => s.line.type === type).length : all);
-  const shown = useMemo(
-    () => toShown(rows, index, { threads, spots, places, steps: !!steps, plan }),
-    [rows, index, threads, spots, places, steps, plan],
-  );
+  const one = useOneColumn() && !side;
+  const shown = useMemo(() => {
+    const all = toShown(rows, index, { threads, spots, places, steps: !!steps, plan });
+    return one ? oneBelow(all) : all;
+  }, [rows, index, threads, spots, places, steps, plan, one]);
   const canPage = isPage(f.path) && !!f.patch && f.status !== 'removed' && !steps && !only && !shut;
   // Where the critical code comes first, a document stays as short as the rule made it, until you ask for its page.
   const asPage = canPage && (way ? way === 'page' : !plan?.closed.size);
@@ -168,23 +174,23 @@ export const File = memo(function File({
   useLayoutEffect(() => {
     if (!box.current) return;
     const add = (keys: string[]) => setDrawn((o) => new Set([...o, ...keys]));
-    hold(box.current, { path: f.path, shown, draw: add, open: openLines, lines: paged ? () => setWay('lines') : null });
+    hold(box.current, {
+      path: f.path,
+      shown,
+      wide: one || !!side,
+      draw: add,
+      open: openLines,
+      lines: paged ? () => setWay('lines') : null,
+    });
     changed(box.current);
-  }, [f.path, shown, pieces, openLines, paged]);
+  }, [f.path, shown, pieces, openLines, paged, side, one]);
   const plain = /\.(mdx?|json|ya?ml)$/.test(f.path);
-  const cut = f.path.lastIndexOf('/') + 1;
   return (
     <div className="f" ref={box} id={`f${index}`}>
       <div className="fh">
-        <button type="button" className="fold" aria-expanded={!shut} onClick={() => onFold(f.path)}>
-          <Chevron />
-          <span className="n">
-            &lrm;<i>{f.path.slice(0, cut)}</i>
-            {f.path.slice(cut)}
-          </span>
-        </button>
+        <FileName path={f.path} shut={shut} onFold={() => onFold(f.path)} />
         <span className="k">
-          {unread && <span className="unr">Not read by Claude</span>}
+          {unread && <span className="unr">Not read by {by('read')}</span>}
           {f.patch && !steps && kindOf(f.path) === 'code' && <Mechanical file={f} />}
           {(shut || !f.patch) && !viewed && (
             <span>{f.patch ? LABEL[kindOf(f.path)] : f.add + f.del ? 'No text from GitHub' : 'No changed lines'}</span>
@@ -207,10 +213,10 @@ export const File = memo(function File({
       {!shut && <FileTalk threads={threads} spots={said} />}
       {page && <Page path={f.path} page={page} shown={shown} onGo={aids?.onGo} />}
       {!page && rows.length > 0 && (
-        <Code path={f.path} aids={aids}>
+        <Code path={f.path} aids={aids} side={one ? 'each' : side}>
           {unread && kindOf(f.path) === 'code' && (
             <div className="pin why2 nor" id={`unread${index}`} data-stop>
-              Claude has not read this file. Check it yourself.
+              {by('read')} has not read this file. Check it yourself.
             </div>
           )}
           {reading === 'failed' && <div className="hr minus">GitHub did not give this file. Try again.</div>}

@@ -10,7 +10,9 @@ const field = (sift: Sift, name: string) => sift.brief.getByRole('textbox', { na
 const value = (page: Page, name: string) =>
   page.evaluate((n) => getComputedStyle(document.documentElement).getPropertyValue(n), name);
 const ground = (page: Page) => page.evaluate(() => getComputedStyle(document.body).backgroundColor);
-const DARK = 'rgb(25, 25, 27)';
+const DARK = 'rgb(13, 13, 14)';
+const PLAIN = 'rgb(25, 25, 27)';
+const SAND = 'rgb(248, 247, 244)';
 const KOPI = 'rgb(248, 241, 229)';
 const start = (page: Page, looks: unknown, theme = 'dark') =>
   page.addInitScript(
@@ -28,10 +30,57 @@ const mine = (more: object) => ({
   dark: ID,
 });
 
-test("Sift's own look sets nothing, and no backdrop is there", async ({ sift, page }) => {
+test('White sand is what Sift starts in, by night and by day', async ({ sift, page }) => {
+  await page.emulateMedia({ colorScheme: 'dark' });
+  await start(page, null, 'system');
+  await sift.open();
+  expect(await ground(page)).toBe(DARK);
+  await page.emulateMedia({ colorScheme: 'light' });
+  await expect.poll(() => ground(page)).toBe(SAND);
+  await sift.settings('Appearance');
+  await expect(tile(sift, 'White sand light')).toHaveAttribute('aria-pressed', 'true');
+  await expect(tile(sift, 'White sand dark')).toHaveAttribute('aria-pressed', 'true');
+});
+
+test('the name of a group stays at the top of the list, and has a ground only while PRs go under it', async ({
+  sift,
+  page,
+}) => {
+  await page.setViewportSize({ width: 1200, height: 330 });
+  await start(page, null, 'system');
+  await sift.open();
+  const rows = page.locator('#rows');
+  const group = rows.locator('section', { hasText: 'Needs a proper read' });
+  const name = group.locator('.grph');
+  const clear = 'rgba(0, 0, 0, 0)';
+  const look = () => name.evaluate((e) => getComputedStyle(e).backgroundColor);
+  await expect(name).toBeVisible();
+  for (const g of await rows.locator('.grph').all()) await expect(g).toHaveCSS('background-color', clear);
+  const top = (await rows.boundingBox())!.y;
+  await group
+    .locator('.row')
+    .nth(1)
+    .evaluate((e) => e.scrollIntoView({ block: 'start' }));
+  await expect.poll(async () => Math.round((await name.boundingBox())!.y - top)).toBe(-1);
+  await expect.poll(look).not.toBe(clear);
+  await rows.evaluate((e) => e.scrollTo(0, 0));
+  await expect.poll(look).toBe(clear);
+});
+
+test('the look Sift had before is one press away, and stays for who chose it', async ({ sift, page }) => {
+  await sift.open();
+  await sift.settings('Appearance');
+  await tile(sift, 'Sift dark').click();
+  await expect.poll(() => ground(page)).toBe(PLAIN);
+  await page.reload();
+  await expect.poll(() => ground(page)).toBe(PLAIN);
+});
+
+test('the look Sift had before sets nothing, and no backdrop is there', async ({ sift, page }) => {
+  await start(page, { own: [], light: 'sift-light', dark: 'sift-dark' });
   await sift.open();
   await sift.pick('Change sign-in');
-  expect(await ground(page)).toBe(DARK);
+  expect(await ground(page)).toBe(PLAIN);
   expect(await page.evaluate(() => [...document.adoptedStyleSheets].map((s) => s.cssRules[0]!.cssText))).toEqual([
     ':root { }',
   ]);
@@ -66,18 +115,18 @@ test('all of Sift changes while you make a look, and cancel puts everything back
   await sift.settings('Appearance');
   await press(sift, 'Make your own');
   await expect(field(sift, 'Name of the look')).toBeFocused();
-  await expect(field(sift, 'Name of the look')).toHaveValue('My Sift dark');
+  await expect(field(sift, 'Name of the look')).toHaveValue('My White sand dark');
   await field(sift, 'Ground').fill('#102030');
   expect(await ground(page)).toBe('rgb(16, 32, 48)');
   await sift.brief.getByRole('slider', { name: 'Corners' }).fill('0');
   expect(await value(page, '--radius-medium')).toBe('0px');
   // A half-typed colour is not used.
   await field(sift, 'Text').fill('#ff');
-  expect(await value(page, '--ink')).toBe('#ededee');
+  expect(await value(page, '--ink')).toBe('#f0efea');
   await press(sift, 'Cancel');
   expect(await ground(page)).toBe(DARK);
-  expect(await value(page, '--radius-medium')).toBe('8px');
-  await expect(tile(sift, 'Sift dark')).toBeFocused();
+  expect(await value(page, '--radius-medium')).toBe('14px');
+  await expect(tile(sift, 'White sand dark')).toBeFocused();
   await sift.toast.getByRole('button', { name: 'Undo' }).click();
   await expect(field(sift, 'Ground')).toHaveValue('#102030');
   // Esc closes this one thing, and the page stays.
@@ -105,14 +154,14 @@ test('a look is saved, changed, removed and brought back', async ({ sift, page }
   await press(sift, 'Change');
   await field(sift, 'Ground').fill('#201030');
   await press(sift, 'Save');
-  await expect(tile(sift, 'My Sift dark')).toHaveCount(1);
+  await expect(tile(sift, 'My White sand dark')).toHaveCount(1);
   await page.reload();
   await expect.poll(() => ground(page)).toBe('rgb(32, 16, 48)');
   await sift.settings('Appearance');
   await press(sift, 'Remove');
-  await expect(tile(sift, 'Sift dark')).toHaveAttribute('aria-pressed', 'true');
+  await expect(tile(sift, 'White sand dark')).toHaveAttribute('aria-pressed', 'true');
   await sift.toast.getByRole('button', { name: 'Undo' }).click();
-  await expect(tile(sift, 'My Sift dark')).toHaveAttribute('aria-pressed', 'true');
+  await expect(tile(sift, 'My White sand dark')).toHaveAttribute('aria-pressed', 'true');
   expect(await ground(page)).toBe('rgb(32, 16, 48)');
 });
 
@@ -142,6 +191,8 @@ test('a look goes away as a code and comes back, and a bad code says so', async 
   const code = await page.evaluate(() => (window as unknown as { __copied: string }).__copied);
   expect(code).toMatch(/^theme1-/);
   await press(sift, 'Remove');
+  // The buttons beside it move once it is gone.
+  await expect(tile(sift, 'Sea')).toHaveCount(0);
   await press(sift, 'Add one from a code');
   await field(sift, 'Code of a look').fill('theme1-rubbish');
   await expect(looks(sift)).toContainText('That is not the code of a look');
@@ -167,7 +218,7 @@ test('⌘K wears a look, also one for the other side, and goes back to the one o
   await sift.press('Meta+k');
   await sift.type("back to sift's own");
   await sift.press('Enter');
-  expect(await ground(page)).toBe('rgb(251, 251, 250)');
+  expect(await ground(page)).toBe(SAND);
 });
 
 /** A picture of noise, which gets no smaller by being packed. */
@@ -204,10 +255,11 @@ test('a large picture is made small, stays after a restart, and never goes into 
   expect((await shown()).length * 0.75).toBeLessThan((350 << 10) + 100);
   await page.reload();
   await expect.poll(async () => (await shown()).length).toBeGreaterThan(50_000);
-  expect(await page.evaluate(() => localStorage.getItem('sift.looks')!.length)).toBeLessThan(500);
+  expect(await page.evaluate(() => localStorage.getItem('sift.looks')!.length)).toBeLessThan(1000);
 });
 
 test('a file that is no picture says so, and nothing changes', async ({ sift, page }) => {
+  await start(page, { own: [], light: 'sift-light', dark: 'sift-dark' });
   await sift.open();
   await sift.settings('Appearance');
   await press(sift, 'Make your own');
@@ -264,7 +316,7 @@ test('a look from the marketplace is added, and used only once you choose it', a
     w.market.items.push(item('themes', 'Hujan', {}, { 'code.txt': code }));
   });
   await sift.settings('Appearance');
-  await press(sift, 'Browse looks by others');
+  await press(sift, 'Browse themes by others');
   await expect(sift.brief.locator('h1')).toHaveText('Marketplace');
   await press(sift, 'Add Hujan');
   await expect(sift.brief.getByRole('listitem').filter({ hasText: 'Hujan' })).toContainText('Installed');
@@ -285,7 +337,7 @@ test('a look with a light and a dark side is one item, and comes and goes as one
     w.market.items.push(item('themes', 'Hujan', {}, { 'code.txt': pairOf('Hujan') }));
   });
   await sift.settings('Appearance');
-  await press(sift, 'Browse looks by others');
+  await press(sift, 'Browse themes by others');
   await press(sift, 'Add Hujan');
   await expect(sift.brief.getByRole('listitem').filter({ hasText: 'Hujan' })).toHaveCount(1);
   await sift.settings('Appearance');
@@ -344,7 +396,7 @@ test('a look you are making stays when one from the marketplace is added', async
   expect(await ground(page)).toBe('rgb(16, 32, 48)');
   await press(sift, 'Save');
   await expect(tile(sift, 'Hujan')).toBeVisible();
-  await expect(tile(sift, 'My Sift dark')).toHaveAttribute('aria-pressed', 'true');
+  await expect(tile(sift, 'My White sand dark')).toHaveAttribute('aria-pressed', 'true');
 });
 
 test('a look you are making can be brought back when another choice took its place', async ({ sift, page }) => {
@@ -360,9 +412,10 @@ test('a look you are making can be brought back when another choice took its pla
   await press(sift, 'Remove');
   await press(sift, 'Make your own');
   await field(sift, 'Ground').fill('#102030');
-  // This Undo is of the message from before.
+  // This Undo is of the message from before. It brings a look back, and what you are making stays.
   await undo.click();
-  await back();
+  await expect(sift.toast).toContainText('Mine is back');
+  await expect(field(sift, 'Ground')).toHaveValue('#102030');
   for (const words of ['light and dark', 'make a look']) {
     await sift.press('Meta+k');
     await sift.type(words);

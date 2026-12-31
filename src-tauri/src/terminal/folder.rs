@@ -3,10 +3,11 @@
 use crate::{
     about::About,
     handoff::{self, branch, git},
+    places::Places,
     pr::PrRef,
     store::Store,
 };
-use std::path::{Path, PathBuf};
+use std::path::PathBuf;
 
 #[derive(Clone, Debug, PartialEq)]
 pub struct Place {
@@ -25,9 +26,8 @@ pub struct Found {
     pub own: Option<Place>,
 }
 
-/// `all` is the folder that holds your checkouts.
-pub fn find(store: &Store, all: &Path, pr: &PrRef, about: &About) -> Result<Found, String> {
-    let folder = handoff::checkout(store, all, pr)?;
+pub fn find(store: &Store, places: &Places, pr: &PrRef, about: &About) -> Result<Found, String> {
+    let folder = places.checkout(store, pr)?;
     let list = git(&folder, &["worktree", "list", "--porcelain"]).unwrap_or_default();
     let yours = Place {
         branch: branch(&folder),
@@ -47,19 +47,11 @@ pub fn find(store: &Store, all: &Path, pr: &PrRef, about: &About) -> Result<Foun
     Ok(Found { yours, on_it, own })
 }
 
-/// With `~` for your own folder, as people write it.
-pub fn short(folder: &Path, home: Option<&Path>) -> String {
-    match home.and_then(|h| folder.strip_prefix(h).ok()) {
-        Some(rest) if rest.as_os_str().is_empty() => "~".into(),
-        Some(rest) => format!("~/{}", rest.display()),
-        None => folder.display().to_string(),
-    }
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
-    use std::fs;
+    use crate::config::Config;
+    use std::{fs, path::Path};
 
     fn pr(repo: &str, number: u64) -> PrRef {
         PrRef {
@@ -82,13 +74,18 @@ mod tests {
         let commit = ["commit", "-q", "--allow-empty", "-m", "x"];
         git(&web, &[&who[..], &commit].concat()).unwrap();
         let store = Store::memory();
+        let config = Config {
+            code: root.to_string_lossy().into(),
+            ..Config::default()
+        };
+        let places = Places::of(&config, Path::new("/home/robin"));
         let about = |head: &str, fork: Option<&str>| About {
             branch: head.into(),
             here: fork.is_none(),
             commit: fork.unwrap_or_default().into(),
             ..About::default()
         };
-        let look = |head: &str| find(&store, &root, &pr("web", 1), &about(head, None));
+        let look = |head: &str| find(&store, &places, &pr("web", 1), &about(head, None));
 
         let found = look("feat/a").unwrap();
         assert_eq!((&found.yours.folder, &*found.yours.branch), (&web, "main"));
@@ -108,7 +105,7 @@ mod tests {
 
         // A branch of a fork has the same name. It is this one only when the commit of the PR is in it.
         let fork = |head: &str, commit: &str| {
-            find(&store, &root, &pr("web", 1), &about(head, Some(commit))).unwrap()
+            find(&store, &places, &pr("web", 1), &about(head, Some(commit))).unwrap()
         };
         let here = git(&web, &["rev-parse", "HEAD"]).unwrap();
         let elsewhere = "1234567890123456789012345678901234567890";
@@ -126,21 +123,7 @@ mod tests {
             owner: "globex".into(),
             ..pr("web", 1)
         };
-        assert!(find(&store, &root, &other, &about("main", None)).is_err());
+        assert!(find(&store, &places, &other, &about("main", None)).is_err());
         fs::remove_dir_all(&root).unwrap();
-    }
-
-    #[test]
-    fn a_folder_is_written_as_people_do() {
-        let home = Path::new("/home/robin");
-        for (folder, text) in [
-            ("/home/robin/code/web", "~/code/web"),
-            ("/home/robin", "~"),
-            ("/home/robinson/web", "/home/robinson/web"),
-            ("/srv/web", "/srv/web"),
-        ] {
-            assert_eq!(short(Path::new(folder), Some(home)), text);
-        }
-        assert_eq!(short(Path::new("/srv/web"), None), "/srv/web");
     }
 }

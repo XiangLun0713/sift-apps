@@ -1,5 +1,5 @@
 /**
- * What a theme that moves costs: `bun scripts/theme-cost.ts golden-age` builds Sift with a made-up queue and gives the processor
+ * What the animation of a theme costs: `bun scripts/theme-cost.ts golden-age` builds Sift with a made-up queue and gives the processor
  * and graphics use without it, while it stands still, while it waits for you, and while someone goes through the queue.
  * Only on a Mac. Nothing may cover the window, and the Mac has to be left alone, for two minutes each round. The Sift it
  * builds has a name of its own and never asks GitHub, so yours is left alone.
@@ -15,12 +15,19 @@ import { median } from './speed';
 
 const FROM = join(import.meta.dir, '../marketplace/moving');
 const THEMES = readdirSync(FROM);
-const ID = 'moving-00000000-0000-4000-8000-000000000000';
+const PAIR = '00000000-0000-4000-8000-000000000000';
+const ID = `moving-${PAIR}`;
 /** As Sift keeps one that was added. */
 function kept(theme: string) {
   const [text, picture] = [readFileSync(join(FROM, theme, 'theme.json'), 'utf8'), join(FROM, theme, 'picture.webp')];
+  const { looks } = JSON.parse(text) as { looks: Record<string, object> };
+  const own = Object.entries(looks).map(([hour, look], i) => [
+    hour,
+    { ...look, id: `own-${i}${PAIR.slice(1)}`, pair: PAIR },
+  ]);
   return {
     kept: { id: ID, name: theme, text },
+    own: Object.fromEntries(own) as Record<string, { id: string }>,
     picture: existsSync(picture) ? `data:image/webp;base64,${readFileSync(picture).toString('base64')}` : null,
   };
 }
@@ -42,7 +49,7 @@ const COUNTS = 11;
 /** Runs before Sift, in a block so that none of its names takes the place of the page's own. */
 export const page = (theme: string) => `
 {
-const { kept, picture } = ${JSON.stringify(kept(theme))};
+const { kept, own, picture } = ${JSON.stringify(kept(theme))};
 // Sift asks for the same place after this, and waits its turn.
 const open = indexedDB.open('sift-moving', 1);
 open.onupgradeneeded = () => {
@@ -57,7 +64,9 @@ const part = () => Math.floor(now() / 1000 / ${PART}) % PARTS.length;
 const { matchMedia } = window;
 window.matchMedia = (q) => matchMedia.call(window, q.includes('reduced-motion') ? 'not all' : q);
 const mine = part();
-localStorage.setItem('sift.world', JSON.stringify(PARTS[mine].moves === 'off' ? 'off' : kept.id));
+localStorage.setItem('sift.world', JSON.stringify(PARTS[mine].moves === 'off' ? [] : [kept.id]));
+localStorage.setItem('sift.looks', JSON.stringify({ own: Object.values(own), light: own.light?.id, dark: own.dark?.id }));
+localStorage.setItem('sift.theme', JSON.stringify(own.dark ? 'dark' : 'light'));
 localStorage.setItem('sift.worldMoves', JSON.stringify(PARTS[mine].moves === 'off' ? 'answers' : PARTS[mine].moves));
 setInterval(() => part() !== mine && location.reload(), 250);
 if (PARTS[mine].works) {

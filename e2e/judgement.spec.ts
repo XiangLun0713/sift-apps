@@ -32,13 +32,13 @@ test('K turns a comment into a script, tried on past PRs before it is kept', asy
   await sift.press('Meta+Enter');
   await expect(sheet(sift)).toBeHidden();
   await openPage(sift);
-  const kept = sift.diff.getByRole('article', { name: 'Name it after what it holds' });
+  const kept = sift.brief.locator('aside').getByRole('article', { name: 'Name it after what it holds' });
   await expect(kept).toContainText('web #12 · 6 lines');
   await page.reload();
   await expect(page.locator('#app')).toBeVisible();
   await openPage(sift);
   await kept.getByRole('button', { name: 'Remove' }).click();
-  await expect(sift.diff).toContainText('None yet');
+  await expect(sift.brief.locator('aside')).toContainText('None yet');
   // The draft is still a draft, although ⌘⏎ would have posted it without the sheet.
   await sift.wait();
   expect(await sift.calls('review')).toEqual([]);
@@ -56,6 +56,7 @@ test('a script takes a PR out of the fast lane and stops an approval once', asyn
   await expect(sift.page.locator('#rows .row', { hasText: 'Tidy the docs' }).locator('.grain')).toHaveClass(/medium/);
   await sift.hold('a', 1_000);
   await expect(sift.toast).toContainText('Your script found “words”. Look at it, then approve again.');
+  await expect(sift.page.locator('#diff [data-on]')).toContainText('words');
   await sift.wait();
   expect(await sift.calls('review')).toEqual([]);
   await sift.hold('a', 1_000);
@@ -100,8 +101,8 @@ test('nothing in the sheet or on the page is cut off, at every text size', async
     await page.reload();
     await expect(page.locator('#app')).toBeVisible();
     await openPage(sift);
-    expect(await sift.diff.evaluate(wide)).toBe(0);
-    await sift.diff.getByRole('button', { name: 'Change' }).click();
+    expect(await sift.brief.locator('aside').evaluate(wide)).toBe(0);
+    await sift.brief.locator('aside').getByRole('button', { name: 'Change' }).click();
     await expect(sheet(sift)).toContainText('Tried on');
     expect(await sheet(sift).evaluate(wide)).toBe(0);
     await sift.press('Escape');
@@ -166,10 +167,10 @@ test('an approval that came back is shown with what undid it, and both open in S
     w.scars = { back: [{ pr: web(13), title: 'Sign in once', merged: 0, by }], looked: 7, waiting: 2 };
   });
   await openPage(sift);
-  await expect(sift.diff).toContainText(
+  await expect(sift.brief.locator('aside')).toContainText(
     'Of 7 merged PRs you approved, 1 was undone. 2 still wait for the thirty days.',
   );
-  const scar = sift.diff.getByRole('article', { name: 'Sign in once' });
+  const scar = sift.brief.locator('aside').getByRole('article', { name: 'Sign in once' });
   await expect(scar).toContainText('Undone after 3 days by Undo the sign-in change');
   await scar.getByRole('button', { name: 'Undo the sign-in change' }).click();
   await expect(sift.brief.locator('h1')).not.toHaveText('Your judgement');

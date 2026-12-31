@@ -10,8 +10,15 @@ struct World {
     main: String,
 }
 
+/// Git as you have it, because Sift's own way to read takes nothing from another place.
 fn said(dir: &Path, args: &[&str]) -> String {
-    git(dir, args).unwrap().trim().into()
+    let out = Command::new("/usr/bin/git")
+        .current_dir(dir)
+        .args(args)
+        .output()
+        .unwrap();
+    assert!(out.status.success(), "{args:?}: {out:?}");
+    String::from_utf8_lossy(&out.stdout).trim().into()
 }
 
 fn commit(dir: &Path, what: &str) -> String {
@@ -70,7 +77,7 @@ impl World {
             // Where git fails, the tab stays open as a shell. This one ends at once.
             .env("SHELL", "/usr/bin/true")
             .args(["-c", SCRIPT, "sift"])
-            .args(start.args(&pr(), &[ODD.into()], &fake))
+            .args(start.args(&pr(), &[ODD.into()], &fake, "name"))
             .output()
             .unwrap();
         let said = String::from_utf8_lossy(&out.stdout).into_owned();

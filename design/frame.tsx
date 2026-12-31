@@ -1,3 +1,4 @@
+import './apart';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import '../src/tokens/tokens.css';
@@ -70,6 +71,15 @@ function Frame() {
     return () => watch.disconnect();
     // eslint-disable-next-line react-hooks/exhaustive-effect-dependencies -- another story stands in another element
   }, [story]);
+  useEffect(() => {
+    if (parent === window) return;
+    // The first esc belongs to what is open in the story.
+    const key = (e: KeyboardEvent) => {
+      if (e.key === 'Escape' && !e.defaultPrevented) parent.postMessage('close', '*');
+    };
+    addEventListener('keydown', key);
+    return () => removeEventListener('keydown', key);
+  }, []);
   if (!story) return <Every />;
   return (
     <div id="stage" key={`${part}/${id}`} ref={stage} className={story.tall ? 'tall' : ''}>

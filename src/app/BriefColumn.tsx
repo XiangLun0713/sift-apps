@@ -1,4 +1,5 @@
 import { Fragment } from 'react';
+import { Swap } from '../ai/Swap';
 import { Brief } from '../Brief';
 import { Analysing } from '../brief/Analysing';
 import { Coming } from '../brief/Coming';
@@ -12,13 +13,16 @@ import { Commits, Files } from '../Contents';
 import { TheEnd } from '../ending/TheEnd';
 import { Home } from '../home/Home';
 import { SealLine } from '../judgement/SealLine';
-import type { Pr } from '../model';
+import { fileKey, type Pr } from '../model';
 import { Next } from '../own/Next';
 import { Added } from '../plugins/Added';
 import { ToRead } from '../questions/ToRead';
 import { BotRemarks } from '../Remarks';
 import { ReviewList } from '../ReviewPanel';
 import { Sections } from '../shell/Sections';
+import { Waits } from '../Waits';
+import { laterWords } from '../when';
+import { useArrived } from './arrived';
 import type { Features } from './useFeatures';
 import type { Sift } from './useSift';
 
@@ -52,9 +56,39 @@ export function BriefColumn({ sift, features }: { sift: Sift; features: Features
           <Home sift={sift} />
         </TheEnd>
       ) : (
-        <p className="mid">Reading your queue from GitHub</p>
+        <Nothing sift={sift} />
       )}
     </div>
+  );
+}
+
+/** No PR is open yet: the list or the code is on its way, or something keeps it. */
+function Nothing({ sift: { queue } }: { sift: Sift }) {
+  const { blank, status, now, sync, wanted } = queue;
+  const here = useArrived(wanted.map(fileKey));
+  if (blank === 'stuck')
+    return (
+      <>
+        <p>
+          {status?.problem
+            ? `GitHub did not answer. ${status.problem}`
+            : status?.later
+              ? `Sift has not read your list yet. ${laterWords(status.later, new Date(now))}.`
+              : 'Sift has not read your list yet.'}
+        </p>
+        <button type="button" className="btn" onClick={sync}>
+          {status?.problem ? 'Try again' : 'Read it now'}
+        </button>
+      </>
+    );
+  const code = `Your list is here. Getting the code of ${wanted.length === 1 ? 'one PR' : `${wanted.length} PRs`}`;
+  return (
+    <Waits
+      says={blank ? 'Reading your queue from GitHub' : code}
+      shape="brief"
+      rows={6}
+      far={blank || wanted.length < 2 ? undefined : [here, wanted.length]}
+    />
   );
 }
 
@@ -63,7 +97,8 @@ function PrBrief({ sift, pr, features }: { sift: Sift; pr: Pr; features: Feature
   const { extras } = remarks;
   const { unread } = claude;
   const { now } = sift.drafting;
-  const coming = review.writes && now && <Coming work={now} own={!!review.draft} />;
+  // Also once you decided without waiting for it, or nothing could stop it.
+  const coming = now && <Coming work={now} own={!!review.draft} onStop={sift.drafting.stopDraft} />;
   const linked = extras?.remarks.some((r) => r.id === remarks.linked && (r.bot || r.hidden));
   const red = pr.ci === 'failing' || pr.ci === 'running' || checked.failing.length > 0 || !!checked.error;
   return (
@@ -123,6 +158,7 @@ function PrBrief({ sift, pr, features }: { sift: Sift; pr: Pr; features: Feature
           />
         )
       }
+      swap={!sift.calm.focused && <Swap sift={sift} job="read" says="Read by" />}
       contents={
         <Fragment key={`contents ${pr.key}`}>
           {(pane.commitsOpen || calm.has('commits')) && (

@@ -1,3 +1,4 @@
+import { aiOf, applyAi, asks, whoDoes } from '../ai/services';
 import type { StoredDrafts } from '../api';
 import { useCalm } from '../calm/useCalm';
 import { useClashes } from '../clash/useClashes';
@@ -17,6 +18,7 @@ import { useLayout } from '../panels/useLayout';
 import { useAnswers } from '../questions/useAnswers';
 import { useQuestions } from '../questions/useQuestions';
 import { useAhead } from '../quiet/useAhead';
+import { useToLine } from '../reading-aids/goLine';
 import { useGuards } from '../reading-aids/useGuards';
 import { useStop } from '../reading-aids/useStop';
 import { useTrail } from '../reading-aids/useTrail';
@@ -54,7 +56,8 @@ type Choices = { config: Config; chosen: Config; onConfig(next: Config): Promise
 /** All of Sift's state, one part for each job. A part may only use the ones above it. */
 export function useSift(choices: Choices, stored: StoredDrafts) {
   const { config } = choices;
-  const ai = config.reading !== 'off';
+  // While drawing, not after it, so every name drawn below this is the one you chose.
+  applyAi(aiOf(config));
   const look = useLook();
   const shell = useShell();
   const notices = useNotices();
@@ -77,16 +80,18 @@ export function useSift(choices: Choices, stored: StoredDrafts) {
     notices,
     look.text,
     config.terminal ? [] : [TERMINAL],
-    calm.beta && !calm.all && !!rows.pr,
+    calm.beta && !calm.all && (!!rows.pr || (calm.beside && !!rows.stack)),
   );
-  const claude = useClaude(ai, queue, rows);
+  const reader = whoDoes(aiOf(config), 'read') ?? '';
+  const reads = asks(config, 'read');
+  const claude = useClaude(reads, reader, queue, rows);
   const drafts = useDrafts(stored, notices);
   const scroll = useScroll();
   const pane = usePane(rows, layout, notices, sheet, scroll);
   const trail = useTrail(rows, pane, scroll);
   const checked = useChecked(queue, rows, pane, notices);
   const own = useOwn(queue, rows, checked, sheet, notices);
-  const questions = useQuestions(ai, queue, rows, drafts, scroll);
+  const questions = useQuestions(reads, reader, queue, rows, drafts, scroll);
   const first = useFirst();
   const reading = useReading(queue, rows, layout, drafts, questions, pane, scroll, trail, notices, first, calm);
   const threads = useThreads(queue, rows, reading, own, remarks, notices);
@@ -128,13 +133,14 @@ export function useSift(choices: Choices, stored: StoredDrafts) {
   );
   const reviewing = useQuiet(notices, review.writes, queue.ready && (!!rows.selected || home.on));
   const critical = useCritical(config, first, rows, questions.stops, review, reading, pane);
-  const goTo = useLine(rows, pane, reading, trail, scroll, notices);
-  const stop = useStop(rows, guards, pane, reading, trail, scroll, notices);
-  const scriptStop = useScriptStop(rows, review.draft, scripts, pane, reading, trail, scroll, notices);
+  const toLine = useToLine(rows, pane, reading, trail, scroll);
+  const goTo = useLine(rows, toLine, notices);
+  const stop = useStop(rows, guards, toLine, notices);
+  const scriptStop = useScriptStop(rows, review.draft, scripts, toLine, notices);
   const answers = useAnswers(questions, pane, reading, review, notices);
   const stopped = () => stop() || scriptStop();
   const hold = useHold(rows, layout, review, answers, reading, stopped, critical, sheet, notices);
-  const drafting = useDrafting(ai, queue, rows, drafts, review, notices);
+  const drafting = useDrafting(asks(config, 'review'), queue, rows, drafts, review, notices);
   const snooze = useSnooze(queue, rows, moves, sheet, notices);
   useLinks(config, moves, notices);
   const why = useWhy(rows, sheet, notices);
@@ -182,6 +188,7 @@ export function useSift(choices: Choices, stored: StoredDrafts) {
     uses,
     map,
     goTo,
+    toLine,
     review,
     critical,
     answers,

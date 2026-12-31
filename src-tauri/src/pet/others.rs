@@ -3,16 +3,10 @@
 
 use serde::Deserialize;
 use serde_json::Value;
-use std::sync::LazyLock;
 
-/// How many can be out together. The interface reads the same file.
-pub fn most() -> usize {
-    static MOST: LazyLock<usize> = LazyLock::new(|| {
-        let file: Value = serde_json::from_str(include_str!("../../../src/pet/most.json"))
-            .expect("most.json is JSON");
-        file["pets"].as_u64().expect("most.json has a number") as usize
-    });
-    *MOST
+/// How many are out, the first one and those beside it. The user decides how many, so there is no most.
+pub fn count(pet: &Value) -> usize {
+    1 + pet["others"].as_array().map_or(0, Vec::len)
 }
 /// Longer than the longest drawing.
 const LONGEST: usize = 500;
@@ -76,12 +70,12 @@ enum Is {
     Good,
 }
 
-/// Refuses a pet that brings too many others, or something that is no pet.
+/// Refuses a pet that brings something that is no pet, or says more than there are pets to say it.
 pub fn check(pet: &Value) -> Result<(), String> {
     let wrong = || "These pets can't go out together".to_string();
     if let Some(tells) = pet.get("tells") {
         let each = Vec::<Tells>::deserialize(tells).map_err(|_| wrong())?;
-        if each.len() > most() {
+        if each.len() > count(pet) {
             return Err(wrong());
         }
     }
@@ -93,7 +87,7 @@ pub fn check(pet: &Value) -> Result<(), String> {
         let short = |v: &Value| v.as_str().is_none_or(|text| text.len() <= LONGEST);
         one.as_object().is_some_and(|o| o.values().all(short)) && Look::deserialize(one).is_ok()
     };
-    if others.len() >= most() || !others.iter().all(is_pet) {
+    if !others.iter().all(is_pet) {
         return Err(wrong());
     }
     Ok(())
@@ -113,13 +107,15 @@ mod tests {
     fn what_each_tells_is_numbers_and_no_more_of_them_than_pets() {
         let one = json!({ "job": "own", "count": 2, "sign": { "about": "own", "count": 1, "is": "bad" } });
         let none = json!({ "job": "none", "count": 0, "sign": null });
-        let fine = json!({ "tells": vec![one.clone(); most()] });
+        let fine = json!({ "others": [cat(), cat()], "tells": vec![one.clone(); 3] });
         assert_eq!(check(&fine), Ok(()));
+        let more = json!({ "others": [cat(), cat()], "tells": vec![one.clone(); 4] });
+        assert!(check(&more).is_err());
         assert_eq!(check(&json!({ "tells": [none] })), Ok(()));
         let mut title = one.clone();
         title["title"] = "Tidy the docs".into();
         for wrong in [
-            json!(vec![one.clone(); most() + 1]),
+            json!([one.clone(), one.clone()]),
             json!([title]),
             json!([{ "job": "merge", "count": 0, "sign": null }]),
             json!([{ "job": "own", "count": "2", "sign": null }]),
@@ -130,7 +126,7 @@ mod tests {
     }
 
     #[test]
-    fn only_so_many_go_along_and_only_pets() {
+    fn as_many_go_along_as_you_like_and_only_pets() {
         let drawn = json!({ "id": 9, "name": "Bebek", "kind": "drawn", "cells": ".".repeat(432) });
         let mut styled = cat();
         styled["style"] = "clay".into();
@@ -139,6 +135,7 @@ mod tests {
             json!({ "others": [styled] }),
             json!({ "others": [] }),
             json!({ "others": [cat(), cat(), drawn] }),
+            json!({ "others": vec![cat(); 40] }),
         ] {
             assert_eq!(check(&fine), Ok(()), "{fine}");
         }
@@ -147,7 +144,6 @@ mod tests {
         let mut long = cat();
         long["name"] = "k".repeat(LONGEST + 1).into();
         for wrong in [
-            json!(vec![cat(); most()]),
             json!([more]),
             json!([long]),
             json!([{ "id": 1, "name": "Kopi" }]),

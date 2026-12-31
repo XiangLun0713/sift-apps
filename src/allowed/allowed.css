@@ -14,7 +14,13 @@
   border: 1px solid var(--line);
   border-radius: var(--radius-medium);
 }
-.repolist h4 {
+.repolist .part {
+  font-weight: 700;
+  margin: var(--space-3) 0 0;
+  font-size: var(--type-body-size);
+}
+.repolist .owner {
+  font-weight: 700;
   margin: var(--space-3) 0 var(--space-1);
   color: var(--mid);
   font-size: var(--type-note-size);

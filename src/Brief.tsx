@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
+import { by, spoken } from './ai/services';
 import type { Behind as BehindState } from './api';
-import { age, BY_CLAUDE, Chevron, Grain, num, Still, Words } from './bits';
+import { age, Chevron, Grain, num, Still, Words } from './bits';
 import { Behind } from './brief/Behind';
 import { Description } from './brief/Description';
 import { Take } from './brief/Take';
@@ -46,6 +47,7 @@ export function Brief({
   bots,
   contents,
   analysis,
+  swap,
   behind,
   onUpdate,
   onThread,
@@ -66,6 +68,8 @@ export function Brief({
   bots: ReactNode;
   contents: ReactNode;
   analysis: ReactNode;
+  /** Who read it, once there is another who could. */
+  swap: ReactNode;
   behind: BehindState | undefined;
   onUpdate: (() => void) | null;
   onThread(id: string): void;
@@ -87,6 +91,8 @@ export function Brief({
   const openThreads = waiting.length;
   const blocking = mine ? blockers(pr).filter((b) => !/ open threads?$/.test(b)) : [];
   const left = mine ? blocking.length + openThreads : 0;
+  /** Under what there is to do now, so that its buttons stay where they are when your review gets its first comment. */
+  const last = !!fold && !mine;
   const head = (
     <>
       <div className="meta">
@@ -172,11 +178,12 @@ export function Brief({
   const about = (
     <>
       {reading && (
-        <p className="say" {...BY_CLAUDE}>
+        <p className="say" {...spoken()}>
           <Words>{reading.summary}</Words>
         </p>
       )}
       {!reading && analysis}
+      {(reading || analysis) && swap}
       {back && !mine && reading && (
         <p className="mid">
           Kept out of the fast lane:{' '}
@@ -189,7 +196,7 @@ export function Brief({
   );
   const needs = (
     <>
-      {review}
+      {!last && review}
       {!mine && pr.answered.length > 0 && (
         <>
           <h2>
@@ -215,6 +222,7 @@ export function Brief({
         <LeftToDo key={`left ${pr.key}`} pr={pr} />
       )}
       {!mine && read}
+      {last && review}
     </>
   );
   const rest = (
@@ -242,7 +250,7 @@ export function Brief({
         />
       )}
       {!reading && ai && has('take') && pr.raw.state === 'OPEN' && (
-        <Still name="Claude's take">Once it has read the PR</Still>
+        <Still name={`${by('read')}'s take`}>Once it has read the PR</Still>
       )}
       {mine && pr.raw.state === 'OPEN' && <Behind pr={pr} behind={behind} onUpdate={onUpdate} />}
       {sections}

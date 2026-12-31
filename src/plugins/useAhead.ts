@@ -2,6 +2,7 @@ import { useEffect, useRef } from 'react';
 import type { Sift } from '../app/useSift';
 import { placeOf } from '../panels/layouts';
 import { PLUGIN } from '../panels/places';
+import type { Works } from '../shell/lists';
 import type { On } from './live';
 import type { Runs } from './runs';
 import { worksOn } from './where';
@@ -24,7 +25,7 @@ export function useAhead(sift: Sift, shown: On[], { ran, runAll, busy }: Runs) {
   const { selected } = sift.rows;
   const open = shown
     .filter((p) => isOutside(p) || isOpen(sift, PLUGIN + p.id))
-    .map(({ code, only }) => ({ code, only }));
+    .map(({ code, only, usual, repos }) => ({ code, only, usual, repos }));
   const plugins = JSON.stringify(open);
   const quiet = ready && !status?.syncing;
   /** One round at a time. */
@@ -34,7 +35,7 @@ export function useAhead(sift: Sift, shown: On[], { ran, runAll, busy }: Runs) {
     let live = true;
     const all = [...items, ...mine].flatMap((i) => i.prs).filter((p) => p.files);
     const round = async () => {
-      for (const p of JSON.parse(plugins) as Pick<On, 'code' | 'only'>[]) {
+      for (const p of JSON.parse(plugins) as Pick<On, 'code' | keyof Works>[]) {
         const { code } = p;
         const prs = all.filter((pr) => worksOn(p, pr));
         for (let left = prs.length + 1; live;) {

@@ -22,12 +22,6 @@ async function settings(page: Page, name: string) {
   await page.keyboard.press('Meta+,');
   const at = page.locator('#rows').getByRole('button', { name, exact: true });
   await rest(page);
-  // Most pages stand behind this door.
-  if (!(await at.isVisible()))
-    await page
-      .locator('#rows')
-      .getByRole('button', { name: /^Extras/ })
-      .click();
   await at.click();
 }
 async function find(page: Page, what: string) {

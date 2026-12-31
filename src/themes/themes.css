@@ -1,6 +1,7 @@
 /* The backdrop stands behind everything, and the panels let a little of it through. Sheets, menus and messages stay solid. */
 #backdrop {
-  position: fixed;
+  /* Never `fixed`: the page itself does not scroll, and WebKit then paints far more each time a panel does. */
+  position: absolute;
   inset: 0;
   z-index: -1;
   pointer-events: none;
@@ -19,10 +20,13 @@
   background: var(--lit-src);
 }
 
-/* A heading that stays in sight needs a ground of its own, and that would be a bar across the backdrop. */
-:root[data-backdrop] #list .grp {
-  position: relative;
+/* At rest, a heading with a ground would be a bar across the backdrop. While something scrolls under it, it has the ground that shows least. */
+:root:is([data-backdrop], [data-world]) #list :is(.grp, .grph) {
   background: none;
+}
+:root:is([data-backdrop], [data-world]) #list [data-stuck] {
+  background: light-dark(var(--side), var(--raise));
+  border-radius: 0 0 var(--radius-medium) var(--radius-medium);
 }
 
 /* a look in small */
@@ -111,8 +115,9 @@
   border-color: var(--high);
 }
 .colourfield input[type='color'] {
-  width: 2.2rem;
-  height: 2.2rem;
+  flex: none;
+  width: max(24px, 2.2rem);
+  height: max(24px, 2.2rem);
   padding: 0;
   border: 0;
   background: none;
@@ -139,4 +144,7 @@
   padding: var(--space-3) 0;
   border-top: 1px solid var(--line);
   background: var(--win);
+}
+.looks .also {
+  margin-bottom: var(--space-3);
 }

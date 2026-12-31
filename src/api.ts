@@ -9,11 +9,14 @@ import { guess } from './api/guess';
 import { judgement } from './api/judgement';
 import { links } from './api/links';
 import { market } from './api/market';
+import { menus } from './api/menus';
 import { open } from './api/open';
 import { own } from './api/own';
 import { pet } from './api/pet';
+import { places } from './api/places';
 import { plans } from './api/plans';
 import { plugins } from './api/plugins';
+import { puzzle } from './api/puzzle';
 import { questions } from './api/questions';
 import { queue } from './api/queue';
 import { reading } from './api/reading';
@@ -40,8 +43,10 @@ export type { Finding, Market } from './api/market';
 export type { Branch, BranchLook, NewPr, Pushed } from './api/open';
 export type { Behind, EditNow, Given, Label, Plan, Reviewer, Way } from './api/own';
 export type { PetAsk, PetGround, PetNow, PetTells } from './api/pet';
+export type { Copies } from './api/places';
 export type { Issue, Place } from './api/plans';
 export type { Adds, Asked, At, Part, Plugin, PluginPlace, Round, Said } from './api/plugins';
+export type { Puzzle, Puzzles } from './api/puzzle';
 export type { Question, Questions, Unsure } from './api/questions';
 export type { FoundPr, Queue } from './api/queue';
 export type { Commit, Left } from './api/reading';
@@ -65,11 +70,14 @@ export const api = {
   ...judgement,
   ...links,
   ...market,
+  ...menus,
   ...open,
   ...own,
   ...pet,
+  ...places,
   ...plans,
   ...plugins,
+  ...puzzle,
   ...questions,
   ...queue,
   ...reading,

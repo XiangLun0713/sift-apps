@@ -4,7 +4,7 @@ import type { Config } from '../config';
 import './pages.css';
 
 /** What came of a change, said on the page it was made on. Once you have left that page, it is said in the window. */
-export function useSaid(say: (m: unknown) => void) {
+function useSaid(say: (m: unknown) => void) {
   const [said, setSaid] = useState('');
   const here = useRef(false);
   useEffect(() => {
@@ -19,8 +19,8 @@ export function useSaid(say: (m: unknown) => void) {
 
 /** A change starts from `config`: what you chose, also when that is not saved yet. */
 export type Tools = { config: Config; save(next: Config): void; tell(m: unknown): void };
-type Props = { sift: Sift; name: string; children(tools: Tools): ReactNode };
-/** One page of settings. Each change is kept at once, and what goes wrong stands at its foot. */
+type Props = { sift: Pick<Sift, 'chosen' | 'onConfig' | 'notices'>; name: string; children(tools: Tools): ReactNode };
+/** One page of settings: its name, what is on it, and at its foot what goes wrong. Only `Frame` draws it, around every page. */
 export function SettingPage({ sift: { chosen: config, onConfig, notices }, name, children }: Props) {
   const [said, tell] = useSaid(notices.say);
   const save = (next: Config) => {

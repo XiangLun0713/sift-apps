@@ -10,14 +10,21 @@ const COLUMNS = { list: 'list', brief: 'mid', code: 'code' } as const;
 type Docked = keyof typeof COLUMNS;
 const DOCKED = Object.keys(COLUMNS) as Docked[];
 /** A lower column would have no room left for its own things. */
-const LOWEST = 420;
+const LOWEST = 430;
 /** What a column keeps for its own things, however high the room of the pet is. */
 const KEPT = LOWEST - ROOM;
+/** What the rows of the list keep, also when its head has more lines than usual. */
+const ROWS = 100;
 /** The column, when it is on screen and has the room. A layout can hide one, and then the pet floats. */
 function columnOf(place: Place) {
   if (place === 'float') return null;
   const el = document.getElementById(COLUMNS[place]);
   return el?.offsetParent && el.clientHeight >= LOWEST ? el : null;
+}
+/** How high the room of the pet can be before the rows above it get too low. Both together keep their height, so this settles. */
+function roomFor(column: HTMLElement) {
+  const [rows, room] = ['#rows', '.petroom'].map((s) => column.querySelector<HTMLElement>(s));
+  return rows && room ? Math.max(ROOM, room.offsetHeight + rows.clientHeight - ROWS) : Infinity;
 }
 /** The column whose foot is under the pointer. */
 const footAt = (x: number, y: number) =>
@@ -62,7 +69,7 @@ export function PetWindow({ own }: { own: PetState }) {
   useLayoutEffect(() => {
     const now = drag ? null : columnOf(spot.place);
     if (now !== column) setColumn(now);
-    if (now) setMost(now.clientHeight - KEPT);
+    if (now) setMost(Math.min(now.clientHeight - KEPT, roomFor(now)));
   });
   useEffect(() => {
     addEventListener('resize', look);

@@ -1,6 +1,7 @@
 import type { Features } from '../app/useFeatures';
 import type { Sift } from '../app/useSift';
 import { isPage } from '../shell/slots';
+import { TERMINAL } from '../terminal/place';
 import { type Place, placeOf } from './layouts';
 import { frontOf, isHidden } from './narrow';
 import { AT, SIDES } from './PanelMenu';
@@ -22,7 +23,11 @@ export function foldSide({ layout, look, rows, pane, notices }: Sift, features: 
   }
   const listed = (look.list || strip) && !rows.running;
   const stands = (id: string) =>
-    id === 'list' ? listed : !!layout.nameOf(id) || features.sections.some((s) => s.id === id);
+    id === 'list'
+      ? listed
+      : id === TERMINAL && rows.running
+        ? false
+        : !!layout.nameOf(id) || features.sections.some((s) => s.id === id);
   if (!now[place].some(stands)) {
     if (!now[place].includes('list') || rows.running) return notices.say(`Nothing stands ${AT[place]} ${SIDES[place]}`);
     look.setList(true);

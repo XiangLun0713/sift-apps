@@ -1,7 +1,6 @@
 import { useState } from 'react';
 import type { Sift } from '../app/useSift';
-import { Key } from '../Key';
-import { Sheet } from '../Sheet';
+import { Leave, Sheet } from '../Sheet';
 import { Copy } from './Copy';
 import { digest } from './words';
 
@@ -33,9 +32,7 @@ export function Digest({ sift, onClose }: { sift: Sift; onClose(): void }) {
         </>
       )}
       <div className="go">
-        <button type="button" className="btn bare" onClick={onClose}>
-          Close <Key id="close" />
-        </button>
+        <Leave onClose={onClose} />
         {!nothing && (
           <Copy text={text} main say={sift.notices.say} onDone={onClose}>
             Copy

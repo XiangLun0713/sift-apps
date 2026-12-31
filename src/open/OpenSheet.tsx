@@ -1,8 +1,10 @@
-import { useEffect, useRef } from 'react';
+import { useRef } from 'react';
+import { by } from '../ai/services';
 import type { Pushed } from '../api';
 import type { Sift } from '../app/useSift';
 import { Key } from '../Key';
-import { Sheet } from '../Sheet';
+import { Leave, Sheet } from '../Sheet';
+import { useConfirm } from '../useConfirm';
 import { Write } from '../Write';
 import { Price, PrivateCheck } from './BranchView';
 import { Reviewers } from './Reviewers';
@@ -21,29 +23,18 @@ function Words({ sift, own, onClose, branch }: Props & { branch: Pushed }) {
   const ready = own.ready(branch);
   const can = own.canSend(branch) && !text.waits;
   const into = useRef<HTMLInputElement>(null);
-  const send = useRef(() => {});
-  send.current = () => {
+  const send = () => {
     // Another target means other changes, which have to be looked at first.
     if (into.current && into.current.value.trim() !== base) into.current.blur();
     else own.send(branch);
   };
-  // For the whole window, because a press on a button here takes the cursor out of the sheet on a Mac.
-  useEffect(() => {
-    const down = (e: KeyboardEvent) => {
-      if (e.key !== 'Enter' || !e.metaKey) return;
-      e.preventDefault();
-      e.stopImmediatePropagation();
-      if (!e.repeat) send.current();
-    };
-    addEventListener('keydown', down, true);
-    return () => removeEventListener('keydown', down, true);
-  }, []);
+  useConfirm(send);
   const said = text.waits
-    ? 'Claude is writing the words.'
+    ? `${by('write')} is writing the words.`
     : text.error
-      ? `Claude could not write it. ${text.error}`
+      ? `${by('write')} could not write it. ${text.error}`
       : text.claudes
-        ? 'Claude wrote these words. Read them before you send them.'
+        ? `${by('write')} wrote these words. Read them before you send them.`
         : 'These are your words.';
   return (
     <Sheet name="Open a PR" className="ask preview edit" onClose={onClose}>
@@ -115,9 +106,7 @@ function Words({ sift, own, onClose, branch }: Props & { branch: Pushed }) {
         <Price own={own} branch={branch} mine={sift.queue.mine.flatMap((i) => i.prs)} />
       </div>
       <div className="go">
-        <button type="button" className="btn bare" onClick={onClose}>
-          Close <Key id="close" />
-        </button>
+        <Leave onClose={onClose} />
         <button type="button" className="btn main" disabled={!can} onClick={() => own.send(branch)}>
           {ready ? 'Open the PR' : 'Open as a draft'} <Key id="confirm" />
         </button>

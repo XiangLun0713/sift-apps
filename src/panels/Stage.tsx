@@ -69,11 +69,12 @@ export function Stage({ sift, features }: { sift: Sift; features: Features }) {
     return layout.nameOf(id) ?? s?.name ?? s?.title;
   };
   // Most pages have nothing beside them, and a tab must not lead to nothing.
-  const bare = small && page && !(at && 'code' in at);
+  const bare = page && !(at && 'code' in at);
   // Home has no code and no comments. A terminal goes on.
   const alone = (id: string) => sift.home.on && !['brief', TERMINAL].includes(id);
-  /** In the focus mode of the beta only the code is there, with a log you open and a terminal that is at work. */
-  const away = (id: string) => sift.calm.focused && !['code', TERMINAL].includes(id) && !(loose && id === LOG);
+  /** Focus mode has no terminal, and what runs in it goes on. In that of the beta only the code is there, and a log you open. */
+  const away = (id: string) =>
+    id === TERMINAL ? !!rows.running : sift.calm.focused && id !== 'code' && !(loose && id === LOG);
   const stands = (id: string) =>
     id === 'list' ? list : alone(id) || away(id) || (id === 'code' && bare) ? false : !!nameOf(id);
   const arranged = arrange(all, stands, layout.tab);

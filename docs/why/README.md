@@ -5,6 +5,7 @@ One short page for each choice whose reason does not stand in the code. When you
 - [Risk only goes up](risk-only-goes-up.md)
 - [The guess stays sealed](the-guess-stays-sealed.md)
 - [Quiet while you review](quiet-while-you-review.md)
+- [Why every AI has one page, and not the same work](one-page-for-every-ai.md)
 - [When Claude reads again](when-claude-reads-again.md)
 - [A plan is an issue](a-plan-is-an-issue.md)
 - [A look is data](a-look-is-data.md)
@@ -15,3 +16,5 @@ One short page for each choice whose reason does not stand in the code. When you
 - [Gaps are shown](gaps-are-shown.md)
 - [Approve shows what you skip](approve-shows-what-you-skip.md)
 - [One doubt, one answer](one-doubt-one-answer.md)
+- [A menu only asks](a-menu-only-asks.md)
+- [A short list of settings](a-short-list-of-settings.md)

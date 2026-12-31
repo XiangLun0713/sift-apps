@@ -2,7 +2,10 @@
 //! for each processor, and a command that waits keeps its thread. After opening a few PRs in a row all of them waited, and
 //! then nothing got an answer: not the list, not a draft to save, not an approval.
 
-use std::sync::{Condvar, Mutex};
+use std::{
+    collections::BTreeSet,
+    sync::{Condvar, Mutex},
+};
 use tokio::runtime::{Builder, Runtime};
 
 /// More than ever wait at once. A thread with nothing to do costs no time and next to no memory.
@@ -60,6 +63,43 @@ impl Drop for Seat<'_> {
     }
 }
 
+/// What is under way now, by name, so that two who want the same do not both ask for it.
+pub struct Turns {
+    now: Mutex<BTreeSet<String>>,
+    done: Condvar,
+}
+
+/// The only one at work on this name, until it goes.
+pub struct Turn<'a>(&'a Turns, String);
+
+impl Turns {
+    pub const fn new() -> Self {
+        Self {
+            now: Mutex::new(BTreeSet::new()),
+            done: Condvar::new(),
+        }
+    }
+
+    /// Waits until nobody else is at work on it.
+    pub fn of(&self, name: &str) -> Turn<'_> {
+        let now = self.now.lock().unwrap_or_else(|e| e.into_inner());
+        let mut now = (self.done)
+            .wait_while(now, |all| all.contains(name))
+            .unwrap_or_else(|e| e.into_inner());
+        now.insert(name.into());
+        Turn(self, name.into())
+    }
+}
+
+impl Drop for Turn<'_> {
+    fn drop(&mut self) {
+        (self.0.now.lock())
+            .unwrap_or_else(|e| e.into_inner())
+            .remove(&self.1);
+        self.0.done.notify_all();
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -100,6 +140,25 @@ mod tests {
         // This is what happened with a thread for each of eight processors.
         let few = Builder::new_multi_thread().worker_threads(8).build();
         assert!(!answers(&few.unwrap(), 8));
+    }
+
+    #[test]
+    fn the_same_is_done_by_one_at_a_time_and_something_else_meanwhile() {
+        let (turns, now, most) = (Turns::new(), AtomicUsize::new(0), AtomicUsize::new(0));
+        let first = turns.of("other");
+        thread::scope(|t| {
+            for _ in 0..8 {
+                t.spawn(|| {
+                    let _turn = turns.of("same");
+                    most.fetch_max(now.fetch_add(1, SeqCst) + 1, SeqCst);
+                    thread::sleep(Duration::from_millis(2));
+                    now.fetch_sub(1, SeqCst);
+                });
+            }
+        });
+        assert_eq!(most.into_inner(), 1);
+        drop(first);
+        drop(turns.of("other"));
     }
 
     #[test]

@@ -32,7 +32,7 @@ test('settings on other pages, chosen before the last one is saved, are all kept
   await slowly(sift);
   await sift.settings('Comments');
   await button(sift, '[S]').click();
-  await sift.settings('Claude');
+  await sift.settings('What your AI does');
   await sift.brief.getByLabel('About you').fill('A mobile engineer');
   await sift.brief.getByLabel('Language').fill('Malay');
   await sift.settings('Risk');
@@ -82,8 +82,10 @@ test('an AI you take the code away from never gets it back by a quick next choic
       { name: 'Codex', owners: ['acme', 'globex'], code: true, key: 'k', seen: null, kept: 0, dropped: 0 },
     ];
   });
-  await sift.settings('AI sessions');
-  const ai = sift.brief.getByRole('region', { name: 'Codex' });
+  await sift.settings('Connections');
+  await sift.brief.locator('details.conn > summary', { hasText: 'Codex' }).click();
+  const ai = sift.brief.getByRole('region', { name: 'Let Codex look into Sift' });
+  await ai.locator('summary').click();
   // A click and not `uncheck`, because that waits until the switch has changed.
   await ai.getByRole('checkbox', { name: 'Codex gets the code too' }).click();
   await ai.getByRole('checkbox', { name: 'Codex may read globex' }).click();

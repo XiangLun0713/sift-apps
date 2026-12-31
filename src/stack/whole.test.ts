@@ -1,5 +1,7 @@
 import { expect, test } from 'bun:test';
 import type { ChangedFile } from '../model';
+import { changedLines } from '../questions/seen';
+import { toLaid } from './rows';
 import { type Layer, toShow, toWhole } from './whole';
 
 const file = (path: string, patch: string | null, status = 'modified'): ChangedFile => ({
@@ -58,6 +60,26 @@ test('a line that comes back is no change, and a file without changes is gone', 
   expect(toWhole([layer([one]), layer([two])]).files).toEqual([]);
 });
 
+test('what a later layer changes again is kept, with both layers and where it stood', () => {
+  const one = file('a.ts', '@@ -1,2 +1,4 @@\n a\n+x\n+y\n b');
+  const two = file('a.ts', '@@ -1,4 +1,3 @@\n a\n-x\n y\n b');
+  const three = file('a.ts', '@@ -1,3 +1,5 @@\n+top\n+top\n a\n-y\n+z\n b');
+  const { over } = toWhole([layer([one]), layer([two]), layer([three])]).files[0]!.pieces[0]!;
+  expect(over.map((o) => [o.line.text, o.line.from, o.next.from, o.after])).toEqual([
+    ['x', 0, 1, 3],
+    ['y', 0, 2, 3],
+  ]);
+});
+
+test('a line that one layer takes away and a later one puts back is known too', () => {
+  const one = file('a.ts', '@@ -1,3 +1,2 @@\n a\n-check();\n b');
+  const two = file('a.ts', '@@ -1,2 +1,3 @@\n a\n+check();\n b');
+  const { undone, files } = toWhole([layer([one]), layer([two])]);
+  expect(files).toEqual([]);
+  const [o] = undone[0]!.pieces[0]!.over;
+  expect([o!.line.type, o!.line.from, o!.next.type, o!.next.from]).toEqual(['-', 0, '+', 1]);
+});
+
 test('changes far apart keep their own numbers, and each knows its layer', () => {
   const one = file('a.ts', '@@ -10,2 +10,4 @@\n a\n+x\n+y\n b');
   const two = file('a.ts', '@@ -2,2 +2,3 @@\n m\n+z\n n\n@@ -40,2 +41,1 @@\n p\n-q');
@@ -88,7 +110,10 @@ test('a file that GitHub gives no text for is said, not hidden', () => {
 test('files that are added, renamed and removed on the way', () => {
   const made = file('a.ts', '@@ -0,0 +1,2 @@\n+a\n+b', 'added');
   const gone = file('a.ts', '@@ -1,2 +0,0 @@\n-a\n-b', 'removed');
-  expect(toWhole([layer([made]), layer([gone])])).toEqual({ files: [], skipped: 2 });
+  const none = toWhole([layer([made]), layer([gone])]);
+  expect(none).toMatchObject({ files: [], skipped: 2 });
+  // Nothing is left of it, and yet the first layer alone would bring it in.
+  expect(none.undone.map((f) => [f.path, f.pieces[0]!.over.map((o) => o.line.text)])).toEqual([['a.ts', ['a', 'b']]]);
   const moved = file('b.ts', null, 'renamed');
   const [f] = toWhole([layer([made]), layer([moved], { 'b.ts': 'a.ts' })]).files;
   expect(f).toMatchObject({ path: 'b.ts', status: 'added', layers: [0, 1] });
@@ -125,6 +150,11 @@ test('whatever the layers do, the whole turns the first version into the last', 
       const patch = diff(versions[k]!, v);
       return layer(patch ? [file('a.ts', patch)] : []);
     });
+    // Nothing that a PR changes goes unseen: each line of each patch is on some row.
+    const by = layers.map((l) => l.files);
+    const shown = new Set([...toLaid(toWhole(layers), by).on.values()].flat().map((s) => `${s.layer} ${s.name}`));
+    const all = by.flatMap((files, n) => files.flatMap((f) => [...changedLines(f)].map((name) => `${n} ${name}`)));
+    expect([...shown].sort()).toEqual(all.sort());
     const lines = toWhole(layers).files[0]?.pieces.map((p) => p.lines!) ?? [[]];
     expect(lines).toHaveLength(1);
     // Puts the change into the first version, and checks every number on the way.
@@ -138,4 +168,12 @@ test('whatever the layers do, the whole turns the first version into the last', 
     }
     expect([...out, ...first.slice(old)]).toEqual(last);
   }
+});
+
+test('a file that was taken away still shows when another one gets its name', () => {
+  const gone = layer([file('b.ts', '@@ -1,2 +0,0 @@\n-one\n-two', 'removed')]);
+  const moved = layer([file('b.ts', '@@ -1,2 +1,2 @@\n a\n-x\n+y', 'renamed')], { 'b.ts': 'a.ts' });
+  const { files } = toWhole([gone, moved]);
+  expect(files.map((f) => `${f.was} ${f.path} ${f.status}`).sort()).toEqual(['a.ts b.ts renamed', 'b.ts b.ts removed']);
+  expect(files.find((f) => f.status === 'removed')!.pieces[0]!.lines).toHaveLength(2);
 });

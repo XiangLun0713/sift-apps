@@ -4,6 +4,7 @@ import { type Colours, NAMES, SIFT } from '../tokens/own';
 import { apart, hue, toLab } from './colour';
 import { clean, type Look, THIN } from './look';
 import { holds, limitOf, RISKS_APART, solve } from './solve';
+import { SOLVED, WHITE_SAND } from './whiteSand';
 
 const look = (more: Partial<Look>): Look => ({ name: 'Try', for: 'dark', colours: {}, ...more });
 /** The same made-up themes at each run: some are sensible, most are not. */
@@ -74,7 +75,9 @@ test('in any theme all text can be read, risk keeps its colours, and the three s
     if (Math.min(apart(low, med), apart(med, high), apart(low, high)) < RISKS_APART) say('too near');
     if (apart(addbg, delbg) < 0.03 || apart(addbg, src) < 0.02 || apart(delbg, src) < 0.02) say('lines alike');
     if (contrast(over(sel, win), win) < 1.05) say('nothing looks chosen');
-    sum += s.limit;
+    const limit = l.back ? limitOf(l) : 0;
+    if (s.shine.plain !== Math.min(l.shine ?? 0, limit) / 100) say('shines more or less than it may');
+    sum += limit;
   }
   expect(faults).toEqual([]);
   expect(sum / 200).toBeGreaterThan(5);
@@ -84,8 +87,8 @@ test('what shines through is worked out with white and with black behind it', ()
   const art: Partial<Look> = { back: { art: { emoji: ['🌶️'] } }, shine: 40 };
   for (const theme of ['light', 'dark'] as const) {
     const l = look({ ...art, for: theme });
-    const { colours, shine, limit } = solve(l);
-    expect(limit).toBe(limitOf(l));
+    const { colours, shine } = solve(l);
+    const limit = limitOf(l);
     expect(limit).toBeGreaterThan(10);
     expect(shine.plain).toBe(Math.min(40, limit) / 100);
     expect(shine.code).toBeLessThanOrEqual(0.06);
@@ -102,4 +105,9 @@ test('what shines through is worked out with white and with black behind it', ()
     }
   }
   expect(solve(look({ shine: 40 })).shine.plain).toBe(0);
+});
+
+test('the colours that Sift starts with are the ones it would work out', () => {
+  // A copy, because the look itself already has its answer.
+  for (const theme of ['light', 'dark'] as const) expect(SOLVED[theme]).toEqual(solve({ ...WHITE_SAND[theme] }));
 });

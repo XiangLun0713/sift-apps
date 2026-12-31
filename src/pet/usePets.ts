@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { isOwn } from '../market/store';
 import { useSetting } from '../settings';
 import { everywhere } from '../spaces/kept';
-import { cleanAlong, MOST_OTHERS } from './company';
+import { cleanAlong } from './company';
 import { cleanDesign, type Style } from './design';
 import { type Job, jobAt } from './jobs';
 import {
@@ -20,7 +20,7 @@ import {
   type Pet,
   STARTERS,
 } from './look';
-import { fromOldPets, OLD_DUCK, OLD_STARTERS } from './old';
+import { fromOldPets, OLD_DUCK, OLD_STARTERS, styledStarters } from './old';
 
 /** Main colours to choose from. Any other can be picked too. */
 export const COATS = {
@@ -73,7 +73,9 @@ export function usePets() {
   const design = cleanDesign(chosen);
   const kept = useMemo(() => cleanKept(stored), [stored]);
   const { own } = kept;
-  const pets = [...(design === 'classic' ? OLD_STARTERS : STARTERS), ...own];
+  /** The style of each pet that comes with Sift, by its number. One of yours keeps its own, so that its code has it. */
+  const [storedStyles, setStyles] = useSetting<Record<string, Style | undefined>>('pet.styles', {});
+  const pets = [...styledStarters(storedStyles, design), ...own];
   const pet = pets.find((p) => p.id === kept.id)!;
   const builtIn = isBuiltIn(pet.id);
   /** Kept beside the others and not among them, so that an older Sift does not drop your pets for it. */
@@ -115,10 +117,24 @@ export function usePets() {
     jobs,
     setJob,
     styleOf: (look: Look) => look.style ?? design,
+    /** Gives one pet a style of its own, or with nothing the one that all the others have. */
+    setStyle: (id: number, style: Style | undefined) => {
+      // From what is kept, so that a style of a newer Sift stays with the pets you did not change.
+      if (isBuiltIn(id)) return setStyles((o) => ({ ...o, [id]: style }));
+      update((k) => ({
+        ...k,
+        own: k.own.map((p) => {
+          if (p.id !== id) return p;
+          const { style: _, ...bare } = p;
+          return style ? { ...bare, style } : bare;
+        }),
+      }));
+    },
     /** Those that go out with it, in the order they came. */
     along: along.map((id) => pets.find((p) => p.id === id)!),
-    bring: (id: number) => setAlong([...along, id].slice(0, MOST_OTHERS)),
+    bring: (id: number) => setAlong([...along, id]),
     sendHome: (at: number) => setAlong(along.toSpliced(at, 1)),
+    sendAllHome: () => setAlong([]),
     /** The one that was the first takes its place. */
     makeFirst: (at: number) => {
       const id = along[at]!;
@@ -176,7 +192,7 @@ export function usePets() {
       if (!removed) return;
       update((k) => ({ own: k.own.toSpliced(removed.at, 0, removed.pet), id: removed.pet.id }));
       const again = Array<number>(removed.along).fill(removed.pet.id);
-      setAlong([...along, ...again].slice(0, MOST_OTHERS));
+      setAlong([...along, ...again]);
       setJob(removed.pet.id, removed.job);
       setRemoved(null);
     },

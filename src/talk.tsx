@@ -1,12 +1,13 @@
-import { createContext, useCallback, useContext, useEffect, useEffectEvent, useRef, useState } from 'react';
-import type { Extra } from './api';
+import { useCallback, useEffect, useEffectEvent, useRef, useState } from 'react';
 import { Words } from './bits';
 import type { TagStyle } from './config';
 import { Key } from './Key';
-import type { Person } from './mention';
 import { sayLines, suggests, withSuggestion } from './several/span';
 import { undoMs } from './shell/undo';
+import { TalkContext, useTalk } from './talkContext';
 import { Write } from './Write';
+
+export { TalkContext, useTalk };
 
 export const TAGS = { Q: 'Question', S: 'Suggestion', M: 'Handle in this PR', R: 'Must change' };
 export type Tag = keyof typeof TAGS;
@@ -82,7 +83,11 @@ export const toReview = (d: Draft, commit: string, style: TagStyle) => ({
     .map((n) => ({ path: n.path!, body: posted(n, style) })),
 });
 
-type Change = { label: string; send(): Promise<unknown>; back(): void };
+/**
+ * `pr` is there when this is a decision about it. Its button then stays down until it has left. `again` is there when it can
+ * be tried once more as it was.
+ */
+type Change = { label: string; pr?: string; send(): Promise<unknown>; back(): void; again?(): void };
 type Waiting = Change & { at: number; ms: number; timer: ReturnType<typeof setTimeout> };
 /** A change waits this long at most for the one before it, so that a slow one can't hold up the rest. */
 const TURN_MS = 10_000;
@@ -91,7 +96,7 @@ const TURN_MS = 10_000;
  * Holds each change for its own time to undo, five seconds or the longer one you chose, before GitHub hears of it, also when more follow. They leave in the order
  * you made them. Undo takes back the newest that still waits.
  */
-export function useOutbox(fail: (what: string) => void) {
+export function useOutbox(fail: (what: string, again?: () => void) => void) {
   const waiting = useRef<Waiting[]>([]);
   const sent = useRef<Promise<unknown>>(Promise.resolve());
   const [all, setAll] = useState<Waiting[]>([]);
@@ -110,7 +115,7 @@ export function useOutbox(fail: (what: string) => void) {
           .then(change.send)
           .catch((e) => {
             change.back();
-            fail(`${change.label} failed. ${e}`);
+            fail(`${change.label} failed. ${e}`, change.again);
           })
           .finally(() => setLeaving((n) => n - 1));
       };
@@ -120,13 +125,17 @@ export function useOutbox(fail: (what: string) => void) {
     },
     [fail, show],
   );
-  const undo = useCallback(() => {
-    const w = waiting.current.at(-1);
-    if (!w) return;
-    clearTimeout(w.timer);
-    show(waiting.current.slice(0, -1));
-    w.back();
-  }, [show]);
+  const drop = useCallback(
+    (w: Waiting | undefined) => {
+      if (!w) return;
+      clearTimeout(w.timer);
+      show(waiting.current.filter((x) => x !== w));
+      w.back();
+    },
+    [show],
+  );
+  const undo = useCallback(() => drop(waiting.current.at(-1)), [drop]);
+  const lift = useCallback((pr: string) => drop(waiting.current.find((w) => w.pr === pr)), [drop]);
   const last = all.at(-1);
   return {
     /** What undo takes back now. Null when nothing waits. */
@@ -137,40 +146,19 @@ export function useOutbox(fail: (what: string) => void) {
     ms: last?.ms ?? 0,
     /** Whether one is past its time to undo, but not with GitHub yet. */
     leaving: leaving > 0,
+    /** The one that undo takes back now is a decision about a PR. */
+    decides: !!last?.pr,
+    /** When you decided about each PR that GitHub has not heard about yet. */
+    down: Object.fromEntries(all.flatMap((w) => (w.pr ? [[w.pr, w.at] as const] : []))),
     queue,
     undo,
+    /** Takes back what you decided about this PR, also when other changes came after it. */
+    lift,
   };
 }
 
 /** `from` is the line you began at. With `grow` the comment that is there takes more lines. */
 export type More = { text?: string; from?: number; grow?: boolean };
-type Talk = {
-  canComment: boolean;
-  tags: TagStyle;
-  notes: Note[];
-  stop: string;
-  decide(keep: boolean, id: string): void;
-  reply: Reply | null;
-  replies: Record<string, string[]>;
-  add(path: string | null, line: number, side: Side, more?: More): void;
-  /** The code a comment is about, as it is now. Null when there is none to suggest a change to. */
-  codeOf(note: Note): string | null;
-  edit(id: string, change: Partial<Note>): void;
-  remove(id: string): void;
-  startReply(thread: string): void;
-  typeReply(text: string): void;
-  sendReply(): void;
-  cancelReply(): void;
-  resolve(thread: string): void;
-  people: Person[];
-  near: string[];
-  say(m: unknown): void;
-  extras: Extra[];
-  react(comment: string, content: string): void;
-  apply: ((e: Extra) => void) | null;
-};
-export const TalkContext = createContext<Talk>(null!);
-export const useTalk = () => useContext(TalkContext);
 
 export function NoteCard({ id }: { id: string }) {
   const { notes, stop, tags, decide, edit, remove, codeOf } = useTalk();

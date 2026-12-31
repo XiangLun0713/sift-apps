@@ -2,8 +2,9 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { api, type Market } from '../api';
 import type { Sift } from '../app/useSift';
 import { idOf, type Item, readItem } from './item';
-import { aboutKind, KINDS } from './kinds';
+import { aboutKind, oneOf } from './kinds';
 import { PAGE } from './open';
+import { oneEach } from './pairs';
 import {
   cameFrom,
   freeName,
@@ -31,7 +32,7 @@ export function useMarket({ rows, notices: { say, suggest }, layout }: Sift) {
   const here = rows.selected === PAGE;
 
   const take = useCallback((market: Market) => {
-    const all = market.items.map((raw) => readItem(raw).item);
+    const all = oneEach(market.items).map((raw) => readItem(raw).item);
     const good = all.filter((i) => i !== null).toSorted((a, b) => a.name.localeCompare(b.name, 'en'));
     setItems(good);
     setSeen({ asking: false, at: market.at, problem: market.problem ?? '', unread: all.length - good.length });
@@ -62,8 +63,7 @@ export function useMarket({ rows, notices: { say, suggest }, layout }: Sift) {
   const asked = words.trim().toLowerCase();
   const shown = items.filter(
     (i) =>
-      (kind === 'all' || i.kind === kind) &&
-      `${i.name} ${i.line} ${i.owner} ${KINDS[i.kind].one}`.toLowerCase().includes(asked),
+      (kind === 'all' || i.kind === kind) && `${i.name} ${i.line} ${i.owner} ${oneOf(i)}`.toLowerCase().includes(asked),
   );
   /** `run` gives what to say, unless it says it itself. One thing at a time, so that two presses never add two. */
   const doing = useRef(false);

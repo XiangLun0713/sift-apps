@@ -1,4 +1,4 @@
-//! The picture of a theme that moves. It is no text, so the one question for the whole marketplace leaves it out, and it
+//! The picture of a theme that can move. It is no text, so the one question for the whole marketplace leaves it out, and it
 //! is read when you add the theme. The theme names it by its SHA-256, so no other picture is ever taken for it.
 
 use super::{BRANCH, names::SIFT};

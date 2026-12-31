@@ -67,7 +67,9 @@ fn broken(shown: &Shown, start: &Start, code: Option<&PathBuf>) -> Vec<&'static 
 
 /// `answer` is what the real program would say, so that the service can read it.
 pub fn hold<S: Service>(service: fn(PathBuf) -> S, answer: &str, shown: &Shown) {
-    for in_code in [false, true] {
+    let mut places = vec![false];
+    places.extend(service(PathBuf::new()).can().folder.then_some(true));
+    for in_code in places {
         let (start, code) = start(service, answer, in_code);
         let broken = broken(shown, &start, in_code.then_some(&code));
         assert!(broken.is_empty(), "{broken:?} with {:?}", start.args);
@@ -102,6 +104,7 @@ fn a_question_in_the_arguments_or_a_wrong_folder_is_seen() {
         folder: "/code".into(),
         seen: seen.into(),
         question: question.into(),
+        more: String::new(),
     };
     let through = ["the question only through stdin"];
     let code = PathBuf::from("/code");

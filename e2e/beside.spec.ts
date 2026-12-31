@@ -10,11 +10,11 @@ const PAGES = {
   Risk: 'How a change is rated',
   Comments: 'As others read it on GitHub',
   'Asked and given': 'Still open',
-  Claude: 'What goes to Claude',
+  'What your AI does': 'What goes where',
   Terminal: 'What it would open',
 };
 const ALL = Object.entries(PAGES);
-const beside = (sift: Sift) => sift.diff.locator('.shows');
+const beside = (sift: Sift) => sift.brief.locator('.shows');
 const button = (sift: Sift, name: string) => sift.brief.getByRole('button', { name, exact: true });
 const tick = (sift: Sift, name: string) => sift.brief.getByRole('checkbox', { name, exact: true });
 const style = (sift: Sift, at: string, name: string) =>
@@ -33,7 +33,6 @@ for (const wide of [1100, 1512, 2200])
     for (const [name, title] of ALL) {
       await sift.settings(name);
       await expect(beside(sift).getByRole('heading', { level: 2 })).toHaveText(title);
-      await expect(sift.brief.locator('.shows')).toHaveCount(0);
       expect(await faults(page), name).toEqual([]);
     }
   });
@@ -44,12 +43,8 @@ test('in a narrow window it stands below the settings, and there is no second ta
   await sift.press('Meta+,');
   for (const [name, title] of ALL) {
     await page.locator('.rail[data-place=left]').click();
-    const row = page.locator('#list').getByRole('button', { name, exact: true });
-    await expect(page.locator('#rows [aria-current=true]')).toBeVisible();
-    if (!(await row.isVisible())) {
-      await sift.extras().click();
-      await page.locator('.rail[data-place=left]').click();
-    }
+    const row = page.locator('#list').getByRole('button', { name: `${name} Page`, exact: true });
+    await page.getByRole('textbox', { name: 'Find a setting' }).fill(name);
     await row.click();
     await expect(sift.brief.locator('h1')).toHaveText(name);
     await expect(sift.brief.locator('.shows > h2')).toHaveText(title);
@@ -82,8 +77,8 @@ test('looking at the pages asks nothing of GitHub or Claude', async ({ sift, pag
   const before = (await commands(page)).length;
   for (const [name] of ALL) await sift.settings(name);
   await expect(beside(sift)).toBeVisible();
-  // The settings themselves have always asked for these. The last one stays in Rust.
-  const known = ['your_repos', 'asked_and_given', 'guesses', 'setup_state', 'who_does_what'];
+  // The settings themselves have always asked for these. The last two stay in Rust.
+  const known = ['asked_and_given', 'guesses', 'setup_state', 'who_does_what', 'draw_menus'];
   expect((await commands(page)).slice(before).filter((c) => !known.includes(c))).toEqual([]);
 });
 
@@ -131,6 +126,7 @@ test('a repository shows what it brings, also before you save', async ({ sift })
   const acme = beside(sift).getByRole('region', { name: 'acme' });
   await expect(acme.getByRole('listitem')).toHaveCount(1);
   await expect(acme).toContainText(/web\d+ by others/);
+  await sift.brief.getByLabel('Find or add a repository').click();
   await tick(sift, 'acme/secret').click();
   await expect(acme.getByRole('listitem').filter({ hasText: 'secret' })).toContainText('Known once you save');
   await tick(sift, 'acme/web').click();
@@ -209,16 +205,17 @@ test('the open reviews name who waits for whom', async ({ sift }) => {
   await expect(beside(sift).getByRole('listitem').first()).toBeVisible();
 });
 
-test('with Claude off the list says that nothing goes to it', async ({ sift }) => {
+test('with reading off the list says that only a fix you start goes to an AI', async ({ sift }) => {
   await sift.open();
-  await sift.settings('Claude');
+  await sift.settings('What your AI does');
   const rows = beside(sift).getByRole('listitem');
   await expect(rows.first()).toContainText('Sonnet');
   const before = await rows.first().boundingBox();
   await button(sift, 'Off').click();
-  await expect(beside(sift)).toContainText('Nothing goes to Claude.');
+  await expect(beside(sift)).toContainText('only a fix you start yourself goes to an AI.');
   await expect(rows.first()).toContainText('Off');
   await expect(beside(sift)).not.toContainText(/Sonnet|Opus/);
+  await expect(rows.last()).toContainText('Fixes a PR of yours with you');
   // Turning it off moves nothing.
   expect(await rows.first().boundingBox()).toEqual(before);
 });
@@ -237,14 +234,15 @@ test('the settings have a width of their own, and a PR keeps its own', async ({ 
   await sift.open();
   await sift.pick('Tidy the docs');
   const pr = await width(page, '#mid');
-  await sift.settings('Risk');
+  await sift.settings('Pet');
   const was = await width(page, '#mid');
   const edge = page.getByRole('separator').last();
   await edge.focus();
   await sift.press('ArrowRight');
   await expect.poll(() => width(page, '#mid')).toBeGreaterThan(was);
   const now = await width(page, '#mid');
-  await sift.settings('Claude');
+  await sift.settings('Risk');
+  await sift.settings('Pet');
   expect(await width(page, '#mid')).toBe(now);
   await sift.press('Escape');
   await expect(sift.actions).toBeVisible();

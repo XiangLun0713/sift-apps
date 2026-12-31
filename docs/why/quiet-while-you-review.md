@@ -7,7 +7,6 @@ While a pull request that you have to decide on is in front of you, Sift does th
 - **What is still said?** What you press yourself, such as Undo or a copied link, and anything that went wrong. Silence about a failure would be worse than noise.
 - **Where does the rest go?** To the place where you would look for it. A draft that is ready marks its row, an update shows in the title bar, and how Sift had guessed stands under the pull request. An alert from macOS goes to Notification Centre without a sound, but only while Sift is the app in front.
 - **Why does the queue end on a page?** The last review used to leave its pull request open, as if there was more to do. The page says what you said today, while you can still take a second look, and lets you close Sift. It has no score, no streak and no count to beat.
-- **Why one door in settings?** Half of the pages are not about reviewing. They stand together behind Extras, and each says there what it is for.
 
 A new message goes through `tell` in `src/app/useNotices.ts` when it can wait, and through `say` only when it answers a press.
 

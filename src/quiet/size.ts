@@ -1,5 +1,5 @@
+import { kindOf } from '../kind';
 import type { ChangedFile } from '../model';
-import { kindOf } from '../risk';
 import { lay, tally } from './lay';
 
 /** Up to this many changed lines are laid out only to count them. More would hold up the list when Sift opens. */

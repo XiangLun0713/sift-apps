@@ -1,8 +1,8 @@
 //! What Sift takes from your own decisions: the PRs it still has, to try a script on, and what you care about.
 
 use crate::{
+    ai::{self, Job},
     app::{config, log, ours},
-    config::Reading,
     feature, github,
     pr::{PrRef, repository_in},
     scars,
@@ -99,9 +99,7 @@ fn suggest_taste(
     store: State<'_, Store>,
     no: Vec<String>,
 ) -> Result<Value, String> {
-    if config(&app)?.reading == Reading::Off {
-        return Err("Claude is off in Settings".into());
-    }
+    ai::may(&config(&app)?, Job::Learn)?;
     let done = taste::suggest(&store, &decisions(&app, &store)?, &your_taste(&app)?, &no);
     if !matches!(done, Ok((_, false))) {
         let usd = done.as_ref().map(|(s, _)| s["usd"].as_f64());

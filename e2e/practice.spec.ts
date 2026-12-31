@@ -10,7 +10,7 @@ const lit = (sift: Sift) => board(sift).locator('[data-lit]');
 const signedOut = (w: World) => {
   w.settings.owners = [];
   w.settings.repos = null;
-  w.setup_state = { gh: 'out', claude: 'missing', login: '', owners: [], problem: '' };
+  w.setup_state = { gh: 'out', ai: [], login: '', owners: [], problem: '' };
 };
 const calls = (page: Page) => page.evaluate(() => window.__fake.calls.map((c) => c.command));
 const before = async (sift: Sift) => {
@@ -89,6 +89,7 @@ test('a key lights when you wait, and goes out when you press one', async ({ sif
 test('beside your own PRs, no key reaches the one behind it, also not ⌘Z', async ({ sift, page }) => {
   await sift.open();
   await sift.pick('Tidy the docs');
+  await sift.look();
   await sift.press('a');
   await expect(sift.toast).toContainText('Approving');
   await inside(sift);

@@ -1,5 +1,6 @@
 import { listen } from '@tauri-apps/api/event';
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { nowAt } from '../ai/page';
 import { api, type PrRef } from '../api';
 import type { CalmState } from '../calm/useCalm';
 import { prefetchChecks } from '../ChecksList';
@@ -8,8 +9,8 @@ import { type Focus, fromHere } from '../focus';
 import type { HomeState } from '../home/useHome';
 import { keyLabel } from '../keys';
 import type { Spot } from '../links/address';
-import { needsYou, opening, type View } from '../List';
-import { keyOf, nameOf, type RawPr } from '../model';
+import { needsYou, opening, type Section, type View } from '../List';
+import { called, keyOf, nameOf, type RawPr } from '../model';
 import type { LayoutState } from '../panels/useLayout';
 import type { Trail } from '../reading-aids/useTrail';
 import { useSetting } from '../settings';
@@ -44,14 +45,15 @@ export function useMoves(
   { known, fetchTalk }: RemarkState,
   { setReply }: Threads,
   { setPanel }: PanelState,
-  { say }: Notices,
+  { say, takeBack }: Notices,
 ) {
-  const { view, setView, selected, setSelected, setFocus, running, ids, shown } = rows;
+  const { view, setView, selected, setSelected, setFocus, running, ids, shown, every, only, reveal } = rows;
   /** The settings page you were on last. */
   const [last, setLast] = useSetting('page', pageOf('allowed', 'repositories'));
   const select = useCallback(
     (id: string) => {
       leave(id);
+      reveal(id);
       setSelected(id);
       if (isPage(id)) {
         // The PR behind the page keeps its log, its commit and the reply you are writing.
@@ -64,7 +66,7 @@ export function useMoves(
       resetPane();
       forget();
     },
-    [leave, setSelected, setLast, toTop, setReply, resetReading, resetPane, forget, setStays],
+    [leave, reveal, setSelected, setLast, toTop, setReply, resetReading, resetPane, forget, setStays],
   );
   // Before the list shows. Any later, and it would take you away from what you pressed in between.
   useLayoutEffect(() => {
@@ -139,14 +141,13 @@ export function useMoves(
   /** On to the next PR that needs you, once this one is decided. After the last one it is the end. It never goes to one that is `gone`. */
   const advance = (from: string, gone = [from]) => {
     if (!running && view !== 'queue') return;
-    const order = shown
-      .filter(needsYou)
-      .flatMap((s) => s.items)
-      .flatMap((i) => i.prs.map((p) => p.key));
-    const i = order.indexOf(from);
-    const next = [...order.slice(i + 1), ...order.slice(0, Math.max(0, i))].find(
-      (k) => !doneNow[k] && !gone.includes(k),
-    );
+    const nextIn = (list: Section[]) => {
+      const order = list.flatMap((s) => s.items).flatMap((i) => i.prs.map((p) => p.key));
+      const i = order.indexOf(from);
+      return [...order.slice(i + 1), ...order.slice(0, Math.max(0, i))].find((k) => !doneNow[k] && !gone.includes(k));
+    };
+    // After the last one of the group you chose, it goes on with the rest of your queue.
+    const next = (only && !running ? nextIn(shown) : undefined) ?? nextIn(every.filter(needsYou));
     if (!next) return finish();
     if (running) return goFocus({ ...running, at: running.at + 1 });
     select(next);
@@ -199,6 +200,7 @@ export function useMoves(
     setView('queue');
     if (rows.fitted && !rows.fitted.set.includes(first.pr.key)) rows.fit(null);
     rows.setOpen((o) => (group === 'all' ? o : opening(o, group)));
+    reveal(id);
     const was = before.current;
     if (!on || was?.id !== id) return select(id);
     setStays(false);
@@ -214,7 +216,7 @@ export function useMoves(
   };
   const openSettings = () => {
     if (focused) return say(ONLY_THIS());
-    openPage(isPage(selected) ? selected! : last);
+    openPage(isPage(selected) ? selected! : nowAt(last));
   };
   const leavePage = () => {
     const was = before.current;
@@ -254,9 +256,13 @@ export function useMoves(
       setGuest(seen);
       go(keyOf(seen));
     }
+    // GitHub takes a moment, and nothing else would answer the press.
+    const opening = `Opening ${called(nameOf(ref.owner, ref.repo, ref.number))}`;
+    if (!seen) say(opening);
     api.one(ref).then((r) => {
       if (!r) return say('GitHub does not know this PR');
       if (seen) return setGuest((o) => (o && keyOf(o) === keyOf(r) ? r : o));
+      takeBack(opening);
       setGuest(r);
       go(keyOf(r));
     }, say);

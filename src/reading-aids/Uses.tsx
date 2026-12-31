@@ -2,12 +2,13 @@ import { type KeyboardEvent, useEffect } from 'react';
 import type { Use } from '../api';
 import type { Sift } from '../app/useSift';
 import { age } from '../bits';
-import { goLine } from './goLine';
+import { Lasts } from '../Lasts';
+import { Waits } from '../Waits';
 
 const PAUSE = 150;
 /** The names a PR changes, and who else uses the chosen one. ← and → go from name to name. */
 export function Uses({ sift }: { sift: Sift }) {
-  const { rows, uses, pane, reading, trail, scroll, notices } = sift;
+  const { rows, uses, trail, toLine, notices } = sift;
   const { pr } = rows;
   const { name, names, answer, outside, inside, getting, ask, pick } = uses;
   // Going along the names asks only for the one you stop at.
@@ -34,7 +35,7 @@ export function Uses({ sift }: { sift: Sift }) {
   const go = async (u: Use) => {
     trail.leave(pr.key);
     const line = { path: u.path, n: u.line, side: 'new' } as const;
-    const how = await goLine({ pr, pane, reading, trail, scroll }, { line, text: u.text });
+    const how = await toLine({ line, text: u.text });
     if (how !== 'there') notices.say('That line is in a part the diff does not show');
   };
   const words = (u: Use) => (
@@ -47,9 +48,12 @@ export function Uses({ sift }: { sift: Sift }) {
   );
   const found = answer?.found;
   const get = (
-    <button type="button" className="btn sm" disabled={getting} onClick={uses.getCode}>
-      {getting ? 'Getting the code' : 'Get the code of this PR'}
-    </button>
+    <>
+      <button type="button" className="btn sm" disabled={!!getting} onClick={uses.getCode}>
+        {getting ? 'Getting the code' : 'Get the code of this PR'}
+      </button>{' '}
+      {getting && <Lasts since={getting} />}
+    </>
   );
   return (
     <div className="uses">
@@ -67,13 +71,13 @@ export function Uses({ sift }: { sift: Sift }) {
           </button>
         ))}
       </div>
-      {!answer && <p>Looking through the code</p>}
+      {!answer && <Waits says="Looking through the code" />}
       {answer?.error && <p>{answer.error}</p>}
       {found === null && (
         <>
           <p>The code of this repository is not on this Mac, so Sift cannot tell who else uses {name}.</p>
           <p>{get}</p>
-          <p className="dim">The first time can take a minute. It comes from GitHub, and Claude does not see it.</p>
+          <p className="dim">The first time can take a minute. It comes from GitHub, and no AI sees it.</p>
         </>
       )}
       {found && (

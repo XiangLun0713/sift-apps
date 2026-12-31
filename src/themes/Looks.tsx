@@ -4,11 +4,14 @@ import { Newer, ToMarket } from '../market/open';
 import { useOrigin } from '../market/store';
 import { Copy } from '../own/Copy';
 import { Row } from '../settingParts';
+import { Moving } from '../worlds/Moving';
+import { movingOf, useMine } from '../worlds/store';
 import { isBuilt, OWN } from './built';
 import { fromCodes, hasPicture, LONGEST_CODE, START, toCode, toCodes } from './code';
 import { type Look, MOST, plainLook, type Saved, setOf } from './look';
 import { LookPic } from './LookPic';
 import { Maker } from './Maker';
+import { removeTheme } from './sets';
 import {
   addSet,
   allLooks,
@@ -18,7 +21,6 @@ import {
   isFull,
   lookNow,
   looksNow,
-  removeLook,
   setLooks,
   startDraft,
   useLooks,
@@ -29,8 +31,12 @@ import './themes.css';
 
 const From = ({ look }: { look: Saved }) => {
   const came = useOrigin('themes', setOf(look));
+  const from = isBuilt(look.id) ? 'Comes with Sift' : came ? 'From the marketplace' : 'Your own';
   return (
-    <span className="mid">{isBuilt(look.id) ? 'Comes with Sift' : came ? 'From the marketplace' : 'Your own'}</span>
+    <span className="mid">
+      {from}
+      {movingOf(look) && ', can move'}
+    </span>
   );
 };
 
@@ -104,6 +110,7 @@ type Props = { sift: Sift; tell(m: unknown): void };
 /** The looks for a light and for a dark Sift, and what you can do with the one you see. */
 export function Looks({ sift, tell }: Props) {
   useLooks();
+  useMine();
   const [adding, setAdding] = useState(false);
   const here = useRef<HTMLDivElement>(null);
   const draft = draftNow();
@@ -118,7 +125,7 @@ export function Looks({ sift, tell }: Props) {
   const { light, dark } = looksNow();
   const now = lookNow();
   const own = !isBuilt(now.id);
-  const { suggest } = sift.notices;
+  const { say, suggest } = sift.notices;
   /** Runs it, and offers the way back. */
   const undoable = (said: string, run: () => void) => {
     const before = looksNow();
@@ -130,8 +137,19 @@ export function Looks({ sift, tell }: Props) {
       tell(e instanceof Error ? e.message : e);
     }
   };
+  const remove = async () => {
+    tell('');
+    try {
+      const { undo } = await removeTheme({ id: setOf(now), name: now.name });
+      const back = () => void undo().then(() => say(`${now.name} is back`), tell);
+      suggest(`Removed ${now.name}${whole[1] ? ', light and dark' : ''}`, { name: 'Undo', run: back });
+    } catch (e) {
+      tell(e instanceof Error ? e.message : e);
+    }
+  };
   const whole = own ? wholeOf(now).map(plainLook) : [plainLook(now)];
   const code = toCodes(whole);
+  const stays = whole.some(hasPicture) ? 'picture' : movingOf(now) ? 'animation' : '';
   return (
     <div className="lays looks" ref={here}>
       <Row name="Light look" wide>
@@ -150,19 +168,13 @@ export function Looks({ sift, tell }: Props) {
             <button type="button" className="btn sm" onClick={() => startDraft(now, true)}>
               Change
             </button>
-            <button
-              type="button"
-              className="btn sm"
-              onClick={() =>
-                undoable(`Removed ${now.name}${whole[1] ? ', light and dark' : ''}`, () => removeLook(now))
-              }
-            >
+            <button type="button" className="btn sm" onClick={() => void remove()}>
               Remove
             </button>
           </>
         )}
         {whole.every((l) => toCode(l).length <= LONGEST_CODE) && (
-          <Copy text={code} say={(m) => tell(whole.some(hasPicture) ? `${m} The picture does not go along.` : m)}>
+          <Copy text={code} say={(m) => tell(stays ? `${m} The ${stays} does not go along.` : m)}>
             Copy its code
           </Copy>
         )}
@@ -187,6 +199,7 @@ export function Looks({ sift, tell }: Props) {
           }
         />
       )}
+      <Moving look={now} />
       {own && <Newer sift={sift} kind="themes" id={setOf(now)} />}
     </div>
   );

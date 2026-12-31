@@ -1,4 +1,5 @@
 /** What a pull request must bring, compared with the branch it goes into. CI runs it with its words in PR_TITLE and PR_BODY. */
+import { dropped, KEPT, type Kept } from './kept';
 import { type Counts, over } from './lint';
 import { type Limits, looser } from './speed';
 import { COUNTS } from './tokens';
@@ -55,6 +56,11 @@ if (import.meta.main) {
   const speed = git('show', `${base}:quality/speed.json`);
   if (speed)
     wrong.push(...looser((await Bun.file('quality/speed.json').json()) as Limits, JSON.parse(speed) as Limits));
+  const good = git('show', `${base}:${KEPT}`);
+  if (good)
+    wrong.push(
+      ...dropped((await Bun.file(KEPT).json()) as Kept[], JSON.parse(good) as Kept[], process.env.PR_BODY ?? ''),
+    );
   if (wrong.length) {
     console.log(wrong.join('\n'));
     process.exit(1);

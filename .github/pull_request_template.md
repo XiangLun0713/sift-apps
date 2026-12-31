@@ -17,4 +17,6 @@
 
 <!-- No entry in What's new for a feat: or fix:? Add a line that starts with "No news:" and gives the reason. -->
 
+<!-- Does something in quality/kept.json go away on purpose? Add a line that starts with "No longer:" and gives the reason. -->
+
 <!-- No tests with this change? Add a line that starts with "No test:" and gives the reason. -->

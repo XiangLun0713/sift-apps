@@ -16,7 +16,6 @@ export function PetPage({ sift, own }: { sift: Sift; own: PetState }) {
   const origin = useOrigin('pets', pet.id);
   return (
     <>
-      <h1>Pet</h1>
       <p className="mid">
         It tells you when something is worth stopping for, and you can ask it what to do first. It cannot approve, post
         or merge.
@@ -53,10 +52,13 @@ export function PetPage({ sift, own }: { sift: Sift; own: PetState }) {
         >
           <Pick value={own.spot.place} names={PLACES} onPick={(place) => own.setSpot({ place, x: null, y: null })} />
         </Row>
-        <Row name="Show weather" note="In its window. It is made up, and the sun follows your time zone">
+        <Row
+          name="Show weather"
+          note="Behind it in its window, and at its feet on the desktop. It is made up, and the sun follows your time zone"
+        >
           <Switch name="Show weather" on={own.weather} onChange={own.setWeather} />
         </Row>
-        <Row name="Style" note="For the pets that come with Sift, and any of yours without a style of its own" wide>
+        <Row name="Style" note="For every pet without a style of its own. You can give each one its own below" wide>
           <StylePick look={STARTERS[0]!} value={own.pets.design} onPick={own.pets.setDesign} />
         </Row>
         <Row name="Movement" wide>

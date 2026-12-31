@@ -1,3 +1,4 @@
+import { useRef } from 'react';
 import type { Question } from '../api/questions';
 import type { Notices } from '../app/useNotices';
 import type { Pane } from '../app/usePane';
@@ -39,12 +40,14 @@ export type Answers = ReturnType<typeof useAnswers>;
  * them posts or approves, and only `letGo` ever makes a doubt smaller.
  */
 export function useAnswers(
-  { all, setFine }: QuestionState,
+  { of, all, setFine }: QuestionState,
   { stop }: Pane,
   { goPlace, onward }: Reading,
   { draft, writes, stale, oldCode, put, putBack, edit, remove, goNote, editNote }: Review,
   { say, outbox }: Notices,
 ) {
+  /** What you let go, the newest last, with what your review said about it before. */
+  const gone = useRef<{ of: string; id: string; note?: Note; keep?: boolean }[]>([]);
   const find = (id: string) => all.find((d) => d.id === id || d.note?.id === id || d.draft?.id === id);
   const at = find(stop);
   const left = writes ? all.filter((d) => !d.answer) : [];
@@ -133,6 +136,8 @@ export function useAnswers(
     if (drafted) edit(drafted.id, { keep: false, ...withQuestion(asked) });
     if (asked) setFine(asked.name, true);
     goOn(d, false);
+    if (d.answer !== 'gone')
+      gone.current.push({ of, id: d.id, note: note === drafted ? undefined : note, keep: drafted?.keep });
     if (mine && mine !== drafted)
       outbox.queue({
         label: 'Letting your comment go',
@@ -143,6 +148,21 @@ export function useAnswers(
           if (asked) setFine(asked.name, false);
         },
       });
+  };
+  /** The last one here that you let go and that still is. */
+  const lastGone = () => gone.current.findLast((g) => g.of === of && find(g.id)?.answer === 'gone');
+  /** Makes it a doubt again, as it was, and goes there. */
+  const bringBack = () => {
+    const was = lastGone();
+    const d = was && find(was.id);
+    if (!d || !writes) return;
+    if (stale) return oldCode();
+    gone.current = gone.current.filter((g) => g !== was);
+    if (d.draft) edit(d.draft.id, { keep: was.keep });
+    if (d.asked) setFine(d.asked.name, false);
+    if (was.note) putBack(was.note);
+    goPlace(d.id);
+    say('Here is what you let go last. You can answer it again.');
   };
   /** Does this where you are. Anywhere else it only goes to the first open doubt, so nothing is answered unseen. */
   const here = (answer: (id: string) => void) => () => {
@@ -157,6 +177,8 @@ export function useAnswers(
     tell,
     letGo,
     own,
+    /** Undo, when nothing waits to go out. Null when there is nothing to bring back. */
+    undo: () => (writes && lastGone() ? bringBack : null),
     decide: (yes: boolean, id: string) => (yes ? tell : letGo)(id),
     keep: here(tell),
     drop: here(letGo),

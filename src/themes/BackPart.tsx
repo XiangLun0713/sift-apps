@@ -1,11 +1,11 @@
-import { type DragEvent, useRef, useState } from 'react';
+import { type DragEvent, useMemo, useRef, useState } from 'react';
 import { isEmoji } from '../emoji';
 import { Pick, Row, Size, Switch } from '../settingParts';
 import { pictureOf } from './Backdrop';
 import { ColourField } from './fields';
 import { type Backdrop, DRAWINGS, type Look, PENS } from './look';
 import { keepPicture } from './pictures';
-import type { Solved } from './solve';
+import { limitOf, type Solved } from './solve';
 import { looksNow, setDraft } from './store';
 
 type Kind = 'none' | 'gradient' | 'drawing' | 'emoji' | 'picture';
@@ -76,7 +76,8 @@ function Gradient({ back, onBack }: { back: Backdrop; onBack(back: Backdrop): vo
 
 type Props = { look: Look; solved: Solved; tell(m: unknown): void };
 /** What stands behind everything. */
-export function BackPart({ look, solved: { colours, limit }, tell }: Props) {
+export function BackPart({ look, solved: { colours }, tell }: Props) {
+  const limit = useMemo(() => limitOf(look), [look]);
   const { back } = look;
   const file = useRef<HTMLInputElement>(null);
   const [near, setNear] = useState(false);

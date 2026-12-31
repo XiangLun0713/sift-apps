@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react';
 import type { Sift } from '../app/useSift';
-import { SettingPage, type Tools } from '../pages/SettingPage';
+import type { Tools } from '../pages/SettingPage';
 import { aboutRepos } from './ChooseRepos';
 import { RepoPicker } from './RepoPicker';
 import { countOf, inUse, sameRepos, withRepos } from './repos';
@@ -12,13 +12,7 @@ export const chosenNow = ({ chosen, queue }: Pick<Sift, 'chosen' | 'queue'>, { t
   ticked ?? chosen.repos ?? (queue.queue ? inUse(queue.queue) : []);
 
 /** Which repositories Sift may touch. Nothing changes before you save, and ticks that are not saved wait here. */
-export const ReposPage = ({ sift, own }: Props) => (
-  <SettingPage sift={sift} name="Repositories">
-    {({ config, tell }) => <Choice sift={sift} own={own} config={config} tell={tell} />}
-  </SettingPage>
-);
-
-function Choice({ sift, own, config, tell }: Props & Omit<Tools, 'save'>) {
+export function ReposPage({ sift, own, config, tell }: Props & Omit<Tools, 'save'>) {
   const { onConfig, notices } = sift;
   const { ticked, setTicked } = own;
   const chosen = chosenNow(sift, own);
@@ -46,6 +40,7 @@ function Choice({ sift, own, config, tell }: Props & Omit<Tools, 'save'>) {
       <p className="mid">{aboutRepos(config)}</p>
       <RepoPicker
         chosen={chosen}
+        saved={config.repos ?? undefined}
         onChange={(next) => {
           tell('');
           setTicked(next);

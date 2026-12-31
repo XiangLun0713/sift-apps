@@ -1,7 +1,10 @@
+import { by } from '../ai/services';
 import type { Pushed } from '../api';
 import { ago, num, Words } from '../bits';
 import { Key } from '../Key';
+import { Lasts } from '../Lasts';
 import type { Pr } from '../model';
+import { Waits } from '../Waits';
 import { priceOf } from './branch';
 import type { All } from './useAll';
 import type { Open } from './useOpen';
@@ -42,15 +45,23 @@ function Check({ own, branch, onGo }: CheckProps) {
           Check it privately first
         </button>
         {check ? (
-          <p className="minus">Claude could not check it. {check.error}</p>
+          <p className="minus">
+            {by('read')} could not check it. {check.error}
+          </p>
         ) : (
-          <p className="mid">Claude asks what a reviewer would ask. Only you see it.</p>
+          <p className="mid">{by('read')} asks what a reviewer would ask. Only you see it.</p>
         )}
       </>
     );
-  if ('busy' in check) return <p className="mid">Claude is reading it. This can take a minute.</p>;
+  if ('busy' in check)
+    return (
+      <p className="mid">
+        <output>{by('read')} is reading it. This can take a minute, and you can go on.</output>{' '}
+        <Lasts since={check.since} />
+      </p>
+    );
   const { questions } = check.said;
-  if (!questions.length) return <p className="mid">Claude has nothing to ask about it. Only you see this.</p>;
+  if (!questions.length) return <p className="mid">{by('read')} has nothing to ask about it. Only you see this.</p>;
   return (
     <>
       <p className="mid">
@@ -100,7 +111,7 @@ export function BranchBrief({ own, branch, mine, onGo }: Props & { onGo(id: stri
       </div>
       <h1>{title}</h1>
       {own.error && <p className="minus">{own.error}</p>}
-      {!look && !own.error && <p className="mid">Getting the changes from GitHub</p>}
+      {!look && !own.error && <Waits says="Getting the changes from GitHub" />}
       {look && !look.commits.length && <p className="mid">Everything on it is in {own.baseOf(branch)} already.</p>}
       {look && look.commits.length > 0 && (
         <>

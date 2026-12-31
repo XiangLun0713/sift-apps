@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { api } from '../api';
 import type { Questions } from '../api/questions';
 import type { Drafts } from '../app/useDrafts';
-import type { QueueState } from '../app/useQueue';
+import { type QueueState, readKey } from '../app/useQueue';
 import type { Rows } from '../app/useRows';
 import type { Scroll } from '../app/useScroll';
 import { covers, useOdd } from '../gaps/useOdd';
@@ -26,6 +26,7 @@ export type QuestionState = ReturnType<typeof useQuestions>;
 /** The questions about the PR you are on, and what you answered. Asked once you stay on a PR that is not low risk. */
 export function useQuestions(
   ai: boolean,
+  reader: string,
   { me }: QueueState,
   { pr, ids, shown }: Rows,
   { drafts }: Drafts,
@@ -38,7 +39,9 @@ export function useQuestions(
   const has = (p: Pr | undefined) =>
     me && p && p.author !== me && p.raw.state === 'OPEN' && p.files?.length ? p : undefined;
   const on = has(pr);
-  const id = on ? fileKey(on.raw) : '';
+  const id = on ? readKey(on.raw, reader) : '';
+  /** What you let go stays let go, whoever asked it. */
+  const version = on ? fileKey(on.raw) : '';
   const doubts = JSON.stringify(on ? doubtsOf(on.raw) : []);
   const now = (id && known[id]) || {};
   const said = now.said ?? ahead.current.get(id)?.said;
@@ -51,7 +54,7 @@ export function useQuestions(
     );
   /** What is stored, with what the author is not sure about now. Nothing goes to Claude. */
   const look = (raw: RawPr) => {
-    const of = fileKey(raw);
+    const of = readKey(raw, reader);
     api.questions(raw, false, doubtsOf(raw), 'never').then(
       (q) => {
         const { id, said: old, error } = latest.current;
@@ -72,12 +75,17 @@ export function useQuestions(
     const listed = shown.flatMap((s) => s.items.flatMap((i) => i.prs));
     for (const key of [ids[at + 1], ids[at - 1]]) {
       const p = has(listed.find((x) => x.key === key));
-      const of = p && fileKey(p.raw);
+      const of = p && readKey(p.raw, reader);
       if (!of || known[of] || ahead.current.has(of)) continue;
       const doubts = doubtsOf(p.raw);
       // When this fails, it is looked up again on the PR itself, and says so there.
       api.questions(p.raw, false, doubts, 'never').then(
-        (q) => ahead.current.set(of, { said: q, doubts: JSON.stringify(doubts) }),
+        (q) => {
+          // You are there already. Only a state may change what is drawn: after a change React does not know of, it can
+          // leave out the effects that wait for it.
+          if (latest.current.id !== of) ahead.current.set(of, { said: q, doubts: JSON.stringify(doubts) });
+          else if (!latest.current.said) learn(of, { said: q });
+        },
         () => {},
       );
     }
@@ -132,7 +140,7 @@ export function useQuestions(
   const commit = pr && drafts[pr.key]?.commit;
   const stale = !!commit && commit !== pr.raw.headRefOid;
   /** Everything to answer here, each thing once: what Claude or a rule asked, and what Claude drafted. */
-  const all = useMemo(() => toDoubts(asked, notes, fine[id] ?? [], stale), [asked, notes, fine, id, stale]);
+  const all = useMemo(() => toDoubts(asked, notes, fine[version] ?? [], stale), [asked, notes, fine, version, stale]);
   const places = pr?.reading?.places;
   // Kept while you answer, so that the diff is not drawn again for each answer.
   const standing = JSON.stringify(
@@ -140,20 +148,26 @@ export function useQuestions(
   );
   const stops = useMemo(() => stopsOf(JSON.parse(standing), places ?? []), [standing, places]);
   const setFine = (name: string, yes: boolean) =>
-    setFines(({ [id]: old = [], ...rest }) => {
+    setFines(({ [version]: old = [], ...rest }) => {
       const next = [...old.filter((x) => x !== name), ...(yes ? [name] : [])];
-      return Object.fromEntries([...Object.entries(rest), [id, next] as const].slice(-KEPT));
+      return Object.fromEntries([...Object.entries(rest), [version, next] as const].slice(-KEPT));
     });
   const marks = finesOf(
     // What you think of a rule teaches Claude nothing.
     all.flatMap((d) => (d.asked && !d.odd && !d.note && !d.draft ? [d.asked] : [])),
-    fine[id] ?? [],
+    fine[version] ?? [],
   );
   return {
+    /** The version of the PR that they are about. */
+    of: version,
     all,
     stops,
+    /** What is stored for this PR has been looked up. Until then the first place to go to can still change. */
+    looked: !on || !!said || !!now.error,
     told: !!said?.told,
     lost: said?.lost ?? 0,
+    /** When Claude began to write them. */
+    since: now.since,
     writing: !!now.since || (wanted && !said?.told && !now.error),
     error: now.error,
     canAsk,

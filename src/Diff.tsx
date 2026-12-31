@@ -1,4 +1,5 @@
 import { type ReactNode, useCallback, useMemo } from 'react';
+import { by } from './ai/services';
 import { api } from './api';
 import type { Scroll } from './app/useScroll';
 import { Levels } from './critical/Levels';
@@ -15,6 +16,7 @@ import type { Stop } from './reading';
 import type { LineAt } from './reading-aids/rows';
 import { kindOf } from './risk';
 import type { Since } from './since';
+import { Waits } from './Waits';
 import { isWhole } from './whole-file/whole';
 
 const stepsOf = (since: Since | null, path: string) => {
@@ -23,11 +25,14 @@ const stepsOf = (since: Since | null, path: string) => {
 };
 type Props = {
   pr: Pr;
+  /** Why its files could not be read. */
+  failed: string | undefined;
   /** The questions and the places to read, which stand on their lines. */
   stops: Stop[];
   spots: Spot[];
   folds: Record<string, boolean>;
   viewed: Record<string, boolean>;
+  /** Null where something else says it. */
   position: ReactNode;
   onFold(path: string): void;
   onFoldAll(paths: string[], shut: boolean): void;
@@ -78,6 +83,7 @@ export const isShut = (
 
 export function Diff({
   pr,
+  failed,
   stops,
   spots,
   folds,
@@ -110,11 +116,22 @@ export function Diff({
   const wanted = find.toLowerCase();
   const marks = useMarks(pr);
   const spotsBy = useMemo(() => Map.groupBy(spots, (s) => s.path), [spots]);
+  const files = (n: number) => `${n} ${n === 1 ? 'file' : 'files'}`;
   if (!pr.files)
     return (
-      <p className="mid" style={{ padding: 26 }}>
-        Reading the files
-      </p>
+      <>
+        <div className="dh">
+          <b>Changes</b>
+          <span>{files(raw.changedFiles)}</span>
+        </div>
+        {failed ? (
+          <p className="mid" style={{ padding: 26 }}>
+            GitHub did not give the files of this PR. {failed}. Sift asks again with the next check.
+          </p>
+        ) : (
+          <Waits says="Reading the files" shape="code" rows={Math.min(24, Math.max(4, pr.lines))} />
+        )}
+      </>
     );
   if (!pr.files.length)
     return (
@@ -130,9 +147,8 @@ export function Diff({
       if (since) return since.files.has(f.path) || spotsBy.has(f.path);
       return !only || placesBy.has(f.path) || pr.reading?.unread.some((u) => u.code && u.path === f.path);
     });
-  const files = (n: number) => `${n} ${n === 1 ? 'file' : 'files'}`;
   const flip = onWhole && (
-    <button type="button" className="btn sm" onClick={onWhole}>
+    <button type="button" className="btn sm flip" onClick={onWhole}>
       {whole ? 'Show less' : 'Show the whole diff'} {!first.plans && <Key id="whole" />}
     </button>
   );
@@ -179,7 +195,7 @@ export function Diff({
           <button type="button" title="Previous" onClick={() => onHop(-1)}>
             <Key id="previousPlace" />
           </button>
-          <span className="pos">{position}</span>
+          {position && <span className="pos">{position}</span>}
           <button type="button" title="Next" onClick={() => onHop(1)}>
             <Key id="nextPlace" />
           </button>
@@ -202,7 +218,7 @@ export function Diff({
             {since
               ? 'That is all that changed since your review.'
               : only
-                ? 'That is all Claude picked out.'
+                ? `That is all ${by('read')} picked out.`
                 : 'End of the diff'}
           </span>
           {!whole && flip}

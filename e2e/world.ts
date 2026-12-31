@@ -1,4 +1,5 @@
 /** A made-up GitHub for the screen tests. Never put real names, code or pull requests here. */
+import type { JobId } from '../src/ai/services';
 import type {
   BranchLook,
   Checked,
@@ -11,6 +12,7 @@ import type {
   PetGround,
   PetNow,
   Pushed,
+  Puzzles,
   Score,
   Suggestion,
   Updates,
@@ -136,21 +138,27 @@ export const config: Config = {
   owners: ['acme', 'globex'],
   repos: ['acme/web', 'globex/web'],
   reading: 'opened',
+  ai: null,
   tags: 'none',
   about: '',
   language: 'English',
   code: '~/code',
+  folders: [],
+  copies: {},
   risk: null,
   terminal: false,
   service: '',
-  sync: { by: 'schedule', quick: START, week: weekOf(START), away: 15 },
+  sync: { by: 'schedule', quick: START, week: weekOf(START), away: 15, fresh: 5 },
   hear: { on: false, asked: true, mentioned: true, failed: true },
   send: false,
   stacks: false,
 };
 export const setup: SetupState = {
   gh: 'ready',
-  claude: 'ready',
+  ai: ['claude', 'codex', 'gemini', 'grok'].map((id) => ({
+    id,
+    state: id === 'claude' ? 'ready' : 'missing',
+  })) as SetupState['ai'],
   login: ME,
   owners: ['acme', 'globex', ME],
   problem: '',
@@ -205,6 +213,7 @@ export const world = {
       has_beta: false,
       looking: false,
       loading: null,
+      far: null,
       ready: null,
       before: null,
       left: null,
@@ -220,6 +229,8 @@ export const world = {
   },
   /** What there is to choose from. */
   repos: { repos: ['acme/web', 'globex/web', 'acme/secret', 'robin/notes'], more: false },
+  /** What GitHub named last time. */
+  known_repos: null as { repos: string[]; more: boolean } | null,
   queue: {
     queue: {
       me: ME,
@@ -260,6 +271,11 @@ export const world = {
   merged: [] as Merged[],
   /** Pairs of PRs that the Mac could not merge one after the other. */
   clashes: [] as Clash[],
+  /** Where each repository is on this Mac, by its name in small letters. */
+  /** Folders with more in them than Sift looks through. */
+  full: [] as string[],
+  copies: { 'acme/web': ['~/code/web'], 'globex/web': ['~/work/globex/web'] } as Record<string, string[]>,
+  puzzles: { folder: false, looked: [], puzzles: [] } as Puzzles,
   taste: [] as string[],
   /** How many of Claude's comments you kept, changed or dropped. */
   decided: 8,
@@ -308,7 +324,7 @@ export const world = {
     processor: 'aarch64',
     gh: '2.108.0',
     git: '2.50.1',
-    claude: '2.1.50',
+    ai: [{ id: 'claude', version: '2.1.50' }],
     remembers: true,
     free: 120e9,
   } as Checked,
@@ -317,9 +333,20 @@ export const world = {
   answers: {} as Record<string, unknown>,
   /** Which model does which kind of work. */
   does: [
-    ...['Read', 'Find', 'Describe'].map((work) => [work, 'sonnet']),
-    ...['Check', 'Question', 'Draft', 'Verify', 'Word', 'Learn', 'Weigh'].map((work) => [work, 'opus']),
-  ],
+    ['Read', 'read', 'sonnet'],
+    ['Find', 'search', 'sonnet'],
+    ['Describe', 'write', 'sonnet'],
+    ['Check', 'read', 'opus'],
+    ['Question', 'read', 'opus'],
+    ['Draft', 'review', 'opus'],
+    ['Verify', 'review', 'opus'],
+    ['Word', 'review', 'opus'],
+    ['Learn', 'learn', 'opus'],
+    ['Weigh', 'read', 'opus'],
+  ] as [work: string, job: JobId, model: string][],
+  /** PRs whose files take a while, by key, and those whose files GitHub does not give, with what it says. */
+  late: {} as Record<string, number>,
+  lost: {} as Record<string, string>,
   /** Commands that fail, with what they say. */
   fails: {} as Record<string, string>,
   /** Commands that take a while, in milliseconds of the fake clock. */

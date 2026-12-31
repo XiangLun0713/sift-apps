@@ -25,7 +25,7 @@ const [light, dark] = [plainLook(BUILT[0]!), plainLook(BUILT[2]!)];
 const full: Shared = {
   name: 'Mine',
   layout: layoutOf('deep'),
-  sync: { by: 'schedule', quick: QUICK, week: weekOf(QUICK), away: null },
+  sync: { by: 'schedule', quick: QUICK, week: weekOf(QUICK), away: null, fresh: 5 },
   density: 'compact',
   looks: { light, dark },
 };
@@ -35,7 +35,7 @@ test('each field in the guide is one that Sift reads, and none is missing', () =
   const fields = rows('The code').map((r) => r[1]!);
   expect(fields).toEqual(['n', 'l', 't', 'd', 'c', ...Object.keys(QUICK)]);
   expect(Object.keys(made).toSorted()).toEqual(['c', 'd', 'l', 'n', 't']);
-  expect(Object.keys(made.t).toSorted()).toEqual(['away', 'by', 'quick']);
+  expect(Object.keys(made.t).toSorted()).toEqual(['away', 'by', 'fresh', 'quick']);
 });
 
 test('the guide has each layout and look of Sift, with the code it has today', () => {
@@ -70,12 +70,13 @@ test('what an AI may never set is left out and named, one by one', () => {
   const tries: [Record<string, unknown>, string][] = [
     [{ repos: ['globex/api'] }, 'Repositories'],
     [{ owners: ['globex'] }, 'Owners'],
-    [{ reading: 'all' }, 'Claude'],
-    [{ claude: true }, 'Claude'],
+    [{ reading: 'all' }, 'AI services'],
+    [{ claude: true }, 'AI services'],
+    [{ ai: { connected: ['codex'], by: { read: 'codex' }, models: {} } }, 'AI services'],
     [{ terminal: true }, 'The terminal'],
-    [{ p: { on: ['sift/Count files'], off: [], order: [] } }, 'Plugins and parts of Sift'],
+    [{ p: { on: ['Count files'], off: [], order: [] } }, 'Plugins and parts of Sift'],
     [{ plugins: ['x'] }, 'Plugins and parts of Sift'],
-    [{ doors: [{ name: 'x' }] }, 'AI sessions'],
+    [{ doors: [{ name: 'x' }] }, 'AI services'],
     [{ a: { shown: true, out: true, looks: [] } }, 'The pet'],
     [{ send: true }, 'Something Sift does not know'],
   ];

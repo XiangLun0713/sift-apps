@@ -173,9 +173,10 @@ export function DeskPet() {
   const text = here ? now.text : '';
   const design = cleanDesign(now.design);
   if (text) heard.current = now.says;
+  const row = company(now.look, now.others);
   return (
     <main className="desk">
-      {company(now.look, now.others).map(({ id, look, at: place }) => {
+      {row.map(({ id, look, at: place }) => {
         const speaks = place === now.by && !!text;
         const tells = now.tells[place];
         const job = jobAt(place, tells?.job);
@@ -183,11 +184,13 @@ export function DeskPet() {
           <PetBody
             key={id}
             id={id}
+            of={row.length}
             look={look}
             style={look.style ?? design}
             stays={now.stays}
             watch={watch}
             land={land}
+            sky={now.sky}
             waits={at === id || speaks}
             job={job}
             sign={tells?.sign}

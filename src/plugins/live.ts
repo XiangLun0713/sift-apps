@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useSyncExternalStore } from 'react';
 import type { Adds, Plugin, PluginPlace, Said } from '../api';
 import type { Pr } from '../model';
+import { nameIn, repoIn, type Works } from '../shell/lists';
 import type { SectionState } from '../shell/slots';
 import { makeRuns } from './runs';
 import { worksOn } from './where';
@@ -20,12 +21,15 @@ export const subscribe = (f: () => void) => {
 };
 export const runs = makeRuns(tell);
 
-/** `only` are the repositories it works in. Without it, that is all of them. */
-export type On = Pick<Plugin, 'name' | 'code' | 'fills'> & { id: string; only?: string[] };
+/** One that is on somewhere, and where. */
+export type On = Pick<Plugin, 'name' | 'code' | 'fills'> & Works & { id: string };
 let on: On[] = [];
+/** The ids in the order of each repository that has one of its own. */
+let orders: Record<string, string[]> = {};
 /** From here on only these are drawn anywhere, in this order. */
-export function turnOn(all: On[]) {
+export function turnOn(all: On[], own: Record<string, string[]> = {}) {
   on = all;
+  orders = own;
   runs.keepAll(all.map((p) => p.code));
   tell();
 }
@@ -36,7 +40,11 @@ function useSaying<T>(what: () => T): T {
   return useMemo(() => JSON.parse(said) as T, [said]);
 }
 
-const fillers = (place: PluginPlace, pr: Pr) => on.filter((p) => p.fills.includes(place) && worksOn(p, pr));
+function fillers(place: PluginPlace, pr: Pr) {
+  const here = on.filter((p) => p.fills.includes(place) && worksOn(p, pr));
+  const order = orders[nameIn(orders, repoIn({ pr })) ?? ''];
+  return order ? here.toSorted((a, b) => order.indexOf(a.id) - order.indexOf(b.id)) : here;
+}
 /** The plugins that add something to this place of a PR. Known before any of them has spoken, so their room can be kept. */
 export const useFillers = (place: PluginPlace, pr: Pr) =>
   useSaying(() => fillers(place, pr).map(({ id, name, code }) => ({ id, name, code })));

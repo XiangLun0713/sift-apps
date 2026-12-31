@@ -30,13 +30,13 @@ export function useReading(
   { pr, focus, running }: Rows,
   { turn, enter, hidesBrief }: LayoutState,
   { drafts }: Drafts,
-  { stops, all: questions }: QuestionState,
+  { stops, looked, all: questions }: QuestionState,
   pane: Pane,
   { diff, goTo: scrollTo }: Scroll,
   { leave }: Trail,
   { say }: Notices,
   first: First,
-  { all: everything, beta, focused }: CalmState,
+  { all: everything, beta, beside, focused }: CalmState,
 ) {
   const { stop, setStop, commit, find, arrived, showDiff } = pane;
   const draft = pr && drafts[pr.key];
@@ -73,7 +73,7 @@ export function useReading(
   /** On the comment about a doubt you are still at that doubt. */
   const here = questions.find((q) => q.note?.id === stop || q.draft?.id === stop)?.id ?? stop;
   /** Straight down the panel: your own comments, "What to read", then the code Claude has not read. */
-  const steps = useSteps(pr, me, stops, pane, everything || beta ? null : scrollTo);
+  const steps = useSteps(pr, me, stops, pane, looked, everything || (beta && !beside) || focused ? null : scrollTo);
   const canPick = !!running && !beta && !ruled && !draft && !!stops.length;
   /** Focus mode shows only the parts that Claude picked out. */
   const short = canPick && !whole && !changes;
@@ -198,14 +198,14 @@ export function useReading(
       goTo(row?.id ?? `f${i}`);
     });
   };
-  /** The file at the top of the code. */
+  /** The file at the top of the code. None in the view of a commit, which numbers files of its own. */
   const fileHere = () => {
     const column = diff.current;
-    if (!pr?.files || !column) return;
+    if (!pr?.files || !column || commit) return;
     const top = column.getBoundingClientRect().top + 90;
     const all = [...column.querySelectorAll('.f')];
     const at = all.findLast((f) => f.getBoundingClientRect().top <= top) ?? all[0];
-    return at && pr.files[Number(at.id.slice(1))]!.path;
+    return at && pr.files[Number(at.id.slice(1))]?.path;
   };
   const viewFile = () => {
     const path = fileHere();
@@ -261,9 +261,9 @@ export function useReading(
     onward,
     nextUnread,
     /** What you have seen until now, with what stands on the screen. Null while the files are on their way. */
-    readNow: (look = true) => {
+    readNow: () => {
       if (!pr?.files) return null;
-      if (look && !commit) lookNow(diff.current, pr);
+      if (!commit) lookNow(diff.current, pr);
       return readNow(pr, { since, changes, steps, viewed });
     },
     showTake,

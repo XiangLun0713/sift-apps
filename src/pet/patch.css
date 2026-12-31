@@ -1,0 +1,41 @@
+/* The weather at the feet of a pet on the desktop. It lies behind the pet, in the box that moves with it. */
+.patch {
+  position: absolute;
+  inset: 0;
+  width: 80px;
+  height: 63px;
+  pointer-events: none;
+  transition: opacity var(--motion-base);
+}
+.pet:is([data-does='air'], [data-does='held']) > .patch {
+  opacity: 0;
+}
+.pet[data-over='work'][data-waits='false'] > .patch {
+  opacity: 0.5;
+}
+/* It falls for the time in Patch.tsx. */
+.shower {
+  position: absolute;
+  left: -20px;
+  bottom: 0;
+  width: 120px;
+  height: 100px;
+  overflow: hidden;
+  pointer-events: none;
+}
+.shower svg {
+  position: absolute;
+  bottom: 0;
+  width: 120px;
+  height: 200px;
+  animation: pet-shower linear both;
+}
+@keyframes pet-shower {
+  from {
+    transform: translateY(-20px);
+  }
+  to {
+    transform: translateY(100px);
+    opacity: 0;
+  }
+}

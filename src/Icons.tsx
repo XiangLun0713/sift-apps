@@ -1,20 +1,6 @@
-import type { ReactNode } from 'react';
+import { Icon } from './Icon';
 import { Sign } from './worlds/Sign';
 
-const Icon = ({ children }: { children: ReactNode }) => (
-  <svg
-    className="icon"
-    viewBox="0 0 16 16"
-    fill="none"
-    stroke="currentColor"
-    strokeWidth="1.4"
-    strokeLinecap="round"
-    strokeLinejoin="round"
-    aria-hidden="true"
-  >
-    {children}
-  </svg>
-);
 export const SyncIcon = () => (
   <Sign name="sync">
     <Icon>
@@ -97,6 +83,12 @@ export const SearchIcon = () => (
 export const SpeechIcon = () => (
   <Icon>
     <path d="M2.2 3.4h11.6v7.6H7.2l-2.8 2.6V11H2.2z" />
+  </Icon>
+);
+/** What you drag something by. */
+export const GripIcon = () => (
+  <Icon>
+    <path d="M6 4h.01M10 4h.01M6 8h.01M10 8h.01M6 12h.01M10 12h.01" strokeWidth="1.8" />
   </Icon>
 );
 export const MoreIcon = () => (

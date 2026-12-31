@@ -1,9 +1,9 @@
 //! Reading a PR: what Claude says about it, its commits, and which files you have seen.
 
 use crate::{
+    ai::{self, Job},
     app::{config, log, may_read, ours},
     claude::{self, Reader},
-    config::Reading,
     feature, github,
     pr::PrRef,
     read,
@@ -26,14 +26,11 @@ feature![
 /// For a PR you opened before its turn in the background came. `own` is whether you wrote it.
 #[tauri::command(async)]
 fn brief(app: AppHandle, store: State<'_, Store>, pr: Value, own: bool) -> Result<Value, String> {
-    may_read(&app, &pr)?;
+    may_read(&app, &pr, Job::Read)?;
     let files = github::files(&store, &pr)?;
     let (brief, asked) = claude::read(&store, &pr, &files, own)?;
     if asked {
-        log(
-            &app,
-            &format!("Claude read {} on opening", claude::name(&pr)),
-        );
+        log(&app, &format!("AI read {} on opening", claude::name(&pr)));
     }
     Ok(brief)
 }
@@ -41,7 +38,7 @@ fn brief(app: AppHandle, store: State<'_, Store>, pr: Value, own: bool) -> Resul
 /// The interface asks for this when a PR would otherwise enter the fast lane.
 #[tauri::command(async)]
 fn second_read(app: AppHandle, store: State<'_, Store>, pr: Value) -> Result<Value, String> {
-    may_read(&app, &pr)?;
+    may_read(&app, &pr, Job::Read)?;
     let files = github::files(&store, &pr)?;
     let done = claude::second_read(&store, &app.state::<Reader>(), &pr, &files);
     if !matches!(done, Ok((_, false))) {
@@ -62,7 +59,7 @@ fn left(
     pr: Value,
     how: String,
 ) -> Result<Option<Value>, String> {
-    may_read(&app, &pr)?;
+    may_read(&app, &pr, Job::Read)?;
     let how = match &*how {
         "again" => claude::Ask::Again,
         "once" => claude::Ask::Once,
@@ -87,9 +84,7 @@ fn left(
 
 #[tauri::command(async)]
 fn stack_brief(app: AppHandle, store: State<'_, Store>, text: String) -> Result<Value, String> {
-    if config(&app)?.reading == Reading::Off {
-        return Err("Claude is off in Settings".into());
-    }
+    ai::may(&config(&app)?, Job::Read)?;
     claude::read_stack(&store, &text)
 }
 

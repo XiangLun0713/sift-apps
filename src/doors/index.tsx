@@ -1,10 +1,15 @@
+import { Asked } from '../ai/Asked';
+import { swaps } from '../ai/commands';
+import { WHEN } from '../ai/page';
+import { EACH, EVERY, JOBS, SERVICES } from '../ai/services';
+import { WorkPage } from '../ai/WorkPage';
 import type { Permission } from '../api';
+import { ConnectionsPage } from '../connections/ConnectionsPage';
 import { feature } from '../feature';
 import { called } from '../model';
+import { beside } from '../pages/Beside';
 import { rowOf } from '../shell/slots';
 import { AskActions, AskBrief } from './Asking';
-import { Connect } from './Connect';
-import { DoorsPage } from './DoorsPage';
 import { type Doors, useDoors } from './useDoors';
 import { WaitingActions, WaitingBrief, WaitingCode } from './Waiting';
 
@@ -44,15 +49,44 @@ export const doors = feature<Doors>({
     const batch = own.batches.find((b) => rowOf(ID, b.id) === rows.selected);
     return batch ? { keep: () => own.decide(batch, true), drop: () => own.decide(batch, false) } : {};
   },
-  pages: ({ config }, own) => [
+  actions: (sift) => swaps(sift),
+  pages: (sift, own) => [
     {
-      id: 'sessions',
-      name: 'AI sessions',
-      group: 'Extras',
-      about: 'Let another AI read your queue and suggest comments',
-      at: 5,
-      brief: () => <DoorsPage own={own} owners={config.owners} />,
-      code: () => <Connect own={own} />,
+      id: 'services',
+      name: 'Connections',
+      about: 'What Sift works through, and whether all of it works',
+      finds: [
+        ['Check all', 'check sift works health broken'],
+        ['GitHub', 'signed in login account'],
+        ['GitHub CLI', 'gh version'],
+        ['Last sync', 'failed'],
+        ['Git', 'version'],
+        ...EVERY.map((id): [string, string] => {
+          const { name, program, company } = SERVICES[id];
+          return [name, `${program} ${company} ai service connect connector session mcp model`];
+        }),
+        ['Another AI', 'session mcp acp chatgpt cursor'],
+        ['Your own service', 'ai bot account reviews'],
+        ['Outlook', 'mail email rule folder'],
+        ['What Sift remembers', 'database drafts'],
+        ['Disk space', 'room full'],
+      ],
+      brief: (tools) => <ConnectionsPage sift={sift} own={own} {...tools} />,
+    },
+    {
+      id: 'work',
+      name: 'What your AI does',
+      finds: [
+        [WHEN, 'off every opened'],
+        ...EACH.map((job): [string, string] => [JOBS[job].name, 'ai who does what default swap']),
+        ['About you'],
+        ['Language', 'english'],
+      ],
+      ...beside(
+        sift,
+        (tools) => <WorkPage sift={sift} {...tools} />,
+        () => <Asked config={sift.chosen} />,
+      ),
     },
   ],
 });

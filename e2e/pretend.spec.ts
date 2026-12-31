@@ -6,7 +6,7 @@ const drawn = (sift: Sift) => sift.dialog('Pretend');
 const says = (sift: Sift) => drawn(sift).locator('header p');
 const rows = (sift: Sift) => drawn(sift).getByRole('listitem');
 /** What Sift asks by itself while a PR is open. Any other call would come from a key. */
-const ASKS = ['talk', 'checks', 'viewed', 'guesses'];
+const ASKS = ['talk', 'checks', 'viewed', 'guesses', 'draw_menus'];
 const calls = (page: Page) =>
   page.evaluate((asks) => window.__fake.calls.map((c) => c.command).filter((c) => !asks.includes(c)), ASKS);
 const hold = async (sift: Sift) => {
@@ -95,6 +95,7 @@ test('nothing real is taken back while the drawing is still on its way', async (
   });
   await sift.open();
   await sift.pick('Tidy the docs');
+  await sift.look();
   await sift.press('a');
   await expect(sift.toast).toContainText('Undo');
   await page.keyboard.down('?');

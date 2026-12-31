@@ -3,7 +3,8 @@ import { api, type EditNow, type Label, type PrRef, type Reviewer } from './api'
 import { changes, isEmpty, type Wanted } from './edit';
 import { Key } from './Key';
 import { type Image, used } from './mention';
-import { Sheet } from './Sheet';
+import { Leave, Sheet } from './Sheet';
+import { Waits } from './Waits';
 import { Write } from './Write';
 
 const who = (r: Reviewer) => `${r.team ? 'team ' : ''}${r.name}`;
@@ -119,7 +120,7 @@ export function EditPanel({ pr, name, asking, onSave, onClose, onSay }: Props) {
     >
       <h3>Edit {name}</h3>
       {error && <p className="minus">{error}</p>}
-      {!want && !error && <p className="mid">Getting it from GitHub</p>}
+      {!want && !error && <Waits says="Getting it from GitHub" shape="rows" />}
       {want && (
         <div className="scroll">
           <label>
@@ -215,9 +216,7 @@ export function EditPanel({ pr, name, asking, onSave, onClose, onSay }: Props) {
         </div>
       )}
       <div className="go">
-        <button type="button" className="btn bare" onClick={close}>
-          Close <Key id="close" />
-        </button>
+        <Leave onClose={close} />
         <button type="button" className="btn main" disabled={!dirty || !want?.title.trim()} onClick={save}>
           Save <Key id="confirm" />
         </button>

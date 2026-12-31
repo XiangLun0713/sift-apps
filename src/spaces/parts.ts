@@ -14,7 +14,7 @@ export const PARTS = {
   plugins: {
     name: 'Plugins and parts of Sift',
     about: 'What is on, in which order and where',
-    keys: ['plugins', 'off', 'order', 'only'],
+    keys: ['plugins', 'off', 'order', 'only', 'repo-plugins'],
   },
   tools: { name: 'What is on screen', about: 'Only what you need now, or everything', keys: ['everything'] },
   // The times are in the settings that the Rust side reads, so `useSpaces` changes them there.
@@ -41,6 +41,7 @@ export const STARTS: Record<string, (get: (key: string) => unknown) => unknown> 
   off: () => [],
   order: () => [],
   only: () => ({}),
+  'repo-plugins': () => ({}),
   // All tools pinned is what it was called before.
   everything: (get) => get('pins') === 'all',
   density: () => 'comfortable',

@@ -5,7 +5,7 @@ For the AI that helps someone set up Sift. You ask a few questions, and give bac
 ## Rules
 
 1. Never ask for the name of a repository, a token, a password, or anything about their work. You don't need it.
-2. They sign in to GitHub, choose their repositories and decide about Claude in Sift, by themselves. If they ask you to, say so.
+2. They sign in to GitHub, choose their repositories and connect an AI or none in Sift, by themselves. If they ask you to, say so.
 3. Use only the fields below. Sift leaves out all else, and tells them that it was there.
 4. Don't change files of Sift. Give the code as text to copy, never as a link.
 
@@ -27,11 +27,11 @@ Write JSON with these fields. Every field but `n` can be left out.
 | --- | --- | --- |
 | `n` | A name for this setup | Up to 40 letters |
 | `l` | The layout | One code from Layouts |
-| `t` | The times | `{ "by": …, "quick": …, "away": … }`, where only `by` can be left out |
+| `t` | The times | `{ "by": …, "quick": …, "away": …, "fresh": … }`, where only `by` and `fresh` can be left out |
 | `d` | The density | `"comfortable"` or `"compact"` |
 | `c` | The looks | A list of two codes from Looks: the light one, then the dark one |
 
-In `t`, `by` is what makes Sift check GitHub: `"schedule"`, which is also what no `by` means, `"back"` for once each time the user comes back to Sift, or `"off"` for only when they ask. The rest is kept for the schedule. `away` is the minutes between checks while the window is out of sight: 1 to 720, 0 for never, or `null` for the same as in sight. `quick` needs all of these:
+In `t`, `by` is what makes Sift check GitHub: `"schedule"`, which is also what no `by` means, `"back"` for once each time the user comes back to Sift, or `"off"` for only when they ask. The rest is kept for the schedule. `away` is the minutes between checks while the window is out of sight: 1 to 720, 0 for never, or `null` for the same as in sight. `fresh` is for `"back"`: how many minutes, 1 to 720, must pass after a check before coming back checks again, and 5 without it. `quick` needs all of these:
 
 | Field | What it is | Values |
 | --- | --- | --- |
@@ -59,8 +59,10 @@ Then turn the JSON into base64 of its UTF-8 text, on one line, and put `space1-`
 
 | Name | For | Code |
 | --- | --- | --- |
+| White sand light | light | `theme1-eyJuYW1lIjoiV2hpdGUgc2FuZCBsaWdodCIsImZvciI6ImxpZ2h0IiwiY29sb3VycyI6eyJ3aW4iOiIjZjhmN2Y0Iiwic2lkZSI6IiNlZmVlZWEiLCJzcmMiOiIjZmJmYWY4IiwicmFpc2UiOiIjZmZmZmZmIiwiaW5rIjoiIzE2MTYxNSIsIm1pZCI6IiM0MDQwM2YiLCJkaW0iOiIjNDk0OTQ3IiwibG93IjoiIzAwNTQyYyIsIm1lZCI6IiM2YjNmMDEiLCJoaWdoIjoiIzk5MDQwMiIsImFkZGJnIjoiI2UzZjBlNiIsImRlbGJnIjoiI2Y4ZTRlMCIsImFkZG4iOiIjZDBlNmQ2IiwiZGVsbiI6IiNmM2QzY2QiLCJhZGRtYXJrIjoiI2E5ZDZiOCIsImRlbG1hcmsiOiIjZjBiM2E5Iiwia3ciOiIjMTYxNjE1Iiwic3RyIjoiIzVhNWE1OCIsImNvbSI6IiM2NzY3NjUiLCJudW0iOiIjM2QzZDNjIiwibGluZSI6IiMxNjE2MTUwZCIsImhhaXIiOiIjMTYxNjE1MDUiLCJob3ZlciI6IiMxNjE2MTUwYSIsInNlbCI6IiMxNjE2MTUxNyIsImtleSI6IiMxNjE2MTUxMiJ9LCJjb3JuZXJzIjpbOCwxNCwxNl0sImZvbnRzIjp7InRleHQiOiJyb3VuZGVkIiwiY2xhdWRlIjoibmV3eW9yayIsImNvZGUiOiJzZiJ9LCJyb29tIjoxMTUsImJhY2siOnsiZ3JhZGllbnQiOnsiY29sb3VycyI6WyIjZmZmZmZmIiwiI2Q5ZDhkNCIsIiM1YTVhNWMiXSwiYW5nbGUiOjEzNX19LCJzaGluZSI6MTl9` |
 | Sift light | light | `theme1-eyJuYW1lIjoiU2lmdCBsaWdodCIsImZvciI6ImxpZ2h0IiwiY29sb3VycyI6e319` |
 | Kopi | light | `theme1-eyJuYW1lIjoiS29waSIsImZvciI6ImxpZ2h0IiwiY29sb3VycyI6eyJ3aW4iOiIjZjhmMWU1Iiwic2lkZSI6IiNlZmU1ZDQiLCJzcmMiOiIjZmRmOWYxIiwicmFpc2UiOiIjZmZmYWYwIiwiaW5rIjoiIzM1MjQxYSIsImt3IjoiIzdkM2M2YiJ9LCJjb3JuZXJzIjpbMyw2LDEwXSwiZm9udHMiOnsiY2xhdWRlIjoiY2hhcnRlciJ9fQ==` |
+| White sand dark | dark | `theme1-eyJuYW1lIjoiV2hpdGUgc2FuZCBkYXJrIiwiZm9yIjoiZGFyayIsImNvbG91cnMiOnsid2luIjoiIzBkMGQwZSIsInNpZGUiOiIjMGQwZDBlIiwic3JjIjoiIzBjMGMwZCIsInJhaXNlIjoiIzJiMmIyYyIsImluayI6IiNmMGVmZWEiLCJtaWQiOiIjY2FjOWM1IiwiZGltIjoiI2JjYmJiOCIsImxvdyI6IiM3MGQ5YTEiLCJtZWQiOiIjZjliYjVkIiwiaGlnaCI6IiNmZmIwYTMiLCJhZGRiZyI6IiMxNjI4MWUiLCJkZWxiZyI6IiMzMjFiMTgiLCJhZGRuIjoiIzFjM2EyYSIsImRlbG4iOiIjNDgyMzFlIiwiYWRkbWFyayI6IiMyODU5M2UiLCJkZWxtYXJrIjoiIzc0MzUyOSIsImt3IjoiI2ZmZmZmZiIsInN0ciI6IiNjNGMzYmYiLCJjb20iOiIjOTI5MThlIiwibnVtIjoiI2RkZGNkNyIsImxpbmUiOiIjZjBlZmVhMTIiLCJoYWlyIjoiI2YwZWZlYTA4IiwiaG92ZXIiOiIjZjBlZmVhMGQiLCJzZWwiOiIjZjBlZmVhMWYiLCJrZXkiOiIjZjBlZmVhMTcifSwiY29ybmVycyI6WzgsMTQsMTZdLCJmb250cyI6eyJ0ZXh0Ijoicm91bmRlZCIsImNsYXVkZSI6Im5ld3lvcmsiLCJjb2RlIjoic2YifSwicm9vbSI6MTE1LCJiYWNrIjp7ImdyYWRpZW50Ijp7ImNvbG91cnMiOlsiI2ZmZmZmZiIsIiM1NTU1NGYiLCIjMDAwMDAwIl0sImFuZ2xlIjoxMzV9fSwic2hpbmUiOjE5fQ==` |
 | Sift dark | dark | `theme1-eyJuYW1lIjoiU2lmdCBkYXJrIiwiZm9yIjoiZGFyayIsImNvbG91cnMiOnt9fQ==` |
 | Pandan | dark | `theme1-eyJuYW1lIjoiUGFuZGFuIiwiZm9yIjoiZGFyayIsImNvbG91cnMiOnsid2luIjoiIzEyMjAxYSIsInNpZGUiOiIjMTgyYTIyIiwic3JjIjoiIzBkMTgxMyIsInJhaXNlIjoiIzIxMzYyYyIsImluayI6IiNlNmYwZTgiLCJzdHIiOiIjOWZkM2M3In0sImNvcm5lcnMiOls2LDEwLDE0XX0=` |
 | Pasar malam | dark | `theme1-eyJuYW1lIjoiUGFzYXIgbWFsYW0iLCJmb3IiOiJkYXJrIiwiY29sb3VycyI6eyJ3aW4iOiIjMWExMjI3Iiwic2lkZSI6IiMyMTE3MmYiLCJzcmMiOiIjMTMwZDFkIiwicmFpc2UiOiIjMmQyMDQwIiwiaW5rIjoiI2Y1ZWNmZiIsImt3IjoiI2YwYTNkOCJ9LCJjb3JuZXJzIjpbOCwxMiwxNl0sImZvbnRzIjp7InRleHQiOiJyb3VuZGVkIn0sImJhY2siOnsiZ3JhZGllbnQiOnsiY29sb3VycyI6WyIjZmY1ZmEyIiwiIzdhM2NmZiIsIiNmZjlhM2MiXSwiYW5nbGUiOjEzNX0sImFydCI6eyJlbW9qaSI6WyLwn4+uIiwi8J+NoiIsIvCfjqEiXX19LCJzaGluZSI6NDB9` |

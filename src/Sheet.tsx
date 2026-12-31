@@ -1,4 +1,5 @@
 import { type KeyboardEvent, type ReactNode, useEffect, useRef, useState } from 'react';
+import { Key } from './Key';
 
 type Props = {
   name: string;
@@ -8,7 +9,7 @@ type Props = {
   onKeyDown?(e: KeyboardEvent): void;
   children: ReactNode;
 };
-const STOPS = 'a[href],button,input,select,textarea,summary,[tabindex],[contenteditable]';
+const STOPS = 'a[href],button,input,select,textarea,summary,iframe,[tabindex],[contenteditable]';
 /** What Tab stops at in here, in its order. */
 const stopsIn = (box: HTMLElement) =>
   [...box.querySelectorAll<HTMLElement>(STOPS)].filter(
@@ -83,3 +84,10 @@ export function Sheet({ name, id, className = '', onClose, onKeyDown, children }
     </div>
   );
 }
+
+/** The way out of a sheet without doing anything. It stands before the other buttons at its foot. */
+export const Leave = ({ onClose, says = 'Close' }: { onClose(): void; says?: string }) => (
+  <button type="button" className="btn bare" onClick={onClose}>
+    {says} <Key id="close" />
+  </button>
+);

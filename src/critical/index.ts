@@ -1,4 +1,5 @@
 import { feature } from '../feature';
+import { DRAWS } from './draws';
 import type { Level } from './plan';
 
 const NAMES: Record<Level, string> = {
@@ -17,6 +18,14 @@ export const criticalCode = feature({
       also: 'important lines fold moved',
       on,
       turn: setOn,
+      more: {
+        draws: DRAWS,
+        points: [
+          ['Fixed rules choose the lines, not an AI, and each place says why it is open.'],
+          ['One key opens more, up to every changed line.', 'whole'],
+          ['A tap on Approve opens the rest first.', 'approve'],
+        ],
+      },
     },
   ],
   keys: ({ critical: { next } }) => (next ? { whole: next } : {}),
@@ -26,6 +35,7 @@ export const criticalCode = feature({
         to !== level && {
           name: NAMES[to],
           group: 'act',
+          again: true,
           also: 'critical folded show whole diff',
           run: () => choose(to),
         },

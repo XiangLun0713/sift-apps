@@ -1,0 +1,23 @@
+[
+  { "what": "Every part can be read and pressed, in every look, size and density", "in": "e2e/design.spec.ts", "test": "and nothing is cut off or hard to see" },
+  { "what": "Every main screen and every page of settings can too", "in": "e2e/eye.spec.ts", "test": "can be read, pressed and followed with the keyboard" },
+  { "what": "The look itself still finds each fault", "in": "e2e/eye.spec.ts", "test": "each fault that a look can find is found" },
+  { "what": "Nothing is cut off in a narrow window", "in": "e2e/narrow.spec.ts", "test": "nothing is cut off ${width} wide" },
+  { "what": "The arrows above the code stay in the window", "in": "e2e/narrow.spec.ts", "test": "the arrows above the code stay in the window" },
+  { "what": "Care grows with the risk, and letting go early sends nothing", "in": "e2e/hold.spec.ts", "test": "a high risk takes a hold of a second and a half" },
+  { "what": "Five seconds to undo", "in": "e2e/review.spec.ts", "test": "undo sends nothing at all" },
+  { "what": "You see what goes out", "in": "e2e/review.spec.ts", "test": "the preview shows exactly what is sent" },
+  { "what": "Approve says what is open, and never does something else in silence", "in": "e2e/calm.spec.ts", "test": "with questions open Approve says so" },
+  { "what": "The sheet that sends a draft says what is open, and a high risk is held there too", "in": "e2e/hold.spec.ts", "test": "the sheet of a draft says what is open" },
+  { "what": "A line counts as seen only after a stay", "in": "e2e/unseen.spec.ts", "test": "a line counts only once it has stayed on the screen" },
+  { "what": "What you let go comes back with one key", "in": "e2e/doubts.spec.ts", "test": "Z brings back what X let go" },
+  { "what": "An approval that failed has a next step", "in": "e2e/review.spec.ts", "test": "an approval that failed can be tried again" },
+  { "what": "The answers stay where they are", "in": "e2e/eye.spec.ts", "test": "the answers stay where they are" },
+  { "what": "The count on Approve moves no button", "in": "e2e/unseen.spec.ts", "test": "the count goes down and away without moving a button" },
+  { "what": "A PR opens with one question, not with everything", "in": "e2e/calm.spec.ts", "test": "a PR opens with one question, one line of facts and its code" },
+  { "what": "Code takes one column where two have no room", "in": "e2e/one-column.spec.ts", "test": "without room for two columns" },
+  { "what": "Risk and changes can be told without colour", "in": "e2e/reach.spec.ts", "test": "are there without colour or font" },
+  { "what": "Animation off stops everything that moves", "in": "e2e/still.spec.ts", "test": "animation off stops what moves" },
+  { "what": "While the first list loads there is its shape, and no wrong number", "in": "e2e/waits.spec.ts", "test": "before the first list there is its shape" },
+  { "what": "What a setting does is shown beside it", "in": "e2e/settings.spec.ts", "test": "beside each beta is what it does" }
+]

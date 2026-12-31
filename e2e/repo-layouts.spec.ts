@@ -251,7 +251,7 @@ test('a part you turn off keeps its place in the layout of each repository', asy
   await goIn(sift, GLOBEX);
   await sift.choose('Comments', 'Bottom');
   const turn = async (on: boolean) => {
-    await sift.settings('Plugins');
+    await sift.settings('Appearance');
     await sift.brief.locator('[data-part="panels/comments"]').getByLabel('Turn on Comments').setChecked(on);
     await sift.press('Escape');
   };

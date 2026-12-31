@@ -6,6 +6,7 @@ import { join } from 'node:path';
 import { type Card, GROUPS } from '../src/help/card';
 import { KEYS } from '../src/keys';
 import { PARTS } from '../src/panels/parts';
+import { ROOMS } from '../src/shell/rooms';
 import type { Source } from './rules';
 
 export const CARDS = 'src/help/cards.json';
@@ -20,6 +21,7 @@ const NAMED: Record<string, string> = {
   worlds: 'moving-themes',
   nudge: 'remind-a-reviewer',
   open: 'open-a-pr',
+  report: 'check-sift',
   spaces: 'workspaces',
   themes: 'looks',
   why: 'links',
@@ -28,6 +30,15 @@ const NAMED: Record<string, string> = {
 };
 /** Features that nobody needs a card for, and why. */
 const WITHOUT: Record<string, string> = {};
+
+/** What comes first in its group, in the order you meet it. The others follow by name, each after the cards it needs. */
+export const FIRST = [
+  ...['sign-in', 'repositories', 'getting-started', 'ai-services', 'review-a-pr', 'home', 'search', 'help', 'practice'],
+  ...['approve', 'comment', 'questions', 'undo', 'the-end', 'draft-a-review'],
+  ...['your-prs', 'open-a-pr', 'asked-and-given', 'merge', 'after-the-merge'],
+  ...['everything', 'looks', 'text-size', 'keyboard', 'panels'],
+  ...['links', 'chrome'],
+];
 
 const FIELDS = ['id', 'title', 'group', 'place', 'keys', 'needs', 'words'];
 const words = (text: string) => text.split(/\s+/).filter(Boolean).length;
@@ -43,16 +54,15 @@ export function known(files: Source[]): { features: string[]; places: string[]; 
       .filter(({ path }) => path.startsWith(folder))
       .flatMap(({ text }) => /\bconst ID = '([\w-]+)'/.exec(text)?.[1] ?? [])[0];
   const features: string[] = [];
-  const places = ['none', ...Object.keys(PARTS)];
-  const find =
-    /\bfeature(?:<[^(]*>)?\(\{\s*id: (?:'([\w-]+)'|ID\b)|\{\s*id: '([\w-]+)',\s*(?:name: (?:'[^']*'|"[^"]*"),\s*group: '(?:For your reviews|Extras)'|(title): ')/g;
+  const places = ['none', ...Object.keys(PARTS), ...ROOMS.flatMap((r) => r.pages)];
+  const find = /\bfeature(?:<[^(]*>)?\(\{\s*id: (?:'([\w-]+)'|ID\b)|\{\s*id: '([\w-]+)',\s*title: '/g;
   for (const { path, text } of code) {
     let at: string | undefined;
-    for (const [whole, name, inside, section] of text.matchAll(find)) {
+    for (const [whole, name, inside] of text.matchAll(find)) {
       if (whole.startsWith('feature')) {
         at = name ?? idIn(path.slice(0, path.lastIndexOf('/') + 1));
         if (at) features.push(at);
-      } else if (at) places.push(`${section ? '' : 'page:'}${at}/${inside}`);
+      } else if (at) places.push(`${at}/${inside}`);
     }
   }
   return { features, places, words: code.map(({ text }) => text.replace(/\s+/g, ' ')).join('\n') };
@@ -133,13 +143,27 @@ export function read(
     : { card: { ...(fields as Omit<Card, 'when' | 'steps'>), when, steps }, faults: [] };
 }
 
+const rank = ({ id }: Card) => (FIRST.includes(id) ? FIRST.indexOf(id) : FIRST.length);
+function inOrder(all: Card[]): Card[] {
+  const next = all.toSorted(
+    (a, b) => GROUPS.indexOf(a.group) - GROUPS.indexOf(b.group) || rank(a) - rank(b) || (a.id < b.id ? -1 : 1),
+  );
+  const [begun, out] = [new Set<Card>(), [] as Card[]];
+  const put = (c: Card) => {
+    if (begun.has(c)) return;
+    begun.add(c);
+    for (const n of next) if (n.group === c.group && c.needs.includes(n.id)) put(n);
+    out.push(c);
+  };
+  for (const c of next) put(c);
+  return out;
+}
+
 /** The cards in the order of their groups, and all that is wrong. */
 export function cards(files: Source[], without = WITHOUT, named = NAMED): { all: Card[]; wrong: string[] } {
   const { features, ...code } = known(files);
   const found = files.filter((f) => CARD.test(f.path)).map((f) => ({ path: f.path, ...read(f, code) }));
-  const all = found
-    .flatMap(({ card }) => card ?? [])
-    .sort((a, b) => GROUPS.indexOf(a.group) - GROUPS.indexOf(b.group) || (a.id < b.id ? -1 : 1));
+  const all = inOrder(found.flatMap(({ card }) => card ?? []));
   // A card with a fault still counts here, so that one mistake is not told twice.
   const names = found.map((f) => CARD.exec(f.path)![1]!);
   const needs = new Map(all.map((c) => [c.id, c.needs]));

@@ -41,7 +41,8 @@ async function openPage(sift: Sift) {
   await expect(more(sift)).toBeVisible();
 }
 async function bring(sift: Sift, name: string) {
-  await more(sift).getByRole('button', { name: 'Bring another' }).click();
+  const another = more(sift).getByRole('button', { name: 'Bring another' });
+  if ((await another.getAttribute('aria-expanded')) === 'false') await another.click();
   await more(sift)
     .getByRole('button', { name: `Bring ${name}` })
     .click();
@@ -55,8 +56,6 @@ test('you bring others, choose which is first and send them home, and Sift remem
   await expect.poll(() => told(sift)).toEqual(['Kopi']);
   await openPage(sift);
   for (const name of ['Mochi', 'Mochi', 'Bebek']) await bring(sift, name);
-  await expect(more(sift)).toContainText('That is all four.');
-  await expect(more(sift).getByRole('button', { name: 'Bring another' })).toHaveCount(0);
   await expect.poll(() => told(sift)).toEqual(['Kopi', 'Mochi', 'Mochi', 'Bebek']);
 
   await more(sift).getByRole('button', { name: 'Make Bebek the first' }).click();
@@ -73,14 +72,93 @@ test('with the keyboard alone, the cursor never gets lost', async ({ sift }) => 
   await sift.open();
   await openPage(sift);
   await more(sift).getByRole('button', { name: 'Bring another' }).focus();
-  for (let n = 0; n < 3; n++) {
-    await sift.press('Enter');
-    await sift.tab();
+  await sift.press('Enter');
+  await sift.tab();
+  for (let n = 0; n < 6; n++) {
     await sift.press('Enter');
     await expect(more(sift).locator('.along li')).toHaveCount(n + 1);
-    const next = n < 2 ? 'Bring another' : 'Send Kopi home';
-    await expect(more(sift).getByRole('button', { name: next }).last()).toBeFocused();
+    await expect(more(sift).getByRole('button', { name: 'Bring Kopi' })).toBeFocused();
   }
+  const another = more(sift).getByRole('button', { name: 'Bring another' });
+  await more(sift).getByRole('button', { name: 'Send Kopi home' }).last().focus();
+  await sift.press('Enter');
+  await expect(more(sift).locator('.along li')).toHaveCount(5);
+  await expect(another).toBeFocused();
+  await more(sift).getByRole('button', { name: 'Send all but Kopi home' }).focus();
+  await sift.press('Enter');
+  await expect(more(sift).locator('.along li')).toHaveCount(0);
+  await expect(another).toBeFocused();
+});
+
+test('there is no most, and from the fifth on Sift says that they cost more', async ({ sift, page }) => {
+  await sift.open();
+  await expect(sift.brief.locator('h1')).toBeVisible();
+  await sift.press('p');
+  await page.getByRole('button', { name: 'Let it out' }).click();
+  await openPage(sift);
+  for (let n = 0; n < 3; n++) await bring(sift, 'Bolt');
+  await expect(more(sift).locator('.along li')).toHaveCount(3);
+  await expect(more(sift)).not.toContainText('processor');
+  const place = async () => (await more(sift).getByRole('button', { name: 'Bring Bolt' }).boundingBox())!.y;
+  const before = await place();
+  for (let n = 0; n < 9; n++) await bring(sift, 'Bolt');
+  await expect(more(sift)).toContainText('13 pets go out together.');
+  // What you press to bring the next one stays under your pointer.
+  expect(await place()).toBe(before);
+  await expect.poll(async () => (await told(sift)).length).toBe(13);
+  await more(sift).getByRole('button', { name: 'Send all but Kopi home' }).click();
+  await expect.poll(() => told(sift)).toEqual(['Kopi']);
+  await expect(more(sift)).not.toContainText('processor');
+});
+
+test('each pet can have a style of its own, also one that comes with Sift, and they go out like that', async ({
+  sift,
+  page,
+}) => {
+  await sift.open();
+  await expect(sift.brief.locator('h1')).toBeVisible();
+  await sift.press('p');
+  await page.getByRole('button', { name: 'Let it out' }).click();
+  await openPage(sift);
+  await bring(sift, 'Mochi');
+  await bring(sift, 'Bolt');
+  await more(sift).getByLabel('Style of Mochi').selectOption('Clay');
+  const mine = page.locator('.petmaker').getByRole('region', { name: 'Style' });
+  await mine.getByRole('button', { name: 'Pixels' }).click();
+  const styles = async () => {
+    const now = (await sift.calls('set_pet')).at(-1)?.pet as PetNow | undefined;
+    return now && [now.look, ...now.others!].map((look) => (look as { style?: string }).style ?? now.design);
+  };
+  await expect.poll(styles).toEqual(['pixels', 'clay', 'classic']);
+
+  // The style for all is for the one that has none of its own.
+  await sift.brief.locator('.styles').getByRole('button', { name: 'Ink' }).click();
+  await expect.poll(styles).toEqual(['pixels', 'clay', 'ink']);
+  await page.reload();
+  await expect.poll(styles).toEqual(['pixels', 'clay', 'ink']);
+
+  await openPage(sift);
+  await mine.getByRole('button', { name: 'Same as the rest' }).click();
+  await more(sift).getByLabel('Style of Mochi').selectOption('Same as the rest');
+  await expect.poll(styles).toEqual(['ink', 'ink', 'ink']);
+  await expect(mine.getByRole('button', { name: 'Same as the rest' })).toHaveCount(0);
+});
+
+test('a style for one of your own changes only that one', async ({ sift, page }) => {
+  await sift.open();
+  await openPage(sift);
+  await page.getByRole('button', { name: 'Make a copy' }).click();
+  await page.getByRole('button', { name: 'Make a copy' }).waitFor({ state: 'detached' });
+  await sift.brief.getByRole('button', { name: 'New pet' }).click();
+  await bring(sift, 'Kopi copy');
+  await more(sift).getByLabel('Style of Kopi copy').selectOption('Clay');
+  const kept = () =>
+    page.evaluate(() =>
+      (JSON.parse(localStorage.getItem('sift.pets.kept')!) as { own: { name: string; style?: string }[] }).own.map(
+        (p) => `${p.name} ${p.style}`,
+      ),
+    );
+  await expect.poll(kept).toEqual(['Kopi copy clay', 'New pet classic']);
 });
 
 test('one of yours that you remove does not come along any more, and comes again when you put it back', async ({
@@ -216,7 +294,7 @@ test('nothing in the list of pets is cut off, at every text size and in the smal
   for (const size of [10, 18]) {
     await page.addInitScript((s) => {
       localStorage.setItem('sift.text', String(s));
-      localStorage.setItem('sift.pets.along', '[2,3,4]');
+      localStorage.setItem('sift.pets.along', '[2,3,4,2,3,4]');
     }, size);
     await sift.open();
     await openPage(sift);

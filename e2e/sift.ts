@@ -15,6 +15,12 @@ export class Sift {
   async open(change: (w: World) => void = () => {}) {
     await this.page.addInitScript(() => {
       if (!localStorage.getItem('sift.everything')) localStorage.setItem('sift.everything', 'true');
+      // Drafts are folded at first.
+      if (!localStorage.getItem('sift.open3'))
+        localStorage.setItem(
+          'sift.open3',
+          JSON.stringify(['reply', 'again', 'fast', 'read', 'you', 'ready', 'reviewer', 'wait', 'drafts']),
+        );
       localStorage.removeItem('sift.looked');
     });
     await this.start(change);
@@ -74,20 +80,33 @@ export class Sift {
   async yours() {
     await this.page.keyboard.press('Meta+2');
   }
+  /** The title over the list, which is a menu. */
+  get title(): Locator {
+    return this.page.getByRole('button', { name: /^Show in the list/ });
+  }
+  /** Takes these from that menu, one inside the other: a group, or `Sort` and then an order. */
+  async show(...names: string[]) {
+    await this.title.click();
+    for (const name of names) await this.page.locator('#lhead .pop .o', { hasText: name }).first().click();
+    await expect(this.page.locator('#lhead .pop')).toHaveCount(0);
+  }
   /** Opens a page of the settings, as you would. */
   async settings(page: string) {
     // After a restart, keys pressed before this would reach nobody.
     await expect(this.page.locator('#app')).toBeVisible();
     await this.press('Meta+,');
-    const name = this.page.locator('#rows').getByRole('button', { name: page, exact: true });
-    await expect(this.page.locator('#rows [aria-current=true]')).toBeVisible();
-    await expect(name.or(this.extras()).first()).toBeVisible();
-    if (!(await name.isVisible())) await this.extras().click();
-    await name.click();
-    await expect(name).toHaveAttribute('aria-current', 'true');
+    const box = this.page.getByRole('textbox', { name: 'Find a setting' });
+    await box.fill(page);
+    await this.page
+      .locator('#rows')
+      .getByRole('button', { name: `${page} Page`, exact: true })
+      .click();
+    await box.fill('');
+    // As it is when you came by the list.
+    await this.page.locator('#rows [aria-current=true]').focus();
   }
-  /** The door in front of the settings that a review can do without. */
-  extras = () => this.page.locator('#rows').getByRole('button', { name: 'Extras', exact: true });
+  /** A line in the list of settings. */
+  room = (name: string) => this.page.locator('#rows').getByRole('button', { name, exact: true });
   /** Opens the list of all keys, the second part of the help. */
   async keys() {
     await this.press('?');
@@ -103,8 +122,14 @@ export class Sift {
     await this.page.clock.runFor(ms);
     await this.page.keyboard.up(key);
   }
+  /** Looks at the code for as long as it takes until the lines on the screen count as seen. */
+  async look() {
+    await expect(this.diff.locator('.l2').first()).toBeVisible();
+    await this.page.clock.runFor(2_500);
+  }
   /** Waits until the code is there and all of it was on your screen, from where one press approves a low risk. */
   async allSeen() {
+    await this.look();
     const room = this.actions.locator('.holds .widest');
     await expect(room).toHaveCount(1);
     await expect(room).toBeEmpty();

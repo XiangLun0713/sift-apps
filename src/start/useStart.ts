@@ -17,7 +17,7 @@ export function useFacts({ config, queue, guess }: Pick<Sift, 'config' | 'queue'
     github: !!queue.me,
     repos: (config.repos ?? config.owners).length > 0,
     // Who had Sift before has answered in the settings.
-    claude: chose || stage === null,
+    ai: chose || stage === null,
     review: sent || !!guess.score?.last.length,
   };
   return { stage, setStage, facts, all: Object.values(facts).every(Boolean) };

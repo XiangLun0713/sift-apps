@@ -24,9 +24,7 @@ export const terminal = feature({
     {
       id: 'terminal',
       name: 'Terminal',
-      group: 'Extras',
       about: 'A shell beside your PRs',
-      at: 3,
       finds: [['Terminal', 'shell command line zsh']],
       ...beside(
         sift,

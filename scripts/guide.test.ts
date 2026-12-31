@@ -1,6 +1,7 @@
 import { expect, test } from 'bun:test';
 import { FEATURES } from '../src/features';
-import { cards, guide, known } from './guide';
+import CARDS from '../src/help/cards.json';
+import { cards, FIRST, guide, known } from './guide';
 
 const CODE = {
   path: 'src/nap/index.ts',
@@ -8,7 +9,6 @@ const CODE = {
 export const nap = feature<State & { more: More }>({
   id: ID,
   sections: () => [{ id: 'bed', title: 'Bed' }],
-  pages: () => [{ id: 'times', name: 'Times', group: 'Extras' }],
 });`,
 };
 const text = (change: Record<string, string> = {}, body = 'When you are tired.\n\n1. Press [snooze].\n2. Sleep.\n') => {
@@ -46,10 +46,10 @@ test('a good card reaches the app in parts, with the names of its keys', () => {
 });
 
 test('a card can only go to a place, and name a key, that the code has', () => {
-  expect(wrong(text({ place: 'page:nap/times' }))).toEqual([]);
+  expect(wrong(text({ place: 'page:settings/sync' }))).toEqual([]);
   expect(wrong(text({ place: 'none' }))).toEqual([]);
   expect(wrong(text({ place: 'find:snooze' }))).toEqual([]);
-  expect(wrong(text({ place: 'find:Times' }))).toEqual([]);
+  expect(wrong(text({ place: 'find:Bed' }))).toEqual([]);
   expect(wrong(text({ place: 'find:Attic' }))[0]).toContain('names the place find:Attic');
   expect(wrong(text({ place: 'nap/attic' }))[0]).toContain('names the place nap/attic');
   expect(wrong(text({ keys: '[snooze, doze]' }))[0]).toContain('names the key doze');
@@ -89,8 +89,8 @@ test('a card needs only cards that are there, and never itself', () => {
   expect(wrong(text({ needs: '[bed]' }))).toEqual(['guide/nap.md needs bed, which is not a card']);
   const bed = card(text({ id: 'bed', needs: '[nap]' }), 'bed');
   expect(cards([CODE, card(text({ needs: '[bed]' })), bed], {}, {}).wrong).toEqual([
-    'guide/bed.md needs itself, by way of other cards',
     'guide/nap.md needs itself, by way of other cards',
+    'guide/bed.md needs itself, by way of other cards',
   ]);
 });
 
@@ -113,4 +113,13 @@ test('the script finds every feature that Sift has', async () => {
   const paths = [...new Bun.Glob('src/**/*.{ts,tsx}').scanSync()];
   const files = await Promise.all(paths.map(async (path) => ({ path, text: await Bun.file(path).text() })));
   expect(known(files).features.toSorted()).toEqual(FEATURES.map((f) => f.id).toSorted());
+});
+
+test('what you meet first stands first, and a card comes after those it needs', () => {
+  const [bed, more] = [card(text({ id: 'bed', needs: '[tidy]' }), 'bed'), card(text({ id: 'tidy' }), 'tidy')];
+  const undo = card(text({ id: 'undo' }), 'undo');
+  expect(cards([CODE, bed, more, undo], {}, {}).all.map((c) => c.id)).toEqual(['undo', 'tidy', 'bed']);
+  const ids = CARDS.map((c) => c.id);
+  expect(FIRST.filter((id) => !ids.includes(id))).toEqual([]);
+  expect(ids[0]).toBe('sign-in');
 });

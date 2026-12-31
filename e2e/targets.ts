@@ -18,6 +18,7 @@ export const small = (page: Page, within = 'body') =>
       // Out of sight, behind something, or only drawn for as long as the pointer is near.
       if (
         !box.width ||
+        e.matches(':disabled') ||
         hit.closest('.sieve') ||
         !top ||
         !(hit.contains(top) || top.contains(hit)) ||

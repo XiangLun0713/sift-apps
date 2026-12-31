@@ -23,6 +23,8 @@ const facts = (sift: Sift) => sift.brief.locator('.factline');
 const approve = (sift: Sift) => sift.actions.getByRole('button', { name: /^Approve/ });
 const more = (sift: Sift, name: string) => sift.page.getByRole('button', { name, exact: true });
 const less = (sift: Sift) => sift.brief.getByText('Sift shows one thing at a time now.');
+/** The PR has opened at its first question. An X before that only goes there. */
+const atFirst = (sift: Sift) => expect(now(sift).getByRole('button', { name: /^Let it go/ })).toBeVisible();
 const files = (sift: Sift) => sift.brief.locator('[data-part=files]');
 /** Goes to something by its name in ⌘K. */
 async function find(sift: Sift, name: string) {
@@ -43,9 +45,48 @@ test('a PR opens with one question, one line of facts and its code', async ({ si
   await expect(sift.page.locator('#strip')).toHaveCount(0);
 });
 
+test('a PR opens at its first question, also when the questions come a moment after it', async ({ sift }) => {
+  await sift.start((w) => {
+    w.questions.all = [ask(4, 'Is three enough?')];
+    w.slow = { questions: 300 };
+  });
+  await sift.pick('Change sign-in');
+  await expect(sift.diff).toContainText('Is three enough?');
+  await expect(place(sift)).toHaveText('1 of 2 places');
+  await expect(title(sift)).toHaveText('Is three enough?');
+  await expect(now(sift).getByRole('button', { name: /^Let it go/ })).toBeVisible();
+});
+
+test('a PR you reach while its questions are looked up ahead opens at the first of them', async ({ sift, page }) => {
+  await sift.start((w) => {
+    w.questions.told = true;
+    w.questions.all = [ask(4, 'Is three enough?')];
+    w.slow = { questions: 10_000 };
+  });
+  await expect.poll(async () => (await sift.calls('questions')).length).toBe(2);
+  await page.clock.runFor(9_500);
+  await sift.pick('Change sign-in');
+  // The look ahead has answered, and what this PR asked for itself is still on its way.
+  await page.clock.runFor(600);
+  await expect(title(sift)).toHaveText('Is three enough?', { timeout: 2_000 });
+  await expect(now(sift).getByRole('button', { name: /^Let it go/ })).toBeVisible({ timeout: 2_000 });
+});
+
+test('a PR from a link opens at its first question once its files are there', async ({ sift }) => {
+  await sift.start((w) => {
+    two(w);
+    w.slow = { files: 400 };
+    w.status.opened = { owner: 'acme', repo: 'web', number: 13 };
+    w.status.opens = 1;
+  });
+  await expect(title(sift)).toHaveText('What happens when tokens never expire?');
+  await expect(now(sift).getByRole('button', { name: /^Let it go/ })).toBeVisible();
+});
+
 test('X goes from question to question, and only at the end Approve stands out', async ({ sift }) => {
   await sift.start(two);
   await sift.pick('Change sign-in');
+  await atFirst(sift);
   await sift.press('x');
   await expect(title(sift)).toHaveText('Is three enough?');
   await expect(approve(sift)).not.toHaveClass(/main/);
@@ -54,6 +95,15 @@ test('X goes from question to question, and only at the end Approve stands out',
   await expect(title(sift)).toHaveText('Every changed line has been on your screen');
   await expect(approve(sift)).toHaveClass(/main/);
   expect(await sift.calls('post_review')).toEqual([]);
+});
+
+test('pressing the PR you are on again opens it at its first question', async ({ sift }) => {
+  await sift.start(two);
+  await sift.pick('Change sign-in');
+  await atFirst(sift);
+  await sift.page.locator('#rows .row', { hasText: 'Change sign-in' }).dblclick();
+  await expect(place(sift)).toHaveText('1 of 2 places');
+  await atFirst(sift);
 });
 
 test('a second Enter answers nothing and approves nothing', async ({ sift, page }) => {
@@ -88,6 +138,39 @@ test('A on an open question goes there first, and approves only at the end', asy
   await expect(title(sift)).toHaveText('What happens when tokens never expire?');
   await sift.wait();
   expect(await sift.calls('post_review')).toEqual([]);
+});
+
+test('with questions open Approve says so, and approving anyway asks once more', async ({ sift }) => {
+  await sift.start(two);
+  await sift.pick('Change sign-in');
+  await expect(approve(sift)).toHaveText('Approve A 2 questions left');
+  const anyway = sift.toast.getByRole('button', { name: 'Approve anyway' });
+  await approve(sift).click();
+  await expect(sift.toast).toContainText('2 questions left. To approve without them, use ⌘K.');
+  await expect(now(sift).getByRole('button', { name: /^Let it go/ })).toBeVisible();
+  // The offer is about this PR only.
+  await sift.pick('Tidy the docs');
+  await expect(anyway).toHaveCount(0);
+  await sift.pick('Change sign-in');
+  await approve(sift).click();
+  await anyway.click();
+  await expect(sift.dialog('Approve')).toContainText('2 questions are not answered yet');
+  await sift.wait();
+  expect(await sift.calls('review')).toEqual([]);
+  await sift.press('Meta+Enter');
+  await sift.wait();
+  await expect.poll(() => sift.calls('review')).toHaveLength(1);
+});
+
+test('a comment takes away the offer to approve anyway, because its own sheet asks', async ({ sift }) => {
+  await sift.start(two);
+  await sift.pick('Change sign-in');
+  await approve(sift).click();
+  const anyway = sift.toast.getByRole('button', { name: 'Approve anyway' });
+  await expect(anyway).toBeVisible();
+  await sift.brief.getByRole('button', { name: /^Tell/ }).click();
+  await expect(sift.actions).toContainText('Finish review');
+  await expect(anyway).toHaveCount(0);
 });
 
 test('the end counts the lines that were on your screen, and Space goes to the next one that was not', async ({
@@ -155,7 +238,7 @@ test('Space goes on until every line of files longer than the screen has been se
   await expect(title(sift)).toHaveText(/ of 180 changed lines seen$/);
   for (let i = 0; i < 12; i++) {
     await sift.press('Space');
-    await page.clock.runFor(1500);
+    await page.clock.runFor(3_000);
   }
   await expect(title(sift)).toHaveText('Every changed line has been on your screen');
   await expect(approve(sift)).toHaveClass(/main/);
@@ -191,7 +274,7 @@ test('every tool of the two menus is there under its name, and its key still wor
     TOOL_IDS.filter((id) => TOOLS[id] === 'list' || TOOLS[id] === 'pr').length,
   );
   await more(sift, 'More for the list').click();
-  for (const name of ['Sort the list', 'Start focus mode', 'Layout', 'Show the pet', 'Help', 'Settings'])
+  for (const name of ['Start focus mode', 'Layout', 'Show the pet', 'Help', 'Settings'])
     await expect(page.getByRole('menuitem', { name: new RegExp(`^${name}`) })).toBeVisible();
   await sift.press('Escape');
   await more(sift, 'More for this PR').click();
@@ -213,11 +296,15 @@ test('every tool of the two menus is there under its name, and its key still wor
   await expect(sift.brief.locator('#take')).toBeVisible();
 });
 
-test('the list can be sorted from its menu with the keyboard only', async ({ sift, page }) => {
+test('the list can be sorted from its title with the keyboard only', async ({ sift, page }) => {
   await sift.start();
-  await more(sift, 'More for the list').focus();
+  await sift.title.focus();
   await sift.press('Enter');
-  await expect(page.getByRole('menuitem', { name: /^Sort the list/ })).toBeFocused();
+  await expect(page.getByRole('menuitemradio', { name: 'Everything' })).toBeFocused();
+  // Round to the end, past the switch for the groups.
+  await sift.press('ArrowUp');
+  await sift.press('ArrowUp');
+  await expect(page.getByRole('menuitem', { name: /^Sort/ })).toBeFocused();
   await sift.press('Enter');
   const newest = page.locator('.barmenu .o', { hasText: 'Newest' });
   await expect(newest).toBeVisible();
@@ -301,6 +388,7 @@ test('someone new gets the calm screen without a word about before', async ({ si
 test('a push at the end brings you back, because the code is not what you saw', async ({ sift }) => {
   await sift.start(two);
   await sift.pick('Change sign-in');
+  await atFirst(sift);
   await sift.press('x');
   await sift.press('x');
   await expect(place(sift)).toHaveText('Decide');

@@ -21,5 +21,5 @@ test('what moves from code asks first whether it may', async () => {
   const moving = /\.animate\(|startViewTransition|behavior: ?'smooth'/;
   const found = names((await files('**/*.{ts,tsx}')).filter((f) => moving.test(f.text)));
   // The theme's index tells its bodies. Another one here has to ask `isStill` or `useStill` too.
-  expect(found).toEqual(['pet/PetBody.tsx', 'worlds/bodies.ts', 'worlds/store.ts']);
+  expect(found).toEqual(['news/told/Told.tsx', 'pet/PetBody.tsx', 'worlds/bodies.ts', 'worlds/store.ts']);
 });

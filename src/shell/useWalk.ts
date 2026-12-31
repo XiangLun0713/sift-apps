@@ -1,16 +1,16 @@
 import { useEffect } from 'react';
 import type { Features } from '../app/useFeatures';
 import type { Sift } from '../app/useSift';
-import { shownPages } from './Extras';
+import { walkOf } from './rooms';
 import { isPage, isRow } from './slots';
 
 /** Lets ↑ and ↓ reach what the features added, and leaves a row that is gone. */
 export function useWalk({ rows, shell }: Sift, { groups, pages }: Features) {
-  const { selected, setSelected, view, ids } = rows;
-  const here = groups.filter((g) => g.view === view);
+  const { selected, setSelected, view, ids, only } = rows;
+  const here = only ? [] : groups.filter((g) => g.view === view);
   useEffect(() => {
     shell.walk.current = isPage(selected)
-      ? shownPages(pages, selected).map((p) => p.id)
+      ? walkOf(pages, selected)
       : [...ids, ...here.filter((g) => !shell.shut.includes(g.id)).flatMap((g) => g.rows.map((r) => r.id))];
   });
   const gone =

@@ -123,8 +123,8 @@ test('nothing that rates, sorts, holds, approves or asks Claude knows your own s
   expect(naming('src', uses)).toEqual([
     'src/app/ActionBar.tsx',
     'src/app/actions.ts',
+    'src/connections/ConnectionsPage.tsx',
     'src/features.ts',
-    'src/pages/Claude.tsx',
   ]);
   expect(naming('src-tauri/src', /\.service\b/)).toEqual(['src-tauri/src/config.rs']);
 });

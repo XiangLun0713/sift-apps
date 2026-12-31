@@ -11,6 +11,8 @@ export type CalmState = ReturnType<typeof useCalm>;
 /** How much is on screen: only what you need now, or everything. One switch, and only you turn it. */
 export function useCalm({ facts }: Shell, running: boolean) {
   const [beta, setBeta] = useSetting('new-page', false);
+  /** On that page the summary and the question stand beside the code, and not the summary above it. */
+  const [side, setSide] = useSetting('page-beside', false);
   /** The focus mode of the beta, which has a dark window and only this PR. */
   const focused = beta && running;
   // All tools pinned is what it was called before.
@@ -26,6 +28,12 @@ export function useCalm({ facts }: Shell, running: boolean) {
     /** A PR is one page on the calm screen, and focus mode lights one place at a time. A beta, off at first. */
     beta,
     setBeta,
+    beside: beta && side,
+    /** It is a way to lay out that page, so it brings the page along. */
+    setBeside: (on: boolean) => {
+      if (on) setBeta(true);
+      setSide(on);
+    },
     focused,
     all,
     /** Whether this one is on screen now. */

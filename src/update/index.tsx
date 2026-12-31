@@ -25,16 +25,14 @@ export const update = feature({
     {
       id: 'updates',
       name: 'Updates',
-      group: 'Extras',
       about: 'New versions, and the way back',
-      at: 10,
       finds: [
         ['New version', 'update look now restart'],
         ['Load new versions', 'update automatic by itself'],
         ['Which versions', 'beta finished early'],
         ['The version before', 'go back older downgrade'],
       ],
-      brief: () => <UpdatesPage sift={sift} />,
+      brief: (tools) => <UpdatesPage sift={sift} {...tools} />,
       code: () => <Way of={sift.updates.state} />,
     },
   ],

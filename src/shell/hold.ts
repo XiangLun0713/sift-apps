@@ -14,8 +14,8 @@ export const looksFirst = (risk: Risk | null) => levelOf(risk, false) === 'high'
 
 /** A press this soon after a decision, in milliseconds, is still the same one. A Mac takes two clicks as a double-click for about half as long, and some hands are slower. */
 const SAME_PRESS = 1_000;
-/** Whether Sift took you to this code so short ago that you can't have read it. */
-export const justShown = (at: number, now: number) => now - at < SAME_PRESS;
+/** Whether what a press opened came up so short ago that the next press belongs to it. */
+export const isSame = (at: number, now: number) => now - at < SAME_PRESS;
 /** Whether a press on this PR is only the rest of the one that decided about another. */
 export const isSecond = (sent: { pr: string; at: number }, pr: string, now: number) =>
   sent.pr !== '' && sent.pr !== pr && now - sent.at < SAME_PRESS;

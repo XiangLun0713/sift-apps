@@ -2,6 +2,7 @@
 import { cpSync, rmSync } from 'node:fs';
 import { basename, join } from 'node:path';
 import type { BunPlugin } from 'bun';
+import { buildInside } from './design';
 
 const root = join(import.meta.dir, '..');
 const dist = join(root, 'dist');
@@ -23,12 +24,15 @@ async function buildTyped(outdir?: string) {
 /** Each save reaches the window without a reload. A port that is taken is an error, because Tauri looks at this one. */
 async function dev() {
   const page = (await import('../index.html')).default;
+  const [book, frame] = await Promise.all([import('../design/index.html'), import('../design/frame.html')]);
   const { url } = Bun.serve({
     hostname: 'localhost',
     port: 5199,
     development: { hmr: true, console: true },
     routes: {
       '/': page,
+      '/design/index.html': book.default,
+      '/design/frame.html': frame.default,
       '/told/:name': (req) => new Response(Bun.file(join(PICTURES, basename(req.params.name)))),
       [`/${TYPED}`]: async () => new Response((await buildTyped())[0]),
     },
@@ -57,7 +61,12 @@ export async function build(outdir = dist, plugins: BunPlugin[] = []) {
     cssTarget: 'safari26',
   });
   cpSync(PICTURES, join(outdir, 'told'), { recursive: true });
-  return [...outputs, ...(await buildTyped(outdir)), ...(await buildTerminal(join(outdir, 'terminal'), plugins))];
+  return [
+    ...outputs,
+    ...(await buildInside(outdir)),
+    ...(await buildTyped(outdir)),
+    ...(await buildTerminal(join(outdir, 'terminal'), plugins)),
+  ];
 }
 
 /** The terminal is a page of its own, so Sift does not carry it along. The Rust side serves these three files by name. */

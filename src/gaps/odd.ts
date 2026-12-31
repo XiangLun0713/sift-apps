@@ -1,7 +1,7 @@
+import { kindOf } from '../kind';
 import { CODE, read, type Token } from '../mechanical';
 import type { ChangedFile } from '../model';
 import { type Line, toLines } from '../patch';
-import { kindOf } from '../risk';
 
 /** A new route without a check that its neighbour in the same file has, or a route that lost the one it had. */
 export type Odd = {
@@ -46,6 +46,8 @@ const isStart = (t: Token) => '([{'.includes(t.text);
 /** `router.get('/orders', requireUser, …)`, with what stands between its address and what it does. */
 function calls(lines: Line[], side: Side): Route[] {
   const src = lines.map((l) => l.text).join('\n');
+  // Every one has an address, and `cache.get(key)` has none. Reading the piece takes much longer than looking for it.
+  if (!/["'`]\//.test(src)) return [];
   const t = read(src);
   if (!t) return [];
   const starts: number[] = [];

@@ -10,8 +10,6 @@ export const keyboard = feature({
     {
       id: 'keys',
       name: 'Keyboard',
-      group: 'For your reviews',
-      at: 6,
       finds: [
         ['Single letter keys', 'shortcuts off accessibility voice slip mistake'],
         ['Light the key that helps', 'hint learn glow highlight next pause'],

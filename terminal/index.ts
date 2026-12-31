@@ -1,5 +1,6 @@
 /** The page of the terminal. It stands inside Sift's window, but it is a page of its own, and only it reaches a shell. */
 import { type Here, type Look, shell } from '../src/api/shell';
+import { seen } from '../src/places/seen';
 import './index.css';
 import { ask, askAgain, button, isAsking, make } from './dom';
 import { actOf, starts } from './keys';
@@ -67,26 +68,28 @@ function draw() {
   const mine = here?.repo === front ? here : null;
   const place = tab?.started ?? mine?.yours;
   drawTabs();
-  where.replaceChildren(...(place ? [make('b', {}, place.folder), ` on ${place.branch}`] : []));
-  where.title = place ? `Opened in ${place.folder}` : '';
+  where.replaceChildren(...(place ? [make('b', {}, seen(place.folder)), ` on ${place.branch}`] : []));
+  where.title = place ? `Opened in ${seen(place.folder)}` : '';
   const own = mine?.own;
   go.hidden = !own || place?.folder === own.folder;
-  go.title = own ? `${own.folder} on ${own.branch}` : '';
+  go.title = own ? `${seen(own.folder)} on ${own.branch}` : '';
   again.hidden = !tab || tab.live || tab.starting || !canStart();
   author.textContent = whose(tab, mine);
   author.title = author.textContent;
   for (const t of tabs) t.box.hidden = t !== tab;
-  const why = problem || mine?.problem || '';
+  const why = seen(problem || mine?.problem || '');
   const begins = !tab?.started && !why && canStart();
   empty.hidden = !begins;
-  empty.textContent = tab?.starting ? 'Starting' : `Click or type to start a shell in ${mine?.yours?.folder ?? ''}`;
+  empty.textContent = tab?.starting
+    ? 'Starting'
+    : `Click or type to start a shell in ${seen(mine?.yours?.folder ?? '')}`;
   lost.hidden = begins || !!tab?.started;
   lost.replaceChildren(
     ...(why
       ? [
           make('p', {}, why),
           mine?.problem
-            ? button('Choose the folder with your checkouts', () => void shell.pass('settings'))
+            ? button('Say where it is', () => void shell.pass('settings'))
             : button('Try again', () => {
                 problem = '';
                 draw();
@@ -172,6 +175,31 @@ async function move() {
   else if (tab) tab.ended();
 }
 
+/**
+ * A line that Sift was asked to put there. It is only typed: you press ⏎. It goes only to a shell that nobody typed in
+ * yet, because any other can stand in another folder, run a program or have half a command in it.
+ */
+async function put({ n, own, text }: { n: number; own: boolean; text: string }) {
+  const line = clean(text).replaceAll('\n', ' ');
+  const place = own ? here?.own : here?.yours;
+  const holds = () => shows && here?.n === n;
+  if (!holds() || !place || isAsking()) return;
+  if (front !== here!.repo) bring(here!.repo);
+  const tab = tabOf(front);
+  if (tab?.starting) return;
+  if (!tab?.live) return start(own, line);
+  if (!tab.used && tab.started!.folder === place.folder) {
+    tab.type(line);
+    return tab.term.focus();
+  }
+  const question = `You use this shell already. Start a new one in ${seen(place.folder)} for this line?`;
+  if (!(await ask(question, line, 'Start', holds))) return;
+  if (!(await end(tab, holds))) return;
+  // You can go to another PR while the shell ends.
+  if (holds()) await start(own, line);
+  else tab.ended();
+}
+
 function key(e: KeyboardEvent) {
   const act = actOf(e, shows);
   if (act === 'pass') {
@@ -236,6 +264,7 @@ new ResizeObserver(() => {
 
 void shell.hear((news) => {
   if (news.kind === 'ended') return tabs.find((t) => t.live && t.started?.id === news.id)?.ended();
+  if (news.kind === 'type') return void put(news);
   const came = news.shows && !shows;
   const other = news.here?.repo !== here?.repo;
   ({ shows, look, here } = news);

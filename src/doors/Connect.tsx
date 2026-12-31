@@ -1,6 +1,6 @@
 import { useState } from 'react';
-import { connect, shown } from './known';
-import type { Doors } from './useDoors';
+import type { Door } from '../api';
+import { connect } from './known';
 
 function Copy({ text, name }: { text: string; name: string }) {
   const [said, setSaid] = useState('Copy');
@@ -16,28 +16,14 @@ function Copy({ text, name }: { text: string; name: string }) {
   );
 }
 
-/** How to connect each AI you let in. */
-export function Connect({ own: { program, doors } }: { own: Doors }) {
-  const on = shown(doors).filter((d) => d.owners.length);
-  if (!on.length)
-    return (
-      <div className="connect">
-        <p className="mid">Turn an AI on, and how to connect it stands here.</p>
-      </div>
-    );
+/** How to connect an AI you let in. */
+export function Connect({ program, door }: { program: string; door: Door }) {
+  const { where, text } = connect(program, door);
   return (
     <div className="connect">
-      {on.map((d) => {
-        const { where, text } = connect(program, d);
-        return (
-          <section key={d.name} aria-label={`Connect ${d.name}`}>
-            <h2>Connect {d.name}</h2>
-            <p className="mid">{where}</p>
-            <pre className="mono">{text}</pre>
-            <Copy key={text} text={text} name={d.name} />
-          </section>
-        );
-      })}
+      <p className="mid">{where}</p>
+      <pre className="mono">{text}</pre>
+      <Copy key={text} text={text} name={door.name} />
       <p className="mid">
         The key at the end stands for this AI, so give it to no other. Then ask it: what is waiting for me in Sift?
       </p>

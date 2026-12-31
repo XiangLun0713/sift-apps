@@ -14,7 +14,8 @@ function turn(next: typeof now) {
   for (const f of heard) f();
 }
 export const openNote = (note: Note) => turn({ note, part: '' });
-export const reach = (part: string) => part !== now.part && turn({ ...now, part });
+/** A note on its way out has nothing more to say about where you are. */
+export const reach = (note: Note, part: string) => note === now.note && part !== now.part && turn({ ...now, part });
 export const useOpen = () => useSyncExternalStore(subscribe, () => now);
 
 export const idOf = (part: string) => `told-${part}`;

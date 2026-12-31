@@ -3,7 +3,6 @@
   gap: var(--space-3);
   align-content: start;
 }
-.market > h1,
 .market > p {
   margin: 0;
 }

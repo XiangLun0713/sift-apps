@@ -2,14 +2,16 @@ import { useSyncExternalStore } from 'react';
 import { read } from '../settings';
 import { store } from '../spaces/kept';
 import { isStill } from '../still';
-import { overrule } from '../themes/store';
+import type { Look, Saved } from '../themes/look';
+import { draftNow, lookNow, overrule, subscribe as onLook, wholeOf } from '../themes/store';
 import { FACES } from './faces';
-import { dropKept, type Kept, newId, readKept, readPicture, writeKept } from './kept';
+import { joinOld } from './join';
+import { dropKept, idFor, type Kept, readKept, readPicture, writeKept } from './kept';
 import { CAME_WITH_SIFT } from './old';
 import { paintWorld } from './paint';
 import { readTheme, type World } from './theme';
 
-/** One you added. */
+/** What makes one of your themes move. The theme itself stands with your looks, and its `pair` names this. */
 export type Mine = Kept & { theme: World };
 /** The one that is on, with its picture as text that an image can show. */
 export type Worn = World & { id: string; image: string | null };
@@ -20,13 +22,12 @@ export const MOVES = {
   always: 'Always',
 } as const;
 export type Moves = keyof typeof MOVES;
-/** The theme you chose, or `off`. */
-const CHOSEN = 'world';
+/** The themes whose animation you turned on. Until 1.4 it was one id or `off`, and that one covered every look. */
+const ON = 'world';
 const MOVING = 'worldMoves';
-export const MOST = 40;
 
 let moves: Moves = 'answers';
-let chosen = 'off';
+let on: string[] = [];
 let world: Worn | null = null;
 let mine: Mine[] = [];
 let left: string | null = null;
@@ -41,27 +42,36 @@ const subscribe = (f: () => void) => {
 /** The theme that is on, once its fonts are there. */
 export const useWorld = () => useSyncExternalStore(subscribe, () => world);
 export const useMoves = () => useSyncExternalStore(subscribe, () => moves);
-export const useChosen = () => useSyncExternalStore(subscribe, () => chosen);
+export const useOn = () => useSyncExternalStore(subscribe, () => on);
 export const useMine = () => useSyncExternalStore(subscribe, () => mine);
-export const mineNow = () => mine;
-export const chosenNow = () => chosen;
+/** What makes this look move, or undefined when it can't. */
+export const movingOf = ({ pair }: Pick<Saved, 'pair'>) => (pair ? mine.find((m) => m.id === idFor(pair)) : undefined);
 
-const byName = (a: Mine, b: Mine) => a.name.localeCompare(b.name, 'en');
 function setMine(next: Mine[]) {
-  mine = next.toSorted(byName);
+  mine = next;
+  tell();
+}
+function setOn(next: string[]) {
+  store(ON, next);
+  on = next;
   tell();
 }
 let loading: Promise<void> | undefined;
 /** What you added, once. Each goes through the same check as on the day it came, so an older Sift's mistakes don't stay. */
 export function loadMine(): Promise<void> {
   loading ??= readKept().then(
-    (all) =>
-      setMine(
-        all.flatMap((k) => {
-          const { theme } = readTheme(k.text);
-          return theme ? [{ ...k, theme }] : [];
-        }),
-      ),
+    (all) => {
+      const good = all.flatMap((k) => {
+        const { theme } = readTheme(k.text);
+        return theme ? [{ ...k, theme }] : [];
+      });
+      const was = read<unknown>(ON, []);
+      const worn = typeof was === 'string' ? was : null;
+      joinOld(good, worn);
+      setMine(good);
+      if (worn) setOn(good.some((m) => m.id === worn) ? [worn] : []);
+      void show();
+    },
     (e) => {
       loading = undefined;
       throw e;
@@ -86,42 +96,49 @@ function put(next: Worn | null) {
   paintWorld(next);
   tell();
 }
-/** Puts the chosen one on, or takes it off and leaves everything as it was before. */
+/** The one that should be on now, in the colours as you have them. None while you make a look, which you want to see. */
+function wanted(): { found: Mine; looks: World['looks'] } | null {
+  const look = lookNow();
+  const found = draftNow() ? undefined : movingOf(look);
+  if (!found || !on.includes(found.id)) return null;
+  const looks = Object.fromEntries(wholeOf(look).map(({ id: _, pair: __, ...l }): [string, Look] => [l.for, l]));
+  return { found, looks: { ...found.theme.looks, ...looks } };
+}
+let shown = '';
+let turn = 0;
+/** Puts on what belongs to the look you use, or takes it off and leaves the look. */
 async function show() {
-  if (chosen === 'off') return put(null);
-  if (world?.id === chosen) return;
-  const id = chosen;
-  try {
-    await loadMine();
-  } catch {
-    // What you chose stays chosen: it may be readable again at the next start.
-    return put(null);
-  }
-  // Another one may have been chosen meanwhile, here and below.
-  if (chosen !== id) return;
-  const found = mine.find((m) => m.id === id);
-  if (!found) return chooseWorld('off');
-  const { theme, name } = found;
+  const next = wanted();
+  const key = next ? JSON.stringify([next.found.id, next.found.text, next.looks]) : '';
+  if (key === shown) return;
+  shown = key;
+  const now = ++turn;
+  if (!next) return put(null);
+  const { found, looks } = next;
+  const { id, theme, name } = found;
   const image = theme.picture ? await readPicture(id).catch(() => null) : null;
   if (!fonts.has(id)) fonts.set(id, loadFonts(id, theme));
   // Without its fonts it has those of the Mac.
   await fonts.get(id)!.catch(() => {});
-  if (chosen !== id || !mine.includes(found)) return;
-  const next = { ...theme, name, id, image };
+  // Another one may have been chosen meanwhile.
+  if (now !== turn) return;
+  const worn = { ...theme, looks, name, id, image };
   const still = moves === 'still' || isStill();
-  if (!world || still || !document.startViewTransition) return put(next);
+  if (!world || still || !document.startViewTransition) return put(worn);
   // One theme gives way to the next as one picture to another. The window takes keys and clicks all the while.
-  document.startViewTransition(() => put(next));
+  document.startViewTransition(() => now === turn && put(worn));
 }
 export function startWorld() {
-  const [kept, how] = [read<unknown>(CHOSEN, 'off'), read<unknown>(MOVING, 'answers')];
-  chosen = typeof kept === 'string' ? kept : 'off';
-  moves = typeof how === 'string' && Object.hasOwn(MOVES, how) ? (how as Moves) : 'answers';
-  if (Object.hasOwn(CAME_WITH_SIFT, chosen)) {
-    left = CAME_WITH_SIFT[chosen]!;
-    chooseWorld('off');
+  const [kept, how] = [read<unknown>(ON, []), read<unknown>(MOVING, 'answers')];
+  if (Array.isArray(kept)) on = kept.filter((id) => typeof id === 'string');
+  else if (typeof kept === 'string' && Object.hasOwn(CAME_WITH_SIFT, kept)) {
+    left = CAME_WITH_SIFT[kept]!;
+    setOn([]);
   }
-  if (chosen !== 'off') void show();
+  moves = typeof how === 'string' && Object.hasOwn(MOVES, how) ? (how as Moves) : 'answers';
+  onLook(() => void show());
+  // When it cannot be read now, what you turned on stays so for the next start.
+  void loadMine().catch(() => {});
 }
 /** The name of a theme that was on and no longer comes with Sift. It is given once. */
 export function takeLeft() {
@@ -129,11 +146,9 @@ export function takeLeft() {
   left = null;
   return name;
 }
-/** `off` brings your own look back. */
-export function chooseWorld(id: string) {
-  chosen = id;
-  store(CHOSEN, chosen);
-  tell();
+/** Turns the animation of one theme on or off. The theme itself stays. */
+export function animate(id: string, next: boolean) {
+  setOn(next ? [...on.filter((o) => o !== id), id] : on.filter((o) => o !== id));
   void show();
 }
 export function chooseMoves(next: Moves) {
@@ -142,42 +157,31 @@ export function chooseMoves(next: Moves) {
   tell();
 }
 
-/** Keeps one that was read and found good. With an id it takes the place of that one, also on screen. */
-export async function keep(name: string, text: string, picture: string | null, id = newId()): Promise<Mine> {
+/** Keeps what makes a theme move, once it was read and found good. It takes the place of one with that pair. */
+export async function keep(pair: string, name: string, text: string, picture: string | null): Promise<Mine> {
   await loadMine();
   const { theme, faults } = readTheme(text);
   if (!theme) throw new Error(faults[0]);
-  const others = mine.filter((m) => m.id !== id);
-  if (others.length >= MOST) throw new Error(`${MOST} moving themes is the most. Remove one first.`);
-  const kept = { id, name, text };
+  const kept = { id: idFor(pair), name, text };
   await writeKept(kept, picture);
   const next = { ...kept, theme };
-  setMine([...others, next]);
-  if (world?.id === id) {
-    world = null;
+  if (movingOf({ pair })) {
     // The newer one can have other fonts.
-    for (const f of document.fonts) if (f.family.replaceAll('"', '').startsWith(id)) document.fonts.delete(f);
-    fonts.delete(id);
-    await show();
+    for (const f of document.fonts) if (f.family.replaceAll('"', '').startsWith(kept.id)) document.fonts.delete(f);
+    fonts.delete(kept.id);
   }
+  setMine([...mine.filter((m) => m.id !== kept.id), next]);
+  void show();
   return next;
 }
-/** Takes it off this Mac. Gives what brings back exactly what was there, and whether it was on. */
-export async function removeMine(id: string) {
+/** Takes it off this Mac, and gives what brings back exactly what was there. Null for a theme that has none. */
+export async function drop(pair: string): Promise<(() => Promise<unknown>) | null> {
   await loadMine();
-  const was = mine.find((m) => m.id === id);
-  if (!was) throw new Error('This theme is already gone');
-  const picture = was.theme.picture ? await readPicture(id) : null;
-  await dropKept(id);
-  const wasOn = chosen === id;
-  setMine(mine.filter((m) => m.id !== id));
-  if (wasOn) chooseWorld('off');
-  return {
-    wasOn,
-    undo: async () => {
-      const back = await keep(was.name, was.text, picture, id);
-      if (wasOn && chosen === 'off') chooseWorld(id);
-      return back;
-    },
-  };
+  const was = movingOf({ pair });
+  if (!was) return null;
+  const picture = was.theme.picture ? await readPicture(was.id) : null;
+  await dropKept(was.id);
+  setMine(mine.filter((m) => m !== was));
+  void show();
+  return () => keep(pair, was.name, was.text, picture);
 }

@@ -20,6 +20,7 @@ async function draft(sift: Sift) {
 test('approving waits five seconds, then sends one approval for the commit on screen', async ({ sift }) => {
   await sift.open();
   await sift.pick('Tidy the docs');
+  await sift.look();
   await sift.press('a');
   await expect(sift.toast).toContainText('Undo');
   expect(await sift.calls('review')).toEqual([]);
@@ -41,6 +42,7 @@ async function hold(page: Page, key: string) {
 test('holding A approves one PR, and it can still be undone', async ({ sift, page }) => {
   await sift.open();
   await sift.pick('Tidy the docs');
+  await sift.look();
   await hold(page, 'a');
   await expect(sift.toast).toContainText('Undo');
   expect(await sift.calls('review')).toEqual([]);
@@ -53,6 +55,7 @@ test('holding A approves one PR, and it can still be undone', async ({ sift, pag
 test('holding Enter on the Approve button approves one PR', async ({ sift, page }) => {
   await sift.open();
   await sift.pick('Tidy the docs');
+  await sift.look();
   await sift.actions.getByRole('button', { name: 'Approve' }).focus();
   await hold(page, 'Enter');
   await expect(sift.toast).toContainText('Undo');
@@ -98,6 +101,7 @@ test('holding an arrow still goes through the PRs', async ({ sift, page }) => {
 test('undo sends nothing at all', async ({ sift }) => {
   await sift.open();
   await sift.pick('Tidy the docs');
+  await sift.look();
   await sift.press('a');
   await sift.press('z');
   await sift.wait();
@@ -113,12 +117,13 @@ const twoDocs = (w: World) => {
   (w.queue.briefs as Record<string, unknown>)['acme/web#31'] = w.queue.briefs['acme/web#11'];
 };
 
-test('each approval has its own five seconds, and undo takes them back one by one', async ({ sift, page }) => {
+test('each approval has its own five seconds, and undo takes them back one by one', async ({ sift }) => {
   await sift.open(twoDocs);
   await sift.pick('Tidy the docs');
+  await sift.look();
   await sift.press('a');
-  await page.clock.fastForward(3000);
   await sift.pick('Name the guides');
+  await sift.look();
   await sift.press('a');
   await expect(sift.toast).toContainText('and 1 more');
   // The second one does not send the first.
@@ -135,9 +140,10 @@ test('each approval has its own five seconds, and undo takes them back one by on
 test('the first of two approvals leaves on time, and the second can still be undone', async ({ sift, page }) => {
   await sift.open(twoDocs);
   await sift.pick('Tidy the docs');
+  await sift.look();
   await sift.press('a');
-  await page.clock.fastForward(3000);
   await sift.pick('Name the guides');
+  await sift.look();
   await sift.press('a');
   await expect(sift.toast).toContainText('Approving web #31, and 1 more');
   await page.clock.fastForward(2500);
@@ -153,11 +159,54 @@ test('a review that fails says so and comes back', async ({ sift, page }) => {
     w.fails.review = 'GitHub said no';
   });
   await sift.pick('Tidy the docs');
+  await sift.look();
   await sift.press('a');
   await sift.wait();
   await expect(page.getByRole('alert')).toContainText('GitHub said no');
   await sift.pick('Tidy the docs');
   await expect(sift.actions).toContainText('Approve');
+});
+
+test('an approval that failed can be tried again, with its own time to undo', async ({ sift, page }) => {
+  await sift.open((w) => {
+    w.fails.review = 'GitHub said no';
+  });
+  await sift.pick('Tidy the docs');
+  await sift.look();
+  await sift.press('a');
+  await sift.wait();
+  const again = page.getByRole('alert').getByRole('button', { name: 'Try again' });
+  await expect(again).toBeVisible();
+  await page.evaluate(() => {
+    window.__fake.world.fails = {};
+  });
+  // On another PR it only goes back to the one that failed.
+  await sift.pick('Change sign-in');
+  await again.click();
+  await expect(sift.brief.locator('h1')).toHaveText('Tidy the docs');
+  await expect(sift.toast).toContainText('Look at it once more');
+  await sift.wait();
+  expect(await sift.calls('review')).toHaveLength(1);
+});
+
+test('trying again in front of the same code approves it', async ({ sift, page }) => {
+  await sift.open((w) => {
+    w.fails.review = 'GitHub said no';
+  });
+  await sift.pick('Tidy the docs');
+  await sift.look();
+  await sift.press('a');
+  await sift.wait();
+  await expect(sift.brief.locator('h1')).toHaveText('Tidy the docs');
+  await page.evaluate(() => {
+    window.__fake.world.fails = {};
+  });
+  await page.getByRole('alert').getByRole('button', { name: 'Try again' }).click();
+  await expect(page.getByRole('alert')).toHaveCount(0);
+  await expect(sift.toast).toContainText('Undo');
+  expect(await sift.calls('review')).toHaveLength(1);
+  await sift.wait();
+  await expect.poll(() => sift.calls('review')).toHaveLength(2);
 });
 
 test('your own PR cannot be approved', async ({ sift }) => {

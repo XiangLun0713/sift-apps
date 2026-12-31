@@ -1,12 +1,12 @@
 //! Who else uses a name, looked up in code that is already on this Mac. Nothing is fetched here, and a copy that
 //! misses part of the code counts as no copy, so that an answer is never half of one.
 
-use crate::code;
+use crate::{code, git};
 use serde::Serialize;
 use std::{
     io::{BufRead, BufReader, Write},
     path::Path,
-    process::{Command, Stdio},
+    process::Stdio,
 };
 
 const MOST: usize = 500;
@@ -37,20 +37,8 @@ pub fn is_word(name: &str) -> bool {
             .all(|c| c.is_alphanumeric() || c == '_' || c == '$')
 }
 
-fn git(dir: &Path) -> Command {
-    let mut git = Command::new("/usr/bin/git");
-    git.current_dir(dir)
-        .env("GIT_TERMINAL_PROMPT", "0")
-        // Git would fetch what a partial copy misses, one file at a time.
-        .args(["-c", "protocol.allow=never"])
-        .stderr(Stdio::null());
-    git
-}
-
 fn say(dir: &Path, args: &[&str]) -> Option<String> {
-    let out = git(dir).args(args).output().ok()?;
-    let said = String::from_utf8_lossy(&out.stdout).trim().to_string();
-    out.status.success().then_some(said)
+    git::say(dir, args).ok().map(|said| said.trim().to_string())
 }
 
 /// One line of `git grep --null`: the commit and path, then the number and the text.
@@ -70,7 +58,7 @@ fn read(line: &[u8], commit: &str) -> Option<Use> {
 
 /// None when this copy does not have all of the code.
 fn search(dir: &Path, commit: &str, name: &str) -> Option<(Vec<Use>, bool)> {
-    let mut child = git(dir)
+    let mut child = git::command(dir)
         .args(["grep", "--fixed-strings", "--word-regexp", "--line-number"])
         .args(["--null", "--no-column", "--no-color", "--full-name", "-I"])
         .args(["--no-recurse-submodules", "-f", "-", commit, "--"])
@@ -83,15 +71,18 @@ fn search(dir: &Path, commit: &str, name: &str) -> Option<(Vec<Use>, bool)> {
         .stdin
         .take()
         .map(|mut to| to.write_all(name.as_bytes()));
-    let mut uses = Vec::new();
-    for line in BufReader::new(child.stdout.take()?).split(b'\n') {
-        uses.extend(line.ok().and_then(|l| read(&l, commit)));
-        if uses.len() > MOST {
-            let _ = child.kill();
-            let _ = child.wait();
-            uses.truncate(MOST);
-            return Some((uses, true));
-        }
+    let at = commit.to_string();
+    let mut uses: Vec<Use> = git::take(git::LONG, &mut child, move |from| {
+        (BufReader::new(from).split(b'\n'))
+            .filter_map(|line| read(&line.ok()?, &at))
+            .take(MOST + 1)
+            .collect()
+    })?;
+    if uses.len() > MOST {
+        let _ = child.kill();
+        let _ = child.wait();
+        uses.truncate(MOST);
+        return Some((uses, true));
     }
     // Git says 1 when it found nothing.
     let done = child.wait().ok()?.code()?;
@@ -136,7 +127,7 @@ pub fn find(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use std::{fs, path::PathBuf};
+    use std::{fs, path::PathBuf, process::Command};
 
     fn run(dir: &Path, args: &[&str]) -> String {
         let who = [

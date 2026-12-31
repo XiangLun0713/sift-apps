@@ -1,0 +1,10 @@
+.pickplace select {
+  max-width: 280px;
+  padding: var(--space-1) var(--space-2);
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-medium);
+  background: var(--raise);
+  color: var(--ink);
+  text-overflow: ellipsis;
+}

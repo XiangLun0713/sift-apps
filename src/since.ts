@@ -7,7 +7,7 @@ export function reviewedAt(r: RawPr, me: string): string | null {
   return oid && oid !== r.headRefOid && r.author?.login !== me ? oid : null;
 }
 
-type Step = { line: Line; cut: boolean };
+export type Step = { line: Line; cut: boolean };
 const LIMIT = 9_000_000;
 const same = (a: Line, b: Line) => a.type === b.type && a.text === b.text;
 const there = (l: Line) => l.type !== '-';

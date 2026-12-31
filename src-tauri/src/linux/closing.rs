@@ -1,5 +1,5 @@
 use tauri::WebviewWindow;
 
-pub fn on_left(_: &WebviewWindow, _: impl Fn() + 'static) -> tauri::Result<()> {
+pub fn on_full_screen(_: &WebviewWindow, _: impl Fn(bool) + 'static) -> tauri::Result<()> {
     Ok(())
 }

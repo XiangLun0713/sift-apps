@@ -1,5 +1,7 @@
 import { useEffect } from 'react';
+import { asks, by } from '../ai/services';
 import type { Sift } from '../app/useSift';
+import { Grain } from '../bits';
 import { feature } from '../feature';
 import { Differences } from '../weigh/Differences';
 import { useWeigh } from '../weigh/useWeigh';
@@ -53,24 +55,45 @@ export const judgement = feature({
   betas: ({ config, claude }, { weigh }) => [
     {
       name: 'Try a second judgement of risk',
-      note: `${claude.ai ? '' : 'Claude is off now, so this asks nothing. '}Claude is asked once more for each new version of a PR ${config.reading === 'all' ? 'in your list' : 'you open'}, and that costs. What it says stands only on Your judgement, and changes no rating.`,
+      note: `${claude.ai ? '' : `${by('read')} is off now, so this asks nothing. `}${by('read')} is asked once more for each new version of a PR ${config.reading === 'all' ? 'in your list' : 'you open'}, and that costs. What it says stands only on Your judgement, and changes no rating.`,
       also: 'rating claude reads the code',
       on: weigh.on,
       turn: weigh.setOn,
+      more: {
+        draws: [
+          {
+            name: 'On Your judgement',
+            draw: (
+              <dl className="twice">
+                <dt>Sift’s rules</dt>
+                <dd>
+                  <Grain risk="low" /> Low
+                </dd>
+                <dt>Second judgement</dt>
+                <dd>
+                  <Grain risk="medium" /> Medium
+                </dd>
+              </dl>
+            ),
+          },
+        ],
+        points: [
+          ['Your AI answers five questions about what the change can do, each with the line that proves it.'],
+          ['Where the two differ, you say which one was right.'],
+          ['You can try it on past PRs first.'],
+        ],
+      },
     },
   ],
   pages: (sift, making) => [
     {
       id: 'judge',
       name: 'Your judgement',
-      group: 'Extras',
       about: 'How you decide, how well Sift guesses it, and your scripts',
-      at: 1,
       brief: () => (
         <>
-          <h1>Your judgement</h1>
           <ScorePart score={sift.guess.score} />
-          <Taste ai={sift.config.reading !== 'off'} />
+          <Taste ai={asks(sift.config, 'learn')} />
           {making.weigh.on && <WeighPart weigh={making.weigh} />}
         </>
       ),

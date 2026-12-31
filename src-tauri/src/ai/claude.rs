@@ -1,36 +1,8 @@
 //! Claude, through your own Claude Code: where it is, which model does what, how it is started, and what it answers.
 
-use super::{Can, Place, Question, Service, Work};
-use crate::workers::Room;
+use super::{Can, Id, Place, Question, Service, Work, run, services};
 use serde_json::{Value, json};
-use std::{
-    io::{Read, Write},
-    path::PathBuf,
-    process::{Command, Stdio},
-    sync::mpsc,
-    thread,
-    time::Duration,
-};
-
-/// A read that takes longer than this is stuck.
-const PATIENCE: Duration = Duration::from_secs(15 * 60);
-/// Each is a program of its own, so only so many run at once. Four of them can be the round in the background.
-static ROOM: Room = Room::of(8);
-
-/// An app started from Finder or at login does not get the shell's PATH.
-pub fn program() -> Result<PathBuf, String> {
-    let home = std::env::var("HOME").map_err(|e| e.to_string())?;
-    [
-        format!("{home}/.local/bin/claude"),
-        format!("{home}/.claude/local/claude"),
-        "/opt/homebrew/bin/claude".into(),
-        "/usr/local/bin/claude".into(),
-    ]
-    .iter()
-    .map(PathBuf::from)
-    .find(|p| p.exists())
-    .ok_or("Claude Code was not found".into())
-}
+use std::{path::PathBuf, process::Command};
 
 fn model(work: Work) -> &'static str {
     match work {
@@ -54,24 +26,15 @@ fn effort(work: Work) -> &'static str {
 
 #[derive(Clone, Default)]
 pub struct Claude {
+    /// The model you named, for every kind of work.
+    pub named: Option<String>,
     /// Another program in its place, for the tests.
-    #[cfg(test)]
     pub program: Option<PathBuf>,
-}
-
-impl Claude {
-    fn program(&self) -> Result<PathBuf, String> {
-        #[cfg(test)]
-        if let Some(program) = &self.program {
-            return Ok(program.clone());
-        }
-        program()
-    }
 }
 
 impl Service for Claude {
     fn name(&self) -> &'static str {
-        "Claude"
+        services::name(Id::Claude)
     }
 
     fn can(&self) -> Can {
@@ -82,79 +45,44 @@ impl Service for Claude {
         }
     }
 
-    fn model(&self, work: Work) -> &'static str {
-        model(work)
+    fn model(&self, work: Work) -> String {
+        self.named.clone().unwrap_or_else(|| model(work).into())
     }
 
-    /// None, because its answers are from before there was a choice.
-    fn shelf(&self) -> String {
-        String::new()
-    }
-
+    /// PR text and code are untrusted, so a call can only read and answer: no commands, no network, no MCP
+    /// servers, and none of the settings or instructions that come with the code.
     fn answer(&self, question: &Question) -> Result<Value, String> {
-        ask(self.program()?, question)
-    }
-}
-
-/// PR text and code are untrusted, so a call can only read and answer: no commands, no network, no MCP
-/// servers, and none of the settings or instructions that come with the code.
-fn ask(program: PathBuf, question: &Question) -> Result<Value, String> {
-    let _seat = ROOM.enter();
-    let mut command = Command::new(program);
-    command.args(["-p", "--effort", effort(question.work)]);
-    match question.place {
-        Place::Nowhere => {
-            // An empty folder, so no project instructions are picked up.
-            let folder = std::env::temp_dir().join("sift-claude");
-            std::fs::create_dir_all(&folder).map_err(|e| e.to_string())?;
-            command.current_dir(folder);
-            command.args(["--tools", "", "--setting-sources", "project"]);
+        let program = self.program.clone();
+        let mut command = Command::new(program.map_or_else(|| services::program(Id::Claude), Ok)?);
+        command.args(["-p", "--effort", effort(question.work)]);
+        match question.place {
+            Place::Nowhere => {
+                // An empty folder, so no project instructions are picked up.
+                let folder = std::env::temp_dir().join("sift-claude");
+                std::fs::create_dir_all(&folder).map_err(|e| e.to_string())?;
+                command.current_dir(folder);
+                command.args(["--tools", "", "--setting-sources", "project"]);
+            }
+            Place::Code(folder) => {
+                command.current_dir(folder);
+                command.args(["--tools", "Read,Grep,Glob", "--restricted", "--safe-mode"]);
+            }
         }
-        Place::Code(folder) => {
-            command.current_dir(folder);
-            command.args(["--tools", "Read,Grep,Glob", "--restricted", "--safe-mode"]);
+        command
+            .args(["--model", &self.model(question.work)])
+            .args(["--strict-mcp-config", "--disable-slash-commands"])
+            .arg("--no-session-persistence")
+            .args(["--system-prompt", question.system])
+            .args(["--json-schema", question.form])
+            .args(["--output-format", "json"]);
+        let out = run::run(&mut command, question.text, self.name())?;
+        let none = "Claude gave no answer";
+        let answer: Value = serde_json::from_slice(&out).map_err(|_| none)?;
+        if !answer["structured_output"].is_object() {
+            return Err(run::short(answer["result"].as_str().unwrap_or(none)));
         }
+        Ok(json!({ "said": answer["structured_output"], "usd": answer["total_cost_usd"] }))
     }
-    let mut child = command
-        .args(["--model", model(question.work), "--strict-mcp-config"])
-        .args(["--disable-slash-commands", "--no-session-persistence"])
-        .args(["--system-prompt", question.system])
-        .args(["--json-schema", question.form])
-        .args(["--output-format", "json"])
-        .stdin(Stdio::piped())
-        .stdout(Stdio::piped())
-        .stderr(Stdio::null())
-        .spawn()
-        .map_err(|e| e.to_string())?;
-    let (mut stdin, mut stdout) = (child.stdin.take().unwrap(), child.stdout.take().unwrap());
-    let (finished, wait) = mpsc::channel::<()>();
-    let watch = thread::spawn(move || {
-        let late = wait.recv_timeout(PATIENCE) == Err(mpsc::RecvTimeoutError::Timeout);
-        if late {
-            let _ = child.kill();
-        }
-        let _ = child.wait();
-        late
-    });
-    let mut out = Vec::new();
-    let sent = stdin.write_all(question.text.as_bytes());
-    drop(stdin);
-    let got = stdout.read_to_end(&mut out);
-    let _ = finished.send(());
-    if watch.join().unwrap_or(false) {
-        return Err("Claude took too long".into());
-    }
-    sent.and(got.map(|_| ())).map_err(|e| e.to_string())?;
-    let answer: Value = serde_json::from_slice(&out).map_err(|_| "Claude gave no answer")?;
-    if !answer["structured_output"].is_object() {
-        return Err(answer["result"]
-            .as_str()
-            .unwrap_or("Claude gave no answer")
-            .chars()
-            .take(160)
-            .collect());
-    }
-    Ok(json!({ "said": answer["structured_output"], "usd": answer["total_cost_usd"] }))
 }
 
 #[cfg(test)]
@@ -204,6 +132,7 @@ mod tests {
     fn at(program: PathBuf) -> Claude {
         Claude {
             program: Some(program),
+            ..Claude::default()
         }
     }
 

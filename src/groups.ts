@@ -1,5 +1,5 @@
 import type { Pr, RawPr } from './model';
-import { moveOf, MOVES } from './own/move';
+import { type MoveGroup, moveOf, MOVES } from './own/move';
 import { heldBack } from './reading';
 import { rank, type Risk } from './risk';
 
@@ -121,6 +121,7 @@ export function blockers(p: Pr): string[] {
   ];
 }
 
-/** The groups of your own PRs, by whose move it is. */
-export const MINE = MOVES;
-export const mineGroupOf = (p: Pr) => moveOf(p).group;
+/** The groups of your own PRs, by whose move it is. A draft of yours waits for nobody, so those stand apart at the end. */
+export const DRAFTS = 'drafts';
+export const MINE: [MoveGroup | typeof DRAFTS, string][] = [...MOVES, [DRAFTS, 'Drafts']];
+export const mineGroupOf = (p: Pr) => (p.own && p.raw.isDraft ? DRAFTS : moveOf(p).group);

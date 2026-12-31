@@ -1,0 +1,240 @@
+/* the frame around every settings page, and the list that leads to it */
+.setlist #lhead {
+  display: grid;
+  gap: var(--space-2);
+  padding-bottom: var(--space-2);
+}
+.setlist .back {
+  justify-self: start;
+}
+.findset {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0 var(--space-1);
+  padding: 0 var(--space-2);
+  min-height: 2.2rem;
+  border-radius: var(--radius-medium);
+  background: var(--src);
+  box-shadow: inset 0 0 0 1px var(--line);
+  color: var(--mid);
+}
+.findset:focus-within {
+  box-shadow: inset 0 0 0 1.5px var(--ink);
+}
+.findset input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  outline: 0;
+  background: none;
+  color: var(--ink);
+}
+.findset button {
+  min-width: 24px;
+  min-height: 24px;
+}
+.mecard {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  column-gap: var(--space-3);
+  align-items: center;
+  width: 100%;
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-medium);
+  text-align: left;
+}
+.mecard:hover {
+  background: var(--hover);
+}
+.mecard .face {
+  grid-row: 1 / 3;
+  display: grid;
+  place-items: center;
+  width: 2.2rem;
+  height: 2.2rem;
+  border-radius: var(--radius-round);
+  background: var(--ink);
+  color: var(--win);
+  font-weight: 650;
+}
+.mecard b,
+.mecard > span:last-child {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.mecard > span:last-child {
+  color: var(--mid);
+  font-size: var(--type-note-size);
+}
+.row.setroom {
+  align-items: center;
+  column-gap: var(--space-3);
+  min-height: max(24px, 2.15rem);
+  padding: var(--space-1) var(--space-3);
+}
+.row.setroom .icon {
+  width: 1.15rem;
+  height: 1.15rem;
+  color: var(--mid);
+}
+.row.setroom[aria-current='true'] .icon {
+  color: var(--ink);
+}
+.foundset .onpage {
+  color: var(--mid);
+  font-size: var(--type-note-size);
+}
+.nofound {
+  padding: var(--space-3);
+  color: var(--mid);
+}
+
+/* One page in the middle of the room there is. What it shows stands beside it, or under it when there is no room. */
+.panel #brief > .frame:not(.f-column) {
+  container-type: inline-size;
+  max-width: 1040px;
+  margin: 0 auto;
+}
+.panel #brief > .frame.f-alone {
+  max-width: 44rem;
+}
+.frame .setpage {
+  max-width: none;
+}
+.frame .framed {
+  display: grid;
+  gap: var(--space-8);
+}
+.frame :is(.main, aside) {
+  min-width: 0;
+}
+.frame.f-under .framed {
+  max-width: 44rem;
+  margin: 0 auto;
+}
+/* Not in rem: the page would turn over under the slider of the text size. */
+@container (min-width: 860px) {
+  .frame.f-beside .framed {
+    grid-template-columns: minmax(0, 1fr) min(38%, 360px);
+    gap: var(--space-8);
+  }
+  .frame.f-beside aside {
+    position: sticky;
+    top: var(--space-4);
+    align-self: start;
+  }
+}
+#brief .frame aside .shows {
+  margin-top: 0;
+  padding-top: 0;
+  border-top: 0;
+}
+.roomtabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-5);
+  margin-bottom: var(--space-5);
+  border-bottom: 1px solid var(--line);
+}
+.frame:is(.f-under, .f-alone) > .roomtabs {
+  width: 100%;
+  max-width: 44rem;
+  margin-inline: auto;
+}
+.roomtabs button {
+  min-height: 2.4rem;
+  color: var(--mid);
+  font-weight: 550;
+  box-shadow: 0 1px transparent;
+}
+.roomtabs button:hover {
+  color: var(--ink);
+}
+.roomtabs button[aria-current] {
+  color: var(--ink);
+  box-shadow: inset 0 -2px var(--ink);
+}
+
+/* Settings that follow each other are one card, so the eye sees what belongs together. */
+.frame .setpage > h1 {
+  font-size: var(--type-title-size);
+}
+.setgroup > h2 {
+  margin: var(--space-6) 0 var(--space-2);
+}
+.setpage h1 + .setgroup > h2 {
+  margin-top: var(--space-4);
+}
+.frame .setrow {
+  padding: var(--space-3) var(--space-4);
+  border-top: 1px solid var(--line);
+  background: var(--hover);
+}
+.frame :is(:not(.setrow) + .setrow, .setrow:first-child) {
+  border-top: 0;
+  border-start-start-radius: var(--radius-large);
+  border-start-end-radius: var(--radius-large);
+}
+.frame .setrow:not(:has(+ .setrow)) {
+  border-end-start-radius: var(--radius-large);
+  border-end-end-radius: var(--radius-large);
+}
+.frame p + .setrow {
+  margin-top: var(--space-3);
+}
+@keyframes aimed {
+  30% {
+    box-shadow: inset 0 0 0 2px var(--ink);
+  }
+}
+.setrow.aimed {
+  animation: aimed calc(5 * var(--motion-slow)) ease-out;
+}
+/* A look is picked by its colours. Its name says the rest, so the picture can be small. */
+.frame .looks .tiles {
+  grid-template-columns: repeat(auto-fill, minmax(8.5rem, 1fr));
+}
+.frame .looks .tiles .lookpic {
+  max-height: 3.7rem;
+}
+.frame .looks > .also {
+  margin-top: var(--space-3);
+}
+/* The looks go on from the row above them. */
+.frame .setrow + .looks > .setrow:first-child {
+  border-top: 1px solid var(--line);
+  border-radius: 0;
+}
+.frame .setrow:has(+ .looks) {
+  border-end-start-radius: 0;
+  border-end-end-radius: 0;
+}
+.frame .looks .tiles button > .mid {
+  display: none;
+}
+/* What stands under a page has the same left edge as the page. */
+#brief .frame aside > * {
+  padding: 0;
+  margin-inline: 0;
+}
+/* While something waits to be saved, its buttons stay in sight, and otherwise they are not there. */
+.frame .reposave:has(.main:disabled) .btn {
+  visibility: hidden;
+}
+.frame .reposave:has(.main:enabled) {
+  position: sticky;
+  bottom: 0;
+  padding: var(--space-2) var(--space-2) var(--space-2) var(--space-4);
+  border-radius: var(--radius-large);
+  background: var(--raise);
+  box-shadow: var(--shadow);
+}
+#brief .frame aside :is(.shows > h2, .shows, .judge > :first-child, .judge > :first-child > h2) {
+  margin-top: 0;
+}
+/* Room for two lines, so that nothing under it moves when it answers. */
+.frame .keysaid {
+  min-height: 4.6rem;
+}

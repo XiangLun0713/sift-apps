@@ -7,7 +7,7 @@ const yours = (page: Page) => tab(page, /^Yours/);
 /** Whether both tabs show their key, and then not their count. */
 async function keyed(page: Page, is: boolean) {
   for (const list of [review(page), yours(page)]) {
-    await expect(list.locator('kbd')).toHaveCSS('opacity', is ? '0.9' : '0');
+    await expect(list.locator('kbd')).toHaveCSS('opacity', is ? '1' : '0');
     await expect(list.locator('b')).toHaveCSS('opacity', is ? '0' : '1');
   }
 }
@@ -68,6 +68,8 @@ test('under a sheet, where ⌘1 and ⌘2 do nothing, no key shows', async ({ sif
 test('a list with a key of its own still shows the one with ⌘, and its name stays the same', async ({ sift, page }) => {
   await page.addInitScript(() => localStorage.setItem('sift.keys', '{"queue":"j"}'));
   await sift.open();
+  // The number comes with the list.
+  await expect(review(page)).toContainText('4');
   const name = await review(page).ariaSnapshot();
   await page.keyboard.down('Meta');
   await keyed(page, true);

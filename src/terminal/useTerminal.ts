@@ -6,7 +6,10 @@ import type { Sift } from '../app/useSift';
 import { pressed } from '../keys';
 import { TYPES } from '../panels/follow';
 import { placeOf } from '../panels/layouts';
-import { isPage, pageOf } from '../shell/slots';
+import { PLACES_PAGE } from '../places/places';
+import { repoOf } from '../reading-aids/guard';
+import { isPage } from '../shell/slots';
+import { NOT_NOW } from './open';
 import { isCovered } from './over';
 import { TERMINAL } from './place';
 import { useHandover } from './useHandover';
@@ -81,6 +84,7 @@ export function useTerminal(sift: Sift) {
     // The same press can arrive here again, once the terminal has given the keyboard back.
     if (!on || performance.now() - left.current < 250) return;
     if (isPage(rows.selected)) return notices.say('The terminal stands beside your PRs');
+    if (rows.running) return notices.say(NOT_NOW());
     wanted.current = true;
     hand.go();
     if (placeOf(layout.now, TERMINAL)) layout.turn(TERMINAL);
@@ -139,7 +143,7 @@ export function useTerminal(sift: Sift) {
     }
     left.current = performance.now();
     if (what === 'search') sheet.setPanel('search');
-    if (what === 'settings') moves.openPage(pageOf('settings', 'claude'), 'Folder with your checkouts');
+    if (what === 'settings') moves.openPage(PLACES_PAGE, rows.pr ? repoOf(rows.pr) : undefined);
   };
   const hears = useRef(heard);
   hears.current = heard;

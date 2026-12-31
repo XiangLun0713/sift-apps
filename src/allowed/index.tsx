@@ -49,11 +49,9 @@ export const allowed = feature({
     {
       id: 'repositories',
       name: 'Repositories',
-      group: 'For your reviews',
-      at: 1,
       ...beside(
         sift,
-        () => <ReposPage sift={sift} own={own} />,
+        (tools) => <ReposPage sift={sift} own={own} {...tools} />,
         () => <Brings sift={sift} chosen={chosenNow(sift, own)} missing={own.missing} />,
       ),
     },

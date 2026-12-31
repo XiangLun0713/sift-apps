@@ -5,9 +5,10 @@ import { OnePage } from '../calm/OnePage';
 import { Room } from '../calm/Room';
 import { Diff } from '../Diff';
 import { CommitView } from '../diff/CommitView';
+import { useRoom } from '../diff/oneColumn';
 import { Find } from '../Find';
 import { MapBar } from '../map/MapBar';
-import type { Pr } from '../model';
+import { fileKey, type Pr } from '../model';
 import { AskContext } from '../questions/QuestionPin';
 import { useSeen } from '../questions/useSeen';
 import { guardRow } from '../reading-aids/feature';
@@ -22,12 +23,23 @@ export function CodeColumn({ sift, features }: { sift: Sift; features: Features 
   const extra = features.at(selected);
   // The calm brief or the margin asks the question itself, so here it only marks its line, unless the brief is out of sight.
   const can = sift.answers.can && !sift.layout.sheet && (sift.calm.all || sift.layout.hidesBrief);
+  useRoom(
+    sift.scroll.diff,
+    sift.look.code,
+    `${selected} ${sift.layout.sheet} ${sift.calm.beside} ${sift.reading.only}`,
+  );
   return (
     <section id="diff" className="scroll" ref={sift.scroll.diff}>
       {extra ? (
         extra.code?.()
       ) : stack ? (
-        <StackMap item={stack} onSelect={sift.moves.select} />
+        sift.layout.sheet ? (
+          <OnePage sift={sift} features={features} now={null}>
+            <StackMap item={stack} onSelect={sift.moves.select} />
+          </OnePage>
+        ) : (
+          <StackMap item={stack} onSelect={sift.moves.select} />
+        )
       ) : (
         pr && (
           <AskContext value={{ all: sift.questions.all, author: pr.author, answers: sift.answers, can }}>
@@ -87,15 +99,18 @@ function Code({ sift, pr, features }: { sift: Sift; pr: Pr; features: Features }
         onClose={pane.closeCommit}
       />
     );
+  /** What to do now says beside the code which place this is, and one count is enough. */
+  const counted = !sift.calm.all && !sift.layout.hidesBrief && reading.steps.length > 0;
   const code = (
     <Diff
       key={pr.key}
       pr={pr}
+      failed={sift.queue.failed[fileKey(pr.raw)]}
       stops={sift.questions.stops}
       spots={review.spots}
       folds={reading.folds}
       viewed={reading.viewed}
-      position={reading.position}
+      position={counted ? null : reading.position}
       onFold={reading.onFold}
       onFoldAll={reading.foldAll}
       scroll={sift.scroll}

@@ -1,10 +1,13 @@
+import { asks, by, fixer } from '../ai/services';
 import { ApproveLast } from '../calm/ApproveLast';
+import { NextUp } from '../calm/NextUp';
 import { merging } from '../groups';
 import { Key } from '../Key';
 import type { Pr } from '../model';
 import type { Arranged } from '../panels/arrange';
 import { goes } from '../send/words';
 import { nameOf, reviewedNow } from '../service/said';
+import { isSame } from '../shell/hold';
 import { HoldButton } from '../shell/HoldButton';
 import type { Features } from './useFeatures';
 import type { Sift } from './useSift';
@@ -30,7 +33,7 @@ export function ActionBar({ sift, features, start }: Props) {
   if (sift.home.on || sift.reading.only) return null;
   return (
     <div id="act" style={style}>
-      {pr && queue.doneNow[pr.key] && <span className="mid">{queue.doneNow[pr.key]}.</span>}
+      {pr && queue.doneNow[pr.key] && <Decided sift={sift} pr={pr} />}
       {pr && own.acted[pr.key] && <span className="mid">{own.acted[pr.key]}.</span>}
       {pr && own.acts && <OwnActions sift={sift} pr={pr} />}
       {own.canReopen && (
@@ -66,6 +69,7 @@ export function ActionBar({ sift, features, start }: Props) {
       {pr && !draft && (
         <>
           <span className="sp" />
+          <NextUp sift={sift} />
           {rows.view === 'queue' && calm.has('snooze') && (
             <button type="button" className="btn bare spare" onClick={sift.snooze.askSnooze}>
               Snooze <Key id="snooze" />
@@ -87,6 +91,27 @@ export function ActionBar({ sift, features, start }: Props) {
   );
 }
 
+/** What you decided stays down as long as it can be taken back. Then it is a word, because nobody can press it any more. */
+function Decided({ sift: { queue, notices }, pr }: { sift: Sift; pr: Pr }) {
+  const said = queue.doneNow[pr.key];
+  const at = notices.outbox.down[pr.key];
+  if (!at) return <span className="mid">{said}.</span>;
+  return (
+    <>
+      <button
+        type="button"
+        className="btn down"
+        aria-pressed="true"
+        // The second half of a double click is not a wish to take it back.
+        onClick={() => !isSame(at, Date.now()) && notices.outbox.lift(pr.key)}
+      >
+        {said}
+      </button>
+      <span className="mid">Not sent yet. Press again to take it back.</span>
+    </>
+  );
+}
+
 /** The dark button is always the next step. Merging stands beside it, because GitHub can also merge once the rest is done. */
 function OwnActions({ sift: { own, calm, next, pane }, pr }: { sift: Sift; pr: Pr }) {
   const { does, name } = next.step ?? {};
@@ -104,10 +129,10 @@ function OwnActions({ sift: { own, calm, next, pane }, pr }: { sift: Sift; pr: P
         <button
           type="button"
           className="btn"
-          title="Open Claude Code on this PR, in your own checkout"
+          title={`Open ${fixer()} on this PR, in your own checkout`}
           onClick={own.handOff}
         >
-          Fix in Claude Code <Key id="handOff" />
+          Fix in {fixer()} <Key id="handOff" />
         </button>
       )}
     </>
@@ -115,11 +140,12 @@ function OwnActions({ sift: { own, calm, next, pane }, pr }: { sift: Sift; pr: P
 }
 
 function Decide({ sift }: { sift: Sift }) {
-  const { claude, config, review, answers, drafting, layout, rows, calm } = sift;
+  const { config, review, answers, drafting, layout, rows, calm } = sift;
   const open = answers.left.length;
+  const drafts = asks(config, 'review');
   return (
     <>
-      {claude.ai && rows.pr && reviewedNow(rows.pr.raw, config.service) && (
+      {drafts && rows.pr && reviewedNow(rows.pr.raw, config.service) && (
         <span className="mid already">{nameOf(config.service)} already reviewed this version.</span>
       )}
       {open && calm.all ? (
@@ -133,20 +159,23 @@ function Decide({ sift }: { sift: Sift }) {
           Show the code to approve
         </button>
       ) : (
-        <HoldButton sift={sift}>
-          Approve <Key id="approve" />
-        </HoldButton>
+        <HoldButton sift={sift} />
       )}
-      {(claude.ai || drafting.now) && calm.has('draft') && (
+      {(drafts || drafting.now) && calm.has('draft') && (
         <button
           type="button"
           className="btn drafts"
-          title={drafting.now?.step ?? 'Claude reads the code and drafts comments. You decide which ones to post.'}
+          title={
+            drafting.now?.step ?? `${by('review')} reads the code and drafts comments. You decide which ones to post.`
+          }
           aria-disabled={drafting.now ? true : undefined}
           onClick={drafting.startDraft}
         >
-          <span>Draft{!open && <span className="roomy"> review</span>} with Claude</span> <Key id="draft" />
-          {drafting.now && <span className="on">Drafting with Claude</span>}
+          <span>
+            Draft{!open && <span className="roomy"> review</span>} with {by('review')}
+          </span>{' '}
+          <Key id="draft" />
+          {drafting.now && <span className="on">Drafting with {by('review')}</span>}
         </button>
       )}
       <button type="button" className="btn" onClick={() => review.add(null, 0, 'RIGHT')}>

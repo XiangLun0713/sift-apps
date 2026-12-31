@@ -59,7 +59,7 @@ Move the panels, change the keys, and add plugins, themes and a pet from [the ma
 
 - **Nothing is posted without your click.** Then you have five seconds to take it back.
 - **Only the repositories you choose.** Sift uses your own GitHub login, and has no analytics.
-- **Claude is optional.** It can hold a pull request back, but never lower its risk. Turn it off, and nothing goes to it.
+- **An AI is optional.** Connect Claude, Codex, Gemini or Grok, and choose which does what. It can hold a pull request back, but never lower its risk. Nothing goes to one you did not connect.
 
 [What Sift sends, and where](docs/what-it-sends.md)
 

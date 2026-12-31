@@ -1,4 +1,5 @@
 import type { Page } from '@playwright/test';
+import { added } from './plugged';
 import { expect, type Sift, test } from './sift';
 
 const box = (sift: Sift) => sift.diff.getByLabel('Code of the plugin');
@@ -18,6 +19,7 @@ const after = (sift: Sift, text: string) =>
 const cursor = (sift: Sift) => box(sift).evaluate((e: HTMLTextAreaElement) => e.value.slice(0, e.selectionStart));
 
 async function open(sift: Sift, code?: string) {
+  await added(sift.page);
   await sift.open();
   await sift.settings('Plugins');
   await sift.brief.getByRole('button', { name: /^Count files/ }).click();
@@ -111,7 +113,7 @@ test('an error stands under its place, and a press on it goes there', async ({ s
   await expect(box(sift)).toBeFocused();
   expect(await cursor(sift)).toMatch(/text: name, $/);
   // It cannot be saved, and what you wrote stays, also after a restart.
-  await button(sift, 'Add').click();
+  await button(sift, 'Save').click();
   await expect(sift.toast).toContainText('Not saved. There are 2 errors in it.');
   expect(await sift.calls('save_plugin')).toEqual([]);
   await sift.page.reload();
@@ -119,7 +121,7 @@ test('an error stands under its place, and a press on it goes there', async ({ s
   await sift.settings('Plugins');
   await expect(box(sift)).toHaveValue(/colour: 'red'/);
   await expect(status(sift)).toHaveText('2 errors');
-  await button(sift, 'Start again').click();
+  await button(sift, 'Back to the saved one').click();
   await expect(box(sift)).toHaveValue('(pr) => [{ big: pr.files.length }]');
 });
 
@@ -129,14 +131,14 @@ test('a save formats the code, keeps the cursor, and stores it with its types an
   await sift.press('Meta+s');
   const tidy = '(pr) => {\n  const n: number = pr.id;\n  return [{ big: n }];\n}';
   await expect(box(sift)).toHaveValue(tidy);
-  await expect(sift.toast).toContainText('Count files copy is on');
+  await expect(sift.toast).toContainText('Count files is saved');
   expect(await cursor(sift)).toBe('(pr) => {\n  const n: number');
   await expect(button(sift, 'Saved')).toBeDisabled();
   expect((await sift.calls('save_plugin')).at(-1)).toEqual({
-    name: 'Count files copy',
+    name: 'Count files',
     source: tidy,
     code: tidy.replace(': number', ' '.repeat(8)),
-    was: null,
+    was: '(pr) => [{ big: pr.files.length }]',
   });
 });
 
@@ -174,7 +176,7 @@ for (const held of [false, true])
     await expect(status(sift)).toHaveText('No errors');
     await sift.wait();
     await expect(box(sift)).toHaveValue('() => []');
-    await expect(button(sift, 'Start again')).toHaveCount(0);
+    await expect(button(sift, 'Back to the saved one')).toHaveCount(0);
     // What you wrote in the first is still there.
     await sift.brief.getByRole('button', { name: /^Count files/ }).click();
     await expect(box(sift)).toHaveValue(/pr\.title/);
@@ -182,13 +184,12 @@ for (const held of [false, true])
 
 test('a save that ends after you opened another plugin is kept, and leaves you where you are', async ({ sift }) => {
   await open(sift, "() => [{ text: 'late' }]");
-  await button(sift, 'Add').click();
+  await button(sift, 'Save').click();
   await expect.poll(async () => (await sift.calls('save_plugin')).length).toBe(1);
   const other = sift.brief.getByRole('button', { name: /^Stay quiet/ });
   await other.click();
   await sift.wait();
-  await expect(sift.toast).toContainText('Count files copy is on');
-  await expect(sift.brief.getByLabel('Turn on Count files copy')).toBeChecked();
+  await expect(sift.toast).toContainText('Count files is saved');
   await expect(other).toHaveAttribute('aria-expanded', 'true');
   await expect(box(sift)).toHaveValue('() => []');
 });
@@ -291,7 +292,8 @@ test('the type checker starts with the first code you open and is gone when you 
 }) => {
   await sift.open();
   await sift.settings('Plugins');
-  await expect(sift.diff).toContainText('Press a plugin to see its code, or write your own.');
+  // Nothing is chosen, so there is no empty column beside the list.
+  await expect(sift.page.locator('#code')).toBeHidden();
   expect(page.workers()).toHaveLength(0);
   await sift.brief.getByRole('button', { name: 'Write your own' }).click();
   await expect(status(sift)).toHaveText('No errors');

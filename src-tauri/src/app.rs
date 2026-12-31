@@ -1,9 +1,9 @@
 //! What every command builds on: the log, your settings, the window, and who may be asked about what.
 
 use crate::{
-    browser,
-    closing::Closing,
-    config::{Config, Reading},
+    ai::{self, Job},
+    browser, closing,
+    config::Config,
     links::{self, Link, Spot},
     notify,
     pr::PrRef,
@@ -62,10 +62,7 @@ pub fn update(app: &AppHandle, change: impl FnOnce(&mut Shell)) {
 
 pub fn reveal(app: &AppHandle) {
     if let Some(w) = app.get_webview_window("main") {
-        app.state::<Closing>().stay();
-        let _ = w.show();
-        let _ = w.unminimize();
-        let _ = w.set_focus();
+        closing::show(&w);
     }
 }
 
@@ -106,14 +103,9 @@ pub fn follow_link(app: &AppHandle, link: &str) {
     }
 }
 
-/// The folder that holds your checkouts, when you chose one.
-pub fn checkouts(app: &AppHandle) -> Result<Option<PathBuf>, String> {
-    let folder = config(app)?.code;
-    Ok(match folder.strip_prefix("~/") {
-        _ if folder.is_empty() => None,
-        Some(rest) => Some(app.path().home_dir().map_err(|e| e.to_string())?.join(rest)),
-        None => Some(folder.into()),
-    })
+/// Your own folder on this Mac.
+pub fn home(app: &AppHandle) -> Result<PathBuf, String> {
+    app.path().home_dir().map_err(|e| e.to_string())
 }
 
 /// Where Sift keeps its own copies of code.
@@ -155,12 +147,10 @@ pub fn ours(app: &AppHandle, pr: &PrRef) -> Result<(), String> {
         .ok_or_else(|| NOT_ALLOWED.into())
 }
 
-/// Nothing goes to Claude for other repositories, or when you turned Claude off.
-pub fn may_read(app: &AppHandle, pr: &Value) -> Result<(), String> {
+/// Nothing goes to an AI service for other repositories, when you turned that off, or when none has this job.
+pub fn may_read(app: &AppHandle, pr: &Value, job: Job) -> Result<(), String> {
     let c = config(app)?;
-    if c.reading == Reading::Off {
-        return Err("Claude is off in Settings".into());
-    }
+    ai::may(&c, job)?;
     let pr = PrRef::of(pr);
     (c.has(&pr.owner, &pr.repo))
         .then_some(())

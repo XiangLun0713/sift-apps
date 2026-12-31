@@ -1,30 +1,20 @@
 import type { Section } from '../shell/slots';
-import { TERMINAL } from '../terminal/place';
+import { PARTS } from './parts';
 
 /** The section with the log of a check. It stands at the bottom for as long as you have a log open, unless you gave it a place. */
 export const LOG = 'panels/log';
 export const COMMENTS = 'panels/comments';
 /** In front of the name of a plugin, in the id of its panel. */
 export const PLUGIN = 'plugins/';
-/** In front of the name of a plugin that comes with Sift. No file of yours can have it in its name, so none can pass for one. */
+/** In front of the name of a plugin that came with Sift once. No file of yours can have it in its name, so none can pass for one. */
 export const SHIPPED = 'sift/';
 /** What a plugin is called, from the id of its panel. */
 export const pluginName = (id: string) =>
   id.slice(PLUGIN.length + (id.startsWith(PLUGIN + SHIPPED) ? SHIPPED.length : 0));
 /** The sections of Sift itself that can stand in a place of their own, and what their panel is called. A layout from someone else is checked against it. */
-export const SECTIONS: Record<string, string> = {
-  [LOG]: 'Check log',
-  [COMMENTS]: 'Comments',
-  'panels/pictures': 'Pictures',
-  'clash/clashes': 'Clashes',
-  'after/merge': 'After the merge',
-  'own/nudge': 'Nudge',
-  'judgement/found': 'Found by your scripts',
-  'reading-aids/uses': 'Who else uses it',
-  'reading-aids/guards': 'Guarded lines',
-  [TERMINAL]: 'Terminal',
-  'service/said': 'Your own service',
-};
+export const SECTIONS: Record<string, string> = Object.fromEntries(
+  Object.entries(PARTS).flatMap(([id, { name }]) => (name ? [[id, name]] : [])),
+);
 
 /** Your order, with each section you have never moved behind the one it follows by default. */
 export function lineUp(ids: string[], order: string[]): string[] {
@@ -40,6 +30,14 @@ export function moveBeside(order: string[], id: string, to: string, below: boole
   const rest = order.filter((x) => x !== id);
   rest.splice(rest.indexOf(to) + (below ? 1 : 0), 0, id);
   return rest;
+}
+
+/** Puts one of these at another place among them. Everything else in the order stays where it is. */
+export function moveAmong(order: string[], ids: string[], id: string, to: number): string[] {
+  const next = ids.filter((x) => x !== id);
+  next.splice(to, 0, id);
+  let i = 0;
+  return order.map((x) => (ids.includes(x) ? next[i++]! : x));
 }
 
 /** The sections that stand folded in the brief: all but those that have a place of their own or are hidden. */

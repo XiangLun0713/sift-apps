@@ -59,17 +59,8 @@ export const CONTROLS: Part[] = [
     use: 'To approve. It fills while you hold it, longer for a higher risk.',
     not: 'For anything that can be taken back without harm.',
     stories: [
-      { id: 'rest', name: 'Rest', show: () => <HoldButton sift={holding(false, 700)}>Approve</HoldButton> },
-      { id: 'filling', name: 'Held', show: () => <HoldButton sift={holding(true, 700)}>Approve</HoldButton> },
-      {
-        id: 'off',
-        name: 'Off',
-        show: () => (
-          <HoldButton off sift={holding(false, 0)}>
-            Approve
-          </HoldButton>
-        ),
-      },
+      { id: 'rest', name: 'Rest', show: () => <HoldButton sift={holding(false, 700)} /> },
+      { id: 'filling', name: 'Held', show: () => <HoldButton sift={holding(true, 700)} /> },
     ],
   },
   {

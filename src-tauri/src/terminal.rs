@@ -6,8 +6,9 @@
 
 use crate::{
     about::{About, about},
-    app::{checkouts, config, log, ours},
+    app::{config, log, ours},
     feature,
+    places::{self, places},
     pr::PrRef,
     store::Store,
 };
@@ -29,6 +30,7 @@ pub mod serve;
 mod shells;
 #[cfg_attr(not(target_os = "macos"), path = "linux/stand.rs")]
 mod stand;
+pub mod typed;
 
 feature![stand_terminal, go_to_terminal];
 
@@ -64,7 +66,12 @@ fn is_on(app: &AppHandle) -> bool {
 
 /// Looked at before any command runs. While the terminal is off, none of its commands does anything.
 pub fn refusal(app: &AppHandle, command: &str) -> Option<String> {
-    let of_it = [FEATURE.commands, page::FEATURE.commands].concat();
+    let of_it = [
+        FEATURE.commands,
+        typed::FEATURE.commands,
+        page::FEATURE.commands,
+    ]
+    .concat();
     (of_it.contains(&command) && !is_on(app)).then(|| OFF.into())
 }
 
@@ -73,7 +80,7 @@ fn name(pr: &PrRef) -> String {
 }
 
 fn short(app: &AppHandle, folder: &Path) -> String {
-    folder::short(folder, app.path().home_dir().ok().as_deref())
+    places::short(folder, app.path().home_dir().ok().as_deref())
 }
 
 fn told(app: &AppHandle, here: &Here) -> Told {
@@ -107,16 +114,15 @@ fn tell(app: &AppHandle) {
         now.send(news.clone());
         now.last = Some(news);
     }
+    if let Some(line) = now.typed() {
+        now.send(line);
+    }
 }
 
 fn found(app: &AppHandle, pr: &PrRef) -> (About, Result<Found, String>) {
     let store = app.state::<Store>();
     let about = about(&store, pr);
-    let found = checkouts(app)
-        .and_then(|all| {
-            all.ok_or_else(|| "Choose the folder with your checkouts in Settings first".into())
-        })
-        .and_then(|all| folder::find(&store, &all, pr, &about));
+    let found = places(app).and_then(|all| folder::find(&store, &all, pr, &about));
     (about, found)
 }
 
@@ -245,6 +251,8 @@ fn stand_terminal(
         if other {
             now.looks += 1;
             let n = now.looks;
+            // It was for the PR you were on.
+            now.wanted.take_if(|w| Some(&w.pr) != pr.as_ref());
             now.here = pr.map(|pr| Here {
                 n,
                 pr,

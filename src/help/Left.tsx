@@ -1,7 +1,7 @@
 import type { Sift } from '../app/useSift';
 import { PAGE, useFacts } from '../start/useStart';
 
-const NAMES = { github: 'GitHub', repos: 'Repositories', claude: 'Claude', review: 'First review' } as const;
+const NAMES = { github: 'GitHub', repos: 'Repositories', ai: 'AI services', review: 'First review' } as const;
 
 /** What is left of a first start, for who is new. It goes once all of it is done. */
 export function Left({ sift }: { sift: Sift }) {

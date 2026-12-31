@@ -54,6 +54,8 @@ pub struct Updates {
 #[derive(Default)]
 struct Now {
     loading: Option<Version>,
+    /// How much of it is here, in percent. None when nobody says how large it is.
+    far: Option<u64>,
     ready: Option<(Version, Update)>,
     problem: Option<String>,
     looked_at: Option<u64>,
@@ -90,6 +92,7 @@ struct Shown {
     has_beta: bool,
     looking: bool,
     loading: Option<String>,
+    far: Option<u64>,
     ready: Option<String>,
     /// The version you can go back to.
     before: Option<String>,
@@ -160,6 +163,7 @@ fn updates(app: AppHandle) -> Shown {
         has_beta: BETA.is_some(),
         looking,
         loading: now.loading.as_ref().map(said),
+        far: now.far,
         ready: now.ready.as_ref().map(|(v, _)| said(v)),
         before: before(&app).map(|(v, _)| said(&v)),
         left: c.left.as_ref().map(said),
@@ -253,9 +257,16 @@ async fn load(app: &AppHandle, asked: bool) -> Result<Option<(Version, Update)>,
         &loaded_file(app)?,
         |bytes| update.verify(bytes).map_err(|e| e.to_string()),
         || async move {
-            from.download(|_, _| {}, || {})
-                .await
-                .map_err(|e| e.to_string())
+            let mut here = 0;
+            let more = |bytes: usize, size: Option<u64>| {
+                here += bytes as u64;
+                let far = rules::far(here, size);
+                let new = std::mem::replace(&mut app.state::<Updates>().now().far, far) != far;
+                if new {
+                    tell(app);
+                }
+            };
+            from.download(more, || {}).await.map_err(|e| e.to_string())
         },
     )
     .await?;
@@ -276,7 +287,7 @@ async fn look(app: &AppHandle, asked: bool) {
     let found = load(app, asked).await;
     {
         let mut now = state.now();
-        now.loading = None;
+        (now.loading, now.far) = (None, None);
         match found {
             Ok(found) => {
                 (now.failures, now.problem, now.looked_at) = (0, None, Some(seconds()));

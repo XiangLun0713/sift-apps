@@ -17,7 +17,7 @@ pub const ENOUGH: usize = 5;
 const SHOWN: usize = 150;
 const MOST: usize = 40;
 const LONGEST: usize = 300;
-const START: &str = "# What you care about in a review\n\nClaude reads these lines before it writes questions or drafts a review.\n";
+const START: &str = "# What you care about in a review\n\nYour AI reads these lines before it writes questions or drafts a review.\n";
 
 fn one_line(text: &str, longest: usize) -> String {
     let text = text.split_whitespace().collect::<Vec<_>>().join(" ");
@@ -97,7 +97,10 @@ fn material(decisions: &[Decision]) -> String {
 }
 
 fn key(decided: &str) -> String {
-    ai::shelf(format!("taste:{VERSION}:{}", claude::hash(&[decided])))
+    ai::shelf(
+        Work::Learn,
+        format!("taste:{VERSION}:{}", claude::hash(&[decided])),
+    )
 }
 
 /// Lines for your page that Claude reads in your decisions. The same decisions are asked about once, whatever is on the
@@ -123,6 +126,7 @@ pub fn suggest(
     let answer = ai::ask(
         Work::Learn,
         Place::Nowhere,
+        &key,
         &format!(
             "{}\n\n<turned_down>\n{}\n</turned_down>\n\n<decisions>\n{decided}\n</decisions>",
             told(lines),

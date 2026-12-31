@@ -3,7 +3,8 @@ import { createElement, useState } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { type Feature, feature, sheetOf } from '../feature';
 import { FEATURES } from '../features';
-import { type Page, pageOf, rowOf } from '../shell/slots';
+import { ROOMS, roomsOf } from '../shell/rooms';
+import { pageOf, rowOf } from '../shell/slots';
 import { type Features, useFeatures } from './useFeatures';
 import type { PanelState } from './usePanel';
 import type { Sift } from './useSift';
@@ -30,7 +31,7 @@ let off: string[] = [];
 /** Draws the features as the window does, with this sheet open. */
 function Window({ all, panel }: { all: Feature[]; panel: PanelState['panel'] }) {
   const shell = { parts: { isOff: (id: string) => off.includes(id) } };
-  live = useFeatures({ sheet: { panel, setPanel: () => {} }, shell } as unknown as Sift, all);
+  live = useFeatures({ sheet: { panel, setPanel: () => {} }, shell, notices: {} } as unknown as Sift, all);
   return live.sheets;
 }
 const draw = (all: Feature[], panel: PanelState['panel'] = null) =>
@@ -55,7 +56,8 @@ test('what it puts in the columns carries its name, and what is empty or does no
   expect(live.sections.map((s) => s.id)).toEqual(['full/log', 'other/log']);
   expect(live.pages.map((p) => p.id)).toEqual([pageOf('full', 'keys'), pageOf('other', 'keys')]);
   expect(live.at(rowOf('other', 'one'))?.brief()).toBe('one');
-  expect(live.at(pageOf('full', 'keys'))?.brief()).toBe('keys');
+  // The frame writes the name, so a page cannot forget it or call itself something else.
+  expect(renderToStaticMarkup(live.at(pageOf('full', 'keys'))?.brief())).toContain('<h1>Keyboard</h1>keys');
   expect(live.at('acme/web#11')).toBeUndefined();
 });
 
@@ -83,15 +85,9 @@ test('no two features have the same name', () => {
   expect(new Set(FEATURES.map((f) => f.id)).size).toBe(FEATURES.length);
 });
 
-test('pages stand by group and place, whatever the order of the features', () => {
-  const page = (id: string, group: Page['group'], at?: number) =>
-    feature({ id, pages: () => [{ id, name: id, group, at, brief: () => id }] });
-  draw([
-    page('late', 'For your reviews'),
-    page('b', 'For your reviews', 2),
-    page('y', 'Extras', 2),
-    page('a', 'For your reviews', 1),
-    page('x', 'Extras', 1),
-  ]);
-  expect(live.pages.map((p) => p.name)).toEqual(['a', 'b', 'late', 'Extras', 'x', 'y']);
+test('each page has one place in the list, and one that nobody placed comes last', () => {
+  const pages = live.pages;
+  expect(roomsOf([...pages, { id: 'page:new/one', name: 'One', brief: () => '' }]).at(-1)?.name).toBe('One');
+  const all = ROOMS.flatMap((r) => r.pages);
+  expect(new Set(all).size).toBe(all.length);
 });

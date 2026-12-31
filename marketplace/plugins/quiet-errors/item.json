@@ -1,0 +1,6 @@
+{
+  "name": "Quiet errors",
+  "line": "Marks new code that catches an error and tells nobody.",
+  "owner": "LeongXianJun",
+  "icon": "🤫"
+}

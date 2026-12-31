@@ -11,6 +11,8 @@ export type Updates = {
   looking: boolean;
   /** The one that is being loaded. */
   loading: string | null;
+  /** How much of it is here, in percent. Null when nobody says how large it is. */
+  far: number | null;
   /** The one that is loaded, checked, and waits for a restart. */
   ready: string | null;
   /** The one before, when it is still on this Mac. */

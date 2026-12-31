@@ -1,3 +1,4 @@
+import { toLists, withoutPlugin } from '../shell/lists';
 import { isPart, isRecord, KEYS, MIXED, PART_IDS, type PartId, partOf, PARTS, STARTS } from './parts';
 
 /** What you have without any workspace of your own. Its settings are where they always were, so an older Sift finds them. */
@@ -69,8 +70,9 @@ export function store(key: string, value: unknown, id = index().at) {
   put(holder, key, next.mine);
 }
 
+export const everySpace = () => [USUAL, ...index().all.map((s) => s.id)];
 /** What each workspace keeps under this setting, also those that you are not in. */
-export const everywhere = (key: string) => [USUAL, ...index().all.map((s) => s.id)].map((id) => get(id, key));
+export const everywhere = (key: string) => everySpace().map((id) => get(id, key));
 
 /** The sync times of a workspace while you are in another one. */
 export const timesOf = (id: string) => get(id, 'sync-of-space');
@@ -126,6 +128,12 @@ export function limitsFor(id: string): Record<string, unknown> {
   const from = [...all.filter((s) => s === id), index().at, USUAL, ...all].map((s) => load('only', s));
   return Object.assign({}, ...from.filter(isRecord).toReversed());
 }
+/** The same for the lists of single repositories: one that has its own keeps it, whatever the new workspace turns on. */
+export function listsFor(id: string) {
+  const all = index().all.map((s) => s.id);
+  const from = [...all.filter((s) => s === id), index().at, USUAL, ...all].map((s) => toLists(load('repo-plugins', s)));
+  return Object.assign({}, ...from.toReversed());
+}
 /** What every workspace says about a plugin. Gives back what has them say it again, once its file is there again. */
 export function holdPlugin(name: string) {
   const all = [USUAL, ...index().all.map((s) => s.id)].filter((id) => holderOf(id, 'plugins') === id);
@@ -137,13 +145,29 @@ export function holdPlugin(name: string) {
     const only = get(id, 'only');
     return isRecord(only) ? only : {};
   };
-  const was = all.map((id) => ({ id, on: list(id).includes(name), only: limits(id)[name] }));
+  const reposOf = (id: string) => {
+    const lists = Object.entries(toLists(get(id, 'repo-plugins')));
+    return lists.flatMap(([repo, l]) => (l.on.includes(name) ? [repo] : []));
+  };
+  const was = all.map((id) => ({ id, on: list(id).includes(name), only: limits(id)[name], repos: reposOf(id) }));
   return () => {
-    for (const { id, on, only } of was) {
+    for (const { id, on, only, repos } of was) {
       if (holderOf(id, 'plugins') !== id) continue;
       // Where it works comes first, so it never runs in more repositories than you let it.
       if (only !== undefined) put(id, 'only', { ...limits(id), [name]: only });
       if (on && !list(id).includes(name)) put(id, 'plugins', [...list(id), name]);
+      const lists = Object.entries(toLists(get(id, 'repo-plugins')));
+      if (lists.some(([repo, l]) => repos.includes(repo) && !l.on.includes(name)))
+        put(
+          id,
+          'repo-plugins',
+          Object.fromEntries(
+            lists.map(([repo, l]) => [
+              repo,
+              repos.includes(repo) && !l.on.includes(name) ? { ...l, on: [...l.on, name] } : l,
+            ]),
+          ),
+        );
     }
   };
 }
@@ -159,6 +183,9 @@ export function dropPlugins(there: string[]) {
         'plugins',
         on.filter((p) => there.includes(p)),
       );
+    const lists = get(id, 'repo-plugins');
+    const left = withoutPlugin(lists, (p) => there.includes(p));
+    if (isRecord(lists) && JSON.stringify(left) !== JSON.stringify(lists)) put(id, 'repo-plugins', left);
     if (isRecord(only) && Object.keys(only).some((p) => !there.includes(p)))
       put(id, 'only', Object.fromEntries(Object.entries(only).filter(([p]) => there.includes(p))));
   }

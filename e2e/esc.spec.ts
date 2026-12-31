@@ -54,9 +54,9 @@ test('esc closes each sheet and page, and is always kept from macOS', async ({ s
   await sift.settings('Keyboard');
   // Esc stops the wait for a new key first, and then leaves the page.
   await sift.brief.locator('.keyacts button', { hasText: 'Approve' }).click();
-  await expect(sift.diff.locator('h2').first()).toContainText('Press the new key');
+  await expect(sift.brief.locator('aside').locator('h2').first()).toContainText('Press the new key');
   await esc(sift);
-  await expect(sift.diff.locator('h2').first()).toHaveText('Your keys');
+  await expect(sift.brief.locator('aside').locator('h2').first()).toHaveText('Your keys');
   await expect(sift.brief.locator('h1')).toHaveText('Keyboard');
   await esc(sift);
   await expect(sift.brief.locator('h1')).toHaveText('Change sign-in');

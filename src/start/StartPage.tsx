@@ -1,4 +1,6 @@
 import { type ReactNode, useCallback, useEffect, useState } from 'react';
+import { CONNECTIONS } from '../ai/page';
+import { aiOf, everyone } from '../ai/services';
 import { ID as ALLOWED } from '../allowed/useAllowed';
 import { api } from '../api';
 import type { Sift } from '../app/useSift';
@@ -45,10 +47,11 @@ export function StartPage({ sift, start }: { sift: Sift; start: StartState }) {
     window.addEventListener('focus', ask);
     return () => window.removeEventListener('focus', ask);
   }, [ask]);
+  const ai = aiOf(config);
+  const who = everyone(ai);
   const many = config.repos?.length;
   return (
-    <div className="setpage started">
-      <h1>Getting started</h1>
+    <>
       <p className="mid">Sift looks by itself whether each of these is true. There is no hurry.</p>
       <ul className="facts4">
         <Fact name="GitHub" ok={state ? state.gh === 'ready' && !state.problem : facts.github}>
@@ -74,16 +77,13 @@ export function StartPage({ sift, start }: { sift: Sift; start: StartState }) {
                 : `Everything of ${config.owners.join(', ')}.`}
           </p>
         </Fact>
-        <Fact
-          name="Claude"
-          ok={facts.claude}
-          go="Choose for Claude"
-          onGo={() => moves.openPage(pageOf('settings', 'claude'), 'When Claude reads a pull request')}
-        >
+        <Fact name="AI services" ok={facts.ai} go="Choose your AI" onGo={() => moves.openPage(CONNECTIONS)}>
           <p className="mid">
-            {facts.claude
-              ? `You chose “${READING[config.reading].name}”.`
-              : 'Say when it may read. Off is an answer too.'}
+            {!facts.ai
+              ? 'Connect one you use, or go without. That is an answer too.'
+              : who
+                ? `${who} ${ai.connected.length === 1 ? 'is' : 'are'} connected. You chose “${READING[config.reading].name}”.`
+                : 'None is connected. Sift works without one.'}
           </p>
         </Fact>
         <Fact name="First review" ok={facts.review} go="Go to your PRs" onGo={() => moves.show('queue')}>
@@ -91,6 +91,6 @@ export function StartPage({ sift, start }: { sift: Sift; start: StartState }) {
         </Fact>
       </ul>
       <OwnAi sift={sift} start={start} />
-    </div>
+    </>
   );
 }

@@ -23,6 +23,7 @@ mod dock;
 mod draft;
 mod edit;
 mod find;
+mod git;
 mod github;
 mod given;
 mod guess;
@@ -41,10 +42,12 @@ mod notify;
 mod open;
 mod own;
 mod pet;
+mod places;
 mod plans;
 mod plugins;
 mod poll;
 mod pr;
+mod puzzle;
 mod questions;
 mod quiet;
 mod read;
@@ -120,6 +123,7 @@ fn main() {
             app.manage(store);
             if let Ok(file) = config_file(app.handle()) {
                 ai::settings_in(file);
+                ai::tidy();
             }
             if let Ok(c) = config(app.handle()) {
                 config::speak_as(&c);
@@ -175,6 +179,7 @@ fn main() {
             }
             // Nothing that was started in the terminal outlives Sift.
             if let tauri::RunEvent::Exit = event {
+                closing::quit(app);
                 terminal::end_all(app);
             }
         });

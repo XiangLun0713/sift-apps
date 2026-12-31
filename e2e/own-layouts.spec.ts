@@ -1,6 +1,7 @@
 import { fromCode, START, toCode } from '../src/panels/code';
 import { move, preset, toLine } from '../src/panels/layouts';
 import { SECTIONS } from '../src/panels/places';
+import { added } from './plugged';
 import { expect, type Sift, test } from './sift';
 
 const sheet = (sift: Sift) => sift.dialog('Layout');
@@ -8,8 +9,8 @@ const button = (sift: Sift, name: string | RegExp) => sheet(sift).getByRole('but
 const tile = (sift: Sift, name: string) => sheet(sift).locator('.tiles button', { hasText: name });
 const nameBox = (sift: Sift) => sheet(sift).getByLabel('Name of the layout');
 const codeBox = (sift: Sift) => sheet(sift).getByLabel('Code of a layout');
-/** Comes with Sift. */
-const COUNT = 'plugins/sift/Count files';
+/** Of a plugin that you added, and that is off. */
+const COUNT = 'plugins/Count files';
 const count = toCode({
   name: 'With numbers',
   line: toLine(move(preset('today'), COUNT, 'right')),
@@ -92,6 +93,7 @@ test('a broken code says so and changes nothing, and Esc closes one thing at a t
 });
 
 test('a panel you do not have is named first, and stands in its place once you add the plugin', async ({ sift }) => {
+  await added(sift.page);
   await sift.open();
   await sift.press('l');
   await button(sift, 'Add one from a code').click();

@@ -1,6 +1,7 @@
 import type { Page } from '@playwright/test';
 import { finder, open as openFar, scrollTo } from './far';
 import { faults } from './faults';
+import { laid, TITLE } from './laid';
 import { expect, test } from './sift';
 import { small } from './targets';
 
@@ -61,7 +62,7 @@ for (const density of ['comfortable', 'compact'])
       const look = async (at: string) => {
         await page.clock.runFor(500);
         const all = [...(await faults(page)), ...(await around(page))];
-        if (density === 'compact') all.push(...(await small(page)).map((x) => `too small to press: ${x}`));
+        all.push(...(await small(page)).map((x) => `too small to press: ${x}`));
         if (all.length) found[at] = all;
       };
       const narrow = await strip(page).isVisible();
@@ -86,19 +87,41 @@ for (const density of ['comfortable', 'compact'])
         await expect(page.getByRole('dialog')).toHaveCount(0);
       }
       await sift.press('Meta+,');
-      for (const name of ['Appearance', 'Sync and alerts', 'Extras', 'AI sessions']) {
+      for (const name of ['Appearance', 'Sync and alerts', 'Connections', 'Plugins', 'Pet']) {
         if (narrow) {
           await strip(page).click();
           // The cursor goes there once it is drawn, and the scroll with it would take a press off its row.
           await expect(list(page).locator('[aria-current=true]')).toBeFocused();
         }
-        await list(page).getByRole('button', { name, exact: true }).click();
+        await sift.room(name).click();
         await expect(sift.brief.locator('h1')).toHaveText(name);
         await look(name);
+        if (name !== 'Connections') continue;
+        await sift.brief.getByRole('button', { name: 'What your AI does' }).click();
+        await look('What your AI does');
       }
       await sift.press('Escape');
       expect(found).toEqual({});
     });
+
+for (const [width, text] of [
+  [1100, 13],
+  [900, 13],
+  [1100, 18],
+] as const)
+  test(`the arrows above the code stay in the window, ${width} wide at text size ${text}`, async ({ sift, page }) => {
+    await size(page, width);
+    await set(page, { text });
+    await sift.open(laid);
+    await list(page).locator('.row', { hasText: TITLE }).click();
+    const bar = sift.diff.locator('.dh');
+    await expect(bar.getByRole('button', { name: /quiet lines/ })).toBeVisible();
+    const end = (await sift.diff.boundingBox())!;
+    for (const name of ['Previous', 'Next']) {
+      const arrow = (await bar.getByTitle(name).boundingBox())!;
+      expect(arrow.x + arrow.width).toBeLessThanOrEqual(end.x + end.width);
+    }
+  });
 
 test('a narrow window and back loses no letter, no cursor and nothing of the layout', async ({ sift, page }) => {
   await sift.open();
@@ -288,13 +311,11 @@ test('a settings page with something beside it has it under a tab', async ({ sif
   await sift.press('Meta+,');
   await expect(page.locator('#tabs')).toHaveCount(0);
   await strip(page).click();
-  await sift.extras().click();
-  await strip(page).click();
-  await list(page).getByRole('button', { name: 'AI sessions', exact: true }).click();
+  await sift.room('Pet').click();
   await expect(sift.brief).toBeVisible();
   await tab(page, 'Details').click();
   await expect(sift.diff).toBeVisible();
-  await tab(page, 'AI sessions').click();
+  await tab(page, 'Pet').click();
   await expect(sift.brief).toBeVisible();
 });
 

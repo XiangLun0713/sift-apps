@@ -1,4 +1,5 @@
 import { invoke } from '@tauri-apps/api/core';
+import type { ServiceId } from '../ai/services';
 import type { Person } from '../mention';
 import type { ChangedFile, RawPr } from '../model';
 import type { RawBrief, RawCheck } from '../reading';
@@ -7,6 +8,8 @@ import type { PrRef } from './ref';
 export type Queue = {
   /** `agents` holds what a bot opened for you. A queue from before Sift looked for them has none. */
   queue: { me: string; asked: RawPr[]; mine: RawPr[]; agents?: RawPr[]; failed: string[] } | null;
+  /** Who read them. For a moment after a swap that is still the one before. */
+  by: ServiceId | null;
   briefs: Record<string, RawBrief>;
   checks: Record<string, RawCheck>;
 };

@@ -21,6 +21,7 @@ export const pet = feature<PetState>({
       name: own.shown ? 'Hide the pet' : 'Show the pet',
       tool: 'pet',
       group: 'act',
+      again: true,
       key: 'pet',
       also: 'animal avatar',
       run: own.flip,
@@ -30,7 +31,7 @@ export const pet = feature<PetState>({
       group: 'act',
       run: () => own.goOut(!own.out),
     },
-    own.shown && { name: 'Ask the pet what to do first', group: 'act', run: own.askFirst },
+    own.shown && { name: 'Ask the pet what to do first', group: 'act', again: true, run: own.askFirst },
   ],
   strip: ({ moves }) => (
     <button
@@ -47,9 +48,7 @@ export const pet = feature<PetState>({
     {
       id: 'pet',
       name: 'Pet',
-      group: 'Extras',
       about: 'An animal that keeps an eye on your queue',
-      at: 8,
       finds: [
         ['On the desktop', 'pet'],
         ['Where it shows', 'pet screen'],

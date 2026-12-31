@@ -32,8 +32,6 @@ export function useShell() {
     shut,
     foldGroup: (id: string) => setShut((o) => flip(o, id)),
     parts,
-    order: parts.order,
-    setOrder: parts.setOrder,
     over,
     setOver,
     walk,

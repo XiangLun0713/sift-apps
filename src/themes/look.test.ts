@@ -77,11 +77,11 @@ test('what was kept is read again, and a look that is gone gives the one of Sift
   const one = { id, name: 'Mine', for: 'dark', colours: {} };
   expect(cleanLooks({ own: [one, one, { id: 'kopi', for: 'light' }, 3], light: id, dark: id })).toEqual({
     own: [one as never],
-    light: 'sift-light',
+    light: 'white-sand-light',
     dark: id,
   });
-  expect(cleanLooks('rubbish')).toEqual({ own: [], light: 'sift-light', dark: 'sift-dark' });
-  const many = Array.from({ length: 50 }, (_, i) => ({ ...one, id: `own-${i.toString(16).padStart(36, '0')}` }));
+  expect(cleanLooks('rubbish')).toEqual({ own: [], light: 'white-sand-light', dark: 'white-sand-dark' });
+  const many = Array.from({ length: MOST + 10 }, (_, i) => ({ ...one, id: `own-${i.toString(16).padStart(36, '0')}` }));
   expect(cleanSaved(many)).toHaveLength(MOST);
 });
 

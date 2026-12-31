@@ -1,3 +1,4 @@
+import { asks, by, fixer } from '../ai/services';
 import { partsOf } from '../calm/parts';
 import { TOOLS } from '../calm/tools';
 import { merging, mineGroupOf, SORTS, sortsOf } from '../groups';
@@ -32,6 +33,9 @@ function showTake({ reading, shell, calm }: Sift) {
   shell.setFacts(true);
   if (there || !reading.take) reading.showTake();
 }
+
+/** What undo takes back now: what waits to go to GitHub, as Sift shows it, or else what you let go last. */
+export const undoOf = ({ notices: { outbox }, answers }: Sift) => (outbox.label ? outbox.undo : answers.undo());
 
 /** What each key does to the PR you are on. A key that has nothing to do here says so, or stays quiet. */
 export function keysOf(s: Sift): Partial<Record<KeyId, (e: KeyboardEvent) => void>> {
@@ -97,7 +101,7 @@ export function keysOf(s: Sift): Partial<Record<KeyId, (e: KeyboardEvent) => voi
     update: own.update,
     handOff: own.handOff,
     github: s.github,
-    undo: s.notices.outbox.undo,
+    undo: () => undoOf(s)?.(),
     list: () => flipList(s),
     help: () => sheet.setPanel('help'),
     // Only with a key of their own. Their keys with ⌘ also work in a text box.
@@ -130,9 +134,9 @@ export function commandsOf(s: Sift): Command[] {
       run: s.hold.ask,
     },
     writes &&
-      claude.ai &&
+      asks(s.config, 'review') &&
       (stale || !draft?.claude) && {
-        name: stale ? 'Check the draft against the new code' : 'Draft a review with Claude',
+        name: stale ? 'Check the draft against the new code' : `Draft a review with ${by('review')}`,
         tool: 'draft',
         group: 'act',
         often: true,
@@ -164,7 +168,7 @@ export function commandsOf(s: Sift): Command[] {
         run: own.openOwn,
       },
     acts && {
-      name: 'Fix in Claude Code',
+      name: `Fix in ${fixer()}`,
       tool: 'handOff',
       group: 'act',
       key: 'handOff',
@@ -199,7 +203,7 @@ export function commandsOf(s: Sift): Command[] {
     acts && { name: 'Close without merging', group: 'act', also: 'abandon', run: own.close },
     canReopen && { name: 'Reopen', group: 'act', key: 'merge', run: own.reopen },
     !!(pr?.reading || (stack && claude.stacks[stack.id])) && {
-      name: "Claude's take",
+      name: `${by('read')}'s take`,
       tool: 'take',
       group: 'go',
       key: 'take',
@@ -241,6 +245,7 @@ export function commandsOf(s: Sift): Command[] {
       !pane.commit && {
         name: reading.whole ? 'Show less of the diff' : 'Show the whole diff',
         group: 'act',
+        again: true,
         key: 'whole',
         run: reading.flipWhole,
       },
@@ -259,10 +264,25 @@ export function commandsOf(s: Sift): Command[] {
     { name: 'Previous place to read', tool: 'back', group: 'go', key: 'previousPlace', run: () => reading.hop(-1) },
     { name: 'Next PR', tool: 'steps', group: 'go', often: true, key: 'nextPr', run: () => moves.step(1) },
     { name: 'Previous PR', tool: 'steps', group: 'go', key: 'previousPr', run: () => moves.step(-1) },
+    rows.groups.length > 1 && {
+      name: 'Show one group of the list',
+      group: 'act',
+      note: rows.groups.find((g) => g.id === rows.only)?.name?.toLowerCase() ?? 'all',
+      also: 'filter only drafts ready waiting reply',
+      menu: [
+        { name: 'Everything', on: !rows.only && !rows.fitted, run: () => rows.choose(null) },
+        ...rows.groups.map((g) => ({
+          name: g.name!,
+          note: String(g.items.length),
+          on: rows.only === g.id,
+          run: () => rows.choose(g.id),
+        })),
+      ],
+    },
     {
       name: 'Sort the list',
-      tool: 'sort',
       group: 'act',
+      again: true,
       note: SORTS[sorts[view]].toLowerCase(),
       also: 'order risk unblocks guess updated newest oldest smallest largest groups',
       menu: [
@@ -281,8 +301,9 @@ export function commandsOf(s: Sift): Command[] {
     },
     {
       name: flats[view] ? 'Put the list in groups' : 'List without groups',
-      tool: 'groups',
       group: 'act',
+      id: 'groups',
+      again: true,
       also: 'flat sections',
       run: () => setFlats((o) => ({ ...o, [view]: !o[view] })),
     },
@@ -290,6 +311,7 @@ export function commandsOf(s: Sift): Command[] {
       name: running ? 'Leave focus mode' : 'Start focus mode',
       tool: 'focus',
       group: 'act',
+      again: true,
       key: 'focus',
       run: running ? moves.leaveFocus : moves.startFocus,
     },
@@ -299,6 +321,7 @@ export function commandsOf(s: Sift): Command[] {
       name: 'Sync with GitHub',
       tool: 'sync',
       group: 'act',
+      again: true,
       key: 'sync',
       also: 'check now refresh reload',
       run: s.queue.sync,

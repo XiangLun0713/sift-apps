@@ -1,0 +1,76 @@
+/* The line over the list: its title, which is a menu, and one thing to know. */
+#lhead:has(.lht) {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  min-height: 2.4rem;
+  padding-bottom: 0;
+}
+.lht {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 24px;
+  padding: var(--space-1) var(--space-3);
+  border-radius: var(--radius-medium);
+}
+button.lht:is(:hover, [aria-expanded='true']) {
+  background: var(--hover);
+}
+.lht b {
+  font-weight: 600;
+}
+.lht .chev {
+  transform: rotate(90deg);
+  color: var(--mid);
+}
+.lhs {
+  flex: 1;
+  overflow: hidden;
+  padding: 0 var(--space-1);
+  color: var(--mid);
+  font-size: var(--type-note-size);
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+#lhead > :is(.ico, .slow, .barmenu:last-child) {
+  flex: none;
+}
+.slow {
+  padding: 0 var(--space-2);
+}
+/* A long name takes a second line, because the list is narrow. */
+#lhead .pop .z {
+  white-space: normal;
+}
+.pop .lined {
+  position: relative;
+  margin-top: var(--space-2);
+}
+.pop .lined::before {
+  content: '';
+  position: absolute;
+  inset: calc(-1 * var(--space-1)) 0 auto;
+  border-top: 1px solid var(--line);
+}
+.pop .o > .dim {
+  font-variant-numeric: tabular-nums;
+}
+/* A heading stays in sight together with what stands beside it. */
+.grph {
+  position: sticky;
+  top: -1px;
+  z-index: 2;
+  display: flex;
+  align-items: end;
+  background: var(--side);
+}
+.grph .grp {
+  position: static;
+  flex: 1;
+}
+.grph .slow {
+  height: 1.7rem;
+}

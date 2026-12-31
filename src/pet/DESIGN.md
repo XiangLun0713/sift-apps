@@ -12,7 +12,7 @@ Read this before you change how a pet looks or moves. `AGENTS.md` holds the rule
 | `clay`    | Clay      | The same shapes with the brush `clay`                  | The same                              |
 | `pixels`  | Pixels    | `PixelArt.tsx`, from the rows of letters in `sprites.ts` | `pixels.css`, on top of the other two |
 
-- A pet of your own keeps its style as `style`. One without it, and every built-in pet, has the style chosen on the page of the pet. That is Classic until you choose another.
+- Each pet can have a style of its own. One of yours keeps it as `style`, and a built-in one in the setting `pet.styles`, which goes along when you share a workspace. One without it has the style chosen on the page of the pet. That is Classic until you choose another.
 - The classic pets stay as they are. People chose them. `design.test.ts` fails when their drawing or movement changes.
 - A pet is data: a name, a style, two colours and a choice for each part, or a drawing in cells. The same data works in every style, so another style never loses anything. Never rename or remove a part.
 - A code starts with `pet1-` when an older Sift can read it, so for Classic, Flat and no style. The others start with `pet2-`, which an older Sift refuses.
@@ -55,12 +55,14 @@ A movement that must add to a pose, and not replace it, uses `scale` or `transla
 
 ## The weather
 
-A sky behind the pet in its window, for who turns it on. Never on the desktop, where it would lie over your work.
+A sky behind the pet in its window, for who turns it on. On the desktop a sky would lie over your work, so there it is only a patch at the feet: a sunny spot, the shadow of clouds, a puddle or a drift of snow, and stars at night.
 
 - **It is made up.** `weather.ts` works it out from the date and the hour, and it stays for three hours. Nobody is asked where you are, and nothing goes over the network.
 - **The sun is nearly true.** `sun.ts` knows the city that names your time zone, from `zone.tab` of the time zone database, in `cities.json`. A zone without a city has a day from 7 to 19. The pet asks it for the night too, with or without the sky.
 - **One weather turns into the next in 20 seconds.** The drops get fewer, then the clouds go one by one. The other way round the clouds come first. `sky.css` gives each part its share of that time.
 - **Only what falls keeps moving,** and nothing else may. macOS draws that by itself, for 5 to 6% of a processor core on a screen of 120 Hz, and not while Sift is covered or hidden. Two sheets in place of five, or fewer pictures a second with `steps()`, were not cheaper.
+- **The patch stands still.** It lies inside the box that glides with the pet, so it costs nothing more, and it is gone while the pet is in the air or in your hand. It has an edge, because what lies under it can be light or dark. The main window tells the desktop its weather, so both have the same, and nothing there needs a clock.
+- **It falls only when you shake the pet,** close around it and for three seconds. Clouds alone let nothing fall. With less motion nothing falls and the patch stays.
 - **It is quiet.** The sky has no colour of its own, because it stands beside your work all day. With less motion the drops hang still, and the weather changes at once.
 
 ## How it sounds
@@ -108,5 +110,5 @@ A pet drawn in cells moves as a whole, with its legs apart. It cannot shut its e
 - **A new choice for a part:** add it to `PARTS` in `look.ts`, and draw it in `PetParts.tsx`, `ClassicArt.tsx` and `sprites.ts`. An older Sift refuses a code that uses it.
 - **A new thing to do:** add it to `DOES` in `walk.ts`, with when it starts and what comes after. Give it a pose in `pose.css`, then movement in `moves.css`. Add it to `SHOWS` in `PetMaker.tsx` when people should be able to try it.
 - **A new style:** add it to `STYLES` in `design.ts`. When the shapes of Flat will do, it is one more brush in `brush.tsx`. Raise the start of its codes in `code.ts`.
-- **How many go out:** the number is in `most.json`, and both the interface and Rust read it there.
+- **How many go out:** there is no most. From more than `MANY` in `company.ts` on, the page says what they cost, and each pet rests longer between two small moves, so that together they move no more often than a few do. One walks at a time, however many there are.
 - **A built-in pet:** change `STARTERS` in `look.ts`. Leave `old.ts` alone. It holds what Sift 1.0 came with, and tells an untouched old pet from one of your own.

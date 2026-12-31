@@ -1,8 +1,9 @@
-import { type KeyboardEvent, type ReactNode, useEffect, useRef, useState } from 'react';
+import { type ReactNode, useState } from 'react';
 import { Chevron } from '../bits';
 import { MoreIcon } from '../Icons';
 import { Key } from '../Key';
 import type { KeyId } from '../keys';
+import { useMenu } from '../useMenu';
 
 export type BarItem = {
   name: string;
@@ -10,6 +11,12 @@ export type BarItem = {
   icon?: ReactNode;
   /** One of several, and whether it is the one you have. */
   on?: boolean;
+  /** `on` is a switch of its own, and not one of several. */
+  flips?: boolean;
+  /** In pale words at its end. */
+  says?: string;
+  /** A line over it. */
+  line?: boolean;
   run?(): void;
   /** Choices of its own, which take the place of the menu. */
   menu?: BarItem[];
@@ -42,44 +49,19 @@ export function BarMenu({
   const [open, setOpen] = useState(false);
   /** The item whose choices show. */
   const [into, setInto] = useState<BarItem>();
-  const box = useRef<HTMLSpanElement>(null);
-  const button = useRef<HTMLButtonElement>(null);
-  useEffect(() => {
-    if (!open) return;
-    const close = () => setOpen(false);
-    const beside = (e: PointerEvent) => {
-      if (!(e.target instanceof Node && box.current?.contains(e.target))) close();
-    };
-    addEventListener('pointerdown', beside, true);
-    addEventListener('resize', close);
-    return () => {
-      removeEventListener('pointerdown', beside, true);
-      removeEventListener('resize', close);
-    };
-  }, [open]);
-  const key = (e: KeyboardEvent) => {
-    if (!open || e.metaKey) return;
-    // While it is open, no key may reach the PR behind it.
-    e.stopPropagation();
-    const by = { ArrowDown: 1, ArrowUp: -1 }[e.key];
-    if (e.key === 'Escape') {
-      e.preventDefault();
-      if (into) return setInto(undefined);
-      setOpen(false);
-      button.current?.focus();
-    } else if (e.key === 'Tab') setOpen(false);
-    else if (by) {
-      e.preventDefault();
-      const all = [...(box.current?.querySelectorAll<HTMLElement>('[role^=menuitem]') ?? [])];
-      const now = all.indexOf(document.activeElement as HTMLElement);
-      all[(now + by + all.length) % all.length]?.focus();
-    }
-  };
+  const { box, button, onKeyDown } = useMenu<HTMLSpanElement>({
+    open,
+    close: () => setOpen(false),
+    back: () => {
+      setInto(undefined);
+      return !!into;
+    },
+  });
   const listed = items instanceof Function ? (open ? items() : []) : items;
   const news = told ?? listed.find((i) => i.news)?.news;
   return (
     // eslint-disable-next-line jsx-a11y/no-static-element-interactions -- it only listens to the keys of the buttons in it
-    <span className="barmenu" ref={box} onKeyDown={key}>
+    <span className="barmenu" ref={box} onKeyDown={onKeyDown}>
       <button
         type="button"
         ref={button}
@@ -99,8 +81,8 @@ export function BarMenu({
           {(into?.menu ?? listed).map((i) => (
             <button
               type="button"
-              className="o"
-              role={i.on === undefined ? 'menuitem' : 'menuitemradio'}
+              className={`o${i.line ? ' lined' : ''}`}
+              role={i.on === undefined ? 'menuitem' : i.flips ? 'menuitemcheckbox' : 'menuitemradio'}
               aria-checked={i.on}
               key={i.name}
               aria-haspopup={i.menu && 'menu'}
@@ -120,6 +102,7 @@ export function BarMenu({
               {i.icon}
               <span className="z">{i.name}</span>
               {i.news && <span className="dim">{i.news}</span>}
+              {i.says && <span className="dim">{i.says}</span>}
               {i.menu ? <Chevron /> : i.id && <Key id={i.id} />}
             </button>
           ))}

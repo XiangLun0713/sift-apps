@@ -1,13 +1,14 @@
 //! What you choose in the first-run setup and in Settings, kept in `config.json`.
 
 use crate::{
+    ai,
     hear::Hear,
     poll::Times,
     pr::{is_name, is_repository},
 };
-use serde::{Deserialize, Deserializer, Serialize};
+use serde::{Deserialize, Deserializer, Serialize, de::DeserializeOwned};
 use serde_json::Value;
-use std::{fs, path::Path, sync::RwLock};
+use std::{collections::BTreeMap, fs, path::Path, sync::RwLock};
 
 /// When Claude reads a PR without being asked to.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Serialize, Deserialize)]
@@ -43,12 +44,22 @@ pub struct Config {
     #[serde(deserialize_with = "listed")]
     pub repos: Option<Vec<String>>,
     pub reading: Reading,
+    /// Which AI services you connected, and which does what. Null means that you were not asked yet, and then it is
+    /// Claude, as it was before there was a choice.
+    #[serde(deserialize_with = "ai::listed")]
+    pub ai: Option<ai::Chosen>,
     pub tags: Tags,
     /// Who Claude writes for, such as "a mobile engineer who likes small changes".
     pub about: String,
     pub language: String,
     /// The folder that holds your checkouts, such as `~/code`.
     pub code: String,
+    /// More of them, when your projects stand in several places.
+    #[serde(deserialize_with = "or_none")]
+    pub folders: Vec<String>,
+    /// Your own copy of a repository, by `owner/name`, for when Sift finds none or several.
+    #[serde(deserialize_with = "or_none")]
+    pub copies: BTreeMap<String, String>,
     /// Whether there is a terminal. It is off until you turn it on.
     pub terminal: bool,
     /// Path patterns for the risk rules. Null uses the ones that come with Sift.
@@ -71,10 +82,13 @@ impl Default for Config {
             owners: Vec::new(),
             repos: None,
             reading: Reading::default(),
+            ai: None,
             tags: Tags::default(),
             about: String::new(),
             language: "English".into(),
             code: String::new(),
+            folders: Vec::new(),
+            copies: BTreeMap::new(),
             terminal: false,
             risk: Value::Null,
             service: String::new(),
@@ -115,6 +129,13 @@ fn listed<'de, D: Deserializer<'de>>(from: D) -> Result<Option<Vec<String>>, D::
     })
 }
 
+/// What cannot be read costs you nothing else in the file.
+fn or_none<'de, D: Deserializer<'de>, T: Default + DeserializeOwned>(
+    from: D,
+) -> Result<T, D::Error> {
+    Ok(serde_json::from_value(Value::deserialize(from)?).unwrap_or_default())
+}
+
 impl Config {
     pub fn load(file: &Path) -> Result<Self, String> {
         match fs::read(file) {
@@ -130,6 +151,9 @@ impl Config {
         }
         if !self.service.is_empty() && !is_account(&self.service) {
             return Err(format!("“{}” is not a GitHub name", self.service));
+        }
+        if let Some(wrong) = self.ai.as_ref().and_then(ai::Chosen::wrong) {
+            return Err(wrong);
         }
         let text = serde_json::to_string_pretty(self).map_err(|e| e.to_string())?;
         // A crash halfway must not leave half a file.
@@ -168,11 +192,12 @@ impl Config {
 
     /// Names in here, beside owners and repositories, that must not leave this Mac, each with what it is. It is only for
     /// holding a text back that names one.
-    pub fn private_names(&self) -> [(&str, &'static str); 2] {
-        [
-            (self.service.trim_end_matches("[bot]"), "your own service"),
-            (&self.code, "a folder on your Mac"),
-        ]
+    pub fn private_names(&self) -> Vec<(&str, &'static str)> {
+        let folders =
+            (std::iter::once(&self.code).chain(&self.folders)).chain(self.copies.values());
+        std::iter::once((self.service.trim_end_matches("[bot]"), "your own service"))
+            .chain(folders.map(|f| (f.as_str(), "a folder on your Mac")))
+            .collect()
     }
 
     /// What limits a search to your repositories. Several filters of one kind mean any of them. A long list takes
@@ -199,6 +224,8 @@ impl Config {
     /// their owners would be open again.
     pub fn after(mut self, before: &Self) -> Self {
         self.repos = self.repos.or_else(|| before.repos.clone());
+        // Nor the one about AI services, or Claude would be connected again.
+        self.ai = self.ai.or_else(|| before.ai.clone());
         if let Some(repos) = &mut self.repos {
             let mut seen = std::collections::HashSet::new();
             repos.retain(|r| seen.insert(r.to_ascii_lowercase()));
@@ -217,6 +244,7 @@ struct Voice {
 static VOICE: RwLock<Option<Voice>> = RwLock::new(None);
 
 pub fn speak_as(c: &Config) {
+    ai::choose(c.ai.as_ref());
     let voice = Voice {
         about: c.about.clone(),
         language: c.language.clone(),
@@ -285,6 +313,10 @@ mod tests {
         assert!(!Config::load(&file).unwrap().terminal);
         // Broken times never cost you the other settings.
         fs::write(&file, r#"{"owners":["acme"],"sync":{"week":[[0]]}}"#).unwrap();
+        assert_eq!(Config::load(&file).unwrap(), with(&["acme"]));
+        // Nor do broken folders.
+        let odd = r#"{"owners":["acme"],"folders":7,"copies":{"acme/web":null}}"#;
+        fs::write(&file, odd).unwrap();
         assert_eq!(Config::load(&file).unwrap(), with(&["acme"]));
         fs::write(&file, "{").unwrap();
         assert!(Config::load(&file).is_err());

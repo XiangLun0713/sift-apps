@@ -20,6 +20,8 @@ import type { CodeMap } from './useCodeMap';
 const REST = 90;
 /** Closer than this, a press is no drag. */
 const SLIP = 3;
+/** How wide the strip was last. Each PR gets a new one, and to measure it at once would lay out the whole page one time more. */
+let last = 0;
 type Look = { seg: Seg; from: number; to: number; x: number };
 type Props = {
   pr: Pr;
@@ -38,7 +40,7 @@ export function MapBar({ pr, pane, viewed, map, scroll, buttons, onJump }: Props
   const root = useRef<HTMLDivElement>(null);
   const frame = useRef<HTMLElement>(null);
   const lens = useRef<HTMLDivElement>(null);
-  const [width, setWidth] = useState(0);
+  const [width, setWidth] = useState(last);
   const [look, setLook] = useState<Look | null>(null);
   const [came, setCame] = useState<{ x: number; place: Place | null } | null>(null);
   const version = useSyncExternalStore(subscribe, seenVersion);
@@ -55,8 +57,12 @@ export function MapBar({ pr, pane, viewed, map, scroll, buttons, onJump }: Props
   useLayoutEffect(() => {
     const e = root.current;
     if (!e) return;
-    const measure = () => setWidth(e.clientWidth);
-    measure();
+    const measure = () => {
+      last = e.clientWidth;
+      setWidth(last);
+    };
+    if (!last) measure();
+    // It tells the size once by itself, after the layout that the page needs anyway.
     const watch = new ResizeObserver(measure);
     watch.observe(e);
     return () => watch.disconnect();

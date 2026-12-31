@@ -2,6 +2,7 @@
 //! owners, and only the commit you looked at.
 
 use crate::{
+    ai::Job,
     app::{config, may_read, sent},
     feature, github,
     pr::{PrRef, is_name},
@@ -102,7 +103,7 @@ fn write_words(
     commits: Vec<String>,
     template: String,
 ) -> Result<Value, String> {
-    may_read(&app, &pr)?;
+    may_read(&app, &pr, Job::Write)?;
     let files = github::files(&store, &pr)?;
     words::write(&store, &pr, &files, &commits, &template)
 }

@@ -1,6 +1,6 @@
 /**
- * The design book: Sift's own parts, each in every state, on a page that is never part of the app. `bun run design`
- * serves it while you work, and `bun run design build` puts it in dist-design/, which opens without a server.
+ * The design book: Sift's own parts, each in every state, on a page of its own. `bun run design` serves it while you
+ * work, and `bun run design build` puts it in dist-design/, which opens without a server. Sift carries it in design/.
  */
 import { rmSync } from 'node:fs';
 import { dirname, join } from 'node:path';
@@ -10,6 +10,7 @@ import type { Source } from './rules';
 const SHARED = 3;
 /** Shared parts that cannot stand alone, as `src/File.tsx Name`, and why. Nothing else may go without a story. */
 export const LEFT_OUT: Record<string, string> = {
+  'src/diff/FileName.tsx FileName': 'the head of a file in the code, which has a story',
   'src/pet/Cells.tsx Cells': 'the coloured cells inside a drawn pet, which has a story',
   'src/pet/Part.tsx Part': 'the empty box around one part of a pet, which has a story',
 };
@@ -59,6 +60,20 @@ const PAGES = ['design/index.html', 'design/frame.html'].map((p) => join(root, p
 export async function build(outdir = join(root, 'dist-design')) {
   rmSync(outdir, { recursive: true, force: true });
   const { outputs } = await Bun.build({ entrypoints: PAGES, outdir, target: 'browser', compile: true, minify: true });
+  return outputs;
+}
+
+/** The same for inside Sift, whose page rules allow no code within a page. The fonts are the files Sift has already. */
+export async function buildInside(dist: string) {
+  const { outputs } = await Bun.build({
+    entrypoints: PAGES,
+    outdir: join(dist, 'design'),
+    naming: { asset: '../[name]-[hash].[ext]' },
+    splitting: true,
+    minify: true,
+    publicPath: './',
+    cssTarget: 'safari26',
+  });
   return outputs;
 }
 

@@ -159,10 +159,10 @@ export const HELP: [string, [string, ...KeyId[]][]][] = [
     'Review',
     [
       ['Approve', 'approve'],
-      ['Question: go to the next one, or have Claude write them', 'questions'],
+      ['Question: go to the next one, or have them written', 'questions'],
       ['Yes: tell the author about it, or allow an AI', 'keep'],
       ['Comment, or answer a question in your own words', 'comment'],
-      ['Draft a review with Claude', 'draft'],
+      ['Draft a review', 'draft'],
       ['Let a question or a drafted comment go, or refuse an AI', 'drop'],
       ['Edit a drafted comment, or your own PR', 'edit'],
       ['Post, or confirm', 'confirm'],
@@ -177,7 +177,7 @@ export const HELP: [string, [string, ...KeyId[]][]][] = [
   [
     'Read',
     [
-      ["Claude's take", 'take'],
+      ["The AI's take", 'take'],
       ["Body: the author's description", 'description'],
       ['Whole diff, or only what matters', 'whole'],
       ['Fold every file, or open them all', 'foldAll'],
@@ -194,7 +194,7 @@ export const HELP: [string, [string, ...KeyId[]][]][] = [
     [
       ['Mark ready, merge or reopen', 'merge'],
       ['Update from the target branch', 'update'],
-      ['Hand over to Claude Code', 'handOff'],
+      ['Hand over to your AI', 'handOff'],
     ],
   ],
   [

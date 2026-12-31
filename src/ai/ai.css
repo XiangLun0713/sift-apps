@@ -1,0 +1,51 @@
+/* A second door in it, for the other way round. */
+.setpage details.door {
+  margin-top: var(--space-4);
+}
+.door > summary {
+  display: flex;
+  gap: var(--space-3);
+  align-items: baseline;
+  padding: var(--space-2) 0;
+}
+.door .connect {
+  padding: var(--space-2) 0 var(--space-4);
+}
+.takes {
+  margin: 0 0 var(--space-3);
+  padding-left: var(--space-4);
+}
+.pickai select {
+  padding: var(--space-1) var(--space-2);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-medium);
+  background: var(--raise);
+  color: var(--ink);
+  font: inherit;
+}
+.swap {
+  margin: var(--space-1) 0 0;
+}
+.swap label {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  min-height: 24px;
+  padding-right: var(--space-2);
+  border-radius: var(--radius-medium);
+  color: var(--mid);
+  font-size: var(--type-note-size);
+}
+.swap label:hover {
+  background: var(--hover);
+  color: var(--ink);
+}
+.swap select {
+  field-sizing: content;
+  border: 0;
+  outline-offset: 3px;
+  background: none;
+  color: inherit;
+  font: inherit;
+  appearance: none;
+}

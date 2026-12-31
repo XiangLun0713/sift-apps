@@ -14,6 +14,6 @@ export const begin = (look: boolean) => {
   keep('lit', {});
 };
 /** Off is an answer too. */
-export const claudeDecided = () => keep('start.claude', true);
+export const aiDecided = () => keep('start.claude', true);
 /** Said only once GitHub has it. */
 export const reviewSent = () => keep('start.sent', true);

@@ -2,17 +2,16 @@ import { useEffect } from 'react';
 import { refFrom } from '../api';
 import type { Sift } from '../app/useSift';
 import { isRow } from '../shell/slots';
-import { goLine } from './goLine';
 import type { Left } from './useTrail';
 
 /** Back to the line you left, also in another PR. */
 export function useBack(sift: Sift) {
-  const { trail, rows, moves, notices, pane, reading, scroll } = sift;
+  const { trail, rows, moves, notices, toLine } = sift;
   const { pr, selected, running } = rows;
   const arrive = async ({ at }: Left) => {
     trail.back.current = null;
     if (!pr || !at) return;
-    const how = await goLine({ pr, pane, reading, trail, scroll }, at);
+    const how = await toLine(at);
     if (how === 'near') notices.say('That line does not show here now. This is the closest one.');
     if (how === 'gone') notices.say('That file is no longer in this PR');
   };

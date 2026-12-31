@@ -8,6 +8,8 @@
 - The speed test runs alone, after the rest: `bun run test:ui -g "speed"`. Its limits in `quality/speed.json` may only go down.
 - `quality/lint.json` holds lint findings from before the rules. They only go down.
 - `quality/packages.json` holds how many packages by others Sift stands on: those of the app on a Mac, those of the interface, and the tools. They only go down, and `bun scripts/packages.ts --lower` writes the lower ones.
+- `quality/kept.json` holds what is good and has to stay so, each with the test that sees to it. When that test is renamed, name the new one there. Leaving a line out takes `No longer: <reason>` in the pull request.
+- `e2e/eye.ts` looks at every story of the design book and every main screen for pale text, rings that are cut off, buttons that are small or have no name, and choices that hardly show. A new main screen goes in `e2e/places.ts`. Pages of settings and stories are found by themselves.
 - `bunfig.toml` says how Bun runs, and holds every lint and format rule.
 
 ## What runs where
@@ -20,6 +22,7 @@
 ## What you look at yourself
 
 - `bun run design` opens the design book, and `bun run pets` draws every pet, part and pose on one page.
+- `bun run look` takes a picture of every main screen, in light and dark, into `.build/look`. [The skill critique](../../.claude/skills/critique/SKILL.md) says what to ask of them.
 - `bun run pictures` makes the README pictures again, in light and dark. Run it when a screen in them changes. The story in them is made up, in `scripts/pictures/story.ts`.
 
 ## Documents

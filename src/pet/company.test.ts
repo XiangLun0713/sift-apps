@@ -1,6 +1,6 @@
 import { expect, test } from 'bun:test';
-import { fromCode, toCode } from '../spaces/code';
-import { cleanAlong, company, inWords, MOST_PETS } from './company';
+import { fromCode, toCode, words } from '../spaces/code';
+import { cleanAlong, company } from './company';
 import { floorOf, freeOn, isFree, ledgesOf, PET, type Win } from './ground';
 import { STARTERS } from './look';
 import { Turns } from './turns';
@@ -197,8 +197,8 @@ test('alone it never waits for a turn, and one that goes home passes its turn on
   expect(turns.room('b')).toEqual({ others: [], waits: false });
 });
 
-test('a pet that is gone does not come along, and no more than three do', () => {
-  expect(cleanAlong([2, 99, 2, 'x', 1, 3], STARTERS)).toEqual([2, 2, 1]);
+test('a pet that is gone does not come along', () => {
+  expect(cleanAlong([2, 99, 2, 'x', 1, 3], STARTERS)).toEqual([2, 2, 1, 3]);
   for (const wrong of [null, undefined, 'x', {}]) expect(cleanAlong(wrong, STARTERS)).toEqual([]);
 });
 
@@ -210,17 +210,38 @@ test('on the desktop every look is checked again, and the same pet twice keeps t
   expect(names(mochi, [kopi, kopi])).toEqual(['2-1 Mochi', '1-1 Kopi', '1-2 Kopi']);
   expect(names(kopi, [{ name: '<b>', kind: 'parts' }, bolt])).toEqual(['1-1 Kopi', '3-1 Bolt']);
   expect(names(null, 'x')).toEqual(['0-1 Kopi']);
-  expect(names(kopi, [kopi, kopi, kopi, kopi])).toHaveLength(4);
 });
 
-test('how many can be out is one number, which Rust and workspaces read too', async () => {
-  const most = await Bun.file(`${import.meta.dir}/most.json`).json();
-  expect(MOST_PETS).toBe(most.pets);
-  expect(await Bun.file(`${import.meta.dir}/../../src-tauri/src/pet/others.rs`).text()).toContain(
-    'include_str!("../../../src/pet/most.json")',
-  );
-  const looks = Array.from({ length: MOST_PETS + 1 }, () => STARTERS[0]!);
-  const shared = fromCode(toCode({ name: 'Zoo', pets: { shown: true, out: true, looks } }));
-  expect(shared?.pets?.looks).toHaveLength(MOST_PETS);
-  expect(inWords(MOST_PETS)).toBe('four');
+test('no number of pets is too many, on the desktop, in a workspace and in its words', () => {
+  const kopi = STARTERS[0]!;
+  const many = Array.from({ length: 40 }, () => kopi);
+  expect(company(kopi, many)).toHaveLength(41);
+  expect(cleanAlong(Array(40).fill(1), STARTERS)).toHaveLength(40);
+  const shared = fromCode(toCode({ name: 'Zoo', pets: { shown: true, out: true, looks: many } }));
+  expect(shared?.pets?.looks).toHaveLength(40);
+  expect(words(shared!)).toEqual(['Kopi, Kopi, Kopi, Kopi and 36 more, out on the desktop']);
+  const four = { ...shared!.pets!, looks: many.slice(0, 4) };
+  expect(words({ name: 'Zoo', pets: four })).toEqual(['Kopi, Kopi, Kopi, Kopi, out on the desktop']);
+});
+
+test('more pets than the floor has room for spread over it, and none starts on the spot of another', () => {
+  const room = { ...SIZE, windows: [], ledges: [] };
+  const others: Body[] = [];
+  // 14 have room beside each other.
+  for (let n = 0; n < 25; n++) others.push(born({ ...room, others }));
+  const xs = others.map((b) => b.x).sort((a, b) => a - b);
+  for (const [i, x] of xs.slice(1).entries()) expect(x - xs[i]!).toBeGreaterThan(20);
+  expect(xs[0]).toBeGreaterThanOrEqual(FLOOR.from);
+  expect(xs.at(-1)).toBeLessThanOrEqual(FLOOR.to);
+});
+
+test('a crowd takes turns too: one walks at a time, and all of them get to', () => {
+  now_.room = roomWith([{ id: 1, x: 200, y: 600, width: 500, height: 150 }]);
+  const all = crowd(20, 3, now_.room);
+  const walked = new Set<number>();
+  all.live(900, (bodies) => {
+    expect(bodies.filter((b) => b.does === 'walk').length).toBeLessThan(2);
+    for (const [i, b] of bodies.entries()) if (b.does === 'walk') walked.add(i);
+  });
+  expect(walked.size).toBe(20);
 });

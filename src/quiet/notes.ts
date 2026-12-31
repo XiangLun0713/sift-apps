@@ -1,7 +1,7 @@
+import { kindOf } from '../kind';
 import type { ChangedFile } from '../model';
 import type { Row } from '../patch';
 import { madeIn } from '../reading-aids/names';
-import { kindOf } from '../risk';
 import { type Full, full, put, sayLoops, span } from './loops';
 import { freeIndent, hasNames, isName, parts } from './words';
 
