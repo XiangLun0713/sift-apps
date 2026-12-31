@@ -1,15 +1,15 @@
 import { describe, expect, test } from 'bun:test';
-import { existsSync, readdirSync, readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { cleanSigns } from './signs';
 import { bake, outlines } from './tape';
 import { readTheme } from './theme';
 import { cleanThings, LIMBO, MOST_LEAVE, now } from './things';
 
-const ROOT = join(import.meta.dir, '../../marketplace/themes');
-const texts = readdirSync(ROOT)
-  .filter((folder) => existsSync(join(ROOT, folder, 'theme.json')))
-  .map((folder) => [folder, readFileSync(join(ROOT, folder, 'theme.json'), 'utf8')] as const);
+const ROOT = join(import.meta.dir, '../../marketplace/moving');
+const texts = readdirSync(ROOT).map(
+  (folder) => [folder, readFileSync(join(ROOT, folder, 'theme.json'), 'utf8')] as const,
+);
 
 const room = {
   floor: 700,

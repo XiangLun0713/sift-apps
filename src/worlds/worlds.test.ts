@@ -7,10 +7,10 @@ import { DOCKS, FAMILIES } from './families';
 import { LONGEST_SCENE, sceneFault } from './shader';
 import { readTheme } from './theme';
 
-const ROOT = join(import.meta.dir, '../../marketplace/themes');
-const texts = readdirSync(ROOT)
-  .filter((folder) => existsSync(join(ROOT, folder, 'theme.json')))
-  .map((folder) => [folder, readFileSync(join(ROOT, folder, 'theme.json'), 'utf8')] as const);
+const ROOT = join(import.meta.dir, '../../marketplace/moving');
+const texts = readdirSync(ROOT).map(
+  (folder) => [folder, readFileSync(join(ROOT, folder, 'theme.json'), 'utf8')] as const,
+);
 const golden = JSON.parse(texts.find(([f]) => f === 'golden-age')![1]) as Record<string, unknown>;
 const read = (change: Record<string, unknown> = {}) => readTheme(JSON.stringify({ ...golden, ...change }));
 

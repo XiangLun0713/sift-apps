@@ -54,6 +54,13 @@ function hub(may = true) {
 }
 const faults = (told: Told, shelf = empty) => look(told, shelf).faults.join('\n');
 
+test('a theme that Sift 1.3 sends in is read, although it calls it a look', () => {
+  const raw: Raw = { ...item({ 'plugin.ts': undefined, 'code.txt': 'theme1-x\n' }), kind: 'themes' };
+  const old = toIssue(raw, 'look');
+  expect(old.title).toBe('Marketplace: look How many');
+  expect(fromIssue(old, 'robin')).toMatchObject({ raw: { kind: 'themes', folder: 'how-many' }, faults: [] });
+  expect(fromIssue({ ...old, title: 'Marketplace: theme How many' }, 'robin').faults).toHaveLength(1);
+});
 test('what Sift writes is read back as it was, with the owner that GitHub names', () => {
   const about = 'Look:\n\n````ts\nconst a = `x`;\n```\nstill inside\n````\n\n**plugin.ts**\n\n```ts\n() => []\n```\n';
   const raw = item({ 'about.md': about, 'icon.svg': `${SVG('<path d="M0 0h8"/>')}\n` }, { icon: undefined });

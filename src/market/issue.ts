@@ -5,8 +5,8 @@ import { aboutKind, isKind, type Kind, KIND_IDS } from './kinds';
 export type Issue = { title: string; body: string };
 /** The workflow looks only at issues that begin like this. */
 export const START = 'Marketplace: ';
-const intro = (kind: Kind) =>
-  `A ${aboutKind(kind).one} for the marketplace of Sift. Sift wrote this text and a script reads it, so change only what stands between the lines of backticks.`;
+const intro = (one: string) =>
+  `A ${one} for the marketplace of Sift. Sift wrote this text and a script reads it, so change only what stands between the lines of backticks.`;
 const LANGUAGE: Record<string, string> = { json: 'json', svg: 'xml', md: 'markdown', ts: 'ts', txt: 'text' };
 
 const plain = (text: string) => text.replaceAll('\r\n', '\n');
@@ -15,9 +15,13 @@ const fence = (text: string) => '`'.repeat(Math.max(2, ...[...text.matchAll(/`+/
 const order = (kind: Kind) => ['item.json', 'icon.svg', 'about.md', aboutKind(kind).file];
 const text = (x: unknown) => (typeof x === 'string' ? x : '');
 
-/** `item.json` has no owner here. That is whoever opens the issue, and only GitHub can say who it was. */
-export function toIssue({ kind, files }: Raw): Issue {
+/**
+ * `item.json` has no owner here. That is whoever opens the issue, and only GitHub can say who it was. An older Sift may
+ * have another word for the kind.
+ */
+export function toIssue({ kind, files }: Raw, word?: string): Issue {
   if (!isKind(kind)) throw new Error(`Sift knows no kind called “${kind}”`);
+  const one = word ?? aboutKind(kind).one;
   const { owner: _, ...said } = JSON.parse(files['item.json']!) as Record<string, unknown>;
   const all: Record<string, string> = { ...files, 'item.json': JSON.stringify(said, null, 2) };
   const parts = order(kind)
@@ -27,7 +31,7 @@ export function toIssue({ kind, files }: Raw): Issue {
       const line = fence(inside);
       return `**${path}**\n\n${line}${LANGUAGE[path.split('.').pop()!]}\n${inside}\n${line}`;
     });
-  return { title: `${START}${aboutKind(kind).one} ${text(said.name)}`, body: [intro(kind), ...parts].join('\n\n') };
+  return { title: `${START}${one} ${text(said.name)}`, body: [intro(one), ...parts].join('\n\n') };
 }
 
 const HEAD = /^\*\*([a-z.]+)\*\*$/;
@@ -38,8 +42,11 @@ const HEAD = /^\*\*([a-z.]+)\*\*$/;
 export function fromIssue(issue: Issue, owner: string): { raw: Raw | null; faults: string[] } {
   const no = (...faults: string[]) => ({ raw: null, faults });
   const body = plain(issue.body).trimEnd();
-  const kind = KIND_IDS.find((k) => body.startsWith(`${intro(k)}\n`));
-  if (!kind) return no('The first line is not the one that Sift writes');
+  const words = KIND_IDS.flatMap((kind) =>
+    [aboutKind(kind).one, ...(aboutKind(kind).was ?? [])].map((one) => ({ kind, one })),
+  );
+  const wrote = words.find(({ one }) => body.startsWith(`${intro(one)}\n`));
+  if (!wrote) return no('The first line is not the one that Sift writes');
   const lines = body.split('\n');
   const files: Record<string, string> = {};
   for (let at = 1; at < lines.length; at++) {
@@ -64,8 +71,8 @@ export function fromIssue(issue: Issue, owner: string): { raw: Raw | null; fault
   if ('owner' in said) return no('item.json names an owner. That is always the person who opened the issue');
   const { name, line, ...rest } = said as Record<string, unknown>;
   const json = JSON.stringify({ name, line, owner, ...rest }, null, 2);
-  const raw: Raw = { kind, folder: folderOf(text(name)), files: { ...files, 'item.json': `${json}\n` } };
-  const right = toIssue(raw);
+  const raw: Raw = { kind: wrote.kind, folder: folderOf(text(name)), files: { ...files, 'item.json': `${json}\n` } };
+  const right = toIssue(raw, wrote.one);
   if (right.title !== issue.title.trim()) return no(`The title should be “${right.title}”`);
   if (right.body !== body) {
     const other = right.body.split('\n').findIndex((l, i) => l !== lines[i]);
