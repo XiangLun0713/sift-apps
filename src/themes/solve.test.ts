@@ -1,6 +1,7 @@
 import { expect, test } from 'bun:test';
 import { contrast, light, over } from '../tokens/contrast';
 import { type Colours, NAMES, SIFT } from '../tokens/own';
+import { BUILT } from './built';
 import { apart, hue, toLab } from './colour';
 import { clean, type Look, THIN } from './look';
 import { holds, limitOf, RISKS_APART, solve } from './solve';
@@ -110,4 +111,15 @@ test('what shines through is worked out with white and with black behind it', ()
 test('the colours that Sift starts with are the ones it would work out', () => {
   // A copy, because the look itself already has its answer.
   for (const theme of ['light', 'dark'] as const) expect(SOLVED[theme]).toEqual(solve({ ...WHITE_SAND[theme] }));
+});
+
+test('in every look that comes with Sift, the words of the code have a colour', () => {
+  const grey = BUILT.flatMap((l) => {
+    const { colours } = solve(l);
+    return (['kw', 'str', 'num'] as const)
+      .filter((n) => Math.hypot(...toLab(colours[n]).slice(1)) < 0.04)
+      .map((n) => `${l.name}: ${n}`);
+  });
+  expect(BUILT.length).toBeGreaterThan(0);
+  expect(grey).toEqual([]);
 });

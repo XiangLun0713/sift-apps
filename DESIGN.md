@@ -48,6 +48,7 @@ A look is a short list of values for the names in `src/tokens/`, and a backdrop.
 - Never fade text with `opacity`. It passes the check of the colours and is still too pale. Take `--dim`, and a line through what is done.
 - The choice that is on stands out by its ground.
 - What you press stays in its place after the press. What grows, such as your review, stands under it.
+- What you step through, such as the settings pages or the PRs, begins at one place each time. Give what differs its room from the start.
 
 What a machine can't tell is in [the skill critique](.claude/skills/critique/SKILL.md).
 

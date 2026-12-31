@@ -31,7 +31,13 @@ export function CodeColumn({ sift, features }: { sift: Sift; features: Features 
   return (
     <section id="diff" className="scroll" ref={sift.scroll.diff}>
       {extra ? (
-        extra.code?.()
+        sift.layout.sheet ? (
+          <OnePage sift={sift} features={features} now={null}>
+            {extra.code?.()}
+          </OnePage>
+        ) : (
+          extra.code?.()
+        )
       ) : stack ? (
         sift.layout.sheet ? (
           <OnePage sift={sift} features={features} now={null}>

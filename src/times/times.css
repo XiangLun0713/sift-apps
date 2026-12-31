@@ -7,7 +7,7 @@
 .hourset,
 .hourset > span,
 .synctimes > .fresh,
-.synctimes.away > span {
+.synctimes.afar > span {
   display: flex;
   flex-wrap: wrap;
   align-items: center;

@@ -11,8 +11,8 @@
   height: min(20rem, 40vh);
   margin-top: var(--space-2);
   padding: var(--space-1) var(--space-4);
-  border: 1px solid var(--line);
-  border-radius: var(--radius-medium);
+  border-radius: var(--radius-large);
+  background: var(--hover);
 }
 .repolist .part {
   font-weight: 700;

@@ -13,7 +13,7 @@
 :root[data-world] body {
   background: none;
 }
-:root[data-world] :is(#bar, #act, #list, .panel:is([data-panel='brief'], [data-panel='list'])) {
+:root[data-world] :is(#bar, #act, #list, .panel:is([data-panel='brief'], [data-panel='list']), [data-page] #diff) {
   background: none;
 }
 :root[data-world] .grainsign {

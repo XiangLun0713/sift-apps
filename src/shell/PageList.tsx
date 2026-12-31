@@ -1,4 +1,4 @@
-import { type KeyboardEvent, type ReactNode, useEffect, useRef, useState } from 'react';
+import { type KeyboardEvent, useEffect, useRef, useState } from 'react';
 import { CONNECTIONS } from '../ai/page';
 import type { Features } from '../app/useFeatures';
 import type { Sift } from '../app/useSift';
@@ -61,9 +61,9 @@ const FoundList = ({ found, typed, onOpen }: FoundProps) =>
     <p className="nofound">No setting is called “{typed}”.</p>
   );
 
-type Props = { sift: Sift; features: Features; foot: ReactNode };
-/** The settings in place of the PRs: a box to find one, who you are, and a short list. */
-export const PageList = ({ sift: { rows, moves, queue }, features, foot }: Props) => {
+type Props = { sift: Sift; features: Features };
+/** The settings in place of the PRs: a box to find one, who you are, and a short list. It has no foot, because all of that is about your PRs. */
+export const PageList = ({ sift: { rows, moves, queue }, features }: Props) => {
   const { selected } = rows;
   const { aim } = moves;
   const [typed, setTyped] = useState('');
@@ -181,7 +181,6 @@ export const PageList = ({ sift: { rows, moves, queue }, features, foot }: Props
           </>
         )}
       </div>
-      {foot}
     </nav>
   );
 };

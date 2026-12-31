@@ -1,3 +1,4 @@
+import { flushSync } from 'react-dom';
 import { keyLabel } from '../keys';
 import { isStack } from '../List';
 import { keyOf } from '../model';
@@ -56,7 +57,8 @@ export function useSnooze(
     suggest(`${isStack(bed) ? 'The stack is' : 'It is'} off your queue for good`, {
       name: 'Undo',
       run: () => {
-        bringBack(keys);
+        // It has to be in the list before Sift goes to it, or the one group you chose gives way.
+        flushSync(() => bringBack(keys));
         // Focus mode has gone on without it.
         if (running) return;
         setView('queue');

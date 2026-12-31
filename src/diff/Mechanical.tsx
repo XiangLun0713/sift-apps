@@ -6,11 +6,18 @@ import type { ChangedFile } from '../model';
 export function Mechanical({ file }: { file: ChangedFile }) {
   const [found, setFound] = useState<{ file: ChangedFile; how: string | null }>();
   useEffect(() => {
-    const t = setTimeout(() => {
-      const how = mechanicalFile(file);
-      if (how) setFound({ file, how });
+    let t: ReturnType<typeof setTimeout> | undefined;
+    // A timer alone can run before the code is painted, and then all of these would hold it up.
+    const drawn = requestAnimationFrame(() => {
+      t = setTimeout(() => {
+        const how = mechanicalFile(file);
+        if (how) setFound({ file, how });
+      });
     });
-    return () => clearTimeout(t);
+    return () => {
+      cancelAnimationFrame(drawn);
+      clearTimeout(t);
+    };
   }, [file]);
   return found?.file === file && <span title={`This file cannot behave differently: ${found.how}`}>Mechanical</span>;
 }

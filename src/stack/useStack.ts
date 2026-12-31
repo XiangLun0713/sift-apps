@@ -1,11 +1,13 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { api, refFrom, refOf, type Stack } from '../api';
 import type { Sift } from '../app/useSift';
+import { isStack, type View } from '../List';
 import { fileKey, keyOf, nameOf, type RawPr } from '../model';
 import { rowOf } from '../shell/slots';
 import { type Layer, toWhole } from './whole';
 
 export const WHOLE = rowOf('stack', 'whole');
+type Opened = { raw: RawPr; view: View; known: RawPr[]; listed?: string };
 type Asked = { stack?: Stack; error?: string };
 /** Where a line of the whole stack is in the PR that wrote it. */
 type Place = { key: string; path: string; at: number };
@@ -28,19 +30,39 @@ export function useStack(sift: Sift) {
   /** Each stack by the PR that was asked about. */
   const [asked, setAsked] = useState<Record<string, Asked>>({});
   const [files, setFiles] = useState<Record<string, Layer | string>>({});
-  /** The stack in the row under the list, by a PR in it. */
-  const [open, setOpen] = useState<{ raw: RawPr; view: typeof rows.view; known: RawPr[] }>();
+  /** The stack you read, by a PR in it. `listed` is its row among the PRs. Without one it gets a row under the list. */
+  const [open, setOpen] = useState<Opened>();
   /** The PR whose stack was opened last. */
   const opened = useRef<RawPr>(undefined);
   /** The questions GitHub has not answered yet, so that none is asked twice. */
   const waits = useRef(new Map<string, Promise<Stack>>());
   const [going, setGoing] = useState<Place>();
-  const reads = rows.selected === WHOLE;
+  const { stack: item, setSelected } = rows;
+  const listed = item && (open?.listed === item.id ? open.raw : item.prs.at(-1)!.raw);
+  if (item && listed && open?.listed !== item.id)
+    setOpen({ raw: listed, view: rows.view, known: item.prs.map((p) => p.raw), listed: item.id });
+  const about = listed && asked[keyOf(listed)];
+  const isIn = (all: RawPr[], k: string) => all.some((r) => keyOf(r) === k);
+  /** Whether these layers are all that its row holds. Where a stack splits, one way up leaves out the PRs of the other. */
+  const holds = (layers: RawPr[]) =>
+    layers.length > 1 &&
+    (open?.known ?? []).map(keyOf).every((k) => !item?.prs.some((p) => p.key === k) || isIn(layers, k));
+  // When there is no one stack to read, or GitHub does not say, the map of what is in your list stands there.
+  const reads =
+    rows.selected === WHOLE ||
+    (!!listed && (about?.stack ? holds(about.stack.layers.map((l) => l.pr)) : !about?.error));
+  // An answer can take the PR out of your list that its row is named after. What you read stays, in a row of its own.
+  const gone = !!open?.listed && rows.selected === `stack:${open.listed}` && !item;
+  useEffect(() => {
+    if (!gone) return;
+    setOpen((o) => o && { ...o, listed: undefined });
+    setSelected(WHOLE);
+  }, [gone, setSelected]);
   const at = useRef(rows.selected);
   at.current = rows.selected;
 
-  const raw = reads ? open?.raw : (rows.pr?.raw ?? rows.stack?.prs.at(-1)?.raw);
-  const shows = !!raw && (reads || !!rows.stack || stacked(raw, queue.wanted));
+  const raw = reads ? open?.raw : (rows.pr?.raw ?? listed);
+  const shows = !!raw && (reads || !!listed || stacked(raw, queue.wanted));
   const key = raw && keyOf(raw);
   const ask = (r: RawPr) => {
     const k = keyOf(r);
@@ -121,7 +143,6 @@ export function useStack(sift: Sift) {
   const wants = reads ? layers.map((l) => fileKey(l.pr)).join(' ') : '';
   useEffect(() => {
     if (!wants) return;
-    let live = true;
     // eslint-disable-next-line react-hooks/exhaustive-effect-dependencies -- `wants` names every version that is needed
     const missing = layers.filter((l) => typeof files[fileKey(l.pr)] !== 'object');
     void Promise.all(
@@ -132,11 +153,10 @@ export function useStack(sift: Sift) {
         ),
       ),
     ).then((found) => {
-      if (live && found.length) setFiles((o) => ({ ...o, ...Object.fromEntries(found) }));
+      // Asked twice, the one that fails never takes the place of what is there.
+      const news = (o: typeof files) => found.filter(([k, f]) => typeof f === 'object' || typeof o[k] !== 'object');
+      if (found.length) setFiles((o) => ({ ...o, ...Object.fromEntries(news(o)) }));
     });
-    return () => {
-      live = false;
-    };
     // eslint-disable-next-line react-hooks/exhaustive-deps -- the same
   }, [wants]);
   const failed = layers.map((l) => files[fileKey(l.pr)]).find((f) => typeof f === 'string');
@@ -169,6 +189,14 @@ export function useStack(sift: Sift) {
     // eslint-disable-next-line react-hooks/exhaustive-deps -- the same
   }, [going, reads, rows.pr?.key, rows.pr?.files]);
 
+  /** Back to a stack as you read it before: to its row in the list, or to one of its own when that is gone. */
+  const backTo = (was: Opened) => {
+    const listed = queue.items.some((i) => isStack(i) && i.id === was.listed) ? was.listed : undefined;
+    setOpen({ ...was, listed });
+    const to = listed ? `stack:${listed}` : WHOLE;
+    if (rows.selected !== to) moves.select(to);
+  };
+
   return {
     raw: shows ? raw : undefined,
     asked: key ? asked[key] : undefined,
@@ -176,6 +204,8 @@ export function useStack(sift: Sift) {
     reads,
     /** `whole` is there once GitHub has named every layer. */
     open: open && { ...open, whole },
+    /** The same, to come back to. */
+    opened: open,
     layers,
     change,
     /** The files of one layer, once `change` is there. */
@@ -191,5 +221,6 @@ export function useStack(sift: Sift) {
     canRead: !!raw && !reads,
     goLine,
     goLayer,
+    backTo,
   };
 }

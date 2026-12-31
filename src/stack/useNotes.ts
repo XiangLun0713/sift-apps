@@ -1,7 +1,7 @@
 import { useMemo } from 'react';
 import type { Sift } from '../app/useSift';
 import type { Pr } from '../model';
-import { codeOn } from '../several/span';
+import { codeOn, spanOf } from '../several/span';
 import type { More, Note, Side } from '../talk';
 import { type Files, type Laid, rowKey, type Target, targetOf } from './rows';
 
@@ -36,9 +36,10 @@ export function useNotes(
       return `The author pushed to #${p.n} after your draft. Open it to check the draft first.`;
     return '';
   };
-  const put = (t: Target | { layer: number; path: null }, text = '') => {
+  /** The answer is the id of the comment that is there now, if this PR takes one. */
+  const put = (t: Target | { layer: number; path: null }, text = ''): string | undefined => {
     const why = refuses(t.layer);
-    if (why) return say(why);
+    if (why) return void say(why);
     const p = prs[t.layer]!;
     const at =
       t.path === null
@@ -51,10 +52,14 @@ export function useNotes(
         n.side === at.side &&
         n.start === ('start' in at ? at.start : undefined),
     );
-    if (there) return document.querySelector<HTMLTextAreaElement>(`#${there.id} textarea`)?.focus();
+    if (there) {
+      document.querySelector<HTMLTextAreaElement>(`#${there.id} textarea`)?.focus();
+      return there.id;
+    }
     const id = `note${Date.now().toString(36)}`;
     drafts.change(p.key, (d) => ({ ...d, notes: [...d.notes, { ...at, id, tag: null, text }] }), p.raw.headRefOid);
     pane.setStop(id);
+    return id;
   };
   /** Which row each comment stands under, by file. One whose line does not show is named above the code. */
   const { under, above } = useMemo(() => {
@@ -77,6 +82,12 @@ export function useNotes(
     above,
     /** On a line of one PR, such as one that a later PR changes again. */
     put,
+    /** On lines of one PR as it is by itself. Line 0 is the whole file. */
+    addIn: (layer: number, path: string, line: number, side: Side, { from = line, text }: More = {}) => {
+      const patch = files[layer]?.find((f) => f.path === path)?.patch;
+      const on: { line: number; start?: number } = patch && line ? spanOf(patch, side, from, line) : { line };
+      return put({ layer, path, side, from: on.start ?? on.line, line: on.line }, text);
+    },
     /** On lines of the whole. `piece` is the name of the code they are in. */
     add: (piece: string | null, line: number, side: Side, { from = line, text }: More = {}) => {
       const f = [...(laid?.files ?? []), ...(laid?.undone ?? [])].find((x) => x.pieces.some((p) => p.id === piece));

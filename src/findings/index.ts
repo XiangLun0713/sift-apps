@@ -12,10 +12,11 @@ export type Finding = { path: string; line: number; says: string; loud: boolean 
 
 /**
  * Every rule needs one of these words. Without them a patch is never taken apart, because this runs for each PR when Sift
- * opens. It is asked of the text in small letters: to look for both at once takes WebKit more than twice as long.
+ * opens. It is asked of the text in small letters: to look for both at once takes WebKit more than twice as long,
+ * and words that are not joined by their first letters take four times as long.
  */
 const WORTH =
-  /console|log|analytics|amplitude|posthog|mixpanel|segment|gtag|track|identify|capture|storage|cookie|csrf|csv|attachment|download|\b(?:res|response|reply|ctx|context)\.|rejectunauthorized|tls|verify|insecureskip|innerhtml|eval|function\(|allow-origin/;
+  /a(?:llow-origin|mplitude|nalytics|ttachment)|c(?:apture|onsole|ookie|srf|sv)|download|eval|function\(|gtag|i(?:dentify|nnerhtml|nsecureskip)|log|mixpanel|posthog|rejectunauthorized|s(?:egment|torage)|t(?:ls|rack)|verify|\b(?:c(?:ontext|tx)|re(?:ply|s(?:ponse)?))\./;
 /** The sign for kelvin is a letter of its own, and only small letters would make a plain k of it. */
 const small = (patch: string) => patch.replaceAll('\u212A', ' ').toLowerCase();
 const COMMENT = /^\s*(?:\/\/|\/?\*|#)/;
