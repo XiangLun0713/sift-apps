@@ -24,6 +24,8 @@ const inText = () =>
 export function Menus({ sift, seen }: { sift: Sift; seen: Seen }) {
   const right = useRef<Entries>([]);
   const drawn = useRef('');
+  /** What was marked before the press. A right-click on a Mac marks the word under it, which you did not ask for. */
+  const marked = useRef('');
   /** The last key with ⌘ that the page heard of, and when. */
   const heard = useRef({ key: '', at: -RETURNS });
 
@@ -52,7 +54,8 @@ export function Menus({ sift, seen }: { sift: Sift; seen: Seen }) {
 
   const open = useEffectEvent((e: MouseEvent) => {
     if (!(e.target instanceof Element)) return;
-    const entries = rightOf(sift, seen, e.target);
+    const words = getSelection()?.toString() ?? '';
+    const entries = rightOf(sift, seen, e.target, words === marked.current ? words.trim() : '');
     if (!entries) return;
     // Without this macOS shows the menu of a web page. Its Reload would lose what still waits to go to GitHub.
     e.preventDefault();
@@ -85,10 +88,13 @@ export function Menus({ sift, seen }: { sift: Sift; seen: Seen }) {
     const hear = (e: KeyboardEvent) => {
       if (e.isTrusted && e.metaKey) heard.current = { key: pressed(e) ?? '', at: performance.now() };
     };
+    const down = () => void (marked.current = getSelection()?.toString() ?? '');
+    addEventListener('mousedown', down, true);
     addEventListener('contextmenu', menu);
     addEventListener('keydown', hear, true);
     const off = listen<Picked>('menu', (e) => pick(e.payload));
     return () => {
+      removeEventListener('mousedown', down, true);
       removeEventListener('contextmenu', menu);
       removeEventListener('keydown', hear, true);
       void off.then((f) => f());

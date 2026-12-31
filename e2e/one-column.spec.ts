@@ -32,7 +32,11 @@ test('in one column a comment goes to the side of the line you pressed', async (
   await sift.start(both);
   await sift.pick('Change sign-in');
   await expect.poll(() => words(sift)).toEqual(ONE);
-  await sift.diff.locator('i[data-line="3"][data-side="LEFT"]:visible').click();
+  // The code may still be on its way to the first place, and a press on a line that moves counts for none.
+  await expect(async () => {
+    await sift.diff.locator('i[data-line="3"][data-side="LEFT"]:visible').click();
+    await expect(page.locator('textarea:focus')).toHaveCount(1, { timeout: 500 });
+  }).toPass();
   await sift.type('Who used this?');
   await sift.diff.locator('i[data-line="2"][data-side="RIGHT"]:visible').click();
   await sift.type('Why three?');

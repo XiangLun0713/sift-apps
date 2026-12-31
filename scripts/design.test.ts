@@ -11,8 +11,9 @@ import { build as buildSift } from './ui';
 const out = mkdtempSync(join(tmpdir(), 'sift-design-'));
 const [book, sift] = [join(out, 'book'), join(out, 'sift')];
 beforeAll(async () => {
+  // A Mac that scans new files builds slowly the first time, and 5 seconds were too few.
   await Promise.all([build(book), buildSift(sift)]);
-});
+}, 30_000);
 afterAll(() => rmSync(out, { recursive: true, force: true }));
 const textIn = async (folder: string, not = '\0') => {
   const paths = [...new Bun.Glob('**/*.{html,js,css}').scanSync(folder)].filter((p) => !p.startsWith(not));

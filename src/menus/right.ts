@@ -80,14 +80,13 @@ function ofGroup(sift: Sift, id: string): Entries {
 }
 
 /** The words you marked, or else the line. */
-function copyOf(sift: Sift, row: HTMLElement) {
-  const words = getSelection()?.toString().trim();
+function copyOf(sift: Sift, row: HTMLElement, words: string) {
   return words
     ? { name: 'Copy', run: () => copy(sift, words, 'The text') }
     : { name: 'Copy the line', run: () => copy(sift, textOf(row), 'The line') };
 }
 
-function ofLine(sift: Sift, row: HTMLElement, target: Element): Entries {
+function ofLine(sift: Sift, row: HTMLElement, target: Element, words: string): Entries {
   const { rows, review, uses, map } = sift;
   const pr = rows.pr!;
   const path = pathOf(row, pr);
@@ -109,7 +108,7 @@ function ofLine(sift: Sift, row: HTMLElement, target: Element): Entries {
     !!name && { name: `Who else uses ${name}`, run: () => uses.show(name) },
     !!name && { name: `Follow ${name} through the diff`, run: () => map.follow(name) },
     '-',
-    copyOf(sift, row),
+    copyOf(sift, row, words),
     !!n &&
       side === 'RIGHT' && {
         name: 'Copy link to this line',
@@ -145,7 +144,7 @@ const nameOfPanel = (sift: Sift, seen: Seen, id: string) =>
   CORE[id as keyof typeof CORE] ?? sift.layout.nameOf(id) ?? seen.sections.find((s) => s.id === id)?.title ?? id;
 
 /** What a right-click offers here: what you would most likely do with this one thing. Never to approve, post or merge. */
-export function rightOf(sift: Sift, seen: Seen, target: Element): Entries | null {
+export function rightOf(sift: Sift, seen: Seen, target: Element, words: string): Entries | null {
   // Text boxes keep the menu of macOS, with its spelling and its Look Up.
   if (target.closest('textarea,input:not([type=checkbox]),[contenteditable]')) return null;
   const { rows, queue, threads } = sift;
@@ -183,8 +182,8 @@ export function rightOf(sift: Sift, seen: Seen, target: Element): Entries | null
       ];
     const line = target.closest<HTMLElement>('#diff .l2');
     // The view of a commit has files of its own, so what acts on a file or a line of the PR would take another one.
-    if (sift.pane.commit && target.closest('#diff .f')) return line ? [copyOf(sift, line)] : [];
-    if (line) return ofLine(sift, line, target);
+    if (sift.pane.commit && target.closest('#diff .f')) return line ? [copyOf(sift, line, words)] : [];
+    if (line) return ofLine(sift, line, target, words);
     const head = target.closest<HTMLElement>('#diff .fh');
     if (head) return ofFile(sift, head);
   }
@@ -199,8 +198,8 @@ export function rightOf(sift: Sift, seen: Seen, target: Element): Entries | null
     const item = [...queue.items, ...queue.mine].find((i) => i.prs.some((p) => p.key === rows.pr?.key));
     if (item) return ofPr(sift, item, rows.pr!);
   }
-  const words = getSelection()?.toString().trim();
-  return words ? [{ name: 'Copy', run: () => copy(sift, words, 'The text') }] : [];
+  const under = getSelection()?.toString().trim();
+  return under ? [{ name: 'Copy', run: () => copy(sift, under, 'The text') }] : [];
 }
 
 /** Sift's own menus need no wider line than this. */
