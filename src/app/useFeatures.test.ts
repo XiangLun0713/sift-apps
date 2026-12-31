@@ -28,10 +28,12 @@ const plain = feature({ id: 'plain', actions: () => [{ name: 'Plain' }] });
 
 let live: Features;
 let off: string[] = [];
+let stack: { id: string } | undefined;
 /** Draws the features as the window does, with this sheet open. */
 function Window({ all, panel }: { all: Feature[]; panel: PanelState['panel'] }) {
+  const rows = { stack };
   const shell = { parts: { isOff: (id: string) => off.includes(id) } };
-  live = useFeatures({ sheet: { panel, setPanel: () => {} }, shell, notices: {} } as unknown as Sift, all);
+  live = useFeatures({ sheet: { panel, setPanel: () => {} }, shell, notices: {}, rows } as unknown as Sift, all);
   return live.sheets;
 }
 const draw = (all: Feature[], panel: PanelState['panel'] = null) =>
@@ -59,6 +61,16 @@ test('what it puts in the columns carries its name, and what is empty or does no
   // The frame writes the name, so a page cannot forget it or call itself something else.
   expect(renderToStaticMarkup(live.at(pageOf('full', 'keys'))?.brief())).toContain('<h1>Keyboard</h1>keys');
   expect(live.at('acme/web#11')).toBeUndefined();
+});
+
+test('a stack in the list shows what a feature has for it, or nothing of theirs', () => {
+  stack = { id: 'acme/web#11' };
+  const whole = feature({ id: 'whole', stack: () => rows('whole')[0]! });
+  draw([full, feature({ id: 'none', stack: () => false }), whole]);
+  expect(live.at('stack:acme/web#11')?.brief()).toBe('whole');
+  draw([full]);
+  expect(live.at('stack:acme/web#11')).toBeUndefined();
+  stack = undefined;
 });
 
 test('its sections and pages are in ⌘K', () => {

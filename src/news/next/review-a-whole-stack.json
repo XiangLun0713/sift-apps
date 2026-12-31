@@ -1,6 +1,6 @@
 {
   "kind": "new",
-  "what": "Review a stack as one change, with an approval and comments for each pull request.",
-  "where": "Stack, in the brief",
+  "what": "Press a stack to review it as one change, with an approval and comments for each pull request.",
+  "where": "The list",
   "key": "approve"
 }

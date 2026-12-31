@@ -10,8 +10,10 @@ type StackProps = {
   take: boolean;
   onTake(open: boolean): void;
   onSelect(id: string): void;
+  /** The whole stack is beside it, so there is no need to say how to begin. */
+  whole?: boolean;
 };
-export function StackBrief({ item, said, take, onTake, onSelect }: StackProps) {
+export function StackBrief({ item, said, take, onTake, onSelect, whole }: StackProps) {
   const start =
     said?.start.flatMap((x) => {
       const p = item.prs.find((y) => y.n === x.number);
@@ -30,7 +32,7 @@ export function StackBrief({ item, said, take, onTake, onSelect }: StackProps) {
           <Words>{said.summary}</Words>
         </p>
       ) : (
-        <p className="mid">Read it from the bottom up. Enter opens the first PR.</p>
+        !whole && <p className="mid">Read it from the bottom up. Enter opens the first PR.</p>
       )}
       {start.length > 0 && (
         <>

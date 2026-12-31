@@ -389,6 +389,72 @@ test('a stack shows the critical code of each PR, one after the other', async ({
   await expect(approve(sift)).toContainText('60 lines not opened');
 });
 
+test('with the critical code of a stack open, a comment goes to the PR its line is in', async ({ sift, page }) => {
+  const layers = [
+    pull(31, 'Keep the names', [table()], { headRefName: 'names' }),
+    pull(
+      32,
+      'Show the names',
+      [
+        { ...table(), path: 'src/names.ts' },
+        { ...table(), path: 'src/art.bin', patch: null },
+      ],
+      {
+        baseRefName: 'names',
+      },
+    ),
+  ];
+  await on(sift);
+  await sift.open((w) => {
+    for (const l of layers) {
+      w.queue.queue.asked.push(l.pr);
+      w.queue.briefs[keyOf(l.pr)] = w.queue.briefs['acme/web#11']!;
+      w.files[`${keyOf(l.pr)}@${l.pr.headRefOid}`] = l.files;
+    }
+    w.answers.stack_layers = { base: 'main', layers: layers.map(({ pr }) => ({ pr, behind: 0 })), forks: false };
+  });
+  await page.locator('#rows .row', { hasText: 'Stack of 2' }).click();
+  const part = (n: number) => sift.diff.locator('section', { has: page.locator('.stacklayer', { hasText: `#${n}` }) });
+  const box = sift.diff.locator('.card textarea');
+  for (const [n, says] of [
+    [31, 'Why here?'],
+    [32, 'And here?'],
+  ] as const) {
+    await part(n).locator('.l2 i[data-side="RIGHT"]').first().click();
+    await expect(part(n).locator('.card textarea')).toBeFocused();
+    await sift.type(says);
+  }
+  // The whole file, also of one that GitHub gives no text of.
+  await part(32).getByRole('button', { name: 'Comment on the whole file src/art.bin' }).click();
+  await sift.type('What is it?');
+  await expect(box).toHaveCount(3);
+  await sift.diff.locator('.dh').click();
+  await sift.press('c');
+  await sift.type('Nice');
+  await expect(part(31).locator('.goes')).toContainText('Goes to #31');
+  await expect(sift.diff.locator('.goes')).toBeInViewport();
+  // It is still the critical code, and nothing else opened.
+  await expect(level(sift, /^Critical/)).toHaveAttribute('aria-pressed', 'true');
+  for (const n of [31, 32]) {
+    await sift.actions.getByRole('button', { name: `Finish review of #${n}` }).click();
+    await expect(sift.dialog('Send your review')).toContainText(`#${n}`);
+    await sift.press('c');
+    await sift.press('Meta+Enter');
+    await sift.wait();
+  }
+  await expect.poll(() => sift.calls('review')).toHaveLength(2);
+  expect(await sift.calls('review')).toMatchObject([
+    { pr: { number: 31 }, review: { body: 'Nice', comments: [{ path: 'src/table.ts', body: 'Why here?' }] } },
+    {
+      pr: { number: 32 },
+      review: {
+        comments: [{ path: 'src/names.ts', body: 'And here?' }],
+        files: [{ path: 'src/art.bin', body: 'What is it?' }],
+      },
+    },
+  ]);
+});
+
 for (const theme of ['light', 'dark'] as const)
   test(`in a narrow ${theme} window everything can be read and pressed`, async ({ sift, page }) => {
     await page.addInitScript((t) => localStorage.setItem('sift.theme', JSON.stringify(t)), theme);
