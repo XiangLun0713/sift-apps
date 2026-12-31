@@ -45,6 +45,18 @@ test('undo puts a PR you removed back in the queue', async ({ sift, page }) => {
   await expect.poll(() => waiting(sift)).toEqual({ count: 4 });
 });
 
+test('undo keeps the one group you chose to see', async ({ sift, page }) => {
+  await sift.open();
+  await sift.show('Needs a proper read');
+  await sift.pick('Change sign-in');
+  const all = await page.locator('#rows .row').count();
+  await remove(sift);
+  await sift.toast.getByRole('button', { name: 'Undo' }).click();
+  await expect(row(sift, 'Change sign-in')).toHaveAttribute('aria-current', 'true');
+  await expect(sift.title).toHaveText('Needs a proper read');
+  await expect(page.locator('#rows .row')).toHaveCount(all);
+});
+
 test('a link still opens a PR you removed, and S brings it back', async ({ sift }) => {
   await sift.open();
   await sift.pick('Change sign-in');
