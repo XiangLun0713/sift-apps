@@ -19,5 +19,7 @@
   { "what": "Risk and changes can be told without colour", "in": "e2e/reach.spec.ts", "test": "are there without colour or font" },
   { "what": "Animation off stops everything that moves", "in": "e2e/still.spec.ts", "test": "animation off stops what moves" },
   { "what": "While the first list loads there is its shape, and no wrong number", "in": "e2e/waits.spec.ts", "test": "before the first list there is its shape" },
-  { "what": "What a setting does is shown beside it", "in": "e2e/settings.spec.ts", "test": "beside each beta is what it does" }
+  { "what": "What a setting does is shown beside it", "in": "e2e/settings.spec.ts", "test": "beside each beta is what it does" },
+  { "what": "Settings pages begin at one place, on one ground", "in": "e2e/steady.spec.ts", "test": "every settings page begins at the same place" },
+  { "what": "What stands beside Approve stays there for the next PR", "in": "e2e/steady.spec.ts", "test": "the button beside Approve stays in its place" }
 ]
