@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import type { KeyId } from '../keys';
 import type { View } from '../List';
+import type { Tools } from '../pages/SettingPage';
 
 /** A row a feature adds to the list. Selecting it fills the brief and the code, as a PR does. */
 export type ListRow = {
@@ -50,7 +51,10 @@ export type Beta = {
   /** For who wants to know more first: sketches of how it looks, and a few facts, each with its key when it has one. */
   more: { draws: { name: string; draw: ReactNode }[]; points: [text: string, key?: KeyId][] };
 };
-/** A page of settings. Where it stands in the list is in `rooms.ts`. `brief` holds the settings, and `code` what they do. */
+/**
+ * A page of settings. Where it stands in the list is in `rooms.ts`. `brief` holds the settings, and `code` what they do.
+ * `Frame` puts the name above them, saves what they change and says what went wrong, so a page draws none of that.
+ */
 export type Page = {
   id: string;
   name: string;
@@ -58,11 +62,13 @@ export type Page = {
   about?: string;
   /** The settings on it that ⌘K finds by name, each with other words for it. The name is that of its `Row`. */
   finds?: [name: string, also?: string][];
-  brief(): ReactNode;
+  brief(tools: Tools): ReactNode;
   code?(): ReactNode;
   /** Nothing is chosen on it yet, so its right side has nothing to show. */
   empty?: boolean;
 };
+/** A page in its frame, ready to be shown. */
+export type Framed = Omit<Page, 'brief'> & { brief(): ReactNode };
 /** What is selected when it is not a PR or a stack. Two features may use the same name, so theirs is in front. */
 export const rowOf = (feature: string, id: string) => `row:${feature}/${id}`;
 export const pageOf = (feature: string, id: string) => `page:${feature}/${id}`;

@@ -31,6 +31,7 @@
 }
 /* About 70 letters, however wide the window is. */
 .shows :is(p, li, dd),
+.judge p,
 .setpage :is(p, small) {
   max-width: 34em;
 }

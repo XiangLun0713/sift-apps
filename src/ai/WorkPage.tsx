@@ -1,5 +1,5 @@
 import type { Sift } from '../app/useSift';
-import { SettingPage, type Tools } from '../pages/SettingPage';
+import type { Tools } from '../pages/SettingPage';
 import { Field, Row } from '../settingParts';
 import { ReadingChoice } from '../Setup';
 import { Group } from '../shell/Frame';
@@ -41,7 +41,8 @@ function WhoDoesWhat({ ai, onChange }: { ai: Ai; onChange(next: Ai): void }) {
   );
 }
 
-function Settings({ sift, config, save }: Tools & { sift: Sift }) {
+/** What the AIs you connected do, when, and for whom. */
+export function WorkPage({ sift, config, save }: Tools & { sift: Sift }) {
   const ai = aiOf(config);
   const change = (next: Ai) => {
     aiDecided();
@@ -88,10 +89,3 @@ function Settings({ sift, config, save }: Tools & { sift: Sift }) {
     </>
   );
 }
-
-/** What the AIs you connected do, when, and for whom. */
-export const WorkPage = ({ sift }: { sift: Sift }) => (
-  <SettingPage sift={sift} name="What your AI does">
-    {(tools) => <Settings {...tools} sift={sift} />}
-  </SettingPage>
-);

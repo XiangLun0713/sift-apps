@@ -9,7 +9,7 @@ import './shows.css';
  */
 export function beside(
   _sift: Pick<Sift, 'layout'>,
-  settings: () => ReactNode,
+  settings: Page['brief'],
   shows: () => ReactNode,
 ): Pick<Page, 'brief' | 'code'> {
   return { brief: settings, code: shows };

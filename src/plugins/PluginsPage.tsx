@@ -25,7 +25,6 @@ export function PluginList({ plugins, sift }: Props) {
   useEffect(() => forget, [forget]);
   return (
     <>
-      <h1>Plugins</h1>
       <p className="mid">
         A plugin reads a PR and adds to what Sift shows, under its own name. It cannot change or hide anything, and it
         gets no network and no files.

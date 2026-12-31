@@ -51,8 +51,7 @@ export function StartPage({ sift, start }: { sift: Sift; start: StartState }) {
   const who = everyone(ai);
   const many = config.repos?.length;
   return (
-    <div className="setpage started">
-      <h1>Getting started</h1>
+    <>
       <p className="mid">Sift looks by itself whether each of these is true. There is no hurry.</p>
       <ul className="facts4">
         <Fact name="GitHub" ok={state ? state.gh === 'ready' && !state.problem : facts.github}>
@@ -92,6 +91,6 @@ export function StartPage({ sift, start }: { sift: Sift; start: StartState }) {
         </Fact>
       </ul>
       <OwnAi sift={sift} start={start} />
-    </div>
+    </>
   );
 }

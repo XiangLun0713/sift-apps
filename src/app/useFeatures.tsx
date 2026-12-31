@@ -34,10 +34,10 @@ export function useFeatures(sift: Sift, all = FEATURES) {
   );
   const betas = live.flatMap((f) => f.betas?.(sift, f.own) ?? []);
   const pages = framed(
+    sift,
     live.flatMap((f) =>
       (f.pages?.(sift, f.own, betas) ?? []).filter((p) => !!p).map((p) => ({ ...p, id: pageOf(f.id, p.id) })),
     ),
-    (id) => sift.moves.openPage(id),
   );
   const goSection = ({ id, go, enter }: Section) => {
     const { layout, pane } = sift;

@@ -18,7 +18,6 @@ export function newsPage({ layout }: Pick<Sift, 'layout'>): Pick<Page, 'brief' |
   return {
     brief: () => (
       <div className="news">
-        <h1>What's new</h1>
         <Suspense>
           <Versions />
         </Suspense>

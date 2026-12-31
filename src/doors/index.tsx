@@ -71,7 +71,7 @@ export const doors = feature<Doors>({
         ['What Sift remembers', 'database drafts'],
         ['Disk space', 'room full'],
       ],
-      brief: () => <ConnectionsPage sift={sift} own={own} />,
+      brief: (tools) => <ConnectionsPage sift={sift} own={own} {...tools} />,
     },
     {
       id: 'work',
@@ -84,7 +84,7 @@ export const doors = feature<Doors>({
       ],
       ...beside(
         sift,
-        () => <WorkPage sift={sift} />,
+        (tools) => <WorkPage sift={sift} {...tools} />,
         () => <Asked config={sift.chosen} />,
       ),
     },

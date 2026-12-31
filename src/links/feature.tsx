@@ -32,7 +32,7 @@ export const links = feature({
         ['Open PR links from other apps here', 'default browser'],
         ['Ask what for before opening GitHub', 'count reasons'],
       ],
-      brief: () => <LinksPage sift={sift} />,
+      brief: (tools) => <LinksPage sift={sift} {...tools} />,
       code: () => <WhyCounts why={sift.why} />,
     },
   ],

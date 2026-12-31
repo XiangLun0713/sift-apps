@@ -23,8 +23,7 @@ export const book = feature({
       name: 'Design system',
       about: 'For developers: every part of Sift, in each state it has',
       brief: () => (
-        <div className="setpage">
-          <h1>Design system</h1>
+        <>
           <p className="mid">
             For who builds Sift or a look for it. It has the colours and spaces, and every shared part with when to use
             it. You can try them in light and dark, in any look, size and width. The data is made up, and nothing you do
@@ -33,7 +32,7 @@ export const book = feature({
           <button type="button" className="btn main opensbook" onClick={() => open(sift)}>
             Open the design system
           </button>
-        </div>
+        </>
       ),
     },
   ],

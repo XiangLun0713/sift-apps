@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { api, type Checked, type Crash, type Finding } from '../api';
 import type { Sift } from '../app/useSift';
 import { keyed } from '../keyed';
-import { SettingPage, type Tools } from '../pages/SettingPage';
+import type { Tools } from '../pages/SettingPage';
 import { addressOf, issueOf, linesOf, switchesOf, whereOf } from './facts';
 import type { Report } from './useReport';
 import './report.css';
@@ -32,7 +32,8 @@ function About({ own: { crashes, about, setAbout } }: { own: Report }) {
 
 const where = ({ line }: Finding) => (line ? `Line ${line}` : 'The title');
 
-function Write({ sift, own, tell }: Props & Pick<Tools, 'tell'>) {
+/** A report of a problem: every word of it is on this page, and you take out what you like. */
+export function ReportPage({ sift, own, tell }: Props & Pick<Tools, 'tell'>) {
   const { status } = sift.queue;
   const { words, setWords, out, turn, refresh, seen, about } = own;
   const [found, setFound] = useState<Checked | null>(null);
@@ -140,10 +141,3 @@ function Write({ sift, own, tell }: Props & Pick<Tools, 'tell'>) {
     </form>
   );
 }
-
-/** A report of a problem: every word of it is on this page, and you take out what you like. */
-export const ReportPage = ({ sift, own }: Props) => (
-  <SettingPage sift={sift} name="Report a problem">
-    {({ tell }) => <Write sift={sift} own={own} tell={tell} />}
-  </SettingPage>
-);

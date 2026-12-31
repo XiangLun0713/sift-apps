@@ -31,7 +31,7 @@ let off: string[] = [];
 /** Draws the features as the window does, with this sheet open. */
 function Window({ all, panel }: { all: Feature[]; panel: PanelState['panel'] }) {
   const shell = { parts: { isOff: (id: string) => off.includes(id) } };
-  live = useFeatures({ sheet: { panel, setPanel: () => {} }, shell } as unknown as Sift, all);
+  live = useFeatures({ sheet: { panel, setPanel: () => {} }, shell, notices: {} } as unknown as Sift, all);
   return live.sheets;
 }
 const draw = (all: Feature[], panel: PanelState['panel'] = null) =>
@@ -56,7 +56,8 @@ test('what it puts in the columns carries its name, and what is empty or does no
   expect(live.sections.map((s) => s.id)).toEqual(['full/log', 'other/log']);
   expect(live.pages.map((p) => p.id)).toEqual([pageOf('full', 'keys'), pageOf('other', 'keys')]);
   expect(live.at(rowOf('other', 'one'))?.brief()).toBe('one');
-  expect(renderToStaticMarkup(live.at(pageOf('full', 'keys'))?.brief())).toContain('keys');
+  // The frame writes the name, so a page cannot forget it or call itself something else.
+  expect(renderToStaticMarkup(live.at(pageOf('full', 'keys'))?.brief())).toContain('<h1>Keyboard</h1>keys');
   expect(live.at('acme/web#11')).toBeUndefined();
 });
 

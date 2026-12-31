@@ -32,7 +32,7 @@ export const update = feature({
         ['Which versions', 'beta finished early'],
         ['The version before', 'go back older downgrade'],
       ],
-      brief: () => <UpdatesPage sift={sift} />,
+      brief: (tools) => <UpdatesPage sift={sift} {...tools} />,
       code: () => <Way of={sift.updates.state} />,
     },
   ],

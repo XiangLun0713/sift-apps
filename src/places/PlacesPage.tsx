@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { api, type Copies } from '../api';
 import type { Sift } from '../app/useSift';
 import type { Config } from '../config';
-import { SettingPage, type Tools } from '../pages/SettingPage';
+import type { Tools } from '../pages/SettingPage';
 import { Field, Row } from '../settingParts';
 import { Group } from '../shell/Frame';
 import { choose, foldersOf, type Known, knownOf, WHERE, withFolders } from './places';
@@ -121,7 +121,8 @@ function Place({ known: { repo, at, chosen, alone, is }, onChoose }: { known: Kn
   );
 }
 
-function Settings({ config, save, tell, saved }: Tools & { saved: Config }) {
+/** Where your own copies are on this Mac: several folders to look in, and the one that counts for a repository. */
+export function PlacesPage({ sift: { config: saved }, config, save, tell }: Tools & { sift: Sift }) {
   const [copies, setCopies] = useState<Copies>();
   const look = useCallback(() => void api.copies().then(setCopies, tell), [tell]);
   // By what is saved, because that is what the Mac looks by. And when you come back, since you may have cloned one.
@@ -147,10 +148,3 @@ function Settings({ config, save, tell, saved }: Tools & { saved: Config }) {
     </>
   );
 }
-
-/** Where your own copies are on this Mac: several folders to look in, and the one that counts for a repository. */
-export const PlacesPage = ({ sift }: { sift: Sift }) => (
-  <SettingPage sift={sift} name="Your projects">
-    {(tools) => <Settings {...tools} saved={sift.config} />}
-  </SettingPage>
-);
