@@ -7,41 +7,11 @@ import type { World } from '../../e2e/world';
 import { STARTERS } from '../../src/pet/look';
 import { card, type Piece, type Theme } from './art';
 import { branch, long, moves } from './more';
+import { SCENES_14 } from './note-1-4';
+import { around, cut, find, rest, row, type Scenes, settings, type Way } from './parts';
 import { story } from './story';
 
 const root = join(import.meta.dir, '../..');
-type Clip = { x: number; y: number; width: number; height: number };
-type Kept = Record<string, unknown>;
-type Way = { change?: (w: World) => void; kept?: Kept; url?: string; width?: number; height?: number };
-type Tools = { theme: Theme; open(way?: Way): Promise<Page> };
-
-const RETRY = 'Retry failed orders';
-const row = (page: Page, title = RETRY) => page.locator('#rows .row', { hasText: title }).click();
-const rest = (page: Page) => page.clock.runFor(2_000);
-async function settings(page: Page, name: string) {
-  await page.keyboard.press('Meta+,');
-  const at = page.locator('#rows').getByRole('button', { name, exact: true });
-  await rest(page);
-  await at.click();
-}
-async function find(page: Page, what: string) {
-  await page.keyboard.press('Meta+k');
-  await page.locator('#pal input').fill(what);
-}
-/** A part of the page as it is, with its place in the picture. */
-async function cut(page: Page, clip: Clip, at: Omit<Piece, 'src' | 'width'>, width = clip.width): Promise<Piece> {
-  await rest(page);
-  await page.mouse.move(0, 0);
-  const src = `data:image/png;base64,${(await page.screenshot({ clip })).toString('base64')}`;
-  return { src, width, ...at };
-}
-/** The box around something, with room on each side. */
-async function around(page: Page, what: string, room = 0): Promise<Clip> {
-  await rest(page);
-  const b = (await page.locator(what).first().boundingBox())!;
-  return { x: b.x - room, y: b.y - room, width: b.width + 2 * room, height: b.height + 2 * room };
-}
-
 /** What Sift's own marketplace holds, with made-up owners. */
 const goods = (): World['market']['items'] => {
   const from = join(root, 'marketplace');
@@ -59,7 +29,8 @@ const goods = (): World['market']['items'] => {
     );
 };
 
-const SCENES: Record<string, (t: Tools) => Promise<Piece[]>> = {
+const SCENES: Scenes = {
+  ...SCENES_14,
   async questions({ open }) {
     const page = await open();
     await row(page);
@@ -350,13 +321,14 @@ export async function notes(browser: Browser, port: number, theme: Theme, only?:
       .filter(([id]) => only?.includes(id) ?? true)
       .map(async ([id, scene]) => {
         const pages: Page[] = [];
-        const open = async ({ change, kept = {}, url = '', width = 1440, height = 900 }: Way = {}) => {
+        const open = async ({ change, before, kept = {}, url = '', width = 1440, height = 900 }: Way = {}) => {
           const page = await browser.newPage({ viewport: { width, height }, deviceScaleFactor: 2, colorScheme: theme });
-          page.setDefaultTimeout(8_000);
+          page.setDefaultTimeout(40_000);
           pages.push(page);
           await page.clock.install({ time: new Date('2026-01-07T09:00:00Z') });
           const w = story();
           change?.(w);
+          await before?.(page);
           await page.addInitScript({ content: fakeScript(w) });
           await page.addInitScript(
             (all) => {

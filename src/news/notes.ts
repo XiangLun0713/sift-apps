@@ -12,6 +12,56 @@ export type Note = { version: string; line: string; cards: Card[]; also: string[
 /** The newest first. */
 export const NOTES: Note[] = [
   {
+    version: '1.4',
+    line: 'Many things, now one.',
+    cards: [
+      {
+        id: 'sand',
+        title: 'A new look, White sand',
+        what: 'Softer, by day and by night, with a new icon. The old look is still there.',
+        alt: 'A pull request in the new look: the list, the brief and the code',
+      },
+      {
+        id: 'whole',
+        title: 'A stack is one change',
+        what: 'Press a stack to read it whole. You still answer each pull request by itself.',
+        alt: 'The code of three pull requests as one, with a line crossed out that a later one writes again',
+      },
+      {
+        id: 'asks',
+        title: 'Approve says what is open',
+        what: 'It says how many questions are left. Press it again in time to take an approval back.',
+        alt: 'A message that 2 questions are left, with a button to approve anyway',
+      },
+      {
+        id: 'find',
+        title: 'Settings in one frame',
+        what: 'Type to find any setting, and see on one page whether your connections work.',
+        alt: 'The settings with a word typed in their search and the one setting it finds',
+      },
+      {
+        id: 'animate',
+        title: 'One list of themes',
+        what: 'The ones that move stand with all the others, each with a switch for its animation.',
+        alt: 'The page Appearance in the golden theme Golden age, with the looks to choose from',
+      },
+      {
+        id: 'fault',
+        title: 'Find the fault',
+        what: 'Old code of your own repositories, just before someone fixed it. Which line is wrong?',
+        alt: 'Five lines of code with the wrong one in red and the fix below it in green',
+      },
+    ],
+    also: [
+      'Right-click almost anything for what you can do with it',
+      'Stop a draft that takes too long',
+      'Remove a PR from your queue for good',
+      'Sift opens sooner, and in full screen if it was',
+      'No plugin comes with Sift now. The ones you used stay',
+      'Each pet has a style of its own, and weather on your desktop',
+    ],
+  },
+  {
     version: '1.3',
     line: 'See less, read faster.',
     cards: [

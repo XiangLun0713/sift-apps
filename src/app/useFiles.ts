@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { api } from '../api';
-import { type ChangedFile, fileKey, keyOf, type RawPr } from '../model';
+import { type ChangedFile, changesKey, keyOf, type RawPr } from '../model';
 import { nameFiles } from '../rated';
 import { reviewedAt } from '../since';
 import { arrive } from './arrived';
@@ -42,11 +42,11 @@ export function useFiles(wanted: RawPr[], checked: number, me: string, say: (m: 
   );
   useEffect(() => {
     // eslint-disable-next-line react-hooks/exhaustive-effect-dependencies -- with `files`, a PR that could not be read would be asked for again without end
-    const missing = wanted.filter((r) => !files[fileKey(r)] && !asking.current.has(fileKey(r)));
+    const missing = wanted.filter((r) => !files[changesKey(r)] && !asking.current.has(changesKey(r)));
     if (!missing.length) return;
-    for (const r of missing) asking.current.add(fileKey(r));
+    for (const r of missing) asking.current.add(changesKey(r));
     const one = async (r: RawPr) => {
-      const key = fileKey(r);
+      const key = changesKey(r);
       const found = await nameFiles(await turns.run(key, () => api.files(r)));
       came.current[key] = found;
       arrive(key);
@@ -59,12 +59,12 @@ export function useFiles(wanted: RawPr[], checked: number, me: string, say: (m: 
       const bad: Record<string, string> = {};
       for (const [i, r] of missing.entries()) {
         const x = found[i]!;
-        asking.current.delete(fileKey(r));
-        if (x.status === 'rejected') bad[fileKey(r)] = String(x.reason);
+        asking.current.delete(changesKey(r));
+        if (x.status === 'rejected') bad[changesKey(r)] = String(x.reason);
       }
       show();
       setFailed((old) => {
-        const rest = Object.entries(old).filter(([k]) => !missing.some((r) => fileKey(r) === k));
+        const rest = Object.entries(old).filter(([k]) => !missing.some((r) => changesKey(r) === k));
         return { ...Object.fromEntries(rest), ...bad };
       });
       const [why] = Object.values(bad);

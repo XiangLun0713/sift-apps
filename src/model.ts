@@ -108,6 +108,8 @@ export const nameOf = (owner: string, repo: string, n: number) => `${owner}/${re
 export const keyOf = (r: RawPr) => nameOf(r.repository.owner.login, r.repository.name, r.number);
 /** A PR at one version of its code. */
 export const fileKey = (r: RawPr) => `${keyOf(r)}@${r.headRefOid}`;
+/** The changes of a PR. Another target branch shows others, also without a push. */
+export const changesKey = (r: RawPr) => `${fileKey(r)} into ${r.baseRefName}`;
 /** A key as people read it: "web #12". */
 export const called = (key: string) => key.slice(key.indexOf('/') + 1).replace('#', ' #');
 

@@ -5,12 +5,6 @@ use crate::{claude, github, read, same::same, store::Store};
 use serde_json::Value;
 use std::collections::{BTreeMap, BTreeSet};
 
-fn at(pr: &Value, oid: &str) -> Value {
-    let mut then = pr.clone();
-    then["headRefOid"] = oid.into();
-    then
-}
-
 /// The commit you reviewed, when the author has pushed since. An approval stands until GitHub dismisses it.
 pub fn reviewed(pr: &Value) -> Option<&str> {
     let last = &pr["viewerLatestReview"];
@@ -74,7 +68,7 @@ fn keep(
         .chain(reviewed(pr))
         .collect();
     for oid in known {
-        let Some(was) = github::known_files(store, &at(pr, oid)) else {
+        let Some(was) = github::known_files_at(store, pr, oid) else {
             continue;
         };
         if store.get(&claude::key(pr, &was)).is_none() {

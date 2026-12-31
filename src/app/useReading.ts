@@ -65,7 +65,7 @@ export function useReading(
     past === undefined
       ? 'Finding what changed since your review'
       : reviewed && !past
-        ? 'GitHub no longer has the version you reviewed'
+        ? 'Sift cannot tell what is new since your review'
         : '';
 
   const noteCount = draft?.notes.length ?? 0;

@@ -11,7 +11,7 @@ export function PetJobs({ own }: { own: PetState }) {
   const missed = untold(out ? pets.jobs : pets.jobs.slice(0, 1)).map((about) => MISSED[about]);
   return (
     <>
-      <section aria-label="What each pet tells">
+      <section aria-label="What each pet tells" data-setting="What each pet tells">
         <h2>What each pet tells</h2>
         <p className="mid">
           A pet with one job holds up how many wait. Press it, and it says more, with numbers and never with titles.

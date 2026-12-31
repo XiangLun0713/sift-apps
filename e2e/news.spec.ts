@@ -67,12 +67,16 @@ test('its pictures come in your theme, over a blurred copy that has their place'
   come();
   await expect(first).not.toHaveAttribute('data-soon');
   expect(await first.boundingBox()).toEqual(empty);
+  await version(sift, 'Durum').click();
   await expect(part(sift, 'See less').locator('img').first()).toHaveAttribute('src', /-dark\.webp$/);
 });
 
 test('a part is reached from the list, and tried with the keyboard', async ({ sift, page }) => {
   await sift.open();
   await open(sift);
+  // One that stays as it is, because the newest is another with each release.
+  await version(sift, 'Durum').click();
+  await expect(note(sift, '1.3')).toBeVisible();
   await sift.brief.getByRole('button', { name: 'See less' }).click();
   const see = part(sift, 'See less');
   await expect(see.getByRole('checkbox', { name: 'Clean' })).toBeInViewport();

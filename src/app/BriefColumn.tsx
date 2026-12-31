@@ -13,7 +13,7 @@ import { Commits, Files } from '../Contents';
 import { TheEnd } from '../ending/TheEnd';
 import { Home } from '../home/Home';
 import { SealLine } from '../judgement/SealLine';
-import { fileKey, type Pr } from '../model';
+import { changesKey, type Pr } from '../model';
 import { Next } from '../own/Next';
 import { Added } from '../plugins/Added';
 import { ToRead } from '../questions/ToRead';
@@ -65,7 +65,7 @@ export function BriefColumn({ sift, features }: { sift: Sift; features: Features
 /** No PR is open yet: the list or the code is on its way, or something keeps it. */
 function Nothing({ sift: { queue } }: { sift: Sift }) {
   const { blank, status, now, sync, wanted } = queue;
-  const here = useArrived(wanted.map(fileKey));
+  const here = useArrived(wanted.map(changesKey));
   if (blank === 'stuck')
     return (
       <>

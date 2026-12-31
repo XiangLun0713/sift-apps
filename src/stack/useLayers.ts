@@ -8,7 +8,7 @@ import { APART, stackCovers, stackLevel } from '../critical/StackCritical';
 import { judge } from '../critical/useCritical';
 import { useOneColumn } from '../diff/oneColumn';
 import { sheetOf } from '../feature';
-import { fileKey, keyOf, type Pr, type RawPr } from '../model';
+import { changesKey, fileKey, keyOf, type Pr, type RawPr } from '../model';
 import { seenIn, seenVersion, subscribe } from '../questions/seen';
 import { type Line, look, stayedNow, useStay } from '../questions/useSeen';
 import { markedLines } from '../several/pick';
@@ -45,7 +45,7 @@ export function useLayers(sift: Sift, own: StackState) {
   const files = useMemo(() => raws.map((r) => own.filesOf(r)), [raws, change]);
   const prs = useMemo<Pr[]>(() => {
     if (!change) return [];
-    const by = Object.fromEntries(raws.map((r, n) => [fileKey(r), files[n]!]));
+    const by = Object.fromEntries(raws.map((r, n) => [changesKey(r), files[n]!]));
     // One by one, because `build` ties the PRs it gets to each other.
     return raws.map((r) => build([r], by)[0]!);
   }, [raws, files, change, build]);
