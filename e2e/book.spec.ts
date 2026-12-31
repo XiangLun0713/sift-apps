@@ -99,3 +99,22 @@ test('esc closes it with the cursor in one of its stories too', async ({ sift })
   await sift.press('Escape');
   await expect(sift.dialog('Design system')).toHaveCount(0);
 });
+
+test('a part with one story has no page under it, because that would show the same', async ({ sift }) => {
+  await sift.open();
+  await find(sift);
+  const under = (name: string) =>
+    book(sift)
+      .getByRole('listitem')
+      .filter({ has: book(sift).getByRole('link', { name, exact: true }) })
+      .first()
+      .getByRole('listitem');
+  await book(sift).getByRole('link', { name: 'Space', exact: true }).click();
+  await expect(book(sift).getByRole('heading', { level: 1 })).toHaveText('Space');
+  await expect(under('Space')).toHaveCount(0);
+  await expect(book(sift).locator('figcaption')).toHaveCount(0);
+  await book(sift).getByRole('link', { name: 'Switch', exact: true }).click();
+  await expect(book(sift).getByRole('heading', { level: 1 })).toHaveText('Switch');
+  expect(await under('Switch').count()).toBeGreaterThan(1);
+  expect(await book(sift).locator('figcaption').count()).toBeGreaterThan(1);
+});

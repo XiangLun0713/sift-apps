@@ -171,7 +171,7 @@ export function TimesRows({ times, onTimes, tell }: Props) {
           note="While Sift is closed, covered or on another desktop. It never checks more often than in sight, and checks when you come back."
           wide
         >
-          <div className="synctimes away">
+          <div className="synctimes afar">
             <Pick
               value={away === null ? 'same' : away ? 'every' : 'off'}
               names={{ every: 'Slower', same: 'The same', off: 'Off' }}

@@ -44,8 +44,7 @@ const nextOf = ({ queue, own, next }: Sift, p: Pr) =>
 export function ListColumn({ sift, features }: { sift: Sift; features: Features }) {
   const { queue, rows, moves, claude, calm } = sift;
   const { view, sorts, fitted } = rows;
-  const foot = <Strip sift={sift} features={features} />;
-  if (isPage(rows.selected)) return <PageList sift={sift} features={features} foot={foot} />;
+  if (isPage(rows.selected)) return <PageList sift={sift} features={features} />;
   return (
     <List
       view={view}
@@ -65,7 +64,7 @@ export function ListColumn({ sift, features }: { sift: Sift; features: Features 
       onOpen={(id) => rows.setOpen((o) => toggle(o, id))}
       onSelect={moves.select}
       more={!rows.only && <ExtraGroups sift={sift} features={features} />}
-      foot={foot}
+      foot={<Strip sift={sift} features={features} />}
     />
   );
 }

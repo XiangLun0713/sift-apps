@@ -30,7 +30,7 @@ export function ToRead({ sift, pr }: { sift: Sift; pr: Pr }) {
                   : ''}
             </span>
           </h2>
-          {!reading && claude.ai && open && <Ghosts rows={3} />}
+          {!reading && claude.ai && open && <Ghosts rows={1} />}
           {reading && reading.unread.length > 0 && (
             <Missing unread={reading.unread} total={pr.lines} onJump={(path) => go.jump(path, 0)} />
           )}
@@ -42,7 +42,7 @@ export function ToRead({ sift, pr }: { sift: Sift; pr: Pr }) {
                 </output>{' '}
                 {questions.since && <Lasts since={questions.since} />}
               </p>
-              <Ghosts rows={3} />
+              <Ghosts rows={1} />
             </>
           )}
           <NoQuestions sift={sift} />
