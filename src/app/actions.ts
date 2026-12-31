@@ -257,7 +257,7 @@ export function commandsOf(s: Sift): Command[] {
         group: 'act',
         often: true,
         key: 'snooze',
-        also: 'later tomorrow hide',
+        also: 'later tomorrow hide remove unsubscribe mute',
         run: s.snooze.askSnooze,
       },
     { name: 'Next place to read', group: 'go', often: true, key: 'nextPlace', run: () => reading.hop(1) },

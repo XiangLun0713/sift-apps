@@ -134,7 +134,7 @@ function press(e: KeyboardEvent, s: Sift, features: Features) {
     const until = pressed(e, 'snooze');
     if (!until) return;
     e.preventDefault();
-    return s.snooze.snooze(until === 'untilPush');
+    return until === 'forGood' ? s.snooze.remove() : s.snooze.snooze(until === 'untilPush');
   }
   if (panel === 'send') {
     const { draft, setVerdict } = s.review;

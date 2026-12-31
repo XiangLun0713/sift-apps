@@ -32,7 +32,7 @@ export const ONLY_THIS = () => `Focus mode is for this PR alone. ${keyLabel('clo
 export type Moves = ReturnType<typeof useMoves>;
 /** Going from one PR to the next: with the keys, in focus mode, after a decision, or from a link. */
 export function useMoves(
-  { queue, status, items, mine, wanted, doneNow, ready, guest, setGuest }: QueueState,
+  { queue, status, items, mine, asked, wanted, doneNow, ready, guest, setGuest }: QueueState,
   rows: Rows,
   { on: atHome, stays, setStays, setLast: setLeft, first, greets }: HomeState,
   { walk, forget }: Shell,
@@ -138,19 +138,28 @@ export function useMoves(
     // The next ⏎ is not for the button you decided with.
     if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
   };
-  /** On to the next PR that needs you, once this one is decided. After the last one it is the end. */
-  const advance = (from: string) => {
+  /** On to the next PR that needs you, once this one is decided. After the last one it is the end. It never goes to one that is `gone`. */
+  const advance = (from: string, gone = [from]) => {
     if (!running && view !== 'queue') return;
     const nextIn = (list: Section[]) => {
       const order = list.flatMap((s) => s.items).flatMap((i) => i.prs.map((p) => p.key));
       const i = order.indexOf(from);
-      return [...order.slice(i + 1), ...order.slice(0, Math.max(0, i))].find((k) => !doneNow[k] && k !== from);
+      return [...order.slice(i + 1), ...order.slice(0, Math.max(0, i))].find((k) => !doneNow[k] && !gone.includes(k));
     };
     // After the last one of the group you chose, it goes on with the rest of your queue.
     const next = (only && !running ? nextIn(shown) : undefined) ?? nextIn(every.filter(needsYou));
     if (!next) return finish();
     if (running) return goFocus({ ...running, at: running.at + 1 });
     select(next);
+  };
+  /** On from PRs that have just left the list, and out of the set of focus mode. */
+  const moveOff = (keys: string[]) => {
+    if (!running) return advance(keys.at(-1)!, keys);
+    const left = (k: string) => !keys.includes(k);
+    const set = running.set.filter(left);
+    if (!set.length) return finish();
+    setSelected(null);
+    goFocus({ set, at: running.set.slice(0, running.at).filter(left).length });
   };
   const show = (v: View) => {
     setFocus(null);
@@ -233,7 +242,7 @@ export function useMoves(
     // A link may write a name in other letters than GitHub does.
     const typed = nameOf(ref.owner, ref.repo, ref.number).toLowerCase();
     const own = mine.find((i) => i.id.toLowerCase() === typed)?.id;
-    const known = own ?? queue.queue?.asked.map(keyOf).find((k) => k.toLowerCase() === typed);
+    const known = own ?? asked.map(keyOf).find((k) => k.toLowerCase() === typed);
     const go = (key: string) => {
       setTarget((o) => ({ key, spot, n: (o?.n ?? 0) + 1 }));
       select(key);
@@ -275,6 +284,7 @@ export function useMoves(
     goHome,
     openFirst,
     advance,
+    moveOff,
     show,
     openPage,
     openSettings,

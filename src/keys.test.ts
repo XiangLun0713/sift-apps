@@ -44,9 +44,10 @@ test('with ⌥ the key itself counts, whatever letter it gives, and only then', 
   expect(pressed(press('∫', { altKey: true, code: 'KeyB' }))).toBeUndefined();
 });
 
-test('the snooze question has its own 1 and 2, and no other keys', () => {
+test('the snooze question has its own 1, 2 and 3, and no other keys', () => {
   expect(pressed(press('1'))).toBeUndefined();
   expect(pressed(press('1'), 'snooze')).toBe('untilMorning');
+  expect(pressed(press('3'), 'snooze')).toBe('forGood');
   expect(pressed(press('v'), 'snooze')).toBeUndefined();
 });
 

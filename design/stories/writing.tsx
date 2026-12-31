@@ -7,7 +7,7 @@ import type { Line } from '../../src/patch';
 import { Code } from '../../src/reading-aids/CodeRow';
 import { type Note, NoteCard, ReplyBox } from '../../src/talk';
 import { Write } from '../../src/Write';
-import { changed, HTML, LONG, LONG_WORD, talk, wide } from '../made-up';
+import { changed, HTML, LONG, LONG_WORD, QUOTES, talk, wide } from '../made-up';
 import { type Part, type } from '../story';
 import { Talking } from '../Talking';
 
@@ -142,6 +142,7 @@ export const WRITING: Part[] = [
     not: 'For any other HTML, ever.',
     stories: [
       { id: 'rest', name: 'Rest', show: () => <Html html={HTML} /> },
+      { id: 'quote', name: 'With quotes', show: () => <Html html={QUOTES} /> },
       { id: 'long', name: 'Very long text', show: () => <Html html={`<p>${LONG_WORD}</p><pre>${LONG}</pre>`} /> },
     ],
   },
