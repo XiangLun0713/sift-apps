@@ -126,7 +126,6 @@ export const pages = feature({
         ],
         ['Out of sight', 'background covered closed'],
         ['Hear sooner from GitHub', 'notifications news signal at once asked mentioned checks failed'],
-        ['Outlook rule', 'email inbox smart folder mailbox category'],
         ['Alerts for your own PRs', 'notifications test'],
       ],
       ...beside(

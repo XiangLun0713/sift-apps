@@ -67,7 +67,7 @@ export const doors = feature<Doors>({
         }),
         ['Another AI', 'session mcp acp chatgpt cursor'],
         ['Your own service', 'ai bot account reviews'],
-        ['Outlook', 'mail email rule folder'],
+        ['Outlook', 'mail email rule inbox smart folder mailbox category'],
         ['What Sift remembers', 'database drafts'],
         ['Disk space', 'room full'],
       ],

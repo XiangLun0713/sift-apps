@@ -121,7 +121,7 @@ export const NOTE_14: Note = {
         { pic: 'v14-pet-sun', alt: 'A robot asleep in a sunny spot' },
         { pic: 'v14-pet-night', alt: 'A duck of large pixels under the stars' },
       ],
-      tag: 'And its own weather on your desktop. Shake a pet, and some more falls.',
+      tag: 'There is weather on your desktop too. Shake a pet, and some more falls.',
     },
   ],
   also: [

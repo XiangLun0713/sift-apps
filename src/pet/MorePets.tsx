@@ -29,7 +29,7 @@ export function MorePets({ own }: { own: Pets }) {
   const bring = useRef<HTMLButtonElement>(null);
   const out = along.length + 1;
   return (
-    <section aria-label="More pets">
+    <section aria-label="More pets" data-setting="More pets">
       <h2>More pets</h2>
       <p className="mid">
         As many as you like go out on the desktop together, and one of them walks at a time. Only the first, {pet.name},

@@ -76,6 +76,7 @@ test('a part is reached from the list, and tried with the keyboard', async ({ si
   await open(sift);
   // One that stays as it is, because the newest is another with each release.
   await version(sift, 'Durum').click();
+  await expect(note(sift, '1.3')).toBeVisible();
   await sift.brief.getByRole('button', { name: 'See less' }).click();
   const see = part(sift, 'See less');
   await expect(see.getByRole('checkbox', { name: 'Clean' })).toBeInViewport();

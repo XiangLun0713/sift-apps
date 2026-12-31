@@ -440,3 +440,26 @@ test('Space turns a switch on and off when you reached it with the keyboard', as
   await sift.press('Space');
   await expect.poll(() => sift.calls('set_at_login')).toEqual([{ on: true }]);
 });
+
+test('every setting that the box finds is on the page it leads to', async ({ sift, page }) => {
+  test.setTimeout(60_000);
+  await sift.open();
+  await sift.press('Meta+,');
+  const box = page.getByRole('textbox', { name: 'Find a setting' });
+  const found = page.locator('#rows').getByRole('button');
+  const missing: string[] = [];
+  const had = new Set<string>();
+  for (const letter of 'abcdefghijklmnopqrstuvwxyz') {
+    await box.fill(letter);
+    for (const line of await found.allInnerTexts()) {
+      const [name, on] = line.split('\n') as [string, string];
+      if (on === 'Page' || had.has(line)) continue;
+      had.add(line);
+      await found.filter({ hasText: name }).filter({ hasText: on }).first().click();
+      const there = page.locator(`#brief [data-setting="${name}"]`);
+      if (!(await there.count())) missing.push(line.replace('\n', ' in '));
+    }
+  }
+  expect(had.size).toBeGreaterThan(40);
+  expect(missing).toEqual([]);
+});

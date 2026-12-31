@@ -30,7 +30,7 @@ export const NOTES: Note[] = [
       {
         id: 'asks',
         title: 'Approve says what is open',
-        what: 'It names the questions that are left. Press it again in time to take an approval back.',
+        what: 'It says how many questions are left. Press it again in time to take an approval back.',
         alt: 'A message that 2 questions are left, with a button to approve anyway',
       },
       {
