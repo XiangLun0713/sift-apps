@@ -347,7 +347,17 @@ pub fn known_files(store: &Store, pr: &Value) -> Option<String> {
 
 /// The files as they were at an earlier commit, against the target of that time.
 pub fn known_files_at(store: &Store, pr: &Value, oid: &str) -> Option<String> {
-    store.get(&files_key(&at(pr, oid)))
+    let key = files_key(&at(pr, oid));
+    (!is_mixed(store, &key)).then(|| store.get(&key))?
+}
+
+/// Noted once a commit showed other changes than before. Nobody can tell then which of them you reviewed.
+fn mixed_key(files: &str) -> String {
+    files.replacen("files:", "mixed:", 1)
+}
+
+fn is_mixed(store: &Store, files: &str) -> bool {
+    store.get(&mixed_key(files)).is_some()
 }
 
 fn at(pr: &Value, oid: &str) -> Value {
@@ -407,6 +417,9 @@ fn files_or(
         return Ok(known);
     }
     let text = fetch()?;
+    if store.get(&key).is_some_and(|was| was != text) {
+        store.put(&mixed_key(&key), "1")?;
+    }
     store.put(&key, &text)?;
     store.put(&code_key(&key), &claude::hash(&[&text]))?;
     // Last, so that files count as those of a target only once all is kept.
@@ -521,7 +534,11 @@ pub fn files_at(store: &Store, pr: &Value, oid: &str) -> Result<String, String> 
     if let Some(known) = known_files_at(store, pr, oid) {
         return Ok(known);
     }
-    let key = files_key(&at(pr, oid)).replacen("files:", "past:", 1);
+    let files = files_key(&at(pr, oid));
+    if is_mixed(store, &files) {
+        return Err("This commit went into more than one branch".into());
+    }
+    let key = files.replacen("files:", "past:", 1);
     if let Some(known) = store.get(&key) {
         return Ok(known);
     }
@@ -799,13 +816,31 @@ mod tests {
         assert_eq!(read("main", "[1,2]"), "[1,2]");
         assert_eq!(known_files(&store, &pr("main")).as_deref(), Some("[1,2]"));
         assert_eq!(known_code(&store, &pr("main")), hash("[1,2]"));
-        // What you reviewed stays what you saw, whatever the target is now.
-        let mut pushed = pr("release");
-        pushed["headRefOid"] = "c".into();
-        assert_eq!(
-            known_files_at(&store, &pushed, "b").as_deref(),
-            Some("[1,2]")
-        );
+    }
+
+    #[test]
+    fn what_you_reviewed_is_unknown_once_the_same_commit_showed_other_changes() {
+        let store = Store::memory();
+        let (old, new) = ("a".repeat(40), "b".repeat(40));
+        let pr = |head: &str, base: &str| {
+            json!({ "repository": { "name": "web", "owner": { "login": "acme" } }, "number": 7,
+                "headRefOid": head, "baseRefName": base,
+                "viewerLatestReview": { "state": "COMMENTED", "commit": { "oid": old } } })
+        };
+        let read = |base: &str, text: &str| {
+            files_or(&store, &pr(&old, base), || Ok(text.into())).unwrap();
+        };
+        let pushed = pr(&new, "main");
+        read("side", "[1]");
+        // Another target with the same changes takes nothing away.
+        read("next", "[1]");
+        assert_eq!(files_at(&store, &pushed, &old).as_deref(), Ok("[1]"));
+        assert!(!crate::since::changed(&store, &pushed, "[1]"));
+        // You may have seen only the first, so the second is never taken for what you reviewed.
+        read("main", "[1,2]");
+        assert_eq!(known_files_at(&store, &pushed, &old), None);
+        assert!(files_at(&store, &pushed, &old).is_err());
+        assert!(crate::since::changed(&store, &pushed, "[1,2]"));
     }
 
     #[test]
