@@ -25,6 +25,12 @@ fieldset.seg {
   padding: var(--space-1) var(--space-6) 40px;
   max-width: 60rem;
 }
+/* Room for two lines, because the name of an action can take both and the keys under it stay where they are. */
+.keypage > h2:first-child {
+  align-items: start;
+  min-height: 2lh;
+  margin-bottom: 0;
+}
 .board {
   display: grid;
   gap: var(--space-1);

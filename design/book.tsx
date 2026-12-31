@@ -55,7 +55,10 @@ function Names({ at }: { at: At }) {
   const found = left(query);
   const link = (part: Part, story?: Story) => ({
     href: write({ ...at, part: part.id, story: story?.id ?? '' }),
-    'aria-current': at.part === part.id && at.story === (story?.id ?? '') ? ('page' as const) : undefined,
+    'aria-current':
+      at.part === part.id && (at.story === (story?.id ?? '') || part.stories.length === 1)
+        ? ('page' as const)
+        : undefined,
   });
   useEffect(() => {
     document.querySelector('nav [aria-current]')?.scrollIntoView({ block: 'nearest' });
@@ -77,7 +80,7 @@ function Names({ at }: { at: At }) {
             {parts.map(([p, stories]) => (
               <li key={p.id}>
                 <a {...link(p)}>{p.name}</a>
-                {(query.trim() || at.part === p.id) && (
+                {p.stories.length > 1 && (query.trim() || at.part === p.id) && (
                   <ul>
                     {stories.map((s) => (
                       <li key={s.id}>
@@ -200,9 +203,11 @@ function Book() {
         </dl>
         {stories.map((s) => (
           <figure key={s.id}>
-            <figcaption>
-              <a href={write({ ...at, part: part.id, story: s.id })}>{s.name}</a>
-            </figcaption>
+            {part.stories.length > 1 && (
+              <figcaption>
+                <a href={write({ ...at, part: part.id, story: s.id })}>{s.name}</a>
+              </figcaption>
+            )}
             <Framed at={{ ...at, part: part.id, story: s.id }} name={`${part.name}, ${s.name}`} tall={s.tall} />
           </figure>
         ))}

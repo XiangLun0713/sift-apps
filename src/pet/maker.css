@@ -6,7 +6,10 @@
 }
 .petmaker {
   max-width: 46rem;
-  padding: var(--space-5) var(--space-6) 28px;
+  padding: var(--space-4) var(--space-6) 28px;
+}
+.petmaker section > p {
+  margin-bottom: var(--space-3);
 }
 .petmaker .seg {
   flex-wrap: wrap;
@@ -18,11 +21,12 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: var(--space-4) var(--space-8);
-  padding: 22px var(--space-2) var(--space-6);
+  gap: var(--space-4) var(--space-6);
+  padding-bottom: var(--space-6);
 }
 .petshow > div:first-child {
-  width: 150px;
+  /* As large as it is in Sift. */
+  width: 80px;
 }
 .petshow > div:last-child {
   flex: 1 1 18rem;

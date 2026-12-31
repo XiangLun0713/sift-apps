@@ -18,7 +18,7 @@ export const Chevron = () => (
 /** How risky a PR is, as a sign and in words. */
 export const Grain = ({ risk }: { risk: Risk | null }) => (
   <span
-    className={risk ?? ''}
+    className={`risksign ${risk ?? ''}`}
     // eslint-disable-next-line jsx-a11y/prefer-tag-over-role -- it is drawn with parts that take the colours of the theme
     role="img"
     aria-label={risk ? `${risk} risk` : 'Risk not known yet'}

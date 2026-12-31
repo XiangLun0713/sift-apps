@@ -119,6 +119,10 @@
   user-select: none;
   -webkit-user-select: none;
 }
+/* With a mouse, macOS draws a bar that takes room. It has that room from the start, or all of it moves once there is more. */
+:is(#rows, #brief, #diff) {
+  scrollbar-gutter: stable;
+}
 /* the part of a panel that ⌘K goes to */
 :is(#rows, #brief, #diff):focus-visible {
   outline-offset: -2px;

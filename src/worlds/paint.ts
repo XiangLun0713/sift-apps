@@ -5,7 +5,9 @@ import type { Part } from './theme';
 
 const WHERE: Record<Part, string> = {
   list: '#bar, .panel[data-panel="list"]',
-  brief: '#act, .panel[data-panel="brief"], .panel[data-place]:not([data-panel="list"], [data-panel="code"])',
+  // The last one is the right column of a settings page, which is no code.
+  brief:
+    '#act, .panel[data-panel="brief"], .panel[data-place]:not([data-panel="list"], [data-panel="code"]), [data-page] .panel[data-panel="code"]',
   code: '.panel[data-panel="code"]',
 };
 const say = (values: Record<string, string>) =>

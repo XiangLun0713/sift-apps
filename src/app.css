@@ -41,10 +41,12 @@ kbd{font:500 var(--type-small-size)/1.35 var(--sans);min-width:1.3em;padding:0 .
 :is(.row,.grp,.o,.gap button,.helplist button,.where,.pname,.mecard,.reads>button):focus-visible,#lhead :is(.lht,.btn):focus-visible{outline-offset:-2px}
 .row .t{font-weight:500;line-height:1.35;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .row .s{grid-column:2;font-size:var(--type-note-size);color:var(--dim);white-space:nowrap;display:flex;gap:var(--space-2)}.row .s span:first-child{flex:1;overflow:hidden;text-overflow:ellipsis}
-.row .g{line-height:0;padding-top:.3em}.row.out{color:var(--dim)}.row.out .g{opacity:.38}.row.out .t{text-decoration:line-through;text-decoration-thickness:.5px}
+.row .g{display:grid;place-content:center start;height:1.35em}.row.out{color:var(--dim)}.row.out .g{opacity:.38}.row.out .t{text-decoration:line-through;text-decoration-thickness:.5px}
 .bars{grid-column:2;display:flex;gap:var(--space-half);margin-top:var(--space-1)}.bars i{flex:1;height:4px;border-radius:1px;background:var(--line)}.bars i.done{background:var(--ink)}.bars i.bad{background:var(--high)}.bars i.cur{background:var(--mid)}
 .kids{margin:0 0 6px var(--space-4);border-left:1px solid var(--line);padding-left:var(--space-1)}.kids .row{padding:var(--space-1) var(--space-2) var(--space-1)}.kids .t{display:block;white-space:nowrap;text-overflow:ellipsis;font-weight:400}
 .grain{display:inline-grid;gap:1.5px;width:9px;vertical-align:-1px}.grain i{height:3px;border-radius:1px;background:var(--line)}.grain.low i:nth-child(3),.grain.medium i:nth-child(n+2),.grain.high i{background:var(--c)}
+/* A box of its own height, or a row that centres it centres the line of text it would stand in, and it hangs too low. */
+.risksign{display:inline-grid;vertical-align:-1px}
 .low{--c:var(--low)}.medium{--c:var(--med)}.high{--c:var(--high)}.ok{--c:var(--low)}.no{--c:var(--high)}.wait{--c:var(--med)}
 
 /* brief */
@@ -190,7 +192,8 @@ summary,.grp,.pf>dt,.pf .c>button{cursor:pointer}summary:hover{color:var(--ink)}
 .behind1{position:absolute;inset:0;border-radius:0}
 .setrow>span:first-child{flex:1}.setrow small{margin-top:1px}
 .setrow.wide{display:block}.setrow.wide .ctl{display:block;margin-top:var(--space-2)}.setrow.wide .field{width:100%}.setrow.wide .ctl .mid{margin-top:var(--space-2)}
-.switch{appearance:none;-webkit-appearance:none;position:relative;width:34px!important;height:20px!important;margin:0;border-radius:var(--radius-round);background:var(--line);transition:background var(--motion-base);cursor:pointer}.switch::after{content:"";position:absolute;top:2px;left:2px;width:16px;height:16px;border-radius:50%;background:#fff;box-shadow:0 1px 2px #0006;transition:transform var(--motion-base)}.switch:checked{background:var(--low)}.switch:checked::after{transform:translateX(14px)}
+/* Drawn 34 by 20, and the edge that is not drawn makes it 24 high to press. */
+.switch{appearance:none;-webkit-appearance:none;position:relative;width:38px!important;height:24px!important;margin:calc(-1*var(--space-half));border:2px solid transparent;background-clip:padding-box;outline-offset:0;border-radius:var(--radius-round);background-color:var(--line);transition:background var(--motion-base);cursor:pointer}.switch::after{content:"";position:absolute;top:2px;left:2px;width:16px;height:16px;border-radius:50%;background:#fff;box-shadow:0 1px 2px #0006;transition:transform var(--motion-base)}.switch:checked{background-color:var(--low)}.switch:checked::after{transform:translateX(14px)}
 .owners input[type=checkbox],.setrow .owners input[type=checkbox]{order:1;appearance:none;-webkit-appearance:none;flex:none;width:16px;height:16px;margin:0;cursor:pointer}.owners input[type=checkbox]:checked::after{content:"";display:block;width:5px;height:10px;margin:0 auto;border:solid var(--ink);border-width:0 2px 2px 0;transform:rotate(45deg)}.owners label:has(:checked){font-weight:550}
 /* the chart of the diff, under its header */
 #diff{--maphigh:calc(28px + 1.9rem)}.mapbar{position:sticky;top:2.9rem;z-index:4;height:var(--maphigh);padding:.3rem 14px;background:var(--src);border-bottom:1px solid var(--line)}.mapbar~.f .fh{top:calc(2.9rem + var(--maphigh))}

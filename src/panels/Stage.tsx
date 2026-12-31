@@ -89,7 +89,7 @@ export function Stage({ sift, features }: { sift: Sift; features: Features }) {
     .filter((id) => !isCore(id) && stands(id))
     .sort();
   return (
-    <main id="app" data-layout={layout.at} style={{ '--left': to.left } as CSSProperties}>
+    <main id="app" data-layout={layout.at} data-page={page || undefined} style={{ '--left': to.left } as CSSProperties}>
       <Laid sift={sift} />
       <Panel sift={sift} id="list" spot={spot('list')}>
         <ListColumn sift={sift} features={features} />

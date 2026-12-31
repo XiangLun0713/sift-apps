@@ -91,14 +91,20 @@
   color: var(--mid);
 }
 
-/* One page in the middle of the room there is. What it shows stands beside it, or under it when there is no room. */
+/* Every page begins at the same place, whatever it has beside it, so nothing jumps while you go through them. */
+[data-page] #brief {
+  padding-inline: var(--space-6);
+}
+/* What a page shows has the ground of the page, also where it is a column of its own. Code keeps the one of code. */
+[data-page] #diff {
+  background: var(--win);
+}
+:root[data-backdrop] [data-page] #diff {
+  background: var(--lit-win);
+}
 .panel #brief > .frame:not(.f-column) {
   container-type: inline-size;
   max-width: 1040px;
-  margin: 0 auto;
-}
-.panel #brief > .frame.f-alone {
-  max-width: 44rem;
 }
 .frame .setpage {
   max-width: none;
@@ -110,9 +116,8 @@
 .frame :is(.main, aside) {
   min-width: 0;
 }
-.frame.f-under .framed {
-  max-width: 44rem;
-  margin: 0 auto;
+.frame:is(.f-under, .f-alone) .framed {
+  max-width: calc(1040px - 360px - var(--space-8));
 }
 /* Not in rem: the page would turn over under the slider of the text size. */
 @container (min-width: 860px) {
@@ -122,8 +127,11 @@
   }
   .frame.f-beside aside {
     position: sticky;
-    top: var(--space-4);
+    /* The page leaves room above it already, and more here would push it down at once. */
+    top: 0;
     align-self: start;
+    /* So that its name stands on one line with that of the page. */
+    padding-top: var(--space-2);
   }
 }
 #brief .frame aside .shows {
@@ -137,11 +145,6 @@
   gap: var(--space-5);
   margin-bottom: var(--space-5);
   border-bottom: 1px solid var(--line);
-}
-.frame:is(.f-under, .f-alone) > .roomtabs {
-  width: 100%;
-  max-width: 44rem;
-  margin-inline: auto;
 }
 .roomtabs button {
   min-height: 2.4rem;
@@ -181,8 +184,8 @@
   border-end-start-radius: var(--radius-large);
   border-end-end-radius: var(--radius-large);
 }
-.frame p + .setrow {
-  margin-top: var(--space-3);
+.frame .setpage > :is(p, .btn):not(:last-child) {
+  margin-bottom: var(--space-3);
 }
 @keyframes aimed {
   30% {
@@ -219,19 +222,24 @@
   padding: 0;
   margin-inline: 0;
 }
-/* While something waits to be saved, its buttons stay in sight, and otherwise they are not there. */
+/* While something waits to be saved, its buttons stay in sight, and otherwise they are not there. The room for them stays. */
+.frame .reposave {
+  padding: var(--space-2) var(--space-2) var(--space-2) var(--space-4);
+}
 .frame .reposave:has(.main:disabled) .btn {
   visibility: hidden;
 }
 .frame .reposave:has(.main:enabled) {
   position: sticky;
   bottom: 0;
-  padding: var(--space-2) var(--space-2) var(--space-2) var(--space-4);
   border-radius: var(--radius-large);
   background: var(--raise);
   box-shadow: var(--shadow);
 }
-#brief .frame aside :is(.shows > h2, .shows, .judge > :first-child, .judge > :first-child > h2) {
+#brief
+  .frame
+  aside
+  :is(.shows > h2, .shows, .keypage > h2:first-child, .judge > :first-child, .judge > :first-child > h2) {
   margin-top: 0;
 }
 /* Room for two lines, so that nothing under it moves when it answers. */
