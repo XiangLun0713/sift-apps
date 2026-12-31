@@ -1,3 +1,4 @@
+import { hasMoving } from './moving';
 import { expect, type Sift, test } from './sift';
 
 // What you look at and press stays where it was while you go from one thing to the next.
@@ -47,6 +48,30 @@ for (const width of [1100, 1512, 2200])
     expect(new Set(Object.values(begins)).size, JSON.stringify(begins)).toBe(1);
   });
 
+test('under a theme that moves both columns of a settings page have the colours of one hour', async ({
+  sift,
+  page,
+}) => {
+  await page.addInitScript(() => {
+    HTMLCanvasElement.prototype.getContext = () => null;
+  });
+  // Its code has another hour than its brief.
+  await hasMoving(page, ['clockwork']);
+  await sift.open();
+  const colours = (at: string) =>
+    page.locator(at).evaluate((e) => {
+      const s = getComputedStyle(e);
+      return [s.color, s.colorScheme, s.getPropertyValue('--win')];
+    });
+  await expect(page.locator('#scene')).toHaveCount(1);
+  await sift.pick('Change sign-in');
+  expect(await colours('#diff')).not.toEqual(await colours('#brief'));
+  await sift.settings('Pet');
+  await expect(page.locator('#diff')).toBeVisible();
+  expect(await colours('#diff')).toEqual(await colours('#brief'));
+  expect(await ground(sift, '#diff')).toBe(await ground(sift, '#brief'));
+});
+
 test('the foot of the list is about your PRs, so the settings have none', async ({ sift, page }) => {
   await sift.open();
   await expect(page.locator('#strip')).toBeVisible();
@@ -58,16 +83,23 @@ test('the foot of the list is about your PRs, so the settings have none', async 
 });
 
 test('the button beside Approve stays in its place from one PR to the next', async ({ sift, page }) => {
-  await sift.start();
+  // One says how many questions are left, the others how much is unread.
+  await sift.start((w) => {
+    const ask = { path: 'src/auth/token.ts', lines: 1, why: 'The check on the date is gone.', comment: 'Why?' };
+    w.questions.all = [2, 4].map((line) => ({ ...ask, line, question: `Is line ${line} safe?` }));
+  });
+  const said = new Set<string>();
   const at = async (title: string) => {
     await sift.pick(title);
     const comment = page.locator('#act').getByRole('button', { name: /^Comment/ });
     await expect(comment).toBeVisible();
-    return Math.round((await comment.boundingBox())!.x);
+    said.add((await page.locator('#act .holds').textContent())!);
+    return (await comment.boundingBox())!.x;
   };
   const first = await at('Tidy the docs');
-  expect(await at('Change sign-in')).toBe(first);
-  expect(await at('Same number elsewhere')).toBe(first);
+  for (const title of ['Change sign-in', 'Same number elsewhere'])
+    expect(Math.abs((await at(title)) - first), title).toBeLessThanOrEqual(1);
+  expect(said.size).toBeGreaterThan(1);
 });
 
 test('the sign of the risk stands in the middle of the line it belongs to', async ({ sift, page }) => {
