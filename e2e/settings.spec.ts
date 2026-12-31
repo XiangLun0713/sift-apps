@@ -238,7 +238,11 @@ for (const [on, all] of Object.entries(FINDS))
     }
   });
 
-test('one setting of each old section does what it did, and is there after a restart', async ({ sift, page }) => {
+// Two tests, because all of it in one took longer than a test may on a slow machine.
+test('how Sift looks, what your AI does and how you comment do what they did, and are there after a restart', async ({
+  sift,
+  page,
+}) => {
   await sift.open();
   await sift.settings('Appearance');
   await sift.brief.getByRole('button', { name: 'Light', exact: true }).click();
@@ -246,6 +250,18 @@ test('one setting of each old section does what it did, and is there after a res
   await sift.brief.getByRole('button', { name: 'When I open it' }).click();
   await sift.settings('Comments');
   await sift.brief.getByRole('button', { name: '[S]' }).click();
+  await page.reload();
+  await expect(names(sift).first()).toBeVisible();
+  await sift.settings('Appearance');
+  await expect(sift.brief.getByRole('button', { name: 'Light', exact: true })).toHaveAttribute('aria-pressed', 'true');
+  await sift.settings('What your AI does');
+  await expect(sift.brief.getByRole('button', { name: 'When I open it' })).toHaveAttribute('aria-pressed', 'true');
+  await sift.settings('Comments');
+  await expect(sift.brief.getByRole('button', { name: '[S]' })).toHaveAttribute('aria-pressed', 'true');
+});
+
+test('risk, alerts and repositories do what they did, and are there after a restart', async ({ sift, page }) => {
+  await sift.open();
   await sift.settings('Risk');
   await sift.brief.getByLabel('Remove Payments').click();
   await sift.settings('Sync and alerts');
@@ -262,12 +278,6 @@ test('one setting of each old section does what it did, and is there after a res
   expect(await sift.calls('test_alert')).toHaveLength(1);
   await page.reload();
   await expect(names(sift).first()).toBeVisible();
-  await sift.settings('Appearance');
-  await expect(sift.brief.getByRole('button', { name: 'Light', exact: true })).toHaveAttribute('aria-pressed', 'true');
-  await sift.settings('What your AI does');
-  await expect(sift.brief.getByRole('button', { name: 'When I open it' })).toHaveAttribute('aria-pressed', 'true');
-  await sift.settings('Comments');
-  await expect(sift.brief.getByRole('button', { name: '[S]' })).toHaveAttribute('aria-pressed', 'true');
   await sift.settings('Risk');
   await expect(sift.brief.getByLabel('Remove Database changes')).toBeVisible();
   await expect(sift.brief.getByLabel('Remove Payments')).toHaveCount(0);
