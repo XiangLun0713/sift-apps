@@ -4,7 +4,7 @@ import type { PanelState } from '../app/usePanel';
 import { useReview } from '../app/useReview';
 import type { Sift } from '../app/useSift';
 import { partsOf, readOf } from '../calm/progress';
-import { stackCovers, stackLevel } from '../critical/StackCritical';
+import { APART, stackCovers, stackLevel } from '../critical/StackCritical';
 import { judge } from '../critical/useCritical';
 import { useOneColumn } from '../diff/oneColumn';
 import { sheetOf } from '../feature';
@@ -23,7 +23,6 @@ import { useAsked, useDoubts } from './useDoubts';
 import { useNotes } from './useNotes';
 import type { useRebase } from './useRebase';
 import type { StackState } from './useStack';
-import { WHOLE } from './useStack';
 
 /** Whether you marked words in the code. */
 const isMarked = () => {
@@ -37,7 +36,7 @@ type Asks = 'approve' | 'send';
 
 /** The PRs of the stack one by one: their places, what you say about each, and the one you decide about now. */
 export function useLayers(sift: Sift, own: StackState) {
-  const { queue, pane, scroll, notices, sheet, reading, moves } = sift;
+  const { queue, pane, scroll, notices, sheet, reading } = sift;
   const { say } = notices;
   const { layers, change, reads } = own;
   const { build, me, done } = queue;
@@ -182,8 +181,8 @@ export function useLayers(sift: Sift, own: StackState) {
   const draft = pr && sift.drafts.drafts[pr.key];
   const full =
     draft?.verdict === 'APPROVE' && tied.length ? { ...draft, notes: [...draft.notes, tieNote(tied)] } : draft;
-  const newest = useRef({ selected: sift.rows.selected, select: moves.select });
-  newest.current = { selected: sift.rows.selected, select: moves.select };
+  const newest = useRef(own.backTo);
+  newest.current = own.backTo;
   const asked = useAsked(sift, pr);
   const review = useReview(
     sift.config,
@@ -201,7 +200,7 @@ export function useLayers(sift: Sift, own: StackState) {
       // Undo brings you back to the stack, with that PR in front.
       select: (key) => {
         setPicked(key);
-        if (newest.current.selected !== WHOLE) newest.current.select(WHOLE);
+        newest.current(key);
       },
       advance: () => setPicked(undefined),
     },
@@ -217,7 +216,7 @@ export function useLayers(sift: Sift, own: StackState) {
     if (d.querySelector('[data-row][id^=w],[data-row][id^=u]')) return lookAt(d, laid, raws);
     // With the critical code first, each PR has its own files.
     return look(d, (i) => {
-      const [p, f] = [prs[Math.floor(i / 1000)], i % 1000];
+      const [p, f] = [prs[Math.floor(i / APART)], i % APART];
       return p?.files?.[f] ? { of: fileKey(p.raw), path: p.files[f].path } : undefined;
     });
   };
@@ -262,9 +261,19 @@ export function useLayers(sift: Sift, own: StackState) {
     return true;
   };
   const words = tied.length ? tieWords(tied) : '';
+  /** With the critical code first, each PR has files of its own, whose names on the page say which PR they are of. */
+  const fileAt = (id: string) => {
+    const i = Number(id.slice(1));
+    const layer = Math.floor(i / APART);
+    return [layer, files[layer]?.[i % APART]?.path] as const;
+  };
   /** On the lines you marked, or else about the whole of the PR you decide about now. */
   const comment = () => {
-    const picked = isAll ? markedLines() : null;
+    const picked = markedLines();
+    if (picked && !isAll) {
+      const [layer, path] = fileAt(picked.file.id);
+      if (path) return void notes.addIn(layer, path, picked.to, picked.side, { from: picked.from });
+    }
     const f = picked && laid?.files.find((x) => x.id === picked.file.id);
     if (picked && f?.pieces.length === 1)
       return notes.add(f.pieces[0]!.id, picked.to, picked.side, { from: picked.from });
@@ -272,9 +281,10 @@ export function useLayers(sift: Sift, own: StackState) {
     if (isMarked()) return say('Press the number of a line to comment on it');
     if (answers.own()) return;
     if (!pr) return;
-    if (!isAll) sift.critical.first.choose(raws, 'all');
     if (sift.layout.hidesCode) sift.layout.turn('code');
-    notes.put({ layer: now, path: null });
+    const id = notes.put({ layer: now, path: null });
+    // It stands above the code, which can be far from where you are.
+    if (id) requestAnimationFrame(() => requestAnimationFrame(() => scroll.goTo(id)));
   };
   const doubts = useDoubts(sift, asked, review, now, laid, (id, row) => goRow(row, id, id));
   const { answers } = doubts;

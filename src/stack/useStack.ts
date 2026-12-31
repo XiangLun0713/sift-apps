@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { api, refFrom, refOf, type Stack } from '../api';
 import type { Sift } from '../app/useSift';
+import { isStack } from '../List';
 import { fileKey, keyOf, nameOf, type RawPr } from '../model';
 import { rowOf } from '../shell/slots';
 import { type Layer, toWhole } from './whole';
@@ -28,19 +29,32 @@ export function useStack(sift: Sift) {
   /** Each stack by the PR that was asked about. */
   const [asked, setAsked] = useState<Record<string, Asked>>({});
   const [files, setFiles] = useState<Record<string, Layer | string>>({});
-  /** The stack in the row under the list, by a PR in it. */
-  const [open, setOpen] = useState<{ raw: RawPr; view: typeof rows.view; known: RawPr[] }>();
+  /** The stack you read, by a PR in it. `listed` is its row among the PRs. Without one it gets a row under the list. */
+  const [open, setOpen] = useState<{ raw: RawPr; view: typeof rows.view; known: RawPr[]; listed?: string }>();
   /** The PR whose stack was opened last. */
   const opened = useRef<RawPr>(undefined);
   /** The questions GitHub has not answered yet, so that none is asked twice. */
   const waits = useRef(new Map<string, Promise<Stack>>());
   const [going, setGoing] = useState<Place>();
-  const reads = rows.selected === WHOLE;
+  const { stack: item, setSelected } = rows;
+  const listed = item && (open?.listed === item.id ? open.raw : item.prs.at(-1)!.raw);
+  if (item && listed && open?.listed !== item.id)
+    setOpen({ raw: listed, view: rows.view, known: item.prs.map((p) => p.raw), listed: item.id });
+  const about = listed && asked[keyOf(listed)];
+  // When there is no one stack to read, or GitHub does not say, the map of what is in your list stands there.
+  const reads = rows.selected === WHOLE || (!!listed && (about?.stack ? about.stack.layers.length > 1 : !about?.error));
+  // An answer can take the PR out of your list that its row is named after. What you read stays, in a row of its own.
+  const gone = !!open?.listed && rows.selected === `stack:${open.listed}` && !item;
+  useEffect(() => {
+    if (!gone) return;
+    setOpen((o) => o && { ...o, listed: undefined });
+    setSelected(WHOLE);
+  }, [gone, setSelected]);
   const at = useRef(rows.selected);
   at.current = rows.selected;
 
-  const raw = reads ? open?.raw : (rows.pr?.raw ?? rows.stack?.prs.at(-1)?.raw);
-  const shows = !!raw && (reads || !!rows.stack || stacked(raw, queue.wanted));
+  const raw = reads ? open?.raw : (rows.pr?.raw ?? listed);
+  const shows = !!raw && (reads || !!listed || stacked(raw, queue.wanted));
   const key = raw && keyOf(raw);
   const ask = (r: RawPr) => {
     const k = keyOf(r);
@@ -169,6 +183,14 @@ export function useStack(sift: Sift) {
     // eslint-disable-next-line react-hooks/exhaustive-deps -- the same
   }, [going, reads, rows.pr?.key, rows.pr?.files]);
 
+  /** Back to the stack that this PR is in: the one you read last, or else its row in the list. */
+  const backTo = (k: string) => {
+    const row = queue.items.find((i) => isStack(i) && i.prs.some((p) => p.key === k));
+    const last = !!open && !open.listed && layers.some((l) => keyOf(l.pr) === k);
+    const to = row && !last ? `stack:${row.id}` : WHOLE;
+    if (rows.selected !== to) moves.select(to);
+  };
+
   return {
     raw: shows ? raw : undefined,
     asked: key ? asked[key] : undefined,
@@ -191,5 +213,6 @@ export function useStack(sift: Sift) {
     canRead: !!raw && !reads,
     goLine,
     goLayer,
+    backTo,
   };
 }

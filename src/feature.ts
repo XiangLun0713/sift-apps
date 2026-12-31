@@ -2,7 +2,7 @@ import type { ComponentType, ReactNode } from 'react';
 import type { Sift } from './app/useSift';
 import type { KeyId } from './keys';
 import type { Command } from './Palette';
-import type { Beta, ListGroup, Page, Section } from './shell/slots';
+import type { Beta, ListGroup, ListRow, Page, Section } from './shell/slots';
 
 /** A part that does not apply now is left out. */
 type Some<T> = (T | false | undefined)[];
@@ -24,6 +24,8 @@ export type Feature<Own = unknown> = {
   actions?(sift: Sift, own: Own): Some<Command>;
   /** Groups of its own in the list, under the PRs. */
   groups?(sift: Sift, own: Own): Some<ListGroup>;
+  /** What shows for the stack you picked in the list, in place of its map. */
+  stack?(sift: Sift, own: Own): ListRow | false;
   /** Folded sections in the brief. Asked for each PR and each stack, so look at `sift.rows` first. */
   sections?(sift: Sift, own: Own): Some<Section>;
   /** Its buttons in the strip at the foot of the list. */

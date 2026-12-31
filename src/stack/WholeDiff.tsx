@@ -118,7 +118,17 @@ export function WholeDiff({ sift, own }: { sift: Sift; own: Own }) {
               </TalkContext>
             </AskContext>
           ) : (
-            <StackCritical layers={layers} files={own.filesOf} first={first} rules={rules} onGo={own.goLayer} />
+            <TalkContext value={mine}>
+              <StackCritical
+                layers={layers}
+                files={own.filesOf}
+                first={first}
+                rules={rules}
+                notes={notes}
+                aside={(id, layer) => <Goes key={id} note={{ id, layer }} layers={layers} />}
+                onGo={own.goLayer}
+              />
+            </TalkContext>
           )}
         </div>
       </div>

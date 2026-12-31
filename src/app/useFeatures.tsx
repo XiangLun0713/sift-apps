@@ -80,8 +80,11 @@ export function useFeatures(sift: Sift, all = FEATURES) {
         NonNullable<(typeof all)[number]['keys']>
       >,
     actions,
-    /** The row or page that is selected, when it is one of theirs. */
-    at: (selected: string | null) => [...groups.flatMap((g) => g.rows), ...pages].find((x) => x.id === selected),
+    /** What a feature shows for what is selected: a row or page of its own, or a stack in the list. */
+    at: (selected: string | null) =>
+      sift.rows.stack
+        ? live.map((f) => f.stack?.(sift, f.own)).find((r) => !!r)
+        : [...groups.flatMap((g) => g.rows), ...pages].find((x) => x.id === selected),
     groups,
     goSection,
     sections,

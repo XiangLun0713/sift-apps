@@ -1,4 +1,5 @@
 import { undoOf } from '../app/actions';
+import type { Sift } from '../app/useSift';
 import { feature } from '../feature';
 import { keyOf } from '../model';
 import { StackSection, WholeBrief } from './Layers';
@@ -16,6 +17,16 @@ const placeOf = ({ raw, asked }: StackState) => {
   const at = all.findIndex((l) => keyOf(l.pr) === keyOf(raw));
   return at < 0 || all.length < 2 ? all.length : `${at + 1} of ${all.length}`;
 };
+
+/** The whole stack in the three columns. */
+const whole = (sift: Sift, own: Own, open: NonNullable<Own['open']>) => ({
+  id: 'whole',
+  title: sift.queue.build([open.whole?.layers[0]?.pr ?? open.known[0]!])[0]!.title,
+  note: open.whole ? `${own.layers.length} PRs as one change` : 'Reading the layers',
+  brief: () => <WholeBrief sift={sift} own={own} />,
+  actions: () => own.layers.length > 0 && <Decide own={own} />,
+  code: () => <WholeDiff sift={sift} own={own} />,
+});
 
 /** Every layer of a stack, also those nobody asked you about, and all of them read as one change. */
 export const stack = feature({
@@ -38,22 +49,16 @@ export const stack = feature({
   ],
   // A row of its own, so nothing on screen can be mistaken for the one PR that a decision is about.
   groups: (sift, own) => [
-    !!own.open && {
-      id: 'whole',
-      name: 'Whole stack',
-      view: own.open.view,
-      rows: [
-        {
-          id: 'whole',
-          title: sift.queue.build([own.open.whole?.layers[0]?.pr ?? own.open.known[0]!])[0]!.title,
-          note: own.open.whole ? `${own.layers.length} PRs as one change` : 'Reading the layers',
-          brief: () => <WholeBrief sift={sift} own={own} />,
-          actions: () => own.layers.length > 0 && <Decide own={own} />,
-          code: () => <WholeDiff sift={sift} own={own} />,
-        },
-      ],
-    },
+    // One that has a row among the PRs needs no second one.
+    !!own.open &&
+      !own.open.listed && {
+        id: 'whole',
+        name: 'Whole stack',
+        view: own.open.view,
+        rows: [whole(sift, own, own.open)],
+      },
   ],
+  stack: (sift, own) => own.reads && !!own.open && whole(sift, own, own.open),
   keys: (sift, own) =>
     own.reads && own.layers[0]
       ? {

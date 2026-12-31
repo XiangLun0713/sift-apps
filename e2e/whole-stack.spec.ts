@@ -39,12 +39,10 @@ const tell =
     }
     w.answers.stack_layers = { base: 'main', layers: layers.map(({ pr }) => ({ pr, behind: 0 })), forks: false };
   };
+const row = (sift: Sift) => sift.page.locator('#rows .row', { hasText: 'Stack of' });
 const read = async (sift: Sift) => {
-  await sift.page.locator('#rows .row', { hasText: 'Stack of 3' }).click();
-  await sift.press('Meta+k');
-  await sift.type('whole stack');
-  await sift.press('Enter');
-  await expect(sift.brief.locator('h1')).toHaveText('The whole stack');
+  await row(sift).click();
+  await expect(sift.diff.locator('.dh')).toContainText('The whole stack');
   await expect(sift.diff.locator('.tower button')).toHaveCount(3);
 };
 const layer = (sift: Sift, n: number) => sift.diff.locator('.tower button', { hasText: `#${n}` });
@@ -60,6 +58,47 @@ const approve = async (sift: Sift, n: number) => {
   return ask;
 };
 
+test('a stack in the list opens as one change, and the keys go on through the list', async ({ sift }) => {
+  await sift.open(tell());
+  await row(sift).click();
+  await expect(sift.diff.locator('.dh')).toContainText('The whole stack');
+  await expect(sift.diff).toContainText('showDates();');
+  await expect(row(sift)).toHaveAttribute('aria-current', 'true');
+  // It has its row already.
+  await expect(sift.page.locator('#rows')).not.toContainText('as one change');
+  await sift.press('ArrowDown');
+  await expect(sift.brief.locator('h1')).toHaveText('Send the dates');
+  await sift.press('ArrowUp');
+  await expect(sift.diff.locator('.tower button')).toHaveCount(3);
+  expect(await sift.calls('stack_files')).toHaveLength(3);
+});
+
+test('when GitHub does not name the layers, a stack in the list shows those that are known', async ({ sift }) => {
+  await sift.open((w) => {
+    tell()(w);
+    w.answers.stack_layers = { base: 'main', layers: [], forks: true };
+  });
+  await row(sift).click();
+  await expect(sift.diff.locator('.map button')).toHaveCount(3);
+  await expect(sift.diff).toContainText('Read from the bottom up');
+});
+
+test('the stack stays in front of you when an answer takes its lowest PR out of the list', async ({ sift }) => {
+  await sift.open(tell());
+  await read(sift);
+  await layer(sift, 32).click();
+  await sift.news((w) => {
+    const { asked } = w.queue.queue;
+    w.queue.queue.asked = asked.filter((p) => p.number !== 31);
+  });
+  await expect(sift.page.locator('#rows .row', { hasText: 'PRs as one change' })).toHaveAttribute(
+    'aria-current',
+    'true',
+  );
+  await expect(sift.diff.locator('.tower button')).toHaveCount(3);
+  await expect(sift.actions.getByRole('button', { name: 'Approve #32' })).toBeVisible();
+});
+
 test('each approval is for one PR, and the next one asks again', async ({ sift }) => {
   await sift.open(tell());
   await read(sift);
@@ -67,7 +106,7 @@ test('each approval is for one PR, and the next one asks again', async ({ sift }
   expect(await sift.calls('review')).toEqual([]);
   await sift.press('Meta+Enter');
   await expect(sift.dialog('Approve')).toHaveCount(0);
-  await expect(sift.brief.locator('h1')).toHaveText('The whole stack');
+  await expect(row(sift)).toHaveAttribute('aria-current', 'true');
   await expect(sift.actions.getByRole('button', { name: 'Approve #32' })).toBeVisible();
   await expect(layer(sift, 31)).toContainText('Approved');
   expect(await sift.calls('review')).toEqual([]);
@@ -86,7 +125,7 @@ test('an approval can be taken back, and the stack stays in front of you', async
   await expect(sift.actions.getByRole('button', { name: 'Approve #32' })).toBeVisible();
   await sift.press('Meta+z');
   await expect(sift.actions.getByRole('button', { name: 'Approve #31' })).toBeVisible();
-  await expect(sift.brief.locator('h1')).toHaveText('The whole stack');
+  await expect(row(sift)).toHaveAttribute('aria-current', 'true');
   await sift.wait();
   expect(await sift.calls('review')).toEqual([]);
 });
@@ -178,7 +217,7 @@ test('your comments are in the PR too, and those of the PR are in the whole stac
   await sift.brief.getByRole('button', { name: /^Show the dates/ }).click();
   await expect(sift.brief.locator('h1')).toHaveText('Show the dates');
   await expect(sift.diff.locator('.card textarea')).toHaveValue('Show them where?');
-  await sift.page.locator('#rows .row', { hasText: 'PRs as one change' }).click();
+  await row(sift).click();
   await expect(sift.diff.locator('.goes textarea')).toHaveValue('Show them where?');
 });
 
@@ -230,9 +269,6 @@ test('your own PR in a stack takes no approval and no comment from you', async (
   });
   // By this, because the row is called after its first PR only until the name of the stack is there.
   await sift.page.locator('#rows .row', { hasText: 'Stack of 2' }).click();
-  await sift.press('Meta+k');
-  await sift.type('whole stack');
-  await sift.press('Enter');
   await expect(sift.actions.getByRole('button', { name: 'Approve #32' })).toBeVisible();
   await sift.diff.locator('.l2', { hasText: 'middle' }).locator('[data-side="RIGHT"]').click();
   await expect(sift.toast).toContainText('#31 is your own PR');
@@ -340,7 +376,8 @@ test('undo leads back to the stack, also from another PR', async ({ sift }) => {
   await sift.press('Meta+Enter');
   await sift.pick('Tidy the docs');
   await sift.press('Meta+z');
-  await expect(sift.brief.locator('h1')).toHaveText('The whole stack');
+  await expect(row(sift)).toHaveAttribute('aria-current', 'true');
+  await expect(sift.diff.locator('.tower button')).toHaveCount(3);
   await expect(sift.actions.getByRole('button', { name: 'Approve #31' })).toBeVisible();
 });
 

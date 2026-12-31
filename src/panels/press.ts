@@ -38,8 +38,14 @@ export function pressIn(e: MouseEvent, enter: (panel: string, section?: string) 
   const way = home && wayTo(home, target);
   const active = document.activeElement;
   const cursor = active && home?.contains(active) ? wayTo(home!, active) : null;
+  const ticked = target instanceof HTMLInputElement && target.checked;
   flushSync(() => enter(panel, section));
-  if (target.isConnected) return;
+  if (target.isConnected) {
+    // Drawing puts a box back as it was, and React would then see no press. It does not hear of it when set this way.
+    if (target instanceof HTMLInputElement && target.checked !== ticked)
+      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'checked')!.set!.call(target, ticked);
+    return;
+  }
   e.stopImmediatePropagation();
   e.preventDefault();
   const press = () => {
