@@ -91,6 +91,10 @@ export function WholeBrief({ sift, own }: { sift: Sift; own: Own }) {
   const apart = own.change?.files.filter((f) => f.pieces.length > 1).length ?? 0;
   const { by } = own;
   const item = sift.rows.stack;
+  // Where a stack splits, this is one way up, and the PRs of the other are not in it.
+  const others = (item?.prs.map((p) => p.raw) ?? known).filter(
+    (r) => r.state === 'OPEN' && !whole.layers.some((l) => keyOf(l.pr) === keyOf(r)),
+  );
   // A merged layer is on this list too, and has no answer of yours here.
   const openSaid = whole.layers.map((l) => by.said[by.prs.findIndex((p) => p.key === keyOf(l.pr))] ?? '');
   const seams = by.lights.filter((l) => l.seam).length;
@@ -125,6 +129,9 @@ export function WholeBrief({ sift, own }: { sift: Sift; own: Own }) {
         said={openSaid}
         onGo={own.goLayer}
       />
+      {others.length > 0 && (
+        <p className="unr">Not in this change: {and(others.map((r) => `#${r.number}`))}, which the stack has too.</p>
+      )}
       {own.rebase.can && (
         <>
           <button type="button" className="btn" onClick={own.rebase.go}>

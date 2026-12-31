@@ -153,7 +153,9 @@ export function useStack(sift: Sift) {
         ),
       ),
     ).then((found) => {
-      if (found.length) setFiles((o) => ({ ...o, ...Object.fromEntries(found) }));
+      // Asked twice, the one that fails never takes the place of what is there.
+      const news = (o: typeof files) => found.filter(([k, f]) => typeof f === 'object' || typeof o[k] !== 'object');
+      if (found.length) setFiles((o) => ({ ...o, ...Object.fromEntries(news(o)) }));
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps -- the same
   }, [wants]);

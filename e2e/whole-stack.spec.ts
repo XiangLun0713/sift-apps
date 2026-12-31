@@ -426,6 +426,9 @@ test('a stack that splits shows the map, with every PR of it', async ({ sift }) 
   });
   await row(sift).click();
   await expect(sift.diff.locator('.map button')).toHaveCount(3);
+  await sift.brief.getByRole('button', { name: /^Stack/ }).click();
+  await sift.brief.getByRole('button', { name: 'Read as one change' }).click();
+  await expect(sift.brief).toContainText('Not in this change: #32');
 });
 
 test('words marked in code that is gone from the whole make no comment on another PR', async ({ sift }) => {
