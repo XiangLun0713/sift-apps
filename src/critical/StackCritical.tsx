@@ -8,8 +8,8 @@ import { type Level, LEVELS } from './plan';
 import { judge, usePlans } from './useCritical';
 import type { First, Opened } from './useFirst';
 
-/** How far apart the numbers of the files of two PRs are, so that no two on the page are the same. */
-export const APART = 1000;
+/** How far apart the numbers of the files of two PRs are, so that no two on the page are the same. GitHub gives 3000 files at most. */
+export const APART = 10_000;
 
 type Files = (pr: RawPr) => ChangedFile[];
 /** The choice above a whole stack: the least open of its PRs, because each keeps its own. */

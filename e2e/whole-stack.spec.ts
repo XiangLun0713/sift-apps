@@ -381,6 +381,53 @@ test('undo leads back to the stack, also from another PR', async ({ sift }) => {
   await expect(sift.actions.getByRole('button', { name: 'Approve #31' })).toBeVisible();
 });
 
+test('undo leads back to a stack whose lowest PR is not in your list', async ({ sift }) => {
+  await sift.open((w) => {
+    tell()(w);
+    w.queue.queue.asked = w.queue.queue.asked.filter((p) => p.number !== 31);
+  });
+  await read(sift);
+  await approve(sift, 31);
+  await sift.press('Meta+Enter');
+  await sift.press('Meta+z');
+  await expect(sift.diff.locator('.tower button')).toHaveCount(3);
+  await expect(row(sift)).toHaveAttribute('aria-current', 'true');
+  await expect(sift.actions.getByRole('button', { name: 'Approve #31' })).toBeVisible();
+});
+
+test('undo leads back from another stack, to the PR that you had picked', async ({ sift }) => {
+  await sift.open((w) => {
+    tell()(w);
+    const { asked } = w.queue.queue;
+    asked.find((p) => p.number === 13)!.baseRefName = asked.find((p) => p.number === 11)!.headRefName;
+  });
+  const three = sift.page.locator('#rows .row', { hasText: 'Stack of 3' });
+  await three.click();
+  await layer(sift, 32).click();
+  await approve(sift, 32);
+  await sift.press('Meta+Enter');
+  await sift.page.locator('#rows .row', { hasText: 'Stack of 2' }).click();
+  await expect(three).toHaveAttribute('aria-current', 'false');
+  await sift.press('Meta+z');
+  await expect(three).toHaveAttribute('aria-current', 'true');
+  await expect(sift.actions.getByRole('button', { name: 'Approve #32' })).toBeVisible();
+});
+
+test('a stack that splits shows the map, with every PR of it', async ({ sift }) => {
+  const layers = stack();
+  layers[2]!.pr.baseRefName = 'dates';
+  await sift.open((w) => {
+    tell(layers)(w);
+    w.answers.stack_layers = {
+      base: 'main',
+      layers: [layers[0]!, layers[2]!].map(({ pr }) => ({ pr, behind: 0 })),
+      forks: false,
+    };
+  });
+  await row(sift).click();
+  await expect(sift.diff.locator('.map button')).toHaveCount(3);
+});
+
 test('words marked in code that is gone from the whole make no comment on another PR', async ({ sift }) => {
   await sift.open(tell());
   await read(sift);

@@ -152,10 +152,11 @@ export function useLayers(sift: Sift, own: StackState) {
       : [...(ties.get(low)?.keys() ?? [])].filter((n) => said[n] !== 'Approved' || behind[n]).sort((a, b) => a - b);
   const numbers = (low: number) => tiedTo(low).map((n) => raws[n]!.number);
 
-  /** The one you picked, or else the lowest that still waits for you. */
-  const [picked, setPicked] = useState<string>();
+  /** The one you picked in this stack, or else the lowest that still waits for you. */
+  const [picked, setPicked] = useState<{ key?: string; of?: RawPr }>({});
+  const from = own.opened;
   const waits = prs.findIndex((p, n) => !p.own && !holds(n));
-  const chosen = prs.findIndex((p) => p.key === picked);
+  const chosen = from?.raw === picked.of ? prs.findIndex((p) => p.key === picked.key) : -1;
   const now = chosen < 0 ? waits : chosen;
   const pr = reads ? prs[now] : undefined;
   const tied = pr ? numbers(now) : [];
@@ -197,12 +198,12 @@ export function useLayers(sift: Sift, own: StackState) {
     // something more. It is refused in here, because every way to approve comes by here.
     { own: !!pr?.own || !!behind[now] || (holds(now) && !draft) },
     {
-      // Undo brings you back to the stack, with that PR in front.
+      // Undo brings you back to the stack you were in, with that PR in front, also from another stack.
       select: (key) => {
-        setPicked(key);
-        newest.current(key);
+        setPicked({ key, of: from?.raw });
+        if (from) newest.current(from);
       },
-      advance: () => setPicked(undefined),
+      advance: () => setPicked({}),
     },
     mapped,
     notices,
@@ -299,9 +300,6 @@ export function useLayers(sift: Sift, own: StackState) {
     { ...sheet, ...mapped },
     notices,
   );
-  // eslint-disable-next-line react-hooks/exhaustive-effect-dependencies -- another stack starts at its own lowest PR
-  useEffect(() => setPicked(undefined), [own.open?.raw]);
-
   const { setStop } = pane;
   const front = useRef<string>(undefined);
   // The questions of each PR have the same names, so the one you were at would be one of the next PR, never gone to.
@@ -350,7 +348,7 @@ export function useLayers(sift: Sift, own: StackState) {
     onGo,
     onPut,
     comment,
-    pick: (n: number) => setPicked(prs[n]?.key),
+    pick: (n: number) => setPicked({ key: prs[n]?.key, of: from?.raw }),
     /** What the approval says by itself. Empty when it stands alone. */
     words,
     review,
