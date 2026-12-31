@@ -34,7 +34,7 @@ kbd{font:500 var(--type-small-size)/1.35 var(--sans);min-width:1.3em;padding:0 .
 /* list */
 .kj{gap:1px}
 .none{padding:var(--space-3) var(--space-3);color:var(--mid)}
-.grp{position:sticky;top:0;z-index:2;width:100%;display:flex;gap:.55em;align-items:center;padding:var(--space-3) var(--space-3) var(--space-1);background:var(--side);font-weight:600;font-size:var(--type-note-size);color:var(--mid)}.grp em{font-style:normal;font-weight:500;color:var(--dim)}
+.grp{position:sticky;top:-1px;z-index:2;width:100%;display:flex;gap:.55em;align-items:center;padding:var(--space-3) var(--space-3) var(--space-1);background:var(--side);font-weight:600;font-size:var(--type-note-size);color:var(--mid)}.grp em{font-style:normal;font-weight:500;color:var(--dim)}
 .chev{width:.6em;flex:none;transition:transform var(--motion-base);color:var(--dim)}.grp .chev{margin-left:auto}:is([aria-expanded=true],[open]>summary)>.chev{transform:rotate(90deg)}
 .row{width:100%;display:grid;grid-template-columns:1.05rem minmax(0,1fr);gap:1px var(--space-2);padding:var(--space-2) var(--space-3) var(--space-2);border-radius:var(--radius-medium)}.row{scroll-margin:44px 0 12px}.row:hover{background:var(--hover)}.row[aria-current=true]{background:var(--sel);--dim:var(--mid)}
 /* These fill the box they stand in, or stand right under a heading. Either would cut off a ring around them. */

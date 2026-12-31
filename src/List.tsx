@@ -18,6 +18,7 @@ import {
 import { called, type Pr } from './model';
 import { sameVersion } from './plugins/asked';
 import { RowWords } from './plugins/RowWords';
+import { sticks } from './shell/sticks';
 import { Waits } from './Waits';
 
 export type View = 'queue' | 'mine';
@@ -243,7 +244,7 @@ export function List(p: Props) {
         {p.list.map((s) => (
           <section key={s.id}>
             {s.name && (
-              <div className="grph">
+              <div ref={sticks} className="grph">
                 <button type="button" className="grp" aria-expanded={isOpen(s, p.open)} onClick={() => p.onOpen(s.id)}>
                   {s.name}
                   <em>{s.items.length}</em>

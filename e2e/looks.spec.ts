@@ -42,6 +42,31 @@ test('White sand is what Sift starts in, by night and by day', async ({ sift, pa
   await expect(tile(sift, 'White sand dark')).toHaveAttribute('aria-pressed', 'true');
 });
 
+test('the name of a group stays at the top of the list, and has a ground only while PRs go under it', async ({
+  sift,
+  page,
+}) => {
+  await page.setViewportSize({ width: 1200, height: 330 });
+  await start(page, null, 'system');
+  await sift.open();
+  const rows = page.locator('#rows');
+  const group = rows.locator('section', { hasText: 'Needs a proper read' });
+  const name = group.locator('.grph');
+  const clear = 'rgba(0, 0, 0, 0)';
+  const look = () => name.evaluate((e) => getComputedStyle(e).backgroundColor);
+  await expect(name).toBeVisible();
+  for (const g of await rows.locator('.grph').all()) await expect(g).toHaveCSS('background-color', clear);
+  const top = (await rows.boundingBox())!.y;
+  await group
+    .locator('.row')
+    .nth(1)
+    .evaluate((e) => e.scrollIntoView({ block: 'start' }));
+  await expect.poll(async () => Math.round((await name.boundingBox())!.y - top)).toBe(-1);
+  await expect.poll(look).not.toBe(clear);
+  await rows.evaluate((e) => e.scrollTo(0, 0));
+  await expect.poll(look).toBe(clear);
+});
+
 test('the look Sift had before is one press away, and stays for who chose it', async ({ sift, page }) => {
   await sift.open();
   await sift.settings('Appearance');
