@@ -2,12 +2,12 @@ import { readFileSync } from 'node:fs';
 import type { Page } from '@playwright/test';
 import type { goods } from './goods';
 
-const from = (folder: string, file: string) => new URL(`../marketplace/themes/${folder}/${file}`, import.meta.url);
+const from = (folder: string, file: string) => new URL(`../marketplace/moving/${folder}/${file}`, import.meta.url);
 export const textOf = (folder: string) => text(folder, 'theme.json');
 const text = (folder: string, file: string) => readFileSync(from(folder, file), 'utf8');
 /** A real one of the marketplace, as GitHub gives it. */
 export const movingItem = (folder: string): ReturnType<typeof goods>[number] => ({
-  kind: 'themes',
+  kind: 'moving',
   folder,
   files: {
     ...Object.fromEntries(['item.json', 'about.md', 'icon.svg', 'theme.json'].map((f) => [f, text(folder, f)])),

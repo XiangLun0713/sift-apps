@@ -76,7 +76,7 @@ export function press(s: State, id: KeyId, prs: Plain[]): State {
     }
     case 'snooze':
       if (gone[at]) return { ...said, says: 'Nothing is left here to put away.' };
-      return leaves('snoozed', 'Puts it away until the morning, or until the next push.');
+      return leaves('snoozed', 'Puts it away until the morning, until the next push, or for good.');
     case 'comment':
     case 'guard':
       return {

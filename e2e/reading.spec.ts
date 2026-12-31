@@ -84,6 +84,27 @@ test('a long comment is cut until you ask, and a script in it never runs', async
   await expect(sift.brief.locator('.refs .cut')).toHaveCount(0);
 });
 
+test('a quote in a comment stands apart from the answer: behind a line, and paler', async ({ sift, page }) => {
+  await sift.open((w) => {
+    w.talk.remarks = [
+      {
+        ...{ id: 'C1', who: 'kim', bot: false, at: '2026-01-06T08:00:00Z', review: '', hidden: false, reactions: [] },
+        html: '<blockquote><p>Is this still needed?</p></blockquote><p>Yes, until next week.</p>',
+      },
+    ];
+  });
+  await sift.pick('Change sign-in');
+  const quote = page.locator('.rem blockquote');
+  const answer = page.locator('.rem .body > p');
+  await expect(quote).toHaveText('Is this still needed?');
+  await expect(quote).toHaveCSS('border-left-style', 'solid');
+  const colour = await answer.evaluate((e) => getComputedStyle(e).color);
+  await expect(quote).not.toHaveCSS('color', colour);
+  const [q, a] = [(await quote.boundingBox())!, (await answer.boundingBox())!];
+  expect(q.x).toBe(a.x);
+  expect(q.width).toBe(a.width);
+});
+
 test('risk explains itself on hover, and on a press of the keyboard', async ({ sift, page }) => {
   await sift.open();
   await sift.pick('Change sign-in');

@@ -13,8 +13,8 @@ import { processes, used } from './pet-cost';
 import { story } from './pictures/story';
 import { median } from './speed';
 
-const FROM = join(import.meta.dir, '../marketplace/themes');
-const THEMES = readdirSync(FROM).filter((theme) => existsSync(join(FROM, theme, 'theme.json')));
+const FROM = join(import.meta.dir, '../marketplace/moving');
+const THEMES = readdirSync(FROM);
 const PAIR = '00000000-0000-4000-8000-000000000000';
 const ID = `moving-${PAIR}`;
 /** As Sift keeps one that was added. */

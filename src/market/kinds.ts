@@ -8,6 +8,8 @@ type About = {
   /** What the filter and one of them are called. */
   name: string;
   one: string;
+  /** What an older Sift calls one when it sends one in. */
+  was?: string[];
   /** The file that holds the thing itself. */
   file: string;
   longestName: number;
@@ -38,6 +40,7 @@ export const KINDS = {
   themes: {
     name: 'Themes',
     one: 'theme',
+    was: ['look'],
     file: 'code.txt',
     longestName: 40,
     named: (code) => toThemes(code)?.[0]!.name ?? null,

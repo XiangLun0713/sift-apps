@@ -2,7 +2,7 @@
 
 What others made for Sift. The page **Marketplace** in the settings shows it, and Sift reads it only when you open that page.
 
-Each item is a folder: `marketplace/<kind>/<name>/`. The kinds are `plugins`, `layouts`, `themes`, `pets` and `workspaces`.
+Each item is a folder: `marketplace/<kind>/<name>/`. The kinds are `plugins`, `layouts`, `themes`, `pets` and `workspaces`. What makes a theme move is in a second folder of the same name, in `moving`.
 
 | File                       | What is in it                                                                                               |
 | -------------------------- | ----------------------------------------------------------------------------------------------------------- |
@@ -10,14 +10,14 @@ Each item is a folder: `marketplace/<kind>/<name>/`. The kinds are `plugins`, `l
 | `icon.svg`                 | A small drawing, in place of the emoji. At most 4 KB, and only plain shapes                                  |
 | `about.md`                 | What you want to say about it. Headings, lists, code and links work. Pictures do not                         |
 | `plugin.ts` or `code.txt`  | The plugin as you wrote it in Sift, or the code that Sift gives you to share a layout (`layout1-`), a theme that stands still (`theme1-`), a pet (`pet1-` or `pet2-`) or a workspace (`space1-`) |
-| `theme.json`               | In place of `code.txt`: a theme that can also move, written by hand. Take `themes/golden-age` as the example |
+| `theme.json`               | Only in `moving`: how a theme moves, written by hand. Take `moving/golden-age` as the example                 |
 | `picture.webp`             | The picture behind a theme that can move, when it has one. At most 256 KB and 4096 points each way                  |
 
 - The folder is the name in small letters, with a dash for each space.
 - All files of an item together have at most 40 KB.
 - A plugin must have no error in the code box of Sift.
 - A theme with a light and a dark look is one item: `code.txt` has both codes, each on a line of its own, and both looks have the name of the item.
-- A theme that can move is the same item, and not a second one. Its `theme.json` holds the still looks too, and people turn the animation on themselves.
+- A theme that can move has two folders: `themes/<name>` with `code.txt`, and `moving/<name>` with `theme.json`, which holds the still looks too. Sift shows them as one item, and people turn the animation on themselves. Every Sift that is installed reads this folder, and up to 1.3 they were two items. So keep both forms as they are.
 - An item belongs to its owner. Nobody else can change it.
 
 `bun test src/market` checks every item here.

@@ -20,7 +20,7 @@ fn place(folder: &str) -> Result<String, String> {
         return Err("This is no theme of the marketplace".into());
     }
     Ok(format!(
-        "repos/{}/{}/contents/marketplace/themes/{folder}/picture.webp?ref={}",
+        "repos/{}/{}/contents/marketplace/moving/{folder}/picture.webp?ref={}",
         SIFT.0,
         SIFT.1,
         github::encode(BRANCH)
@@ -97,7 +97,7 @@ mod tests {
     #[test]
     fn only_a_folder_of_the_one_repository_can_be_named() {
         let (owner, name) = SIFT;
-        let folder = format!("repos/{owner}/{name}/contents/marketplace/themes/golden-age/");
+        let folder = format!("repos/{owner}/{name}/contents/marketplace/moving/golden-age/");
         assert!(place("golden-age").unwrap().starts_with(&folder));
         for folder in ["", "..", "a/b", "A", "a?ref=x", "é", &"a".repeat(61)] {
             assert!(place(folder).is_err(), "{folder}");

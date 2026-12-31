@@ -36,6 +36,7 @@ export const SCENES: Record<string, Scene> = {
       { in: 'brief', text: 'Snooze until', as: 'head', from: 1, to: 1 },
       { in: 'brief', text: '1  Tomorrow morning', as: 'button', from: 1, to: 1 },
       { in: 'brief', text: '2  The next push', as: 'button', from: 1, to: 1 },
+      { in: 'brief', text: '3  Remove for good', as: 'button', from: 1, to: 1 },
       { in: 'foot', text: 'Change sign-in is back tomorrow', from: 2 },
     ],
     steps: [

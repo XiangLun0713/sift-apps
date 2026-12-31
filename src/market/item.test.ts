@@ -5,6 +5,7 @@ import { makeChecker } from '../typed/checker';
 import { files } from '../typed/files';
 import { folderOf, type Raw, readItem } from './item';
 import { aboutKind, isKind, KIND_IDS } from './kinds';
+import { MOVING, oneEach } from './pairs';
 import { svgFault } from './svg';
 
 const root = join(import.meta.dir, '../../marketplace');
@@ -12,7 +13,7 @@ const dirs = (path: string) =>
   readdirSync(path, { withFileTypes: true })
     .filter((d) => d.isDirectory())
     .map((d) => d.name);
-const all: Raw[] = dirs(root).flatMap((kind) =>
+const given: Raw[] = dirs(root).flatMap((kind) =>
   dirs(join(root, kind)).map((folder) => {
     const from = join(root, kind, folder);
     // GitHub gives a picture as no text.
@@ -20,6 +21,7 @@ const all: Raw[] = dirs(root).flatMap((kind) =>
     return { kind, folder, files: Object.fromEntries(texts) as Raw['files'] };
   }),
 );
+const all = oneEach(given);
 
 test('every item in the folder can be shown and added', () => {
   const checker = makeChecker(files());
@@ -32,6 +34,33 @@ test('every item in the folder can be shown and added', () => {
     expect(checker.format(item.text, 0, 0).source).toBe(item.text);
   }
   expect(new Set(all.map((r) => r.kind))).toEqual(new Set(KIND_IDS));
+});
+
+test('every Sift up to 1.3 that is installed can still show and add all of the themes', () => {
+  const files = (kind: string) => given.filter((r) => r.kind === kind);
+  expect(files(MOVING)).not.toHaveLength(0);
+  // Those know one form in each of the two folders, and leave out an item with any other file.
+  for (const { folder, files: texts } of files('themes')) {
+    const { 'icon.svg': _, ...rest } = texts;
+    expect([folder, ...Object.keys(rest).sort()]).toEqual([folder, 'about.md', 'code.txt', 'item.json']);
+  }
+  for (const { folder, files: texts } of files(MOVING)) {
+    const { 'icon.svg': _, 'picture.webp': __, ...rest } = texts;
+    expect([folder, ...Object.keys(rest).sort()]).toEqual([folder, 'about.md', 'item.json', 'theme.json']);
+  }
+});
+test('a theme that can move is there once, and says all of what it does', () => {
+  const fields = all.filter((r) => r.folder === 'field');
+  expect(fields.map((r) => r.kind)).toEqual(['themes']);
+  const { item } = readItem(fields[0]!);
+  expect(item?.line).toBe('Rain crosses open land, and the ground holds it where you point.');
+  expect(item?.about).toContain('Corners are small');
+  expect(item?.about).toContain('Turn on its animation in Appearance');
+  expect(item?.about).toContain('falls to the ground');
+  expect(item?.about).not.toContain('stands still');
+  // One that has no still one beside it is whole by itself.
+  const alone = oneEach(given.filter((r) => r.kind === MOVING && r.folder === 'field'));
+  expect(alone.map((r) => readItem(r).faults)).toEqual([[]]);
 });
 
 const icon = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 8 8"><path d="M0 0h8" fill="#123456"/></svg>';
